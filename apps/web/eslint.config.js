@@ -59,7 +59,7 @@ export default [
   ...restrictEnvAccess,
   {
     files: ["src/app/**/*.ts", "src/app/**/*.tsx"],
-    ignores: ["**/env.ts"],
+    ignores: ["**/env.client.ts", "**/env.server.ts"],
     rules: {
       "no-restricted-imports": ["error", { paths: [processEnv, nextCache] }],
     },
