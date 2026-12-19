@@ -13,7 +13,8 @@
     "test:watch": "vitest"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./billing-period": "./src/billing-period.ts"
   },
   "dependencies": {
     "@agentset/db": "workspace:*",
