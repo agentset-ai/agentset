@@ -15,7 +15,7 @@ run-name: deploy ${{ github.event.workflow_run.head_sha || github.sha }}
 
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] each job runs only for same-repo pushes to main (see above)
-    workflows: [ci]
+    workflows: [CI]
     types: [completed]
     branches: [main]
   workflow_dispatch:

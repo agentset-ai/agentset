@@ -21,7 +21,7 @@ and promotion waits only for `ci-gate`, so:
 
 ## deploy.yml
 
-Runs on `workflow_run` of the `ci` workflow (completed, branch main) and on
+Runs on `workflow_run` of the `CI` workflow (completed, branch main) and on
 manual dispatch. Every job:
 
 - runs only for a **successful same-repo push** to main, or a dispatch. A fork
