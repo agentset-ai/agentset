@@ -22,6 +22,7 @@
     "verify": "bun run typecheck && bun lint --cwd=../.. apps/web"
   },
   "dependencies": {
+    "@agentset/api-contract": "workspace:*",
     "@agentset/db": "workspace:*",
     "@agentset/demo": "workspace:*",
     "@agentset/emails": "workspace:*",
@@ -56,7 +57,6 @@
     "better-auth": "^1.7.31",
     "bottleneck": "^2.19.5",
     "date-fns": "^4.1.0",
-    "file-type": "^21.3.0",
     "jiti": "^2.6.1",
     "lucide-react": "^0.562.0",
     "motion": "^12.26.2",
@@ -75,7 +75,6 @@
     "virtua": "^0.48.3",
     "zod": "catalog:",
     "zod-error": "catalog:",
-    "zod-openapi": "catalog:",
     "zustand": "^5.0.10"
   },
   "devDependencies": {

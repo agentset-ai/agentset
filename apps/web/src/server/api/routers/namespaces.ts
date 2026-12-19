@@ -1,4 +1,3 @@
-import { createNamespaceSchema } from "@/schemas/api/namespace";
 import { validateIsMember } from "@/server/api/auth";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { deleteNamespace } from "@/services/namespaces/delete";
@@ -10,6 +9,7 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 
+import { createNamespaceSchema } from "@agentset/api-contract/schemas/namespace";
 import { NamespaceStatus } from "@agentset/db";
 import { getDemoTemplate } from "@agentset/demo";
 import { triggerSeedDemoNamespace } from "@agentset/jobs";

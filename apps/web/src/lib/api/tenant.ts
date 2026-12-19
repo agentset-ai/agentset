@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
-import { tenantHeaderSchema } from "@/openapi/v1/utils";
+
+import { tenantHeaderSchema } from "@agentset/api-contract/openapi/v1/utils";
 
 import { AgentsetApiError } from "./errors";
 

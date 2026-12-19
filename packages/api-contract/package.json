@@ -1,0 +1,41 @@
+{
+  "name": "@agentset/api-contract",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./errors": "./src/errors.ts",
+    "./file-types": "./src/file-types.ts",
+    "./openapi": "./src/openapi/index.ts",
+    "./openapi/*": "./src/openapi/*.ts",
+    "./schemas/*": "./src/schemas/*.ts"
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "dev": "tsc",
+    "typecheck": "bun check --no-script"
+  },
+  "dependencies": {
+    "@agentset/db": "workspace:*",
+    "@agentset/storage": "workspace:*",
+    "@agentset/utils": "workspace:*",
+    "@agentset/validation": "workspace:*",
+    "@agentset/webhooks": "workspace:*",
+    "@orpc/contract": "1.17.4",
+    "file-type": "^21.3.0",
+    "zod": "catalog:",
+    "zod-openapi": "catalog:"
+  },
+  "devDependencies": {
+    "@agentset/eslint-config": "workspace:*",
+    "@agentset/prettier-config": "workspace:*",
+    "@agentset/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "prettier": "@agentset/prettier-config"
+}

@@ -20,7 +20,7 @@ const load = (region: "us" | "eu") =>
     }));
 
     return {
-      schemas: await import("@/schemas/api/namespace"),
+      schemas: await import("@agentset/api-contract/schemas/namespace"),
       create: await import("@/services/namespaces/create"),
       validate: await import("@/services/namespaces/validate"),
       errors: await import("@/lib/api/errors"),

@@ -1,7 +1,7 @@
-import { baseQueryVectorStoreSchema } from "@/schemas/api/query";
 import { messagesSchema } from "@/schemas/chat";
 import { z } from "zod/v4";
 
+import { baseQueryVectorStoreSchema } from "@agentset/api-contract/schemas/query";
 import {
   llmSchemaWithDefault,
   rerankerSchemaWithDefault,

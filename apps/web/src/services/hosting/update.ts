@@ -1,11 +1,11 @@
 import { env } from "@/env";
 import { isKnownDefaultPrompt } from "@/lib/agentic-search/prompts";
 import { AgentsetApiError } from "@/lib/api/errors";
-import { updateHostingSchema } from "@/schemas/api/hosting";
 import { getCache, waitUntil } from "@vercel/functions";
 import { nanoid } from "nanoid";
 import { z } from "zod/v4";
 
+import { updateHostingSchema } from "@agentset/api-contract/schemas/hosting";
 import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { deleteAsset, uploadImage } from "@agentset/storage";

@@ -2,16 +2,16 @@ import { AgentsetApiError } from "@/lib/api/errors";
 import { withApiHandler } from "@/lib/api/handler";
 import { makeApiSuccessResponse } from "@/lib/api/response";
 import { parseRequestBody } from "@/lib/api/utils";
-import {
-  createNamespaceSchema,
-  NamespaceSchema,
-} from "@/schemas/api/namespace";
 import { createNamespace } from "@/services/namespaces/create";
 import {
   validateEmbeddingModel,
   validateVectorStoreConfig,
 } from "@/services/namespaces/validate";
 
+import {
+  createNamespaceSchema,
+  NamespaceSchema,
+} from "@agentset/api-contract/schemas/namespace";
 import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { prefixId } from "@agentset/utils";

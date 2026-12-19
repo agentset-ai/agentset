@@ -1,82 +1,23 @@
-import type { ZodOpenApiResponseObject } from "zod-openapi";
+import type { z } from "zod/v4";
 import { NextResponse } from "next/server";
 import { generateErrorMessage } from "zod-error";
-import { z, ZodError } from "zod/v4";
+import { ZodError } from "zod/v4";
 
+import type { ErrorCode, ErrorResponse } from "@agentset/api-contract/errors";
+import {
+  docUrl as codeDocUrl,
+  docErrorUrl,
+  errorCodeToHttpStatus,
+} from "@agentset/api-contract/errors";
 import { isProviderUnavailableError } from "@agentset/engine/errors";
 import { capitalize, isEuRegion, logError } from "@agentset/utils";
 
-export const ErrorCode = z.enum([
-  "bad_request",
-  "not_found",
-  "internal_server_error",
-  "unauthorized",
-  "forbidden",
-  "rate_limit_exceeded",
-  "invite_expired",
-  "invite_pending",
-  "exceeded_limit",
-  "conflict",
-  "unprocessable_entity",
-]);
-
-const docsBase = "https://docs.agentset.ai";
-
-const errorCodeToHttpStatus: Record<z.infer<typeof ErrorCode>, number> = {
-  bad_request: 400,
-  unauthorized: 401,
-  forbidden: 403,
-  exceeded_limit: 403,
-  not_found: 404,
-  conflict: 409,
-  invite_pending: 409,
-  invite_expired: 410,
-  unprocessable_entity: 422,
-  rate_limit_exceeded: 429,
-  internal_server_error: 500,
-};
-
-export const httpStatusToErrorCode = Object.fromEntries(
-  Object.entries(errorCodeToHttpStatus).map(([code, status]) => [status, code]),
-) as Record<number, z.infer<typeof ErrorCode>>;
-
-const speakeasyErrorOverrides: Record<z.infer<typeof ErrorCode>, string> = {
-  bad_request: "BadRequest",
-  unauthorized: "Unauthorized",
-  forbidden: "Forbidden",
-  exceeded_limit: "ExceededLimit",
-  not_found: "NotFound",
-  conflict: "Conflict",
-  invite_pending: "InvitePending",
-  invite_expired: "InviteExpired",
-  unprocessable_entity: "UnprocessableEntity",
-  rate_limit_exceeded: "RateLimitExceeded",
-  internal_server_error: "InternalServerError",
-};
-
-const _ErrorSchema = z.object({
-  success: z.literal(false),
-  error: z.object({
-    code: ErrorCode.meta({
-      description: "A short code indicating the error code returned.",
-      example: "not_found",
-    }),
-    message: z.string().meta({
-      description: "A human readable error message.",
-      example: "The requested resource was not found.",
-    }),
-    doc_url: z
-      .string()
-      .optional()
-      .meta({
-        description: "A URL to more information about the error code reported.",
-        example: `${docsBase}/api-reference`,
-      }),
-  }),
-});
-
-export type ErrorResponse = z.infer<typeof _ErrorSchema>;
-export type ErrorCodes = z.infer<typeof ErrorCode>;
+export {
+  ErrorCode,
+  errorSchemaFactory,
+  httpStatusToErrorCode,
+} from "@agentset/api-contract/errors";
+export type { ErrorCodes, ErrorResponse } from "@agentset/api-contract/errors";
 
 export class AgentsetApiError extends Error {
   public readonly code: z.infer<typeof ErrorCode>;
@@ -93,11 +34,9 @@ export class AgentsetApiError extends Error {
   }) {
     super(message);
     this.code = code;
-    this.docUrl = docUrl ?? `${docErrorUrl}#${code.replace("_", "-")}`;
+    this.docUrl = docUrl ?? codeDocUrl(code);
   }
 }
-
-const docErrorUrl = `${docsBase}/api-reference/errors`;
 
 export function fromZodError(error: ZodError): Pick<ErrorResponse, "error"> {
   return {
@@ -206,57 +145,6 @@ export function handleAndReturnErrorResponse(
     { headers, status },
   );
 }
-
-export const errorSchemaFactory = (
-  code: z.infer<typeof ErrorCode>,
-  description: string,
-): ZodOpenApiResponseObject => {
-  return {
-    id: errorCodeToHttpStatus[code].toString(),
-    description,
-    content: {
-      "application/json": {
-        schema: {
-          "x-speakeasy-name-override": speakeasyErrorOverrides[code],
-          type: "object",
-          properties: {
-            success: {
-              type: "boolean",
-              example: false,
-            },
-            error: {
-              type: "object",
-              properties: {
-                code: {
-                  type: "string",
-                  enum: [code],
-                  description:
-                    "A short code indicating the error code returned.",
-                  example: code,
-                },
-                message: {
-                  "x-speakeasy-error-message": true,
-                  type: "string",
-                  description:
-                    "A human readable explanation of what went wrong.",
-                  example: "The requested resource was not found.",
-                },
-                doc_url: {
-                  type: "string",
-                  description:
-                    "A link to our documentation with more details about this error code",
-                  example: `${docErrorUrl}#${code.replace("_", "-")}`,
-                },
-              },
-              required: ["code", "message"],
-            },
-          },
-          required: ["success", "error"],
-        },
-      },
-    },
-  };
-};
 
 export const exceededLimitError = ({
   plan,

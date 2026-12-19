@@ -2,14 +2,14 @@ import { AgentsetApiError, exceededLimitError } from "@/lib/api/errors";
 import { withNamespaceApiHandler } from "@/lib/api/handler";
 import { makeApiSuccessResponse } from "@/lib/api/response";
 import { parseRequestBody } from "@/lib/api/utils";
+import { createIngestJob } from "@/services/ingest-jobs/create";
+import { getPaginationArgs, paginateResults } from "@/services/pagination";
+
 import {
   createIngestJobSchema,
   getIngestionJobsSchema,
   IngestJobSchema,
-} from "@/schemas/api/ingest-job";
-import { createIngestJob } from "@/services/ingest-jobs/create";
-import { getPaginationArgs, paginateResults } from "@/services/pagination";
-
+} from "@agentset/api-contract/schemas/ingest-job";
 import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { isFreePlan } from "@agentset/stripe/plans";
