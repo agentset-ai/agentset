@@ -18,7 +18,9 @@ const presignSourceUrl = (key: string) =>
 export const getPartitionTextSourceKey = (documentId: string) =>
   `documents/${documentId}/source.txt`;
 
-export const deletePartitionTextSource = (documentId: string) =>
+export const deletePartitionTextSource = (
+  documentId: string,
+): ReturnType<typeof deleteObject> =>
   deleteObject(getPartitionTextSourceKey(documentId));
 
 // EU: the text is stored in the uploads bucket and passed to the partition API by URL
