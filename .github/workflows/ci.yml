@@ -40,10 +40,11 @@ jobs:
 
       - name: Format, lint, sherif, typecheck
         env:
-          # remote cache: write from main only, read on PRs, absent on forks
-          TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+          # remote cache on pushes to main only: PR code (Renovate bumps
+          # included) never sees the write-capable token
+          TURBO_TOKEN: ${{ github.event_name == 'push' && secrets.TURBO_TOKEN || '' }}
           TURBO_TEAM: ${{ vars.TURBO_TEAM }}
-          TURBO_CACHE: ${{ github.event_name == 'push' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+          TURBO_CACHE: ${{ github.event_name == 'push' && 'local:rw,remote:rw' || 'local:rw' }}
         run: bun run ci:static
 
       - name: Lint suppressions only shrink
@@ -98,9 +99,9 @@ jobs:
 
       - name: Test
         env:
-          TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+          TURBO_TOKEN: ${{ github.event_name == 'push' && secrets.TURBO_TOKEN || '' }}
           TURBO_TEAM: ${{ vars.TURBO_TEAM }}
-          TURBO_CACHE: ${{ github.event_name == 'push' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+          TURBO_CACHE: ${{ github.event_name == 'push' && 'local:rw,remote:rw' || 'local:rw' }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             bun run test --affected

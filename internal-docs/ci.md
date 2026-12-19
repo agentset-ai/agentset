@@ -32,7 +32,7 @@
 - Top-level `permissions: {}`; each job asks for what it needs.
 - Actions pinned by commit SHA (Renovate bumps the digests); every checkout has `persist-credentials: false`.
 - No secrets at install: `DATABASE_URL` is a dummy that only `prisma generate` reads.
-- Turbo remote cache needs the `TURBO_TOKEN` secret and `TURBO_TEAM` variable: `main` reads and writes, PRs read, forks run without it.
+- Turbo remote cache needs the `TURBO_TOKEN` secret and `TURBO_TEAM` variable, and is used only on pushes to `main`: the token can write, and PR code (Renovate bumps included) must not be able to poison the cache. PRs use the local cache only.
 - A newer push cancels the running CI for the same PR or branch, `main` included.
 - Workflow changes must pass actionlint and zizmor (both run in `static`).
 
