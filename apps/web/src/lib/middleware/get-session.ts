@@ -14,6 +14,16 @@ export type MiddlewareSession =
 
 const UNKNOWN: MiddlewareSession = { state: "unknown" };
 
+const isSession = (value: unknown): value is Session =>
+  typeof value === "object" &&
+  value !== null &&
+  "session" in value &&
+  typeof value.session === "object" &&
+  value.session !== null &&
+  "user" in value &&
+  typeof value.user === "object" &&
+  value.user !== null;
+
 // the session of the request's cookies, resolved in process with the auth
 // instance of the request host, since custom domain sessions only work there
 export const getMiddlewareSession = async (
@@ -23,8 +33,11 @@ export const getMiddlewareSession = async (
   if (!host) return UNKNOWN;
 
   try {
-    const session = await loadSessionForHost(req.headers, host);
-    return session ? { state: "signed-in", session } : { state: "signed-out" };
+    // only an explicit null means signed out; anything else unexpected is
+    // unknown, as the session route answered before L3-01
+    const session: unknown = await loadSessionForHost(req.headers, host);
+    if (session === null) return { state: "signed-out" };
+    return isSession(session) ? { state: "signed-in", session } : UNKNOWN;
   } catch (error) {
     // never signed out, which deletes the cookie
     logError("Failed to load the middleware session", error);
