@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+    # labeled/unlabeled: migration-lint reads the `migration` label
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
 
@@ -251,13 +253,169 @@ jobs:
           review: false
           github-token: ""
 
+  # Playwright against a production build (next build && next start) with
+  # every external service faked (apps/web/e2e/fakes). PRs: US full + EU
+  # @smoke; main: both regions full. Logs and artifacts are public: synthetic
+  # data only, reports uploaded on failure only, SDK suites never traced.
+  e2e:
+    name: e2e (${{ matrix.region }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        region: [us, eu]
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      E2E: "1"
+      # prisma generate runs on install and needs a URL; the e2e servers get
+      # their own (apps/web/e2e/support/env.ts)
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      # harness slot a: PG 55132, Redis 56179, SRH 57180 (tooling/test-utils)
+      AGENTSET_TEST_SLOT: a
+      E2E_PORT: "3100"
+      E2E_REGION: ${{ matrix.region }}
+      E2E_GREP: ${{ (matrix.region == 'eu' && github.event_name == 'pull_request') && '@smoke' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Test services (Postgres, Redis, SRH)
+        run: docker compose -f tooling/test-utils/compose.yml up -d --wait
+
+      - name: Loopback names for the API host and custom domains
+        run: echo "127.0.0.1 api.localhost acme.localhost secret.localhost" | sudo tee -a /etc/hosts
+
+      - name: Chromium
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+
+      - name: Playwright (${{ matrix.region }})
+        working-directory: apps/web
+        run: |
+          if [ -n "$E2E_GREP" ]; then
+            bunx playwright test --project chromium --grep "$E2E_GREP"
+          else
+            bunx playwright test --project chromium
+          fi
+
+      - name: Report (failures only)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report-${{ matrix.region }}
+          path: apps/web/e2e/.report
+          retention-days: 7
+          if-no-files-found: ignore
+
+  sdk-compat:
+    name: sdk-compat
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      E2E: "1"
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      AGENTSET_TEST_SLOT: a
+      E2E_PORT: "3100"
+      E2E_REGION: us
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # the shrink-only check reads expected-failures.json at the PR base
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.14"
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Expected SDK failures only shrink
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bun apps/web/e2e/sdk/check-expected-failures.ts "$BASE_SHA"
+
+      - name: Test services (Postgres, Redis, SRH)
+        run: docker compose -f tooling/test-utils/compose.yml up -d --wait
+
+      - name: Loopback names for the API host
+        run: echo "127.0.0.1 api.localhost" | sudo tee -a /etc/hosts
+
+      - name: TS agentset@1.9.1 + Python agentset==0.7.1
+        working-directory: apps/web
+        run: bunx playwright test --project sdk
+
+  # PRs touching packages/db/prisma/** or packages/db/drizzle/**:
+  #   - squawk on added/changed migration SQL (.squawk.toml);
+  #   - require the `migration` label: such PRs ship with the migration-first
+  #     hold (docs/ops/migrations.md).
+  # Passes when nothing under those paths changed.
+  migration-lint:
+    name: migration-lint
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # PR merge commit; its first parent is the base branch
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Lint migrations
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          mapfile -t changed < <(git diff --name-only HEAD^1 HEAD -- packages/db/prisma packages/db/drizzle)
+          if [ "${#changed[@]}" -eq 0 ]; then
+            echo "No changes under packages/db/prisma or packages/db/drizzle"
+            exit 0
+          fi
+          echo "Schema/migration changes:"
+          printf '  %s\n' "${changed[@]}"
+
+          status=0
+          mapfile -t sql < <(git diff --name-only --diff-filter=AM HEAD^1 HEAD -- packages/db/prisma/migrations packages/db/drizzle | grep '\.sql$' || true)
+          if [ "${#sql[@]}" -gt 0 ]; then
+            npx --yes squawk-cli@2.75.0 --config .squawk.toml "${sql[@]}" || status=1
+          fi
+
+          if ! jq -e 'any(. == "migration")' <<<"$LABELS" >/dev/null; then
+            echo "::error::Schema/migration change: add the 'migration' label and release with the migration-first hold (docs/ops/migrations.md)"
+            status=1
+          fi
+          exit "$status"
+
   # The one required check. Passes when every job passed, or was skipped on
-  # purpose (dependency-review outside pull requests).
+  # purpose (dependency-review and migration-lint outside pull requests).
   ci-gate:
     name: ci-gate
     if: always()
     needs:
-      [static, unit, integration, contract, audit, dependency-review, openapi]
+      [
+        static,
+        unit,
+        integration,
+        contract,
+        audit,
+        dependency-review,
+        openapi,
+        e2e,
+        sdk-compat,
+        migration-lint,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -265,7 +423,7 @@ jobs:
       - name: All jobs passed
         env:
           NEEDS: ${{ toJSON(needs) }}
-          MAY_SKIP: dependency-review
+          MAY_SKIP: dependency-review migration-lint
         run: |
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
           failed=$(echo "$NEEDS" | jq -r --arg may_skip "$MAY_SKIP" '

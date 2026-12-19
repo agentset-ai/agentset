@@ -1,6 +1,6 @@
 # CI
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`. The required check is `ci-gate`. Separate workflows: `e2e.yml` (Playwright + SDK compat), `migration-lint.yml` (migration label + squawk) and `deploy.yml` (runs after a green `CI` on `main`).
+`.github/workflows/ci.yml` runs on every pull request (label changes included) and every push to `main`. The required check is `ci-gate`, which covers every job below. `deploy.yml` runs after a green `CI` on `main`.
 
 | Job                 | Checks                                                                                                                                          | Locally                                             |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -11,7 +11,10 @@
 | `audit`             | high and critical `bun audit` advisories, minus `.github/audit-ignore.txt`                                                                      | `bun scripts/audit-deps.ts`                         |
 | `dependency-review` | new dependencies with high advisories (PRs only)                                                                                                |                                                     |
 | `openapi`           | `openapi/us.json` and `openapi/eu.json` equal the generator output; `oasdiff breaking` against the base branch fails on any error-level change  | `bun run openapi:check`                             |
-| `ci-gate`           | every job passed (`dependency-review` may skip outside PRs)                                                                                     |                                                     |
+| `e2e (us\|eu)`      | Playwright against `next build && next start`, external services faked; PRs: US full + EU `@smoke`, `main`: both full                           | `bun run e2e` (see `apps/web/playwright.config.ts`) |
+| `sdk-compat`        | TS `agentset@1.9.1` + Python `agentset==0.7.1` against the US build; `e2e/sdk/expected-failures.json` only shrinks                              | `bun run e2e:sdk`                                   |
+| `migration-lint`    | PRs touching `packages/db/prisma` or `packages/db/drizzle`: squawk on new migration SQL and the `migration` label (PRs only)                    |                                                     |
+| `ci-gate`           | every job passed (`dependency-review` and `migration-lint` skip outside PRs)                                                                    |                                                     |
 
 ## Changing the public API
 

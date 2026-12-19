@@ -81,8 +81,8 @@ reach every job).
 Repository variable `TRIGGER_DEPLOY_REGIONS` (optional; `eu` holds US task
 deploys during an EU-first window).
 
-The CI workflow must be named `ci` (`deploy.yml` matches it by name). Required
-status checks on main: `ci-gate`, `migration-lint`.
+The CI workflow must be named `CI` (`deploy.yml` matches it by name). Required
+status check on main: `ci-gate` (it covers e2e, sdk-compat and migration-lint).
 
 ## Smoke test
 
