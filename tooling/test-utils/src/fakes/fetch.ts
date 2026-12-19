@@ -30,7 +30,7 @@ export const installFetchFake = (handlers: FetchHandler[] = []) => {
   if (fetchFake.original) return;
   const original = globalThis.fetch;
   fetchFake.original = original;
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
     const handler = fetchFake.handlers.get(url.host);
@@ -38,7 +38,7 @@ export const installFetchFake = (handlers: FetchHandler[] = []) => {
     if (LOOPBACK.has(url.hostname)) return original(input, init);
     fetchFake.unexpected.push(`${request.method} ${url.origin}${url.pathname}`);
     throw new TypeError(`fetch failed: unexpected network call to ${url.host}`);
-  }) as typeof fetch;
+  };
 };
 
 export const json = (body: unknown, status = 200) =>

@@ -9,11 +9,18 @@ export interface StripeCall {
  * Records every `stripe.<resource>.<method>(...)` call. Responses come from
  * `responses[method]` (value or function of the args), else a stub object.
  */
-export const stripeFake = globalSlot("stripe", () => {
+interface StripeFake {
+  calls: StripeCall[];
+  responses: Record<string, unknown>;
+  nextId: (prefix: string) => string;
+  reset: () => void;
+}
+
+export const stripeFake = globalSlot("stripe", (): StripeFake => {
   const ids = createCounter();
   return {
-    calls: [] as StripeCall[],
-    responses: {} as Record<string, unknown>,
+    calls: [],
+    responses: {},
     nextId: (prefix: string) => ids.next(`${prefix}_test_`),
     reset() {
       this.calls = [];

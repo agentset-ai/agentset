@@ -87,7 +87,7 @@ const originalConnect = tls.connect;
 const connect = function (this: unknown, ...args: unknown[]) {
   let options: tls.ConnectionOptions = {};
   if (typeof args[0] === "object" && args[0] !== null) {
-    options = args[0] as tls.ConnectionOptions;
+    options = args[0];
   } else if (typeof args[0] === "number" || typeof args[0] === "string") {
     const port = Number(args[0]);
     const host = typeof args[1] === "string" ? args[1] : undefined;
