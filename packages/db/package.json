@@ -30,6 +30,7 @@
     "@agentset/utils": "workspace:*",
     "@prisma/adapter-pg": "^7.4.1",
     "@prisma/client": "^7.4.1",
+    "@vercel/functions": "^3.3.6",
     "pg": "^8.16.3",
     "zod": "catalog:"
   },
@@ -41,12 +42,14 @@
     "@agentset/prettier-config": "workspace:*",
     "@agentset/tsconfig": "workspace:*",
     "@agentset/validation": "workspace:*",
+    "@types/node": "^22.10.10",
     "@types/pg": "^8.20.0",
     "eslint": "catalog:",
     "prettier": "catalog:",
     "prisma": "^7.4.1",
     "prisma-json-types-generator": "^4.1.1",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.53.0"
   },
   "prettier": "@agentset/prettier-config"
 }

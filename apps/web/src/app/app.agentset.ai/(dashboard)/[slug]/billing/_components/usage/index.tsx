@@ -14,10 +14,8 @@ import { BookIcon, PlugIcon, SearchIcon } from "lucide-react";
 
 import { Button } from "@agentset/ui/button";
 import { Card, CardDescription } from "@agentset/ui/card";
-import { cn } from "@agentset/ui/cn";
 import { Progress } from "@agentset/ui/progress";
 import { Separator } from "@agentset/ui/separator";
-import { Skeleton } from "@agentset/ui/skeleton";
 import { Tooltip, TooltipTrigger } from "@agentset/ui/tooltip";
 import {
   capitalize,
@@ -98,13 +96,6 @@ export default function PlanUsage() {
             usage={organization.searchUsage}
             limit={organization.searchLimit}
           />
-
-          {/* <UsageTabCard
-            icon={UsersIcon}
-            title="Users"
-            usage={1} // TODO: get from API
-            limit={10} // TODO: get from API
-          /> */}
 
           <Card className="gap-0 px-4 py-3 lg:px-5 lg:py-5">
             <PlugIcon className="text-muted-foreground size-4" />
@@ -192,7 +183,6 @@ function PagesCard() {
           </span>
         </div>
       )}
-
     </Card>
   );
 }
@@ -215,7 +205,6 @@ function UsageTabCard({
   const unlimited = limit >= INFINITY_NUMBER;
   const prefix = unit || "";
   const remaining = !unlimited ? Math.max(0, limit - usage) : 0;
-  const loading = false;
 
   return (
     <Card className="gap-0 px-4 py-3 lg:px-5 lg:py-5">
@@ -223,36 +212,27 @@ function UsageTabCard({
       <CardDescription className="mt-1.5">{title}</CardDescription>
 
       <div className="mt-2">
-        {!loading ? (
-          <NumberFlow
-            value={usage}
-            className="text-card-foreground text-xl leading-none"
-            format={
-              unit === "$"
-                ? {
-                    style: "currency",
-                    currency: "USD",
-                    // @ts-expect-error – trailingZeroDisplay is a valid option but TS is outdated
-                    trailingZeroDisplay: "stripIfInteger",
-                  }
-                : {
-                    notation: usage < INFINITY_NUMBER ? "standard" : "compact",
-                  }
-            }
-          />
-        ) : (
-          <Skeleton className="h-5 w-16" />
-        )}
+        <NumberFlow
+          value={usage}
+          className="text-card-foreground text-xl leading-none"
+          format={
+            unit === "$"
+              ? {
+                  style: "currency",
+                  currency: "USD",
+                  // @ts-expect-error – trailingZeroDisplay is a valid option but TS is outdated
+                  trailingZeroDisplay: "stripIfInteger",
+                }
+              : {
+                  notation: usage < INFINITY_NUMBER ? "standard" : "compact",
+                }
+          }
+        />
       </div>
 
       <div className="mt-3">
-        <div
-          className={cn(
-            "bg-primary/10 h-1 w-full overflow-hidden rounded-full transition-colors",
-            loading && "bg-primary/5",
-          )}
-        >
-          {!loading && !unlimited && (
+        <div className="bg-primary/10 h-1 w-full overflow-hidden rounded-full transition-colors">
+          {!unlimited && (
             <Progress
               value={Math.max(
                 Math.floor((usage / Math.max(0, usage, limit)) * 100),
@@ -264,15 +244,11 @@ function UsageTabCard({
       </div>
 
       <div className="mt-2 leading-none">
-        {!loading ? (
-          <span className="text-muted-foreground text-xs">
-            {unlimited
-              ? "Unlimited"
-              : `${prefix}${formatNumber(remaining, "decimal")} remaining of ${prefix}${formatNumber(limit, "decimal")}`}
-          </span>
-        ) : (
-          <Skeleton className="h-4 w-20" />
-        )}
+        <span className="text-muted-foreground text-xs">
+          {unlimited
+            ? "Unlimited"
+            : `${prefix}${formatNumber(remaining, "decimal")} remaining of ${prefix}${formatNumber(limit, "decimal")}`}
+        </span>
       </div>
     </Card>
   );

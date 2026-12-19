@@ -1,29 +1,10 @@
 import { extname } from "node:path";
-import {
-  SUPPORTED_EXTENSIONS,
-  SUPPORTED_MIME_TYPES,
-  SUPPORTED_MIME_TYPES_PREFIXES,
-} from "@/lib/file-types";
 import { getMaxUploadSize, uploadSizeLimitError } from "@/lib/upload-limits";
 import { batchUploadSchema, uploadFileSchema } from "@/schemas/api/upload";
 import { z } from "zod/v4";
 
 import { presignUploadUrl } from "@agentset/storage";
 import { filenamize, tryCatch } from "@agentset/utils";
-
-export const isContentTypeSupported = (contentType: string): boolean => {
-  return (
-    SUPPORTED_MIME_TYPES.includes(contentType) ||
-    SUPPORTED_MIME_TYPES_PREFIXES.some((prefix) =>
-      contentType.startsWith(prefix),
-    )
-  );
-};
-
-export const isFileExtensionSupported = (fileName: string): boolean => {
-  const ext = extname(fileName).toLowerCase();
-  return SUPPORTED_EXTENSIONS.includes(ext);
-};
 
 const generateStorageKey = (namespaceId: string, fileName: string): string => {
   const ext = extname(fileName);

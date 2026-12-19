@@ -4,7 +4,7 @@ import { Button } from "../components/button";
 import { DefaultLayout } from "../components/default-layout";
 import { APP_DOMAIN } from "../domain";
 
-export function FailedPayment({
+function FailedPayment({
   user = { name: "John Doe", email: "john@doe.com" },
   organization = { name: "Agentset", slug: "agentset" },
   amountDue = 49,

@@ -6,18 +6,12 @@ import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@agentset/ui/tabs";
 
 import type { HostingData, HostingFormValues } from "../use-hosting-form";
+import type { TabValue } from "./tabs/types";
 import { AIEngineTab } from "./tabs/ai-engine-tab";
 import { ConnectivityTab } from "./tabs/connectivity-tab";
 import { GeneralTab } from "./tabs/general-tab";
 import { OpenGraphTab } from "./tabs/opengraph-tab";
 import { SecurityTab } from "./tabs/security-tab";
-
-export type TabValue =
-  | "branding"
-  | "opengraph"
-  | "ai-behavior"
-  | "access"
-  | "other";
 
 interface HostingTabsProps {
   form: UseFormReturn<HostingFormValues>;

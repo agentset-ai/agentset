@@ -11,9 +11,6 @@
     "format": "prettier --check . --ignore-path ../../.gitignore",
     "lint": "eslint"
   },
-  "prisma": {
-    "schema": "prisma/schema/schema.prisma"
-  },
   "exports": {
     ".": "./src/index.ts"
   },
@@ -39,10 +36,12 @@
     "@agentset/prettier-config": "workspace:*",
     "@agentset/tsconfig": "workspace:*",
     "@trigger.dev/build": "^4.3.0",
+    "@types/node": "^22.10.10",
     "eslint": "catalog:",
     "prettier": "catalog:",
     "trigger.dev": "^4.3.0",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.53.0"
   },
   "prettier": "@agentset/prettier-config"
 }

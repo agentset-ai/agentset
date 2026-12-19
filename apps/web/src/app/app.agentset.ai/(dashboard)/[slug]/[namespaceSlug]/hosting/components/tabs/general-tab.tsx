@@ -16,7 +16,7 @@ import { Separator } from "@agentset/ui/separator";
 import { Textarea } from "@agentset/ui/textarea";
 
 import type { HostingData, HostingFormValues } from "../../use-hosting-form";
-import { TabValue } from "../hosting-tabs";
+import type { TabValue } from "./types";
 
 interface GeneralTabProps {
   form: UseFormReturn<HostingFormValues>;

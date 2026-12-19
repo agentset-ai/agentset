@@ -533,19 +533,6 @@ export const ingestJob = schemaTask({
           totalPages += handle.output.pagesDelta;
         }
       }
-
-      // await Promise.all(
-      //   handles.map((batch) =>
-      //     db.$transaction(
-      //       batch.map(({ documentId, runId }) =>
-      //         db.document.update({
-      //           where: { id: documentId },
-      //           data: { workflowRunsIds: { push: runId } },
-      //         }),
-      //       ),
-      //     ),
-      //   ),
-      // );
     }
 
     const pagesUpdate = (

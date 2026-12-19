@@ -15,24 +15,6 @@ export * from "./managed-file";
 export * from "./text";
 export * from "./youtube";
 
-// type IngestJobPayloadConnection = {
-//   type: "CONNECTION";
-//   connectionId: string;
-// };
-
-// type IngestJobPayloadS3 = {
-//   type: "S3";
-//   bucket: string;
-//   prefix?: string;
-//   fileTypes?: string[];
-// };
-
-// type IngestJobPayloadGoogleDrive = {
-//   type: "GOOGLE_DRIVE";
-//   folderId: string;
-//   fileTypes?: string[];
-// };
-
 export const ingestJobNameSchema = z
   .string()
   .nullable()

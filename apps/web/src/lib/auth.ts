@@ -1,5 +1,3 @@
-import { cache } from "react";
-import { headers } from "next/headers";
 import { after } from "next/server";
 import { createApiKey } from "@/services/api-key/create";
 import { betterAuth } from "better-auth";
@@ -210,13 +208,3 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
 };
 
 export const auth = makeAuth();
-
-export const getSession = cache(async (headersObj?: Headers) => {
-  const session = await auth.api
-    .getSession({
-      headers: headersObj ?? (await headers()),
-    })
-    .catch(() => null);
-
-  return session;
-});

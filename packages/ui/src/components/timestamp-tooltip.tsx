@@ -218,5 +218,3 @@ function TimestampTooltipContent({
     </div>
   );
 }
-
-export default TimestampTooltip;

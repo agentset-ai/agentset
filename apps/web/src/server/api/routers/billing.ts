@@ -58,24 +58,6 @@ const getAppReturnUrl = (url: string, fallback: string) =>
     : fallback;
 
 export const billingRouter = createTRPCRouter({
-  getCurrentPlan: organizationMiddleware.query(async ({ ctx }) => {
-    const org = await ctx.db.organization.findUnique({
-      where: {
-        id: ctx.organization.id,
-      },
-      select: {
-        plan: true,
-        pagesLimit: true,
-        totalPages: true,
-        totalDocuments: true,
-        totalIngestJobs: true,
-        billingCycleStart: true,
-        stripeId: true,
-      },
-    });
-
-    return org!;
-  }),
   upgrade: adminOrganizationMiddleware
     .input(
       z.object({
