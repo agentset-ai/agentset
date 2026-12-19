@@ -7,6 +7,10 @@ node_modules
 
 # testing
 coverage
+apps/web/e2e/.results/
+apps/web/e2e/.report/
+.pytest_cache/
+__pycache__/
 
 # next.js
 .next/

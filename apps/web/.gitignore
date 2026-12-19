@@ -1,7 +1,0 @@
-# playwright output
-/e2e/.results/
-/e2e/.report/
-/e2e/.blob-report/
-/e2e/sdk/py/.venv/
-/e2e/sdk/py/.pytest_cache/
-__pycache__/

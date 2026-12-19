@@ -25,9 +25,12 @@ export default defineConfig({
   workers: isCI ? 2 : 4,
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  reporter: isCI
-    ? [["blob", { outputDir: "./e2e/.blob-report" }], ["github"], ["list"]]
-    : [["list"], ["html", { open: "never", outputFolder: "./e2e/.report" }]],
+  // CI uploads the HTML report (with failure traces) only when a run fails
+  reporter: [
+    ...(isCI ? ([["github"]] as const) : []),
+    ["list"],
+    ["html", { open: "never", outputFolder: "./e2e/.report" }],
+  ],
   metadata: { region, port },
   use: {
     baseURL: APP_URL,
