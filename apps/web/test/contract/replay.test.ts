@@ -68,9 +68,14 @@ const overrideFor = (region: Region, op: string, name: string) =>
 
 const expectedFor = (golden: Golden): Recording => {
   const override = overrideFor(golden.region, golden.op, golden.case);
+  const recorded: Recording = structuredClone({
+    response: golden.response,
+    sideEffects: golden.sideEffects,
+  });
+  const patched = override?.patch?.(recorded) ?? recorded;
   return {
-    response: override?.expected.response ?? golden.response,
-    sideEffects: override?.expected.sideEffects ?? golden.sideEffects,
+    response: override?.expected?.response ?? patched.response,
+    sideEffects: override?.expected?.sideEffects ?? patched.sideEffects,
   };
 };
 
@@ -101,6 +106,26 @@ describe("contract definition", () => {
         ?.cases.some((c) => c.name === name);
       expect([override.case, found]).toEqual([override.case, true]);
       expect(override.decision).not.toBe("");
+    }
+  });
+
+  it.skipIf(RECORD)("only overrides that still change their golden", () => {
+    for (const override of overrides) {
+      const parts = override.case.split("/");
+      const [op, name] = parts.slice(-2) as [string, string];
+      const regions = parts.length === 3 ? [parts[0] as Region] : REGIONS;
+      for (const region of regions) {
+        const golden = readGolden(region, op, name);
+        if (!golden) continue;
+        const recorded = stableJson({
+          response: golden.response,
+          sideEffects: golden.sideEffects,
+        });
+        expect(
+          [region, override.case, stableJson(expectedFor(golden)) !== recorded],
+          "the golden already has the change: drop the override",
+        ).toEqual([region, override.case, true]);
+      }
     }
   });
 
