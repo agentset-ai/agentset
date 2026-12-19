@@ -20,12 +20,10 @@ import { toSlug } from "@agentset/utils";
 
 import { env } from "../env";
 import { getSocialProviders, getTrustedProviders } from "./auth-providers";
-import { APP_DOMAIN, APP_HOSTNAMES } from "./constants";
+import { APP_DOMAIN } from "./constants";
+import { isAppHost, normalizeHost } from "./session-host";
+import { sessionHost } from "./session-host-plugin";
 import { getBaseUrl } from "./utils";
-
-// deployment URLs (*.vercel.app) are routed like app hosts, see middleware parse()
-const isAppHost = (host: string) =>
-  APP_HOSTNAMES.has(host) || host.endsWith(".vercel.app");
 
 export const getAuthBaseUrl = (host: string) => {
   const isLocalhost =
@@ -126,6 +124,8 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
           }
         },
       }),
+      // keep last: its before hook decides which session the call sees
+      sessionHost({ host: params ? new URL(params.baseUrl).host : null }),
     ],
     account: {
       accountLinking: {
@@ -219,7 +219,24 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
   });
 };
 
+// server-side instance: only sessions usable for app access resolve here
 export const auth = makeAuth();
+
+// the session get-session on `host` returns for this request's cookies
+export const getSessionForHost = (headersObj: Headers, host: string | null) => {
+  const instance = host
+    ? makeAuth({
+        baseUrl: getAuthBaseUrl(host),
+        isHosting: !isAppHost(normalizeHost(host)),
+      })
+    : auth;
+
+  return instance.api
+    .getSession({
+      headers: new Headers({ cookie: headersObj.get("cookie") ?? "" }),
+    })
+    .catch(() => null);
+};
 
 export const getSession = cache(async (headersObj?: Headers) => {
   const session = await auth.api

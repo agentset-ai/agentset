@@ -2,20 +2,22 @@ import type { NextRequest } from "next/server";
 
 import type { Session } from "../auth-types";
 import {
+  getInternalMiddlewareHeaders,
   getInternalMiddlewareUrl,
-  getPreviewBypassHeaders,
 } from "./internal-api";
 
 export const getMiddlewareSession = async (req: NextRequest) => {
-  // fixed app origin, never the request host: the signed session cookie validates there
+  // fixed app origin, never the request host; the route resolves the session
+  // for the request host, since custom domain sessions only work there
+  const searchParams = new URLSearchParams({
+    host: req.headers.get("host") ?? "",
+  });
+
   const response = await fetch(
-    getInternalMiddlewareUrl("/api/auth/get-session"),
+    getInternalMiddlewareUrl(`/api/middleware/session?${searchParams}`),
     {
-      headers: {
-        cookie: req.headers.get("cookie") ?? "",
-        "Content-Type": "application/json",
-        ...getPreviewBypassHeaders(),
-      },
+      headers: getInternalMiddlewareHeaders(req),
+      cache: "no-store",
     },
   );
 
@@ -24,8 +26,8 @@ export const getMiddlewareSession = async (req: NextRequest) => {
   }
 
   try {
-    const data = (await response.json()) as Session | null;
-    return data;
+    const data = (await response.json()) as { session: Session | null };
+    return data.session;
   } catch {
     return null;
   }
