@@ -53,18 +53,6 @@
     "//#clean": {
       "cache": false
     },
-    "push": {
-      "cache": false,
-      "interactive": true
-    },
-    "jobs": {
-      "persistent": true,
-      "cache": false
-    },
-    "studio": {
-      "cache": false,
-      "persistent": true
-    },
     "ui-add": {
       "cache": false,
       "interactive": true
@@ -130,7 +118,9 @@
     "TRIGGER_SECRET_KEY",
     "NEXT_PUBLIC_POSTHOG_KEY",
     "TINYBIRD_API_KEY",
-    "TINYBIRD_API_URL"
+    "TINYBIRD_API_URL",
+    "TRIGGER_PROJECT_ID",
+    "NEXT_PUBLIC_VERCEL_ENV"
   ],
   "globalPassThroughEnv": [
     "NODE_ENV",
@@ -140,6 +130,8 @@
     "VERCEL_URL",
     "VERCEL_REGION",
     "VERCEL_AUTOMATION_BYPASS_SECRET",
-    "npm_lifecycle_event"
+    "npm_lifecycle_event",
+    "SKIP_ENV_VALIDATION",
+    "PRISMA_MODE"
   ]
 }
