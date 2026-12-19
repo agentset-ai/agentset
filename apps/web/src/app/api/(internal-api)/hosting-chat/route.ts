@@ -1,10 +1,13 @@
 import type { SearchToolConfig } from "@/lib/agentic-search/tools";
 import { agenticSearchPipeline } from "@/lib/agentic-search";
 import { agenticTools } from "@/lib/agentic-search/tools";
-import { AgentsetApiError, exceededLimitError } from "@/lib/api/errors";
+import { AgentsetApiError } from "@/lib/api/errors";
 import { withPublicApiHandler } from "@/lib/api/handler/public";
 import { hostingAuth } from "@/lib/api/hosting-auth";
-import { ratelimit } from "@/lib/api/rate-limit";
+import {
+  checkHostingSearchQuota,
+  limitHostingVisitor,
+} from "@/lib/api/hosting-limits";
 import { parseRequestBody } from "@/lib/api/utils";
 import { waitUntil } from "@vercel/functions";
 import { convertToModelMessages, pruneMessages } from "ai";
@@ -15,7 +18,6 @@ import {
   getNamespaceLanguageModel,
   getNamespaceVectorStore,
 } from "@agentset/engine";
-import { INFINITY_NUMBER } from "@agentset/utils";
 
 import { hostingChatSchema } from "./schema";
 
@@ -122,34 +124,8 @@ export const POST = withPublicApiHandler(
 
     await hostingAuth(req, hosting);
 
-    // this is an anonymous surface: rate limit per visitor IP
-    const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-    const { success } = await ratelimit(30, "1 m").limit(
-      `hosting-chat:${hosting.id}:${ip}`,
-    );
-    if (!success) {
-      throw new AgentsetApiError({
-        code: "rate_limit_exceeded",
-        message: "Too many requests.",
-      });
-    }
-
-    // block orgs that already exceeded their retrieval quota
-    const organization = hosting.namespace.organization;
-    if (
-      INFINITY_NUMBER !== organization.searchLimit &&
-      organization.searchUsage >= organization.searchLimit
-    ) {
-      throw new AgentsetApiError({
-        code: "rate_limit_exceeded",
-        message: exceededLimitError({
-          plan: organization.plan,
-          limit: organization.searchLimit,
-          type: "retrievals",
-        }),
-      });
-    }
+    await limitHostingVisitor(req, "hosting-chat", hosting.id);
+    checkHostingSearchQuota(hosting.namespace.organization);
 
     const languageModel = getNamespaceLanguageModel(hosting.llmConfig?.model);
     const [vectorStore, embeddingModel] = await Promise.all([
