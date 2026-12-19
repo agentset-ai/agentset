@@ -24,6 +24,7 @@
     "fmt:check": "bun fmt --check",
     "lint": "bun lint",
     "lint:fix": "bun lint --fix",
+    "lint:ratchet": "bun scripts/lint-ratchet.ts",
     "lint:ws": "sherif",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",

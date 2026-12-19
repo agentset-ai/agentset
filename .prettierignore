@@ -1,6 +1,9 @@
 # Read by `bun fmt` and editor Prettier (with .gitignore)
 packages/db/generated/
 
+# Written by `bun lint --suppress-all` / `--prune-suppressions`
+eslint-suppressions.json
+
 # Vendored agent skills and editor rules
 .agents/
 .claude/
