@@ -95,6 +95,17 @@ describe("G-authz harness self-test", () => {
     ]);
   });
 
+  it("refuses a lazy router section, whose procedures it can't list", () => {
+    const router = app.extra() as Record<string, AnyRouter>;
+    const { lazy } = app.modules.orpcServer;
+    expect(() =>
+      mountRouter(app.modules, {
+        ...router,
+        internal: lazy(() => Promise.resolve({ default: router.internal! })),
+      }),
+    ).toThrow("lazy router at internal");
+  });
+
   it("fails a procedure without the role check", async () => {
     expect(
       await failuresOf({ drop: "role" }, ["internal.webhooks.remove"]),

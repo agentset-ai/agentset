@@ -25,6 +25,7 @@ const loadModules = async () => {
     { RPCLink },
     { createRpcHandler },
     { createRestHandler, restHandlerOptions },
+    { assertEager },
     { router },
     { db },
   ] = await Promise.all([
@@ -33,6 +34,7 @@ const loadModules = async () => {
     import("@orpc/client/fetch"),
     import("../../src/orpc/handlers/rpc"),
     import("../../src/orpc/handlers/rest"),
+    import("../../src/orpc/handlers/routes"),
     import("../../src/router/index"),
     import("@agentset/db/client"),
   ]);
@@ -43,6 +45,7 @@ const loadModules = async () => {
     createRpcHandler,
     createRestHandler,
     restHandlerOptions,
+    assertEager,
     router: router as AnyRouter,
     disconnect: () => db.$disconnect(),
   };
@@ -70,10 +73,13 @@ const sessionFrom = (headers: Headers) => {
   );
 };
 
-/** The router's procedures with their dotted paths. */
+/**
+ * The router's procedures with their dotted paths. A `lazy()` section throws:
+ * traversal would skip its procedures, and they'd get no row.
+ */
 const proceduresOf = (modules: AuthzModules, router: AnyRouter) => {
   const entries: ProcedureEntry[] = [];
-  modules.orpcServer.traverseContractProcedures(
+  const lazies = modules.orpcServer.traverseContractProcedures(
     { router, path: [] },
     ({ contract, path }) => {
       entries.push({
@@ -82,6 +88,7 @@ const proceduresOf = (modules: AuthzModules, router: AnyRouter) => {
       });
     },
   );
+  modules.assertEager(lazies);
   return entries;
 };
 
