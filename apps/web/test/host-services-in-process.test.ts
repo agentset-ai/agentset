@@ -1,8 +1,7 @@
 /**
  * The proxy resolves hostings, sessions, hosting access and the default
  * organization in process (L3-01). It never calls back into the app over
- * HTTP, so nothing request-derived or secret goes into an outgoing request,
- * and there are no internal routes left to guard.
+ * HTTP, and the internal routes it used to call are gone.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
