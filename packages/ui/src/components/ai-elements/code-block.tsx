@@ -5,6 +5,7 @@ import type {
   BundledLanguage,
   BundledTheme,
   HighlighterGeneric,
+  SpecialLanguage,
   ThemedToken,
 } from "shiki";
 import {
@@ -100,9 +101,11 @@ const LineSpan = ({
 );
 
 // Types
+export type CodeBlockLanguage = BundledLanguage | SpecialLanguage;
+
 type CodeBlockProps = HTMLAttributes<HTMLDivElement> & {
   code: string;
-  language: BundledLanguage;
+  language: CodeBlockLanguage;
   showLineNumbers?: boolean;
 };
 
@@ -133,14 +136,14 @@ const tokensCache = new Map<string, TokenizedCode>();
 // Subscribers for async token updates
 const subscribers = new Map<string, Set<(result: TokenizedCode) => void>>();
 
-const getTokensCacheKey = (code: string, language: BundledLanguage) => {
+const getTokensCacheKey = (code: string, language: CodeBlockLanguage) => {
   const start = code.slice(0, 100);
   const end = code.length > 100 ? code.slice(-100) : "";
   return `${language}:${code.length}:${start}:${end}`;
 };
 
 const getHighlighter = (
-  language: BundledLanguage,
+  language: CodeBlockLanguage,
 ): Promise<HighlighterGeneric<BundledLanguage, BundledTheme>> => {
   const cached = highlighterCache.get(language);
   if (cached) {
@@ -175,7 +178,7 @@ const createRawTokens = (code: string): TokenizedCode => ({
 // Synchronous highlight with callback for async results
 export const highlightCode = (
   code: string,
-  language: BundledLanguage,
+  language: CodeBlockLanguage,
   // oxlint-disable-next-line eslint-plugin-promise(prefer-await-to-callbacks)
   callback?: (result: TokenizedCode) => void,
 ): TokenizedCode | null => {
@@ -384,7 +387,7 @@ export const CodeBlockContent = ({
   showLineNumbers = false,
 }: {
   code: string;
-  language: BundledLanguage;
+  language: CodeBlockLanguage;
   showLineNumbers?: boolean;
 }) => {
   // Memoized raw tokens for immediate display
@@ -562,7 +565,7 @@ export const MultiLanguageCodeBlock = ({
 }: {
   languages: {
     code: string;
-    language: BundledLanguage;
+    language: CodeBlockLanguage;
     title?: string;
   }[];
   defaultIndex?: number;
@@ -575,7 +578,7 @@ export const MultiLanguageCodeBlock = ({
   }, []);
 
   return (
-    <CodeBlock code={code} language={language as BundledLanguage}>
+    <CodeBlock code={code} language={language}>
       <CodeBlockHeader>
         <CodeBlockTitle>
           <FileIcon size={14} />
@@ -615,7 +618,7 @@ export const SingleLanguageCodeBlock = ({
   header = true,
 }: {
   code: string;
-  language: BundledLanguage;
+  language: CodeBlockLanguage;
   className?: string;
   header?: boolean;
 }) => {

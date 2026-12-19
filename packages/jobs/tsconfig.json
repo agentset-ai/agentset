@@ -1,5 +1,8 @@
 {
   "extends": "@agentset/tsconfig/internal-package.json",
+  "compilerOptions": {
+    "jsx": "preserve"
+  },
   "include": ["src", "scripts"],
   "exclude": ["node_modules"]
 }
