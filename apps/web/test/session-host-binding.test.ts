@@ -11,7 +11,6 @@ import { mockWebEnv } from "./helpers/env";
 type Region = "us" | "eu";
 
 const AUTH_SECRET = "better-auth-secret-0123456789abcdefghijkl";
-const INTERNAL_SECRET = "internal-middleware-secret-0123456789abcdef";
 const COOKIE = "__Secure-better-auth.session_token";
 const EMAIL = "user@example.com";
 const HOSTING_HOST = "docs.example.com";
@@ -58,7 +57,6 @@ const mockEnv = (region: Region, env: Record<string, unknown>) => {
       NODE_ENV: "test",
       BETTER_AUTH_SECRET: AUTH_SECRET,
       BETTER_AUTH_URL: "https://app.agentset.ai",
-      INTERNAL_MIDDLEWARE_SECRET: INTERNAL_SECRET,
       GITHUB_CLIENT_ID: "github-id",
       GITHUB_CLIENT_SECRET: "github-secret",
       ...env,
@@ -185,6 +183,9 @@ afterEach(() => {
     "@agentset/engine/errors",
     "@vercel/functions",
     "next/server",
+    "@agentset/api/hosting/resolve",
+    "@agentset/api/hosting/access",
+    "@agentset/api/hosting/default-org",
   ]) {
     vi.doUnmock(path);
   }
@@ -383,32 +384,26 @@ describe.each(REGIONS)(
       }
     });
 
-    it("is resolved by the middleware session route for its host only", async () => {
+    it("is resolved by the middleware session lookup for its host only", async () => {
       const { signIn } = await load(region, env);
       const cookie = await signIn(HOSTING_HOST);
-      const { GET } =
-        await import("@/app/api/(internal-api)/middleware/session/route");
+      const { getMiddlewareSession } =
+        await import("@/lib/middleware/get-session");
 
-      const resolve = async (host: string) => {
-        const res = await GET(
-          new NextRequest(
-            `https://${appHost}/api/middleware/session?host=${host}`,
-            {
-              headers: {
-                host: appHost,
-                cookie,
-                "x-agentset-middleware-secret": INTERNAL_SECRET,
-              },
-            },
-          ),
+      const resolve = (host: string) =>
+        getMiddlewareSession(
+          new NextRequest(`https://${host}/`, { headers: { host, cookie } }),
         );
-        expect(res.status).toBe(200);
-        return ((await res.json()) as { session: SessionResult }).session;
-      };
 
-      expect((await resolve(HOSTING_HOST))?.user.email).toBe(EMAIL);
+      const own = await resolve(HOSTING_HOST);
+      expect(own.state).toBe("signed-in");
+      expect(own.state === "signed-in" && own.session.user.email).toBe(EMAIL);
+      expect(
+        own.state === "signed-in" &&
+          (own.session.session as { host?: string }).host,
+      ).toBe(HOSTING_HOST);
       for (const host of OTHER_HOSTS) {
-        expect(await resolve(host)).toBeNull();
+        expect(await resolve(host)).toEqual({ state: "signed-out" });
       }
     });
   },
@@ -701,33 +696,28 @@ describe("session lookups that fail", () => {
     ).resolves.toBeNull();
   });
 
-  it("make the middleware session route fail instead of answering signed out", async () => {
+  it("make the middleware session lookup unknown instead of signed out", async () => {
     const { signIn, store } = await load("us");
     const cookie = await signIn(HOSTING_HOST);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const { GET } =
-      await import("@/app/api/(internal-api)/middleware/session/route");
-    const resolve = (host: string) =>
-      GET(
-        new NextRequest(
-          `https://app.agentset.ai/api/middleware/session?host=${encodeURIComponent(host)}`,
-          {
-            headers: {
-              cookie,
-              "x-agentset-middleware-secret": INTERNAL_SECRET,
-            },
-          },
-        ),
+    const { getMiddlewareSession } =
+      await import("@/lib/middleware/get-session");
+    const resolve = (host: string | null) =>
+      getMiddlewareSession(
+        new NextRequest(`https://${HOSTING_HOST}/`, {
+          headers: { cookie, ...(host === null ? {} : { host }) },
+        }),
       );
 
-    expect((await resolve("bad host/with space")).status).toBeGreaterThan(399);
+    expect(await resolve("bad host/with space")).toEqual({ state: "unknown" });
+    expect(await resolve("")).toEqual({ state: "unknown" });
 
     Object.defineProperty(store, "session", {
       get: () => {
         throw new Error("database unavailable");
       },
     });
-    expect((await resolve(HOSTING_HOST)).status).toBe(500);
+    expect(await resolve(HOSTING_HOST)).toEqual({ state: "unknown" });
   });
 
   it("make the auth route answer 400 without a host", async () => {
@@ -781,42 +771,35 @@ const HOSTING_ROUTE = {
   namespaceId: "ns_1",
 };
 
-// the proxy, with its internal fetches answered in process; session lookups go
-// through the real middleware session route
+// the proxy, with the hosting and organization lookups stubbed; session
+// lookups go through the real auth instances, in process. The proxy may not
+// fetch anything.
 const loadProxy = async (region: Region, env: Record<string, unknown>) => {
   const loaded = await load(region, env);
-  vi.doMock("@vercel/functions", () => ({
-    getCache: () => ({
-      get: () => Promise.resolve(undefined),
-      set: () => Promise.resolve(),
-    }),
+  vi.doMock("@agentset/api/hosting/resolve", () => ({
+    resolveHosting: () => Promise.resolve(HOSTING_ROUTE),
   }));
-  const sessionRoute =
-    await import("@/app/api/(internal-api)/middleware/session/route");
+  vi.doMock("@agentset/api/hosting/access", () => ({
+    canAccessHosting: () => Promise.resolve(true),
+  }));
+  vi.doMock("@agentset/api/hosting/default-org", () => ({
+    getDefaultOrganizationSlug: () => Promise.resolve("acme"),
+  }));
 
-  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
-    switch (new URL(url).pathname) {
-      case "/api/middleware/session":
-        return sessionRoute.GET(
-          new NextRequest(url, { headers: init?.headers }),
-        );
-      case "/api/middleware/hosting":
-        return Promise.resolve(Response.json({ hosting: HOSTING_ROUTE }));
-      case "/api/middleware/hosting/access":
-        return Promise.resolve(Response.json({ hasAccess: true }));
-      case "/api/middleware/default-org":
-        return Promise.resolve(Response.json({ slug: "acme" }));
-      default:
-        return Promise.reject(new Error(`unexpected fetch: ${url}`));
-    }
-  });
+  const fetchMock = vi.fn((url: string) =>
+    Promise.reject(new Error(`unexpected fetch: ${url}`)),
+  );
+  vi.stubGlobal("fetch", fetchMock);
 
   const { proxy } = await import("@/proxy");
-  const visit = async (host: string, path: string, cookie: string) =>
-    proxy(
+  const visit = async (host: string, path: string, cookie: string) => {
+    const res = await proxy(
       new NextRequest(`https://${host}${path}`, { headers: { host, cookie } }),
       { waitUntil: vi.fn() } as unknown as NextFetchEvent,
     );
+    expect(fetchMock).not.toHaveBeenCalled();
+    return res;
+  };
 
   const breakDatabase = () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);

@@ -125,26 +125,25 @@ const ROWS: Row[] = [
     tags: ["@smoke"],
   },
 
-  // H2 preview hosts: US resolves them as the short domain (hosting lookup), EU as the app host
-  region === "eu"
-    ? {
-        id: "H2",
-        desc: "*.vercel.app is the app host (EU)",
-        host: HOSTS.preview,
-        path: "/",
-        headers: HTML,
-        status: 307,
-        location: "/login",
-      }
-    : {
-        id: "H2",
-        desc: "*.vercel.app is a hosting lookup (US)",
-        host: HOSTS.preview,
-        path: "/",
-        headers: HTML,
-        status: 200,
-        contains: PAGE.hostingNotFound,
-      },
+  // H2 preview hosts are app hosts on both regions (F-3; US looked them up
+  // as a hosting before L3-01)
+  {
+    id: "H2",
+    desc: `*.vercel.app is the app host (${region.toUpperCase()})`,
+    host: HOSTS.preview,
+    path: "/",
+    headers: HTML,
+    status: 307,
+    location: "/login",
+  },
+  {
+    id: "H2",
+    desc: `*.vercel.app sitemap lists the app host (${region.toUpperCase()})`,
+    host: HOSTS.preview,
+    path: "/sitemap.xml",
+    status: 200,
+    contains: `<loc>https://${app}</loc>`,
+  },
 
   // A1–A4 app host
   {
@@ -353,12 +352,12 @@ const ROWS: Row[] = [
   },
   {
     id: "D1",
-    desc: "WWW. kept (strip runs before lowercasing)",
+    desc: "WWW. stripped (lowercased first, R:SS §5.3a; kept before L3-01)",
     host: `WWW.${publicDomain}`,
     path: "/",
     headers: HTML,
     status: 200,
-    contains: PAGE.hostingNotFound,
+    contains: "E2E Docs",
   },
 
   // X1–X6 hosting access

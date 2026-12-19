@@ -1,20 +1,18 @@
 import type { NextRequest } from "next/server";
 
-import { isEuRegion } from "@agentset/utils";
+import { normalizeHost } from "@agentset/api/hosting/normalize-host";
 
-import { APP_HOSTNAME, SHORT_DOMAIN } from "../constants";
+import { APP_HOSTNAME } from "../constants";
 
 export const parse = (req: NextRequest) => {
-  let domain = req.headers.get("host") as string;
+  // lowercased, then www. stripped
+  let domain = normalizeHost(req.headers.get("host") ?? "");
   // path is the path of the URL (e.g. agentset.ai/stats/github -> /stats/github)
   const path = req.nextUrl.pathname;
 
-  // remove www. from domain and convert to lowercase
-  domain = domain.replace(/^www./, "").toLowerCase();
-
   if (domain.endsWith(".vercel.app")) {
-    // for local development and preview URLs
-    domain = isEuRegion ? APP_HOSTNAME : SHORT_DOMAIN;
+    // deployment URLs (previews) are app hosts in every region (F-3)
+    domain = APP_HOSTNAME;
   }
 
   // fullPath is the full URL path (along with search params)

@@ -163,53 +163,101 @@ describe("hostname constants", () => {
   });
 });
 
-describe("vercel.app hosts", () => {
+describe("request hosts", () => {
   const request = (host: string) =>
     new NextRequest(`https://${host}/some/path?q=1`, { headers: { host } });
 
-  it("maps to the short domain on us", async () => {
+  // F-3: deployment URLs are app hosts on every region
+  it.each<[string, Scenario, string]>([
+    [
+      "us production",
+      { region: "us", env: { NEXT_PUBLIC_VERCEL_ENV: "production" } },
+      "app.agentset.ai",
+    ],
+    [
+      "us preview",
+      { region: "us", env: { NEXT_PUBLIC_VERCEL_ENV: "preview" } },
+      "staging.agentset.ai",
+    ],
+    ["us development", { region: "us", env: {} }, "localhost:3000"],
+    [
+      "eu production",
+      {
+        region: "eu",
+        env: { NEXT_PUBLIC_VERCEL_ENV: "production", ...EU_HOSTNAMES },
+      },
+      "eu.agentset.ai",
+    ],
+  ])(
+    "maps *.vercel.app to the app hostname on %s",
+    async (_label, scenario, appHostname) => {
+      const { constants, middleware } = await load(scenario);
+
+      for (const host of [
+        "app-git-branch.vercel.app",
+        "APP-GIT-BRANCH.VERCEL.APP",
+        "www.app-git-branch.vercel.app",
+      ]) {
+        const { domain } = middleware.parse(request(host));
+        expect(domain).toBe(appHostname);
+        expect(constants.APP_HOSTNAMES.has(domain)).toBe(true);
+      }
+    },
+  );
+
+  it.each<[string, string]>([
+    ["app.agentset.ai", "app.agentset.ai"],
+    ["App.Agentset.AI", "app.agentset.ai"],
+    ["www.App.Agentset.ai", "app.agentset.ai"],
+    // lowercased before www. is stripped (R:SS §5.3a)
+    ["WWW.App.Agentset.ai", "app.agentset.ai"],
+    ["wwwx.docs.example.com", "wwwx.docs.example.com"],
+    ["www-docs.example.com", "www-docs.example.com"],
+    ["api.eu.agentset.ai", "api.eu.agentset.ai"],
+    // ports stay: local hosts and their Domain.slug values carry them
+    ["Acme.localhost:3000", "acme.localhost:3000"],
+  ])("normalizes %s to %s", async (host, domain) => {
     const { middleware } = await load({
       region: "us",
       env: { NEXT_PUBLIC_VERCEL_ENV: "production" },
     });
 
-    expect(middleware.parse(request("app-git-branch.vercel.app")).domain).toBe(
-      "agentset.ai",
-    );
-    expect(middleware.parse(request("www.App.Agentset.ai")).domain).toBe(
-      "app.agentset.ai",
-    );
+    expect(middleware.parse(request(host)).domain).toBe(domain);
   });
 
-  it("maps to the app hostname on eu", async () => {
-    const { middleware } = await load({
-      region: "eu",
-      env: { NEXT_PUBLIC_VERCEL_ENV: "production", ...EU_HOSTNAMES },
-    });
-
-    expect(
-      middleware.parse(request("app-eu-git-branch.vercel.app")).domain,
-    ).toBe("eu.agentset.ai");
-    expect(middleware.parse(request("api.eu.agentset.ai")).domain).toBe(
-      "api.eu.agentset.ai",
-    );
-  });
-
-  it.each<[Scenario, string]>([
+  // F-3: the sitemap of a deployment URL lists the app host, like parse()
+  // (US listed the short domain before L3-01)
+  it.each<[string, Scenario, string, string]>([
     [
+      "us",
       { region: "us", env: { NEXT_PUBLIC_VERCEL_ENV: "production" } },
-      "https://agentset.ai",
+      "x.vercel.app",
+      "https://app.agentset.ai",
     ],
     [
+      "us preview",
+      { region: "us", env: { NEXT_PUBLIC_VERCEL_ENV: "preview" } },
+      "x.vercel.app",
+      "https://staging.agentset.ai",
+    ],
+    [
+      "eu",
       {
         region: "eu",
         env: { NEXT_PUBLIC_VERCEL_ENV: "production", ...EU_HOSTNAMES },
       },
+      "x.vercel.app",
       "https://eu.agentset.ai",
     ],
-  ])("builds the sitemap url on %j", async (scenario, url) => {
+    [
+      "a custom domain",
+      { region: "us", env: { NEXT_PUBLIC_VERCEL_ENV: "production" } },
+      "docs.example.com",
+      "https://docs.example.com",
+    ],
+  ])("builds the sitemap url on %s", async (_label, scenario, host, url) => {
     vi.doMock("next/headers", () => ({
-      headers: () => Promise.resolve(new Headers({ host: "x.vercel.app" })),
+      headers: () => Promise.resolve(new Headers({ host })),
     }));
     await load(scenario);
     const { default: sitemap } = await import("@/app/sitemap");

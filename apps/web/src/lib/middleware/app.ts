@@ -3,50 +3,11 @@ import { NextResponse } from "next/server";
 import { parse } from "@/lib/middleware/utils";
 import { getSessionCookie } from "better-auth/cookies";
 
+import { getDefaultOrganizationSlug } from "@agentset/api/hosting/default-org";
+
 import { HOSTING_PREFIX } from "../constants";
 import { deleteSessionCookie, getMiddlewareSession } from "./get-session";
 import HostingMiddleware from "./hosting";
-import {
-  getInternalMiddlewareHeaders,
-  getInternalMiddlewareUrl,
-} from "./internal-api";
-
-const getDefaultOrganizationSlug = async (
-  req: NextRequest,
-  filter: {
-    userId: string;
-    activeOrganizationId: string | null;
-  },
-) => {
-  const searchParams = new URLSearchParams({
-    userId: filter.userId,
-  });
-
-  if (filter.activeOrganizationId) {
-    searchParams.set("activeOrganizationId", filter.activeOrganizationId);
-  }
-
-  const response = await fetch(
-    getInternalMiddlewareUrl(
-      `/api/middleware/default-org?${searchParams.toString()}`,
-    ),
-    {
-      headers: getInternalMiddlewareHeaders(req),
-      cache: "no-store",
-    },
-  );
-
-  if (!response.ok) {
-    return null;
-  }
-
-  try {
-    const data = (await response.json()) as { slug: string | null };
-    return data.slug;
-  } catch {
-    return null;
-  }
-};
 
 export default async function AppMiddleware(
   req: NextRequest,
@@ -79,7 +40,7 @@ export default async function AppMiddleware(
 
   if (result.state !== "signed-in") {
     // show the login page instead of sending /login to / and back; delete the
-    // cookie only once the route confirms it has no session
+    // cookie only once the lookup confirms it has no session
     const res = isLoginPage
       ? page()
       : NextResponse.redirect(new URL("/login", req.url));
@@ -93,7 +54,7 @@ export default async function AppMiddleware(
 
   // redirect to the default org
   const { session } = result;
-  const orgSlug = await getDefaultOrganizationSlug(req, {
+  const orgSlug = await getDefaultOrganizationSlug({
     userId: session.user.id,
     activeOrganizationId: session.session.activeOrganizationId ?? null,
   });
