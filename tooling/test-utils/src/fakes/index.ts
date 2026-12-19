@@ -34,6 +34,7 @@ export * from "./s3-recorder";
 export * from "./stripe";
 export * from "./tinybird";
 export * from "./trigger";
+export * from "./upstash-redis";
 export * from "./vercel-api";
 export * from "./vercel-functions";
 

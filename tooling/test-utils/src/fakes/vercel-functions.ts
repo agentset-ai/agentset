@@ -2,7 +2,9 @@ import { globalSlot } from "./state";
 
 /**
  * `waitUntil` promises are collected so a test can await them (the response
- * is complete only once its background work settled), plus a runtime cache.
+ * is complete only once its background work settled), plus a runtime cache
+ * that round-trips values through JSON as Vercel's does (off Vercel,
+ * `getCache()` keeps live objects in memory instead).
  */
 export const vercelFunctionsFake = globalSlot("vercelFunctions", () => ({
   pending: [] as Promise<unknown>[],
@@ -47,7 +49,10 @@ const getCache = () => ({
     value: unknown,
     options?: { tags?: string[]; ttl?: number },
   ) => {
-    vercelFunctionsFake.cache.set(key, { value, tags: options?.tags ?? [] });
+    vercelFunctionsFake.cache.set(key, {
+      value: JSON.parse(JSON.stringify(value)) as unknown,
+      tags: options?.tags ?? [],
+    });
   },
   delete: async (key: string) => {
     vercelFunctionsFake.cache.delete(key);
