@@ -1,9 +1,10 @@
 /**
  * Makes a recording deterministic without hiding behaviour:
- * - headers: only content-type, retry-after, x-ratelimit-{limit,remaining,
- *   reset}, allow and location are kept; reset and retry-after values (epoch
- *   ms) become a shared token (`<reset>`, a second distinct value `<reset:2>`);
- *   location only records presence;
+ * - headers: content-type, retry-after, x-ratelimit-{limit,remaining,reset},
+ *   allow and location are kept; reset and retry-after values (epoch ms)
+ *   become a shared token (`<reset>`, a second distinct value `<reset:2>`);
+ *   location and any other header (bar transport ones) only record presence,
+ *   so an added or dropped header fails;
  * - ids: only the generated cuid part is replaced (`ns_<cuid:1>` keeps its
  *   prefix), consistently across response and side effects;
  * - cursors: decoded (`cursor(<id>@<ms>)`), then normalized like the rest;
@@ -26,6 +27,17 @@ export const KEPT_HEADERS = [
 ] as const;
 
 const RESET_HEADERS = new Set(["retry-after", "x-ratelimit-reset"]);
+
+/** Set by the transport, not the handler. */
+const TRANSPORT_HEADERS = new Set([
+  "connection",
+  "content-length",
+  "date",
+  "keep-alive",
+  "transfer-encoding",
+  "vary",
+]);
+const KEPT = new Set<string>(KEPT_HEADERS);
 
 const CUID = /(?<![A-Za-z0-9])c[a-z0-9]{20,31}(?![A-Za-z0-9])/g;
 const ISO =
@@ -120,6 +132,11 @@ export const createNormalizer = ({ startedAt, endedAt }: NormalizeContext) => {
         result[name] = "<present>";
       } else {
         result[name] = header;
+      }
+    }
+    for (const name of [...raw.keys()].sort()) {
+      if (!KEPT.has(name) && !TRANSPORT_HEADERS.has(name)) {
+        result[name] = "<present>";
       }
     }
     return result;
