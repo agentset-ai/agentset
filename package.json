@@ -25,6 +25,10 @@
     "lint:fix": "turbo run lint --continue -- --fix --cache --cache-location .cache/.eslintcache",
     "lint:ws": "bunx sherif@latest",
     "postinstall": "bun run lint:ws",
+    "test:contract": "cd apps/web && bun run test:contract",
+    "test:contract:record": "cd apps/web && bun run test:contract:record",
+    "test:integration": "cd apps/web && bun run test:integration",
+    "test:services": "docker compose -f tooling/test-utils/compose.yml up -d --wait",
     "typecheck": "turbo run typecheck",
     "ui-add": "turbo run ui-add"
   },

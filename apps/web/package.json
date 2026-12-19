@@ -15,6 +15,9 @@
     "preview": "next build && next start",
     "start": "bun --env-file=../../.env run next start",
     "test": "vitest run",
+    "test:contract": "vitest run -c vitest.contract.config.ts",
+    "test:contract:record": "CONTRACT_RECORD=1 vitest run -c vitest.contract.config.ts",
+    "test:integration": "vitest run -c vitest.integration.config.ts",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
