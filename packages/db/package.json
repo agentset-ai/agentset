@@ -16,15 +16,13 @@
     "build": "tsc",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "dev": "tsc",
-    "format": "prettier --check . --ignore-path ../../.gitignore",
-    "lint": "eslint",
     "db:generate": "PRISMA_MODE=generate bun --env-file=../../.env run prisma generate",
     "db:deploy": "bun --env-file=../../.env run prisma migrate deploy",
     "db:deploy:eu": "bun --env-file=../../.env.eu.local run prisma migrate deploy",
     "db:status:eu": "bun --env-file=../../.env.eu.local run prisma migrate status",
     "db:studio": "bun --env-file=../../.env run prisma studio",
     "db:migrate": "bun --env-file=../../.env run prisma migrate dev",
-    "typecheck": "tsc --noEmit --emitDeclarationOnly false"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@agentset/utils": "workspace:*",

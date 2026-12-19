@@ -6,10 +6,8 @@
     "trigger:dev": "bun --env-file=./.env run trigger dev",
     "trigger:deploy": "bun --env-file=./.env run trigger deploy --skip-sync-env-vars",
     "trigger:deploy:eu": "bun --env-file=../../.env.eu.local scripts/check-eu-env.ts && bun --env-file=../../.env.eu.local run trigger deploy --env-file ../../.env.eu.local --skip-sync-env-vars",
-    "typecheck": "tsc --noEmit --emitDeclarationOnly false",
-    "clean": "git clean -xdf .cache .turbo .trigger node_modules",
-    "format": "prettier --check . --ignore-path ../../.gitignore",
-    "lint": "eslint"
+    "typecheck": "bun check --no-script",
+    "clean": "git clean -xdf .cache .turbo .trigger node_modules"
   },
   "prisma": {
     "schema": "prisma/schema/schema.prisma"

@@ -64,9 +64,7 @@
     "build": "tsc",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "dev": "tsc",
-    "format": "prettier --check . --ignore-path ../../.gitignore",
-    "lint": "eslint",
-    "typecheck": "tsc --noEmit --emitDeclarationOnly false",
+    "typecheck": "bun check --no-script",
     "ui-add": "bunx shadcn@latest add && prettier src --write --list-different"
   },
   "dependencies": {
