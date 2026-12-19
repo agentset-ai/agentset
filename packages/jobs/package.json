@@ -6,10 +6,10 @@
     "trigger:dev": "bun --env-file=./.env run trigger dev",
     "trigger:deploy": "bun --env-file=./.env run trigger deploy --skip-sync-env-vars",
     "trigger:deploy:eu": "bun --env-file=../../.env.eu.local scripts/check-eu-env.ts && bun --env-file=../../.env.eu.local run trigger deploy --env-file ../../.env.eu.local --skip-sync-env-vars",
-    "typecheck": "tsc --noEmit --emitDeclarationOnly false",
+    "typecheck": "bun check --no-script",
     "clean": "git clean -xdf .cache .turbo .trigger node_modules",
-    "format": "prettier --check . --ignore-path ../../.gitignore",
-    "lint": "eslint"
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "exports": {
     ".": "./src/index.ts"
@@ -36,12 +36,13 @@
     "@agentset/prettier-config": "workspace:*",
     "@agentset/tsconfig": "workspace:*",
     "@trigger.dev/build": "^4.3.0",
-    "@types/node": "^22.10.10",
+    "@types/node": "catalog:",
     "eslint": "catalog:",
     "prettier": "catalog:",
     "trigger.dev": "^4.3.0",
     "typescript": "catalog:",
-    "typescript-eslint": "^8.53.0"
+    "typescript-eslint": "^8.53.0",
+    "vitest": "catalog:"
   },
   "prettier": "@agentset/prettier-config"
 }

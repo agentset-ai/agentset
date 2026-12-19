@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fetchWebhookWithRetry,
   resolveWebhookDelivery,
-} from "../../../packages/jobs/src/webhook-delivery";
+} from "../src/webhook-delivery";
 
 const PAYLOAD = {
   id: "evt_1",

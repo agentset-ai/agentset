@@ -35,14 +35,14 @@ vi.mock("@trigger.dev/sdk", async (importOriginal) => ({
   },
 }));
 
-vi.mock("../../../packages/jobs/src/db", () => ({ getDb: () => mocks.db }));
-vi.mock("../../../packages/jobs/src/redis", () => ({
+vi.mock("../src/db", () => ({ getDb: () => mocks.db }));
+vi.mock("../src/redis", () => ({
   redis: { get: vi.fn(), del: vi.fn() },
 }));
-vi.mock("../../../packages/jobs/src/rate-limit", () => ({
+vi.mock("../src/rate-limit", () => ({
   rateLimit: vi.fn(),
 }));
-vi.mock("../../../packages/jobs/src/webhook", () => ({
+vi.mock("../src/webhook", () => ({
   emitDocumentWebhook: vi.fn(),
 }));
 
@@ -79,8 +79,7 @@ vi.mock("@agentset/stripe/plans", () => ({
 }));
 
 type Source =
-  | { type: "TEXT"; text: string }
-  | { type: "MANAGED_FILE"; key: string };
+  { type: "TEXT"; text: string } | { type: "MANAGED_FILE"; key: string };
 
 const TEXT_SOURCE: Source = { type: "TEXT", text: "Some private text" };
 const FILE_SOURCE: Source = { type: "MANAGED_FILE", key: "uploads/file.pdf" };
@@ -125,8 +124,8 @@ const importTasks = async (region: "us" | "eu") => {
     region,
     () =>
       Promise.all([
-        import("../../../packages/jobs/src/tasks/delete-document"),
-        import("../../../packages/jobs/src/tasks/process-document"),
+        import("../src/tasks/delete-document"),
+        import("../src/tasks/process-document"),
       ]),
   );
 

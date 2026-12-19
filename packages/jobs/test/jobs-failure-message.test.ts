@@ -39,14 +39,14 @@ vi.mock("@trigger.dev/sdk", async (importOriginal) => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
-vi.mock("../../../packages/jobs/src/db", () => ({ getDb: () => mocks.db }));
-vi.mock("../../../packages/jobs/src/redis", () => ({
+vi.mock("../src/db", () => ({ getDb: () => mocks.db }));
+vi.mock("../src/redis", () => ({
   redis: { get: vi.fn(), del: vi.fn() },
 }));
-vi.mock("../../../packages/jobs/src/rate-limit", () => ({
+vi.mock("../src/rate-limit", () => ({
   rateLimit: vi.fn(),
 }));
-vi.mock("../../../packages/jobs/src/webhook", () => ({
+vi.mock("../src/webhook", () => ({
   emitBulkDocumentWebhooks: vi.fn(),
   emitDocumentWebhook: mocks.emitDocumentWebhook,
   emitIngestJobWebhook: mocks.emitIngestJobWebhook,
@@ -80,10 +80,10 @@ const importTasks = async (region: "us" | "eu") => {
   const [{ processDocument }, { ingestJob }, { reIngestJob }, errors] =
     await importForRegion(region, () =>
       Promise.all([
-        import("../../../packages/jobs/src/tasks/process-document"),
-        import("../../../packages/jobs/src/tasks/ingest"),
-        import("../../../packages/jobs/src/tasks/re-ingest"),
-        import("../../../packages/jobs/src/errors"),
+        import("../src/tasks/process-document"),
+        import("../src/tasks/ingest"),
+        import("../src/tasks/re-ingest"),
+        import("../src/errors"),
       ]),
     );
 

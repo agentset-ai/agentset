@@ -1,3 +1,9 @@
 import baseConfig from "@agentset/eslint-config/base";
 
-export default [...baseConfig];
+/** @type {import('typescript-eslint').Config} */
+export default [
+  {
+    ignores: ["dist/**"],
+  },
+  ...baseConfig,
+];
