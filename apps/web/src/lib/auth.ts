@@ -23,6 +23,10 @@ import { getSocialProviders, getTrustedProviders } from "./auth-providers";
 import { APP_DOMAIN, APP_HOSTNAMES } from "./constants";
 import { getBaseUrl } from "./utils";
 
+// deployment URLs (*.vercel.app) are routed like app hosts, see middleware parse()
+const isAppHost = (host: string) =>
+  APP_HOSTNAMES.has(host) || host.endsWith(".vercel.app");
+
 export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
   const isUsingDefaultUrl = params?.baseUrl === env.BETTER_AUTH_URL;
   const socialProviders = getSocialProviders(env);
@@ -56,7 +60,7 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
         if (
           ctx.path === "/sign-in/magic-link" &&
           params &&
-          !APP_HOSTNAMES.has(new URL(params.baseUrl).host)
+          !isAppHost(new URL(params.baseUrl).host)
         ) {
           throw new APIError("FORBIDDEN", {
             message:
