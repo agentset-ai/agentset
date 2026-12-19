@@ -1,15 +1,17 @@
 # CI
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`. The required check is `ci-gate`.
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`. The required check is `ci-gate`. Separate workflows: `e2e.yml` (Playwright + SDK compat), `migration-lint.yml` (migration label + squawk) and `deploy.yml` (runs after a green `CI` on `main`).
 
-| Job                 | Checks                                                                                                                                         | Locally                                             |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `static`            | `bun run ci:static` (format, lint, sherif, typecheck), actionlint, zizmor                                                                      | `bun run ci:static`, `actionlint`, `zizmor .github` |
-| `unit`              | `bun run test`, only affected packages on PRs                                                                                                  | `bun run test`                                      |
-| `audit`             | high and critical `bun audit` advisories, minus `.github/audit-ignore.txt`                                                                     | `bun scripts/audit-deps.ts`                         |
-| `dependency-review` | new dependencies with high advisories (PRs only)                                                                                               |                                                     |
-| `openapi`           | `openapi/us.json` and `openapi/eu.json` equal the generator output; `oasdiff breaking` against the base branch fails on any error-level change | `bun run openapi:check`                             |
-| `ci-gate`           | every job passed (`dependency-review` may skip outside PRs)                                                                                    |                                                     |
+| Job                 | Checks                                                                                                                                          | Locally                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `static`            | `bun run ci:static` (format, lint, sherif, typecheck), lint suppressions never grow vs the base (`scripts/lint-ratchet.ts`), actionlint, zizmor | `bun run ci:static`, `actionlint`, `zizmor .github` |
+| `unit`              | `bun run test`, only affected packages on PRs                                                                                                   | `bun run test`                                      |
+| `integration`       | `bun run test:integration` on Postgres 17 + Redis 7 + SRH (`tooling/test-utils/compose.yml`), in `UTC` and `Africa/Cairo`                       | see `tooling/test-utils/README.md`                  |
+| `contract`          | `bun run test:contract`: public API goldens, US + EU, both mounts                                                                               | same services                                       |
+| `audit`             | high and critical `bun audit` advisories, minus `.github/audit-ignore.txt`                                                                      | `bun scripts/audit-deps.ts`                         |
+| `dependency-review` | new dependencies with high advisories (PRs only)                                                                                                |                                                     |
+| `openapi`           | `openapi/us.json` and `openapi/eu.json` equal the generator output; `oasdiff breaking` against the base branch fails on any error-level change  | `bun run openapi:check`                             |
+| `ci-gate`           | every job passed (`dependency-review` may skip outside PRs)                                                                                     |                                                     |
 
 ## Changing the public API
 

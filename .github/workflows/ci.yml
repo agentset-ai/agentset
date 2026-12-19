@@ -31,6 +31,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # the lint ratchet compares with the base commit
+          fetch-depth: 0
 
       - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
 
@@ -41,6 +43,23 @@ jobs:
           TURBO_TEAM: ${{ vars.TURBO_TEAM }}
           TURBO_CACHE: ${{ github.event_name == 'push' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
         run: bun run ci:static
+
+      - name: Lint suppressions only shrink
+        if: ${{ !cancelled() }}
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # PR: first parent of the merge commit = base branch tip.
+          # push: previous tip of main.
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            base=HEAD^1
+          else
+            base=$BEFORE
+          fi
+          case "$base" in
+            "" | 0000000000000000000000000000000000000000) base=HEAD~1 ;;
+          esac
+          bun scripts/lint-ratchet.ts "$base"
 
       - name: actionlint
         if: ${{ !cancelled() }}
@@ -86,6 +105,59 @@ jobs:
           else
             bun run test
           fi
+
+  # Real Postgres 17 + Redis 7 + SRH (tooling/test-utils/compose.yml, slot a
+  # ports), in UTC and a non-UTC zone.
+  integration:
+    name: integration (${{ matrix.tz }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        tz: [UTC, Africa/Cairo]
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      AGENTSET_TEST_SLOT: a
+      TZ: ${{ matrix.tz }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Test services (Postgres, Redis, SRH)
+        run: docker compose -f tooling/test-utils/compose.yml up -d --wait
+
+      - name: Integration tests
+        run: bun run test:integration
+
+  # Public API goldens (US + EU, both mounts) replayed in-process on Node 24.
+  contract:
+    name: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      AGENTSET_TEST_SLOT: a
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Test services (Postgres, Redis, SRH)
+        run: docker compose -f tooling/test-utils/compose.yml up -d --wait
+
+      - name: Contract replay
+        run: bun run test:contract
 
   audit:
     name: audit
@@ -184,7 +256,8 @@ jobs:
   ci-gate:
     name: ci-gate
     if: always()
-    needs: [static, unit, audit, dependency-review, openapi]
+    needs:
+      [static, unit, integration, contract, audit, dependency-review, openapi]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
