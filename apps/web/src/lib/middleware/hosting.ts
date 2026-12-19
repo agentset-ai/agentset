@@ -7,9 +7,10 @@ import { getSessionCookie } from "better-auth/cookies";
 import { isEuRegion } from "@agentset/utils";
 
 import type { Session } from "../auth-types";
+import type { MiddlewareSession } from "./get-session";
 import { HOSTING_PREFIX } from "../constants";
 import { isAllowedHostingEmail } from "../hosting-access";
-import { getMiddlewareSession } from "./get-session";
+import { deleteSessionCookie, getMiddlewareSession } from "./get-session";
 import {
   getInternalMiddlewareHeaders,
   getInternalMiddlewareUrl,
@@ -214,11 +215,23 @@ export default async function HostingMiddleware(
     return NextResponse.rewrite(new URL(`/hosting-not-found`, req.url));
 
   const sessionCookie = getSessionCookie(req);
+  // a cookie isn't a session: it may no longer resolve (bad signature,
+  // expired or deleted session); only protected hostings check it
+  const result: MiddlewareSession = !sessionCookie
+    ? { state: "signed-out" }
+    : hosting.protected
+      ? await getMiddlewareSession(req)
+      : { state: "unknown" };
+  // delete the cookie only once the route confirms it has no session
+  const withoutDeadCookie = (res: NextResponse) =>
+    sessionCookie && result.state === "signed-out"
+      ? deleteSessionCookie(res)
+      : res;
 
   if (fullPath === "/login") {
-    // if the domain is not protected, or there is a session cookie
+    // if the domain is not protected, or the visitor is signed in
     // AND the path is /login, redirect to /
-    if (!hosting.protected || sessionCookie) {
+    if (!hosting.protected || result.state === "signed-in") {
       const homeUrl = new URL(
         mode === "domain" ? "/" : `${HOSTING_PREFIX}${hosting.slug}`,
         req.url,
@@ -227,20 +240,22 @@ export default async function HostingMiddleware(
     }
 
     // otherwise, rewrite to the login page
-    return NextResponse.rewrite(new URL(`/${hosting.id}${fullPath}`, req.url));
+    return withoutDeadCookie(
+      NextResponse.rewrite(new URL(`/${hosting.id}${fullPath}`, req.url)),
+    );
   }
 
   if (hosting.protected) {
-    const session = sessionCookie ? await getMiddlewareSession(req) : null;
-
     // if the hosting is protected and there is no session, redirect to login
-    if (!session) {
+    if (result.state !== "signed-in") {
       const loginUrl = new URL(
         `/login${mode === "path" ? `?r=${encodeURIComponent(`${HOSTING_PREFIX}${hosting.slug}`)}` : ""}`,
         req.url,
       );
-      return NextResponse.redirect(loginUrl);
+      return withoutDeadCookie(NextResponse.redirect(loginUrl));
     }
+
+    const { session } = result;
 
     // if the user is not allowed to access this domain, rewrite to not-allowed
     if (!(await isAllowedHostingUser(req, hosting, session))) {

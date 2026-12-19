@@ -1,5 +1,6 @@
 import type * as BetterAuth from "better-auth";
 import type { BetterAuthPlugin } from "better-auth";
+import type { NextFetchEvent } from "next/server";
 import type * as NextServer from "next/server";
 import { NextRequest } from "next/server";
 import { memoryAdapter } from "better-auth/adapters/memory";
@@ -167,6 +168,7 @@ const load = async (region: Region, env: Record<string, unknown> = {}) => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   for (const path of [
     "@/env",
@@ -176,6 +178,7 @@ afterEach(() => {
     "@/services/api-key/create",
     "@agentset/emails",
     "@agentset/engine/errors",
+    "@vercel/functions",
     "next/server",
   ]) {
     vi.doUnmock(path);
@@ -760,3 +763,186 @@ describe("auth instances for hosts", () => {
     expect(built() - before).toBe(2);
   });
 });
+
+// a protected hosting served on HOSTING_HOST (and at /a/docs)
+const HOSTING_ROUTE = {
+  id: "hosting_1",
+  slug: "docs",
+  protected: true,
+  allowedEmails: [EMAIL],
+  allowedEmailDomains: [],
+  namespaceId: "ns_1",
+};
+
+// the proxy, with its internal fetches answered in process; session lookups go
+// through the real middleware session route
+const loadProxy = async (region: Region, env: Record<string, unknown>) => {
+  const loaded = await load(region, env);
+  vi.doMock("@vercel/functions", () => ({
+    getCache: () => ({
+      get: () => Promise.resolve(undefined),
+      set: () => Promise.resolve(),
+    }),
+  }));
+  const sessionRoute =
+    await import("@/app/api/(internal-api)/middleware/session/route");
+
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+    switch (new URL(url).pathname) {
+      case "/api/middleware/session":
+        return sessionRoute.GET(
+          new NextRequest(url, { headers: init?.headers }),
+        );
+      case "/api/middleware/hosting":
+        return Promise.resolve(Response.json({ hosting: HOSTING_ROUTE }));
+      case "/api/middleware/hosting/access":
+        return Promise.resolve(Response.json({ hasAccess: true }));
+      case "/api/middleware/default-org":
+        return Promise.resolve(Response.json({ slug: "acme" }));
+      default:
+        return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    }
+  });
+
+  const { proxy } = await import("@/proxy");
+  const visit = async (host: string, path: string, cookie: string) =>
+    proxy(
+      new NextRequest(`https://${host}${path}`, { headers: { host, cookie } }),
+      { waitUntil: vi.fn() } as unknown as NextFetchEvent,
+    );
+
+  const breakDatabase = () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    Object.defineProperty(loaded.store, "session", {
+      get: () => {
+        throw new Error("database unavailable");
+      },
+    });
+  };
+
+  return { ...loaded, visit, breakDatabase };
+};
+
+const redirectsTo = (res: Response) => res.headers.get("location");
+const rewritesTo = (res: Response) => {
+  const url = res.headers.get("x-middleware-rewrite");
+  return url ? new URL(url).pathname : null;
+};
+
+// the Set-Cookie headers that delete a cookie, by name
+const deletedCookies = (res: Response) =>
+  Object.fromEntries(
+    res.headers
+      .getSetCookie()
+      .filter((value) => /max-age=0/i.test(value))
+      .map((value) => [value.split("=")[0]!, value]),
+  );
+
+describe.each(REGIONS)(
+  "the proxy with a session cookie (%s)",
+  (region, appHost, env) => {
+    // the app, and a protected hosting on its custom domain
+    const SITES = [
+      { host: appHost, login: "/app.agentset.ai/login" },
+      { host: HOSTING_HOST, login: `/${HOSTING_ROUTE.id}/login` },
+    ];
+
+    type Loaded = Awaited<ReturnType<typeof loadProxy>>;
+    // cookies that no longer resolve to a session
+    const DEAD_COOKIES: [
+      string,
+      (loaded: Loaded, host: string) => Promise<string>,
+    ][] = [
+      // e.g. signed with a previous secret
+      ["a bad signature", () => Promise.resolve(`${COOKIE}=invalid.invalid`)],
+      [
+        "a deleted session",
+        async ({ signIn, store }, host) => {
+          const cookie = await signIn(host);
+          store.session.length = 0;
+          return cookie;
+        },
+      ],
+      [
+        "an expired session",
+        async ({ signIn, store }, host) => {
+          const cookie = await signIn(host);
+          store.session[0]!.expiresAt = new Date(Date.now() - 1000);
+          return cookie;
+        },
+      ],
+    ];
+
+    describe.each(SITES)("on $host", ({ host, login }) => {
+      it.each(DEAD_COOKIES)(
+        "deletes a cookie with %s instead of looping between / and /login",
+        async (_label, deadCookie) => {
+          const loaded = await loadProxy(region, env);
+          const cookie = await deadCookie(loaded, host);
+
+          const home = await loaded.visit(host, "/", cookie);
+          expect(redirectsTo(home)).toBe(`https://${host}/login`);
+          expect(deletedCookies(home)).toHaveProperty(COOKIE);
+
+          const page = await loaded.visit(host, "/login", cookie);
+          expect(redirectsTo(page)).toBeNull();
+          expect(rewritesTo(page)).toBe(login);
+
+          const deleted = deletedCookies(page)[COOKIE];
+          expect(deleted).toMatch(/path=\//i);
+          expect(deleted).toMatch(/secure/i);
+        },
+      );
+
+      it("keeps the cookie and shows the login page when the session can't be checked", async () => {
+        const loaded = await loadProxy(region, env);
+        const cookie = await loaded.signIn(host);
+        loaded.breakDatabase();
+
+        const home = await loaded.visit(host, "/", cookie);
+        expect(redirectsTo(home)).toBe(`https://${host}/login`);
+        expect(deletedCookies(home)).toEqual({});
+
+        const page = await loaded.visit(host, "/login", cookie);
+        expect(redirectsTo(page)).toBeNull();
+        expect(rewritesTo(page)).toBe(login);
+        expect(deletedCookies(page)).toEqual({});
+      });
+
+      it("sends a signed in visitor from /login home", async () => {
+        const loaded = await loadProxy(region, env);
+        const cookie = await loaded.signIn(host);
+
+        const page = await loaded.visit(host, "/login", cookie);
+        expect(redirectsTo(page)).toBe(`https://${host}/`);
+        expect(deletedCookies(page)).toEqual({});
+      });
+    });
+
+    it("opens the dashboard and the hosting for a signed in visitor", async () => {
+      const loaded = await loadProxy(region, env);
+
+      const app = await loaded.visit(
+        appHost,
+        "/",
+        await loaded.signIn(appHost),
+      );
+      expect(redirectsTo(app)).toBe(`https://${appHost}/acme`);
+
+      const hosting = await loaded.visit(
+        HOSTING_HOST,
+        "/",
+        await loaded.signIn(HOSTING_HOST),
+      );
+      expect(rewritesTo(hosting)).toBe(`/${HOSTING_ROUTE.id}/`);
+    });
+
+    it("deletes a dead cookie on a hosting in path mode", async () => {
+      const { visit } = await loadProxy(region, env);
+
+      const res = await visit(appHost, "/a/docs", `${COOKIE}=invalid.invalid`);
+      expect(redirectsTo(res)).toBe(`https://${appHost}/login?r=%2Fa%2Fdocs`);
+      expect(deletedCookies(res)).toHaveProperty(COOKIE);
+    });
+  },
+);

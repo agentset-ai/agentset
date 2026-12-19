@@ -1,3 +1,4 @@
+import type * as GetSession from "@/lib/middleware/get-session";
 import type { NextFetchEvent } from "next/server";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -58,9 +59,13 @@ const loadMiddleware = async ({
   vi.doMock("better-auth/cookies", () => ({
     getSessionCookie: () => "session-cookie",
   }));
-  vi.doMock("@/lib/middleware/get-session", () => ({
+  vi.doMock("@/lib/middleware/get-session", async (importOriginal) => ({
+    ...(await importOriginal<typeof GetSession>()),
     getMiddlewareSession: () =>
-      Promise.resolve({ user: { id: "user_1", email } }),
+      Promise.resolve({
+        state: "signed-in",
+        session: { user: { id: "user_1", email } },
+      }),
   }));
 
   const fetchMock = vi.fn((url: string) => {

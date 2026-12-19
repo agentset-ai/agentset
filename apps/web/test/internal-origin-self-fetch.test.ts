@@ -233,23 +233,49 @@ describe("middleware session fetch", () => {
     const { getMiddlewareSession } =
       await import("@/lib/middleware/get-session");
 
-    expect(await getMiddlewareSession(customDomainRequest())).toEqual(session);
+    expect(await getMiddlewareSession(customDomainRequest())).toEqual({
+      state: "signed-in",
+      session,
+    });
   });
 
-  it.each<[string, Response]>([
-    ["an error status", Response.json({ message: "x" }, { status: 401 })],
-    ["a non-json body", new Response("<html>")],
-  ])("returns no session on %s", async (_label, response) => {
+  it("is signed out when the route finds no session", async () => {
     mockEnv("us");
     vi.stubGlobal(
       "fetch",
-      vi.fn(() => Promise.resolve(response)),
+      vi.fn(() => Promise.resolve(Response.json({ session: null }))),
     );
 
     const { getMiddlewareSession } =
       await import("@/lib/middleware/get-session");
 
-    expect(await getMiddlewareSession(customDomainRequest())).toBeNull();
+    expect(await getMiddlewareSession(customDomainRequest())).toEqual({
+      state: "signed-out",
+    });
+  });
+
+  it.each<[string, () => Promise<Response>]>([
+    [
+      "an error status",
+      () => Promise.resolve(Response.json({ message: "x" }, { status: 500 })),
+    ],
+    [
+      "a missing route",
+      () => Promise.resolve(new Response("Not found", { status: 404 })),
+    ],
+    ["a non-json body", () => Promise.resolve(new Response("<html>"))],
+    ["a body without a session", () => Promise.resolve(Response.json({}))],
+    ["a failed fetch", () => Promise.reject(new TypeError("fetch failed"))],
+  ])("knows nothing about the session on %s", async (_label, respond) => {
+    mockEnv("us");
+    vi.stubGlobal("fetch", vi.fn(respond));
+
+    const { getMiddlewareSession } =
+      await import("@/lib/middleware/get-session");
+
+    expect(await getMiddlewareSession(customDomainRequest())).toEqual({
+      state: "unknown",
+    });
   });
 });
 
