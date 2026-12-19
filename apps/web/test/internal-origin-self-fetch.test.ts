@@ -308,8 +308,8 @@ describe("internal middleware routes", () => {
       },
     );
     vi.doMock("@agentset/db/client", () => ({ db }));
-    const getSessionForHost = vi.fn();
-    vi.doMock("@/lib/auth", () => ({ getSessionForHost }));
+    const loadSessionForHost = vi.fn();
+    vi.doMock("@/lib/auth", () => ({ loadSessionForHost }));
 
     const path = route.split("?")[0]!;
     const modules = {
@@ -333,7 +333,7 @@ describe("internal middleware routes", () => {
     );
 
     expect(res.status).toBe(401);
-    expect(getSessionForHost).not.toHaveBeenCalled();
+    expect(loadSessionForHost).not.toHaveBeenCalled();
   });
 });
 

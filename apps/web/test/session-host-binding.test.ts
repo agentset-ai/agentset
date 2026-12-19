@@ -1,3 +1,4 @@
+import type * as BetterAuth from "better-auth";
 import type { BetterAuthPlugin } from "better-auth";
 import type * as NextServer from "next/server";
 import { NextRequest } from "next/server";
@@ -169,6 +170,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   for (const path of [
     "@/env",
+    "better-auth",
     "better-auth/adapters/prisma",
     "@agentset/db/client",
     "@/services/api-key/create",
@@ -677,4 +679,74 @@ describe("session host hook", () => {
       ).resolves.toHaveLength(1);
     },
   );
+});
+
+describe("session lookups that fail", () => {
+  it("give no session for a host that isn't a valid host", async () => {
+    const { signIn, headersFor, lib } = await load("us");
+    const cookie = await signIn("app.agentset.ai");
+
+    await expect(
+      lib.getSessionForHost(headersFor("x", cookie), "bad host/with space"),
+    ).resolves.toBeNull();
+  });
+
+  it("make the middleware session route fail instead of answering signed out", async () => {
+    const { signIn, store } = await load("us");
+    const cookie = await signIn(HOSTING_HOST);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { GET } =
+      await import("@/app/api/(internal-api)/middleware/session/route");
+    const resolve = (host: string) =>
+      GET(
+        new NextRequest(
+          `https://app.agentset.ai/api/middleware/session?host=${encodeURIComponent(host)}`,
+          {
+            headers: {
+              cookie,
+              "x-agentset-middleware-secret": INTERNAL_SECRET,
+            },
+          },
+        ),
+      );
+
+    expect((await resolve("bad host/with space")).status).toBeGreaterThan(399);
+
+    Object.defineProperty(store, "session", {
+      get: () => {
+        throw new Error("database unavailable");
+      },
+    });
+    expect((await resolve(HOSTING_HOST)).status).toBe(500);
+  });
+});
+
+describe("auth instances for hosts", () => {
+  it("are built once per host", async () => {
+    vi.doMock("better-auth", async (importOriginal) => {
+      const original = await importOriginal<typeof BetterAuth>();
+      return { ...original, betterAuth: vi.fn(original.betterAuth) };
+    });
+    const { signIn, headersFor, lib } = await load("us");
+    const cookie = await signIn(HOSTING_HOST);
+    const { betterAuth } = await import("better-auth");
+    const built = () => vi.mocked(betterAuth).mock.calls.length;
+
+    const before = built();
+    const headers = headersFor(HOSTING_HOST, cookie);
+    for (const host of [HOSTING_HOST, "DOCS.example.com", HOSTING_HOST]) {
+      expect((await lib.getSessionForHost(headers, host))?.user.email).toBe(
+        EMAIL,
+      );
+    }
+    expect(built() - before).toBe(1);
+
+    expect(
+      await lib.getSessionForHost(headers, "other.example.com"),
+    ).toBeNull();
+    expect(
+      (await lib.getSessionForHost(headers, HOSTING_HOST))?.user.email,
+    ).toBe(EMAIL);
+    expect(built() - before).toBe(2);
+  });
 });

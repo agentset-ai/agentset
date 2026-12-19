@@ -1,7 +1,9 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { getSessionForHost } from "@/lib/auth";
+import { loadSessionForHost } from "@/lib/auth";
 import { isInternalMiddlewareRequest } from "@/lib/internal-api";
+
+const NO_STORE = { "cache-control": "no-store" };
 
 // the session of a middleware request, as resolved on that request's host
 export const GET = async (req: NextRequest) => {
@@ -14,10 +16,15 @@ export const GET = async (req: NextRequest) => {
     return NextResponse.json({ message: "host is required" }, { status: 400 });
   }
 
-  const session = await getSessionForHost(req.headers, host);
-
-  return NextResponse.json(
-    { session },
-    { headers: { "cache-control": "no-store" } },
-  );
+  try {
+    const session = await loadSessionForHost(req.headers, host);
+    return NextResponse.json({ session }, { headers: NO_STORE });
+  } catch (error) {
+    // not `session: null`, which makes the middleware delete the cookie
+    console.error("Failed to load the middleware session", error);
+    return NextResponse.json(
+      { message: "Failed to load the session" },
+      { status: 500, headers: NO_STORE },
+    );
+  }
 };

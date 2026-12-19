@@ -230,21 +230,39 @@ export const getAppSession = async (headersObj: Headers) => {
     : null;
 };
 
-// the session get-session on `host` returns for this request's cookies
-export const getSessionForHost = (headersObj: Headers, host: string | null) => {
-  const instance = host
-    ? makeAuth({
-        baseUrl: getAuthBaseUrl(host),
-        isHosting: !isAppHost(normalizeHost(host)),
-      })
-    : auth;
+// auth instances for hosts, most recently used last; bounded, since hosts come
+// from request headers
+const hostAuths = new Map<string, ReturnType<typeof makeAuth>>();
+const MAX_HOST_AUTHS = 100;
 
-  return instance.api
-    .getSession({
-      headers: new Headers({ cookie: headersObj.get("cookie") ?? "" }),
-    })
-    .catch(() => null);
+const getHostAuth = (host: string) => {
+  const key = normalizeHost(host);
+  const instance =
+    hostAuths.get(key) ??
+    makeAuth({ baseUrl: getAuthBaseUrl(key), isHosting: !isAppHost(key) });
+
+  hostAuths.delete(key);
+  hostAuths.set(key, instance);
+  if (hostAuths.size > MAX_HOST_AUTHS) {
+    hostAuths.delete(hostAuths.keys().next().value!);
+  }
+  return instance;
 };
+
+// the session get-session on `host` returns for this request's cookies;
+// rejects when it can't be loaded (e.g. the database is down, or `host` is
+// not a valid host)
+export const loadSessionForHost = async (
+  headersObj: Headers,
+  host: string | null,
+) =>
+  (host ? getHostAuth(host) : auth).api.getSession({
+    headers: new Headers({ cookie: headersObj.get("cookie") ?? "" }),
+  });
+
+// the same, with no session when it can't be loaded
+export const getSessionForHost = (headersObj: Headers, host: string | null) =>
+  loadSessionForHost(headersObj, host).catch(() => null);
 
 export const getSession = cache(async (headersObj?: Headers) =>
   getAppSession(headersObj ?? (await headers())).catch(() => null),
