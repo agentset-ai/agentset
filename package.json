@@ -24,6 +24,8 @@
     "lint": "turbo run lint --continue -- --cache --cache-location .cache/.eslintcache",
     "lint:fix": "turbo run lint --continue -- --fix --cache --cache-location .cache/.eslintcache",
     "lint:ws": "bunx sherif@latest",
+    "openapi:check": "bun scripts/openapi-gen.ts --check",
+    "openapi:gen": "bun scripts/openapi-gen.ts",
     "postinstall": "bun run lint:ws",
     "typecheck": "turbo run typecheck",
     "ui-add": "turbo run ui-add"
