@@ -48,7 +48,8 @@ services:
   # Upstash REST API in front of Redis, so @upstash/redis and the
   # @upstash/ratelimit Lua scripts run for real
   srh:
-    image: hiett/serverless-redis-http:latest
+    # no version tag matches the tested build; Renovate bumps the digest
+    image: hiett/serverless-redis-http:latest@sha256:5b0bb9239fce53abf87b2018a7a0deb9ec7bd900c5360738fe5fbeeb426f9150
     environment:
       TOKEN_RESOLUTION_MODE: file
       TOKEN_RESOLUTION_FILE_PATH: /app/srh-config/tokens.json
