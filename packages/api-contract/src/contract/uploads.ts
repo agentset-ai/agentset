@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 
-import { makeCodeSamples, ts } from "../openapi/v1/code-samples";
-import { namespaceIdPathSchema } from "../openapi/v1/utils";
+import { makeCodeSamples, ts } from "../openapi/code-samples";
+import { namespaceIdPathSchema } from "../openapi/params";
 import {
   batchUploadSchema,
   uploadFileSchema,

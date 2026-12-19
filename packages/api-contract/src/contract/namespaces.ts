@@ -1,8 +1,8 @@
 import { z } from "zod/v4";
 
 import type { LegacyMeta } from "./base";
-import { makeCodeSamples, ts } from "../openapi/v1/code-samples";
-import { namespaceIdPathSchema, tenantHeaderSchema } from "../openapi/v1/utils";
+import { makeCodeSamples, ts } from "../openapi/code-samples";
+import { namespaceIdPathSchema, tenantHeaderSchema } from "../openapi/params";
 import {
   createNamespaceSchema,
   NamespaceSchema,

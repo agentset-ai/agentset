@@ -1,11 +1,11 @@
 import { z } from "zod/v4";
 
-import { makeCodeSamples, ts } from "../openapi/v1/code-samples";
+import { makeCodeSamples, ts } from "../openapi/code-samples";
 import {
   documentIdPathSchema,
   namespaceIdPathSchema,
   tenantHeaderSchema,
-} from "../openapi/v1/utils";
+} from "../openapi/params";
 import { DocumentSchema, getDocumentsSchema } from "../schemas/document";
 import { documentPath, namespacePath, paginated, pub } from "./base";
 

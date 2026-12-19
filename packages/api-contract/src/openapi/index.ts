@@ -3,8 +3,28 @@ import { createDocument } from "zod-openapi";
 
 import { webhookEventSchema } from "@agentset/webhooks";
 
-import { v1Paths } from "./v1";
+import { contract } from "../contract";
+import { buildPaths, specOperations } from "./emitter";
 
+/** Order of `paths` in the published spec, as the legacy generator wrote it. */
+export const specPathOrder = [
+  "/v1/namespace",
+  "/v1/namespace/{namespaceId}",
+  "/v1/namespace/{namespaceId}/ingest-jobs",
+  "/v1/namespace/{namespaceId}/ingest-jobs/{jobId}",
+  "/v1/namespace/{namespaceId}/ingest-jobs/{jobId}/re-ingest",
+  "/v1/namespace/{namespaceId}/documents",
+  "/v1/namespace/{namespaceId}/documents/{documentId}",
+  "/v1/namespace/{namespaceId}/documents/{documentId}/chunks-download-url",
+  "/v1/namespace/{namespaceId}/documents/{documentId}/file-download-url",
+  "/v1/namespace/{namespaceId}/search",
+  "/v1/namespace/{namespaceId}/uploads",
+  "/v1/namespace/{namespaceId}/uploads/batch",
+  "/v1/namespace/{namespaceId}/hosting",
+  "/v1/namespace/{namespaceId}/warm-up",
+];
+
+/** The public spec of this deployment region (schemas read it at import). */
 export const createOpenApiDocument = (): oas31.OpenAPIObject => {
   return createDocument({
     openapi: "3.1.1",
@@ -38,9 +58,7 @@ export const createOpenApiDocument = (): oas31.OpenAPIObject => {
         },
       ],
     },
-    paths: {
-      ...v1Paths,
-    },
+    paths: buildPaths(specOperations(contract), specPathOrder),
     components: {
       schemas: {
         webhookEventSchema,
