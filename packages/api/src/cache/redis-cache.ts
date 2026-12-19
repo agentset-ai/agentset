@@ -22,12 +22,15 @@ import { redis } from "../redis";
  * - Redis errors never fail a request: reads and writes fall back to the
  *   loader (fail-open) and are logged with `logError` (EU: type and status
  *   only). An invalidation that fails is logged and reported as `false`.
+ * - Batches are pipelines, not MULTI/EXEC: the tag lookup in `invalidate`
+ *   runs before its writes anyway, so a transaction protects nothing more,
+ *   and serverless-redis-http (CI, e2e) runs MULTI on a shared connection,
+ *   which breaks concurrent requests.
  */
 
 /** Subset of the Upstash client the cache uses (a fake in unit tests). */
 export interface CacheRedis {
   get(key: string): Promise<unknown>;
-  multi(): CacheRedisCommands;
   pipeline(): CacheRedisCommands;
 }
 
@@ -110,18 +113,18 @@ export const createRedisCache = (client: CacheRedis) => {
 
       const seconds = Math.min(ttl, TAG_TTL);
       try {
-        const tx = client.multi();
+        const batch = client.pipeline();
         for (const tag of tags?.(value) ?? []) {
-          tx.sadd(tagKey(tag), key).expire(tagKey(tag), TAG_TTL);
+          batch.sadd(tagKey(tag), key).expire(tagKey(tag), TAG_TTL);
         }
         // overwrite an entry that failed the schema; otherwise never replace
         // what's there (a tombstone, or a concurrent request's write)
-        tx.set(
+        batch.set(
           key,
           value,
           cached == null ? { ex: seconds, nx: true } : { ex: seconds },
         );
-        await tx.exec();
+        await batch.exec();
       } catch (error) {
         fail("write", error);
       }
@@ -150,12 +153,12 @@ export const createRedisCache = (client: CacheRedis) => {
         }
         if (expired.size === 0 && tags.length === 0) return true;
 
-        const tx = client.multi();
+        const batch = client.pipeline();
         for (const key of expired) {
-          tx.set(key, TOMBSTONE, { ex: TOMBSTONE_TTL });
+          batch.set(key, TOMBSTONE, { ex: TOMBSTONE_TTL });
         }
-        if (tags.length > 0) tx.del(...tags.map(tagKey));
-        await tx.exec();
+        if (tags.length > 0) batch.del(...tags.map(tagKey));
+        await batch.exec();
         return true;
       } catch (error) {
         fail("invalidate", error);

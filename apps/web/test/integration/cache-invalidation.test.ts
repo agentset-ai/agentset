@@ -9,7 +9,7 @@ import { z } from "zod/v4";
 
 import { createSeeder, getTestPool } from "@agentset/test-utils";
 import { vercelFunctionsFake } from "@agentset/test-utils/fakes";
-import { redisCommand } from "@agentset/test-utils/redis";
+import { getRedisJson, redisCommand } from "@agentset/test-utils/redis";
 
 import type { LegacyApp } from "../harness/legacy";
 import { loadLegacyApp, readJson, resetState } from "../harness/legacy";
@@ -235,6 +235,39 @@ for (const region of ["us", "eu"] as const) {
           options(() => Promise.resolve({ name: "fresh" })),
         ),
       ).toEqual({ name: "fresh" });
+    });
+
+    it("stores concurrent writes without disturbing other requests' commands", async () => {
+      const { redisCache } = app.modules;
+      const schema = z.object({ n: z.number() });
+      const N = 40;
+      await redisCommand(["SET", "probe", "ok"]);
+
+      const [values, probes] = await Promise.all([
+        Promise.all(
+          Array.from({ length: N }, (_, n) =>
+            redisCache.getOrSet({
+              key: `many:${n}`,
+              ttl: 300,
+              schema,
+              tags: () => [`many-tag:${n}`],
+              load: () => Promise.resolve({ n }),
+            }),
+          ),
+        ),
+        Promise.all(
+          Array.from({ length: N }, () => redisCommand(["GET", "probe"])),
+        ),
+      ]);
+
+      expect(values).toEqual(Array.from({ length: N }, (_, n) => ({ n })));
+      expect(probes).toEqual(Array.from({ length: N }, () => "ok"));
+      for (let n = 0; n < N; n++) {
+        expect(await getRedisJson(`many:${n}`)).toEqual({ n });
+        expect(await redisCommand(["SMEMBERS", `tag:many-tag:${n}`])).toEqual([
+          `many:${n}`,
+        ]);
+      }
     });
 
     describe("hosting routes (K10)", () => {
