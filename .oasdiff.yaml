@@ -1,11 +1,13 @@
-# oasdiff config, read by the CI `openapi` job (oasdiff breaking, fail-on ERR)
-# for openapi/us.json and openapi/eu.json.
+# oasdiff config, read from the repo root by the CI `openapi` job: oasdiff
+# breaking --fail-on ERR, openapi/{us,eu}.json against the base branch.
 #
 # Empty on purpose: every breaking change fails CI. To accept one, the PR names
 # its decision id (B-x, M-x, RT-x, S-x) and adds a docs changelog entry, then
-# lists the change here via an ignore file, one line per change, each with a
-# comment naming the decision id:
+# sets
 #
 #   err-ignore: .oasdiff-err-ignore.txt
 #
-# Format: https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md
+# with one line per accepted change in that file: the method, the path and the
+# change text as oasdiff prints it, e.g.
+#
+#   GET /v1/namespace/{namespaceId}/ingest-jobs added `#/components/schemas/x` to the `data/items/payload` response property `oneOf` list for the response status `200`
