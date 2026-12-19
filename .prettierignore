@@ -1,0 +1,11 @@
+# Read by `bun fmt` and editor Prettier (with .gitignore)
+packages/db/generated/
+
+# Vendored agent skills and editor rules
+.agents/
+.claude/
+.cursor/
+.opencode/
+
+# Mintlify docs site
+docs/
