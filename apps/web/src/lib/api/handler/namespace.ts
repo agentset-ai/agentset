@@ -1,4 +1,3 @@
-import { unstable_cache } from "next/cache";
 import {
   flushServerEvents,
   identifyOrganization,
@@ -6,8 +5,7 @@ import {
 } from "@/lib/analytics-server";
 
 import type { Namespace } from "@agentset/db";
-import { NamespaceStatus } from "@agentset/db";
-import { db } from "@agentset/db/client";
+import { getCachedNamespace } from "@agentset/api/services/namespaces/cache";
 import { normalizeId } from "@agentset/utils";
 
 import type { HandlerParams } from "./base";
@@ -21,31 +19,6 @@ interface NamespaceHandler {
     },
   ): Promise<Response>;
 }
-
-const getNamespace = async ({
-  namespaceId,
-  organizationId,
-}: {
-  namespaceId: string;
-  organizationId: string;
-}) => {
-  return unstable_cache(
-    async () => {
-      return await db.namespace.findUnique({
-        where: {
-          id: namespaceId,
-          status: NamespaceStatus.ACTIVE,
-          organizationId: organizationId,
-        },
-      });
-    },
-    ["namespace", namespaceId, organizationId],
-    {
-      revalidate: 60 * 5, // 5 minutes
-      tags: [`org:${organizationId}`, `ns:${namespaceId}`],
-    },
-  )();
-};
 
 export const withNamespaceApiHandler = (
   handler: NamespaceHandler,
@@ -61,7 +34,7 @@ export const withNamespaceApiHandler = (
         });
       }
 
-      const namespace = await getNamespace({
+      const namespace = await getCachedNamespace({
         namespaceId,
         organizationId: params.organization.id,
       });

@@ -1,39 +1,72 @@
-import { unstable_cache } from "next/cache";
+import { z } from "zod/v4";
 
 import { db } from "@agentset/db/client";
 
-export const getApiKeyInfo = async (apiKey: string) => {
-  return unstable_cache(
-    async () => {
-      const data = await db.organizationApiKey.findUnique({
-        where: {
-          key: apiKey,
-        },
-        select: {
-          scope: true,
-          organizationId: true,
-          organization: {
-            select: {
-              name: true,
-              plan: true,
-              apiRatelimit: true,
-              searchLimit: true,
-              searchUsage: true,
-              totalPages: true,
-              pagesLimit: true,
-            },
-          },
-        },
-      });
+import { cacheKeys, cacheTags, redisCache } from "./cache/redis-cache";
 
-      return data;
+export const API_KEY_CACHE_TTL = 300;
+
+const apiKeyInfoSchema = z.object({
+  scope: z.string(),
+  organizationId: z.string(),
+  organization: z.object({
+    name: z.string(),
+    plan: z.string(),
+    apiRatelimit: z.number(),
+    searchLimit: z.number(),
+    searchUsage: z.number(),
+    totalPages: z.number(),
+    pagesLimit: z.number(),
+  }),
+});
+
+export type ApiKeyInfo = z.infer<typeof apiKeyInfoSchema>;
+
+const loadApiKeyInfo = async (apiKey: string): Promise<ApiKeyInfo | null> => {
+  const info = await db.organizationApiKey.findUnique({
+    where: {
+      key: apiKey,
     },
-    ["apiKey", apiKey],
-    {
-      tags: [`apiKey:${apiKey}`],
-      revalidate: 60 * 5, // 5 minutes
+    select: {
+      scope: true,
+      organizationId: true,
+      organization: {
+        select: {
+          name: true,
+          plan: true,
+          apiRatelimit: true,
+          searchLimit: true,
+          searchUsage: true,
+          totalPages: true,
+          pagesLimit: true,
+        },
+      },
     },
-  )();
+  });
+  // a column selected here but missing from the schema would be dropped on
+  // cache hits
+  const _exact: Equal<NonNullable<typeof info>, ApiKeyInfo> = true;
+  return info;
 };
 
-export type ApiKeyInfo = NonNullable<Awaited<ReturnType<typeof getApiKeyInfo>>>;
+/** K1: unknown keys aren't cached; tagged with the org for K5. */
+export const getApiKeyInfo = (apiKey: string) =>
+  redisCache.getOrSet<ApiKeyInfo>({
+    key: cacheKeys.apiKey(apiKey),
+    ttl: API_KEY_CACHE_TTL,
+    schema: apiKeyInfoSchema,
+    tags: (info) => [cacheTags.organization(info.organizationId)],
+    load: () => loadApiKeyInfo(apiKey),
+  });
+
+/**
+ * K4: deleted keys fail auth from the next request on. Await it before
+ * answering.
+ */
+export const expireApiKeys = (apiKeys: string[]) =>
+  redisCache.invalidate({ keys: apiKeys.map(cacheKeys.apiKey) });
+
+type Equal<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false;

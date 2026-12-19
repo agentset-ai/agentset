@@ -8,6 +8,7 @@ import {
   NamespaceSchema,
   updateNamespaceSchema,
 } from "@agentset/api-contract/schemas/namespace";
+import { expireNamespaceCache } from "@agentset/api/services/namespaces/cache";
 import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { prefixId } from "@agentset/utils";
@@ -41,6 +42,12 @@ export const PATCH = withNamespaceApiHandler(
           ...(name && { name }),
           ...(slug && { slug }),
         },
+      });
+
+      // K9: later reads by API keys see the new name and slug
+      await expireNamespaceCache({
+        namespaceId: namespace.id,
+        organizationId: namespace.organizationId,
       });
 
       return makeApiSuccessResponse({

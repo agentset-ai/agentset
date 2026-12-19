@@ -2,16 +2,13 @@ import { NextResponse } from "next/server";
 import { log } from "@/lib/log";
 
 import type { Stripe } from "@agentset/stripe";
+import { expireOrganizationCache } from "@agentset/api/services/organizations/cache";
 import { db } from "@agentset/db/client";
 import { planToOrganizationFields, stripe } from "@agentset/stripe";
 import { FREE_PLAN } from "@agentset/stripe/plans";
 import { webhookCache } from "@agentset/webhooks/server";
 
-import {
-  revalidateOrganizationCache,
-  sendCancellationFeedback,
-  updateOrganizationPlan,
-} from "./utils";
+import { sendCancellationFeedback, updateOrganizationPlan } from "./utils";
 
 export async function customerSubscriptionDeleted(event: Stripe.Event) {
   const subscriptionDeleted = event.data.object as Stripe.Subscription;
@@ -74,8 +71,6 @@ export async function customerSubscriptionDeleted(event: Stripe.Event) {
     return NextResponse.json({ received: true });
   }
 
-  revalidateOrganizationCache(organization.id);
-
   await Promise.allSettled([
     db.organization.update({
       where: {
@@ -108,4 +103,7 @@ export async function customerSubscriptionDeleted(event: Stripe.Event) {
       owners: organization.members.map(({ user }) => user),
     }),
   ]);
+
+  // K5, after the update: a read in between would cache the old plan
+  await expireOrganizationCache(organization.id);
 }
