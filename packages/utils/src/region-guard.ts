@@ -121,7 +121,8 @@ export const EU_REQUIRED_WEB_ENV = [
   "APP_DOMAIN",
 ] as const;
 
-const EU_DATABASE_HOST_PATTERN = /(^|[.-])eu-(central|west|north|south)-\d/;
+export const EU_DATABASE_HOST_PATTERN =
+  /(^|[.-])eu-(central|west|north|south)-\d/;
 
 export const getEuEngineConfigIssues = (env: EnvSource): string[] => {
   const issues = [
