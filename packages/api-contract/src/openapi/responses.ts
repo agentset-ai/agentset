@@ -1,6 +1,7 @@
 import type { ZodOpenApiComponentsObject } from "zod-openapi";
-import { errorSchemaFactory } from "../errors";
 import { z } from "zod/v4";
+
+import { errorSchemaFactory } from "../errors";
 
 export const openApiErrorResponses: ZodOpenApiComponentsObject["responses"] = {
   "400": errorSchemaFactory(
