@@ -11,9 +11,6 @@
     "format": "prettier --check . --ignore-path ../../.gitignore",
     "lint": "eslint"
   },
-  "prisma": {
-    "schema": "prisma/schema/schema.prisma"
-  },
   "exports": {
     ".": "./src/index.ts"
   },
