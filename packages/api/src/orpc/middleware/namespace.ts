@@ -7,7 +7,7 @@ import {
   getMembership,
   getNamespaceForMember,
 } from "../../services/organizations/membership";
-import { isNamespaceScoped, mw } from "./meta";
+import { mw, scopeOf } from "./meta";
 
 const resolveScope = async (
   { principal, reqHeaders }: BaseContext & AuthContext,
@@ -86,7 +86,7 @@ const resolveScope = async (
 };
 
 /**
- * What the call acts on: the organization and, on `{namespaceId}`
+ * What the call acts on (`scopeOf`): the organization and, on namespace
  * procedures, the namespace, which must be ACTIVE for every principal.
  *
  * - API key: the key's organization; a namespace outside it or not ACTIVE
@@ -99,7 +99,7 @@ export const namespaceMiddleware = mw<AuthContext>().middleware(
   async ({ context, next, procedure }, input) => {
     const scope = await resolveScope(
       context,
-      isNamespaceScoped(procedure, input),
+      scopeOf(procedure) === "namespace",
       input,
     );
     context.requestLog.organization = scope.organization;

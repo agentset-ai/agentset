@@ -58,6 +58,11 @@ const loadModules = async () => {
     documentSchemas,
     ingestJobSchemas,
     namespaceSchemas,
+    { mw },
+    { authMiddleware },
+    { tenantMiddleware },
+    { namespaceMiddleware },
+    { z },
   ] = await Promise.all([
     import("../../src/orpc/base"),
     import("../../src/orpc/handlers/rest"),
@@ -74,6 +79,11 @@ const loadModules = async () => {
     import("@agentset/api-contract/schemas/document"),
     import("@agentset/api-contract/schemas/ingest-job"),
     import("@agentset/api-contract/schemas/namespace"),
+    import("../../src/orpc/middleware/meta"),
+    import("../../src/orpc/middleware/auth"),
+    import("../../src/orpc/middleware/tenant"),
+    import("../../src/orpc/middleware/namespace"),
+    import("zod/v4"),
   ]);
   const { AgentsetApiError } = errors;
   const { normalizeId, prefixId } = utils;
@@ -194,6 +204,25 @@ const loadModules = async () => {
   /** RPC only: no REST route, whatever its key path. */
   const ping = os.handler(() => "pong");
 
+  /** RPC only, scoped by `meta.scope` (default organization). */
+  const scoped = mw()
+    .use(authMiddleware)
+    .use(tenantMiddleware)
+    .use(namespaceMiddleware);
+  const scopeIds = ({
+    context,
+  }: {
+    context: { organization: { id: string }; namespace?: { id: string } };
+  }) => ({
+    organizationId: context.organization.id,
+    namespaceId: context.namespace?.id ?? null,
+  });
+  const organizationScoped = scoped.handler(scopeIds);
+  const namespaceScoped = scoped
+    .meta({ scope: "namespace" })
+    .input(z.object({ namespaceId: z.string() }))
+    .handler(scopeIds);
+
   const router = {
     public: {
       documents: { list: listDocuments },
@@ -207,7 +236,7 @@ const loadModules = async () => {
       },
       search: { execute: search },
     },
-    internal: { ping },
+    internal: { ping, organizationScoped, namespaceScoped },
   };
 
   const handleRpc = rpc.createRpcHandler(router);

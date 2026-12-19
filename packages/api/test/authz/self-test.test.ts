@@ -95,6 +95,21 @@ describe("G-authz harness self-test", () => {
     ]);
   });
 
+  it("fails a row whose scope differs from a procedure without a route", () => {
+    const { procedures } = mount();
+    expect(
+      rowFailures(procedures, {
+        ...sampleRows,
+        "internal.webhooks.remove": {
+          ...sampleRows["internal.webhooks.remove"]!,
+          scope: "namespace",
+        },
+      }),
+    ).toEqual([
+      "internal.webhooks.remove: row says scope namespace, meta says organization",
+    ]);
+  });
+
   it("refuses a lazy router section, whose procedures it can't list", () => {
     const router = app.extra() as Record<string, AnyRouter>;
     const { lazy } = app.modules.orpcServer;

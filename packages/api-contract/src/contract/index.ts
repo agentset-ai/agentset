@@ -24,5 +24,6 @@ export type {
   LegacyMeta,
   MemberRole,
   PreValidationCheck,
+  ProcedureScope,
 } from "./base";
 export { getLegacy, listProcedures, MEMBER_ROLES } from "./base";

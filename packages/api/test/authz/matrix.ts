@@ -184,12 +184,24 @@ export const rowFailures = (procedures: ProcedureEntry[], rows: Rows) => {
         `${path}: row says minRole ${row.minRole}, meta says ${minRole}`,
       );
     }
-    if (
-      route.path !== undefined &&
-      route.path.includes("{namespaceId}") !== (row.scope === "namespace")
-    ) {
+    // what the procedure acts on: its route, else meta.scope (scopeOf)
+    if (route.path !== undefined) {
+      const scope = route.path.includes("{namespaceId}")
+        ? "namespace"
+        : "organization";
+      if (row.scope !== scope) {
+        failures.push(
+          `${path}: row scope ${row.scope} does not fit ${route.path}`,
+        );
+      }
+      if (meta.scope !== undefined && meta.scope !== scope) {
+        failures.push(
+          `${path}: meta scope ${meta.scope} does not fit ${route.path}`,
+        );
+      }
+    } else if (row.scope !== (meta.scope ?? "organization")) {
       failures.push(
-        `${path}: row scope ${row.scope} does not fit ${route.path}`,
+        `${path}: row says scope ${row.scope}, meta says ${meta.scope ?? "organization"}`,
       );
     }
   }

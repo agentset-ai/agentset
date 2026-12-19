@@ -1,7 +1,7 @@
 import type { AnyProcedure } from "@orpc/server";
 import { os } from "@orpc/server";
 
-import type { ContractMeta } from "@agentset/api-contract";
+import type { ContractMeta, ProcedureScope } from "@agentset/api-contract";
 
 import type { BaseContext } from "../context";
 
@@ -12,7 +12,15 @@ export const mw = <TContext extends object = object>() =>
 export const metaOf = (procedure: AnyProcedure) =>
   procedure["~orpc"].meta as ContractMeta;
 
-/** Whether the procedure acts on `{namespaceId}` (from its route, else its input). */
-export const isNamespaceScoped = (procedure: AnyProcedure, input: unknown) =>
-  procedure["~orpc"].route.path?.includes("{namespaceId}") ??
-  (!!input && typeof input === "object" && "namespaceId" in input);
+/**
+ * What the procedure acts on: a REST route with `{namespaceId}` is
+ * namespace-scoped, other routes organization-scoped; without a route,
+ * `meta.scope` (default organization). Never the caller's input.
+ */
+export const scopeOf = (procedure: AnyProcedure): ProcedureScope => {
+  const path = procedure["~orpc"].route.path;
+  if (path !== undefined) {
+    return path.includes("{namespaceId}") ? "namespace" : "organization";
+  }
+  return metaOf(procedure).scope ?? "organization";
+};

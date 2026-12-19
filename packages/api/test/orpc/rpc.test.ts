@@ -292,6 +292,24 @@ describe("RPC transport", () => {
       await expect(as("member").internal.ping()).resolves.toBe("pong");
     });
 
+    it("scopes internal procedures by meta.scope, never by the input", async () => {
+      const member = as("member", { "x-organization-id": "org_cpro1" });
+
+      // a namespaceId the caller adds doesn't make it namespace-scoped
+      await expect(
+        member.internal.organizationScoped({ namespaceId: "ns_nsOther" }),
+      ).resolves.toEqual({ organizationId: "cpro1", namespaceId: null });
+      await expect(
+        member.internal.namespaceScoped({ namespaceId: NS }),
+      ).resolves.toEqual({ organizationId: "cpro1", namespaceId: "nsA" });
+      // nor does leaving it out make a namespace procedure organization-scoped
+      await expect(
+        member.internal.namespaceScoped({} as { namespaceId: string }),
+      ).rejects.toMatchObject(
+        legacyError("bad_request", 400, "Invalid namespace ID."),
+      );
+    });
+
     it("answers an unknown error with the generic 500 (RT-S9)", async () => {
       const failure = await as("member")
         .public.ingestJobs.create({
