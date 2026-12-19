@@ -17,6 +17,12 @@ const WEBHOOK = {
   namespaces: [],
 };
 
+// wh_2 belongs to another organization
+const WEBHOOKS = [
+  { ...WEBHOOK, organizationId: ORG_ID },
+  { ...WEBHOOK, id: "wh_2", secret: "whsec_other", organizationId: "org_2" },
+];
+
 // A db where the user holds `role` in ORG_ID (or isn't a member when null).
 // Membership filters are evaluated like Prisma would.
 const createDb = (role: Role | null) => {
@@ -101,13 +107,23 @@ const createDb = (role: Role | null) => {
       ),
     },
     webhook: {
-      findUnique: vi.fn(() =>
-        Promise.resolve({
-          ...WEBHOOK,
-          consecutiveFailures: 0,
-          lastFailedAt: null,
-          createdAt: new Date(0),
-        }),
+      findUnique: vi.fn(
+        ({ where }: { where: { id: string; organizationId: string } }) => {
+          const webhook = WEBHOOKS.find(
+            (w) =>
+              w.id === where.id && w.organizationId === where.organizationId,
+          );
+          return Promise.resolve(
+            webhook
+              ? {
+                  ...webhook,
+                  consecutiveFailures: 0,
+                  lastFailedAt: null,
+                  createdAt: new Date(0),
+                }
+              : null,
+          );
+        },
       ),
     },
   };
@@ -275,6 +291,7 @@ afterEach(() => {
 });
 
 const ADMIN_ROLES: Role[] = ["admin", "owner"];
+const ROLES: Role[] = [...ADMIN_ROLES, "member"];
 
 describe("webhook.list", () => {
   it.each<Role>(["member", "admin", "owner"])(
@@ -329,6 +346,22 @@ describe("webhook.get", () => {
       caller.webhook.get({ organizationId: ORG_ID, webhookId: "wh_1" }),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
+
+  it.each(ROLES)(
+    "returns NOT_FOUND to an %s for another organization's webhook",
+    async (role) => {
+      const { caller, db } = await load(role);
+
+      await expect(
+        caller.webhook.get({ organizationId: ORG_ID, webhookId: "wh_2" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(db.webhook.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "wh_2", organizationId: ORG_ID },
+        }),
+      );
+    },
+  );
 });
 
 describe("namespace.checkSlug", () => {
