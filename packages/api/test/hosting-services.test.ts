@@ -179,6 +179,22 @@ describe("resolveHosting", () => {
     },
   );
 
+  it.each<["domain" | "slug", string]>([
+    ["domain", ""],
+    ["domain", " "],
+    ["slug", ""],
+  ])(
+    "matches no hosting for an empty %s (%j) without a lookup",
+    async (mode, value) => {
+      const db = hostingDb(FULL_HOSTING);
+      const { resolveHosting } = await load("us", db);
+
+      expect(await resolveHosting({ mode, value })).toBeNull();
+      expect(db.hosting.findFirst).not.toHaveBeenCalled();
+      expect(vercelFunctionsFake.cache.size).toBe(0);
+    },
+  );
+
   it("serves a hosting without a slug, uncached", async () => {
     const row = { ...FULL_HOSTING, slug: null };
     const { resolveHosting } = await load("us", hostingDb(row));

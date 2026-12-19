@@ -76,14 +76,16 @@ const findHosting = async ({ mode, value }: HostingLookup) => {
 /**
  * F1: the hosting served for a custom domain or slug, through the runtime
  * cache (key `domain:<host>` / `slug:<slug>`, tag `hosting:<id>`, TTL 3600;
- * misses aren't cached). `waitUntil` stores in the background.
+ * misses aren't cached). `waitUntil` stores in the background. An empty host
+ * or slug (no Host header, a bare `/a/`) matches no hosting.
  */
 export const resolveHosting = (
   lookup: HostingLookup,
   options: { waitUntil?: (promise: Promise<unknown>) => void } = {},
-) => {
+): Promise<ResolvedHosting | null> => {
   const value =
     lookup.mode === "domain" ? normalizeHost(lookup.value) : lookup.value;
+  if (!value) return Promise.resolve(null);
 
   return runtimeCache.getOrSet<ResolvedHosting>({
     key: `${lookup.mode}:${value}`,
