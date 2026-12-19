@@ -23,5 +23,5 @@ export default defineConfig({
       }),
     ],
   },
-  dirs: ["./src/tasks", "./src/cron", "./src/queues"],
+  dirs: ["./src/tasks", "./src/cron"],
 });
