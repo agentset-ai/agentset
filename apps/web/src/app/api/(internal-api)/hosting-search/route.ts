@@ -44,6 +44,7 @@ export const POST = withPublicApiHandler(
         protected: true,
         allowedEmails: true,
         allowedEmailDomains: true,
+        domain: { select: { slug: true } },
         searchEnabled: true,
         rerankConfig: true,
         llmConfig: true,

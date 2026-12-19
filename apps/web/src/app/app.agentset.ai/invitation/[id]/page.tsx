@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { auth, getAppSession } from "@/lib/auth";
 import { AlertCircleIcon } from "lucide-react";
 
 import { InvitationCard } from "./invitation-card";
@@ -15,14 +15,10 @@ export default async function InvitationPage({
   ]);
 
   const redirectUrl = `/login?r=/invitation/${inviteId}`;
-  const session = await auth.api
-    .getSession({
-      headers: allHeaders,
-    })
-    .catch((e) => {
-      console.error(e);
-      redirect(redirectUrl);
-    });
+  const session = await getAppSession(allHeaders).catch((e) => {
+    console.error(e);
+    redirect(redirectUrl);
+  });
 
   if (!session) {
     redirect(redirectUrl);

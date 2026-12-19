@@ -5,7 +5,7 @@ import { db } from "@agentset/db/client";
 
 import type { Session } from "../auth-types";
 import { AgentsetApiError } from "../api/errors";
-import { auth } from "../auth";
+import { getAppSession } from "../auth";
 
 type AuthenticateSessionResult<T extends string | undefined> = T extends string
   ? {
@@ -18,9 +18,7 @@ export const authenticateRequestSession = async <T extends string | undefined>(
   request: NextRequest,
   namespaceId?: T,
 ): Promise<AuthenticateSessionResult<T>> => {
-  const session = await auth.api.getSession({
-    headers: request.headers,
-  });
+  const session = await getAppSession(request.headers);
 
   if (!session) {
     throw new AgentsetApiError({

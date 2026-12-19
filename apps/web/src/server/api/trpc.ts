@@ -7,7 +7,7 @@
  * need to use are documented accordingly near the end.
  */
 import { AgentsetApiError } from "@/lib/api/errors";
-import { auth } from "@/lib/auth";
+import { getAppSession } from "@/lib/auth";
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod/v4";
@@ -28,9 +28,7 @@ import { isProviderUnavailableError } from "@agentset/engine/errors";
  * @see https://trpc.io/docs/server/context
  */
 export const createTRPCContext = async (opts: { headers: Headers }) => {
-  const session = await auth.api.getSession({
-    headers: opts.headers,
-  });
+  const session = await getAppSession(opts.headers);
 
   return {
     db,

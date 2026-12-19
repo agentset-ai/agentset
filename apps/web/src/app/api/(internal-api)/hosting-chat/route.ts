@@ -55,6 +55,7 @@ const getHosting = async (namespaceId: string) => {
       protected: true,
       allowedEmails: true,
       allowedEmailDomains: true,
+      domain: { select: { slug: true } },
       namespace: {
         select: {
           id: true,

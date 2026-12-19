@@ -4,7 +4,7 @@ import { parse } from "@/lib/middleware/utils";
 import { getSessionCookie } from "better-auth/cookies";
 
 import { HOSTING_PREFIX } from "../constants";
-import { getMiddlewareSession } from "./get-session";
+import { deleteSessionCookie, getMiddlewareSession } from "./get-session";
 import HostingMiddleware from "./hosting";
 import {
   getInternalMiddlewareHeaders,
@@ -59,39 +59,45 @@ export default async function AppMiddleware(
   }
 
   const sessionCookie = getSessionCookie(req);
+  const isLoginPage = path.startsWith("/login");
+  // rewrite the path to /app
+  const page = () =>
+    NextResponse.rewrite(new URL(`/app.agentset.ai${fullPath}`, req.url));
 
   // if the user is not logged in, and is trying to access a dashboard page, redirect to login
-  if (
-    !sessionCookie &&
-    !(path.startsWith("/login") || path.startsWith("/invitation"))
-  ) {
-    return NextResponse.redirect(new URL("/login", req.url));
+  if (!sessionCookie) {
+    return isLoginPage || path.startsWith("/invitation")
+      ? page()
+      : NextResponse.redirect(new URL("/login", req.url));
   }
 
-  if (sessionCookie) {
-    // if the user is logged in, and is trying to access the login page, redirect to dashboard
-    if (path.startsWith("/login")) {
-      return NextResponse.redirect(new URL("/", req.url));
-    }
+  if (!isLoginPage && path !== "/") return page();
 
-    // redirect to the default org
-    if (path === "/") {
-      const session = await getMiddlewareSession(req);
-      if (!session) {
-        return NextResponse.redirect(new URL("/login", req.url));
-      }
+  // a cookie isn't a session: it may no longer resolve (bad signature,
+  // expired or deleted session)
+  const result = await getMiddlewareSession(req);
 
-      const orgSlug = await getDefaultOrganizationSlug(req, {
-        userId: session.user.id,
-        activeOrganizationId: session.session.activeOrganizationId ?? null,
-      });
-
-      if (orgSlug)
-        return NextResponse.redirect(new URL(`/${orgSlug}`, req.url));
-      return NextResponse.redirect(new URL("/create-organization", req.url));
-    }
+  if (result.state !== "signed-in") {
+    // show the login page instead of sending /login to / and back; delete the
+    // cookie only once the route confirms it has no session
+    const res = isLoginPage
+      ? page()
+      : NextResponse.redirect(new URL("/login", req.url));
+    return result.state === "signed-out" ? deleteSessionCookie(res) : res;
   }
 
-  // otherwise, rewrite the path to /app
-  return NextResponse.rewrite(new URL(`/app.agentset.ai${fullPath}`, req.url));
+  // if the user is logged in, and is trying to access the login page, redirect to dashboard
+  if (isLoginPage) {
+    return NextResponse.redirect(new URL("/", req.url));
+  }
+
+  // redirect to the default org
+  const { session } = result;
+  const orgSlug = await getDefaultOrganizationSlug(req, {
+    userId: session.user.id,
+    activeOrganizationId: session.session.activeOrganizationId ?? null,
+  });
+
+  if (orgSlug) return NextResponse.redirect(new URL(`/${orgSlug}`, req.url));
+  return NextResponse.redirect(new URL("/create-organization", req.url));
 }
