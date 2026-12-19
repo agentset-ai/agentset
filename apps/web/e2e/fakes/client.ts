@@ -1,0 +1,56 @@
+/** Test-side access to the fakes server state (`/__fakes/*`). */
+import type {
+  ProviderCall,
+  S3Object,
+  SentEmail,
+  TriggeredRun,
+  VectorRow,
+} from "./state";
+import { FAKES_URL } from "../support/config";
+
+const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
+  const res = await fetch(`${FAKES_URL}/__fakes${path}`, {
+    ...init,
+    headers: { "content-type": "application/json", ...init?.headers },
+  });
+  if (!res.ok)
+    throw new Error(`fakes ${path}: ${res.status} ${await res.text()}`);
+  return (await res.json()) as T;
+};
+
+const post = <T>(path: string, body: unknown) =>
+  call<T>(path, { method: "POST", body: JSON.stringify(body) });
+
+export const fakes = {
+  emails: (to: string) =>
+    call<SentEmail[]>(`/emails?to=${encodeURIComponent(to)}`),
+  runs: (filter: { taskId?: string; contains?: string } = {}) =>
+    call<TriggeredRun[]>(`/runs?${new URLSearchParams(filter)}`),
+  s3: (prefix = "") =>
+    call<Omit<S3Object, "body">[]>(`/s3?prefix=${encodeURIComponent(prefix)}`),
+  seedVectors: (namespace: string, rows: VectorRow[]) =>
+    post("/vectors", { namespace, rows }),
+  vectors: (namespace: string) =>
+    call<VectorRow[]>(`/vectors?namespace=${encodeURIComponent(namespace)}`),
+  seedInvoices: (customer: string, invoices: Record<string, unknown>[]) =>
+    post("/stripe/invoices", { customer, invoices }),
+  queueChatReply: (reply: string) => post("/chat", { reply }),
+  providerCalls: (provider?: string) =>
+    call<ProviderCall[]>(
+      `/provider-calls${provider ? `?provider=${provider}` : ""}`,
+    ),
+  unexpected: () => call<string[]>("/unexpected"),
+};
+
+/** Polls until `read` returns a non-empty array (emails, runs arrive async). */
+export const eventually = async <T>(
+  read: () => Promise<T[]>,
+  { timeout = 15_000, interval = 250 } = {},
+): Promise<T[]> => {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const items = await read();
+    if (items.length > 0 || Date.now() > deadline) return items;
+    await new Promise((r) => setTimeout(r, interval));
+  }
+};
