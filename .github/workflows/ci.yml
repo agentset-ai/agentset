@@ -387,6 +387,58 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # TanStack Start build beside Next (L3-04 to L3-11): the @start rows
+  e2e-start:
+    name: e2e start (${{ matrix.region }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        region: [us, eu]
+    env:
+      E2E: "1"
+      # prisma generate runs on install and needs a URL; the e2e servers get
+      # their own (apps/web/e2e/support/env.ts)
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      # harness slot a: PG 55132, Redis 56179, SRH 57180 (tooling/test-utils)
+      AGENTSET_TEST_SLOT: a
+      E2E_PORT: "3100"
+      E2E_REGION: ${{ matrix.region }}
+      # vite build (Nitro node-server preset) + node .output/server/index.mjs
+      E2E_TARGET: start
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Test services (Postgres, Redis, SRH)
+        run: docker compose -f tooling/test-utils/compose.yml up -d --wait
+
+      - name: Loopback names for the API host and custom domains
+        run: echo "127.0.0.1 api.localhost acme.localhost secret.localhost" | sudo tee -a /etc/hosts
+
+      - name: Chromium
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+
+      - name: Playwright @start (${{ matrix.region }})
+        working-directory: apps/web
+        run: bunx playwright test --project chromium --grep @start
+
+      - name: Report (failures only)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-start-report-${{ matrix.region }}
+          path: apps/web/e2e/.report
+          retention-days: 7
+          if-no-files-found: ignore
+
   sdk-compat:
     name: sdk-compat
     runs-on: ubuntu-latest
@@ -489,6 +541,7 @@ jobs:
         dependency-review,
         openapi,
         e2e,
+        e2e-start,
         sdk-compat,
         migration-lint,
       ]
