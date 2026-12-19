@@ -2,12 +2,13 @@ import { createHash } from "node:crypto";
 import { crc32 } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import type * as Storage from "@agentset/storage";
 import { startS3Recorder } from "@agentset/test-utils/fakes";
 
 const BUCKET = "agentset-recorder";
 
 let recorder: Awaited<ReturnType<typeof startS3Recorder>>;
-let storage: typeof import("@agentset/storage");
+let storage: typeof Storage;
 
 beforeAll(async () => {
   recorder = await startS3Recorder();
