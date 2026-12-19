@@ -1,4 +1,4 @@
-import { env } from "@/env";
+import { env } from "@/env.client";
 
 import { APP_DOMAIN } from "./constants";
 

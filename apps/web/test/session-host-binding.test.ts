@@ -6,6 +6,8 @@ import { NextRequest } from "next/server";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Region = "us" | "eu";
 
 const AUTH_SECRET = "better-auth-secret-0123456789abcdefghijkl";
@@ -48,7 +50,7 @@ const mockEnv = (region: Region, env: Record<string, unknown>) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
   vi.stubEnv("BETTER_AUTH_URL", "https://app.agentset.ai");
-  vi.doMock("@/env", () => ({
+  mockWebEnv(() => ({
     env: {
       NEXT_PUBLIC_APP_NAME: "Agentset",
       NEXT_PUBLIC_APP_SHORT_DOMAIN: "agentset.ai",
@@ -173,7 +175,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   for (const path of [
-    "@/env",
+    "@/env.client",
+    "@/env.server",
     "better-auth",
     "better-auth/adapters/prisma",
     "@agentset/db/client",

@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-nextjs";
+import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod/v4";
 
 import {
@@ -28,7 +28,7 @@ export const env = createEnv({
     PARTITION_API_KEY: z.string(),
     PARTITION_API_URL: z.url(),
   },
-  runtimeEnv: {
+  runtimeEnvStrict: {
     DEFAULT_PINECONE_API_KEY: process.env.DEFAULT_PINECONE_API_KEY,
     DEFAULT_PINECONE_HOST: process.env.DEFAULT_PINECONE_HOST,
 

@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { env } from "@/env";
+import { env } from "@/env.server";
 
 import { APP_HOSTNAME } from "../constants";
 

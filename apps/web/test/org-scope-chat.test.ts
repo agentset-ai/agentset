@@ -1,10 +1,13 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 const SCHEMA_PATH = "@/app/api/(internal-api)/chat/schema";
 
 const MOCKED_MODULES = [
-  "@/env",
+  "@/env.client",
+  "@/env.server",
   "@agentset/api/env",
   "@/lib/api/session",
   "@agentset/api/rate-limit",
@@ -43,7 +46,7 @@ const loadRoute = async (status: string) => {
   );
 
   const envModule = () => ({ env: { NODE_ENV: "development" } });
-  vi.doMock("@/env", envModule);
+  mockWebEnv(envModule);
   vi.doMock("@agentset/api/env", envModule);
   vi.doMock("@/lib/api/session", () => ({ authenticateRequestSession }));
   vi.doMock("@agentset/api/rate-limit", () => ({

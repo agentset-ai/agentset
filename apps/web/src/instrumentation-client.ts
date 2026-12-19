@@ -1,4 +1,4 @@
-import { env } from "./env";
+import { env } from "./env.client";
 import { loadPosthog } from "./lib/analytics";
 
 const posthogKey = env.NEXT_PUBLIC_POSTHOG_KEY;

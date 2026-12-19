@@ -116,6 +116,7 @@ const importError = (load: () => Promise<unknown>) =>
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -198,7 +199,7 @@ describe("storage env", () => {
 describe("web env", () => {
   it("loads on us with defaults", async () => {
     stubEnv(US_ENV);
-    const { env } = await import("@/env");
+    const { env } = await import("@/env.server");
 
     expect(env.NEXT_PUBLIC_DEPLOYMENT_REGION).toBe("us");
     expect(env.NEXT_PUBLIC_APP_HOSTNAME).toBeUndefined();
@@ -212,12 +213,12 @@ describe("web env", () => {
       GOOGLE_CLIENT_SECRET: undefined,
     });
 
-    await expect(import("@/env")).resolves.toBeDefined();
+    await expect(import("@/env.server")).resolves.toBeDefined();
   });
 
   it("loads a valid eu config", async () => {
     stubEnv(EU_ENV);
-    const { env } = await import("@/env");
+    const { env } = await import("@/env.server");
 
     expect(env.NEXT_PUBLIC_DEPLOYMENT_REGION).toBe("eu");
     expect(env.NEXT_PUBLIC_APP_HOSTNAME).toBe("eu.agentset.ai");
@@ -232,7 +233,7 @@ describe("web env", () => {
       BETTER_AUTH_URL: "https://app.agentset.ai",
       DATABASE_URL: BASE_ENV.DATABASE_URL,
     });
-    const error = await importError(() => import("@/env"));
+    const error = await importError(() => import("@/env.server"));
 
     expect(error?.message).toBe(
       [
@@ -252,7 +253,7 @@ describe("web env", () => {
     ["SKIP_ENV_VALIDATION=true", { SKIP_ENV_VALIDATION: "true" }],
   ])("still runs the eu checks with %s", async (_label, values) => {
     stubEnv({ ...EU_ENV, ...values, GOOGLE_CLIENT_ID: "google-id" });
-    const error = await importError(() => import("@/env"));
+    const error = await importError(() => import("@/env.server"));
 
     expect(error?.message).toContain(
       "GOOGLE_CLIENT_ID must not be set in the EU region",
@@ -262,7 +263,7 @@ describe("web env", () => {
   it("still validates the server variables in CI", async () => {
     stubEnv({ ...US_ENV, CI: "1", BETTER_AUTH_URL: "not-a-url" });
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const error = await importError(() => import("@/env"));
+    const error = await importError(() => import("@/env.server"));
 
     expect(error?.message).toBe("Invalid environment variables");
   });
@@ -278,14 +279,29 @@ describe("web env", () => {
       RESEND_API_KEY: undefined,
     });
 
-    await expect(import("@/env")).resolves.toBeDefined();
+    await expect(import("@/env.server")).resolves.toBeDefined();
   });
 
   it("rejects an unknown region", async () => {
     stubEnv({ ...US_ENV, NEXT_PUBLIC_DEPLOYMENT_REGION: "EU" });
-    const error = await importError(() => import("@/env"));
+    const error = await importError(() => import("@/env.server"));
 
     expect(error).toBeInstanceOf(Error);
+  });
+});
+
+describe("web env in the browser", () => {
+  it("reads the client variables and refuses server ones", async () => {
+    stubEnv({ ...US_ENV, NEXT_PUBLIC_APP_HOSTNAME: "app.example.com" });
+    vi.stubGlobal("window", {});
+    const { env: clientEnv } = await import("@/env.client");
+    const { env: serverEnv } = await import("@/env.server");
+
+    expect(clientEnv.NEXT_PUBLIC_APP_HOSTNAME).toBe("app.example.com");
+    expect(clientEnv.NODE_ENV).toBe("development");
+    expect(() => serverEnv.BETTER_AUTH_SECRET).toThrow(
+      "Attempted to access a server-side environment variable on the client",
+    );
   });
 });
 

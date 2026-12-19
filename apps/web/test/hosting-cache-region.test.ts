@@ -3,6 +3,8 @@ import type { NextFetchEvent } from "next/server";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Region = "us" | "eu";
 
 const SECRET = "internal-secret";
@@ -26,7 +28,7 @@ const ROUTING_FIELDS = {
 const mockEnv = (region: Region) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-  vi.doMock("@/env", () => ({
+  mockWebEnv(() => ({
     env: {
       NEXT_PUBLIC_APP_NAME: "Agentset",
       NEXT_PUBLIC_APP_SHORT_DOMAIN: "agentset.ai",
@@ -111,7 +113,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   for (const path of [
-    "@/env",
+    "@/env.client",
+    "@/env.server",
     "@vercel/functions",
     "better-auth/cookies",
     "@/lib/middleware/get-session",

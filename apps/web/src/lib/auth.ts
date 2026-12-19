@@ -18,7 +18,7 @@ import {
 } from "@agentset/emails";
 import { toSlug } from "@agentset/utils";
 
-import { env } from "../env";
+import { env } from "../env.server";
 import { getSocialProviders, getTrustedProviders } from "./auth-providers";
 import { APP_DOMAIN } from "./constants";
 import { canUseSession, isAppHost, normalizeHost } from "./session-host";

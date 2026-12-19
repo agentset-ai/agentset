@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { env } from "@/env";
+import { env } from "@/env.server";
 import { log } from "@/lib/log";
 
 import type { Stripe } from "@agentset/stripe";

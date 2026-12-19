@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod/v4";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Region = "us" | "eu";
 
 const DETAIL = "connect ECONNREFUSED 10.0.0.1:5432 for owner@example.com";
@@ -13,7 +15,7 @@ const loadRoute = async (region: Region = "us") => {
   // deployments run in production mode: responses carry no stack traces
   vi.stubEnv("NODE_ENV", "production");
 
-  vi.doMock("@/env", () => ({ env: { NODE_ENV: "production" } }));
+  mockWebEnv(() => ({ env: { NODE_ENV: "production" } }));
   vi.doMock("@agentset/db/client", () => ({ db: {} }));
   vi.doMock("@/lib/auth", () => ({
     getAppSession: () => Promise.resolve({ user: { id: "user_1" } }),
@@ -103,7 +105,8 @@ const silenceConsole = () => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
-  vi.doUnmock("@/env");
+  vi.doUnmock("@/env.client");
+  vi.doUnmock("@/env.server");
   vi.doUnmock("@agentset/db/client");
   vi.doUnmock("@/lib/auth");
   vi.doUnmock("@/server/api/root");

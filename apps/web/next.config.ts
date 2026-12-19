@@ -1,6 +1,7 @@
 /**
- * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially useful
- * for Docker builds.
+ * Loading this config validates the env (src/env.server.ts), so `next build`
+ * fails on a missing or invalid variable, on Vercel too. SKIP_ENV_VALIDATION=1
+ * skips that (CI static and unit jobs, lint, typegen).
  */
 import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
@@ -15,7 +16,7 @@ const parseAssetsHostname = () => {
 const makeConfig = async (): Promise<NextConfig> => {
   const { createJiti } = await import("jiti");
   const jiti = createJiti(fileURLToPath(import.meta.url));
-  await jiti.import("./src/env.ts");
+  await jiti.import("./src/env.server.ts");
   const { isEuRegion, REGION_FEATURES } =
     await jiti.import<typeof import("@agentset/utils")>("@agentset/utils");
   const assetsHostname = parseAssetsHostname();

@@ -16,7 +16,7 @@
   "dependencies": {
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^1.0.1",
-    "@t3-oss/env-nextjs": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "react": "catalog:react19",
     "react-dom": "catalog:react19",
     "resend": "^6.50.0",

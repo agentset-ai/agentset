@@ -28,7 +28,7 @@ export const env = createEnv({
     VERCEL_TEAM_ID: z.string(),
     VERCEL_API_TOKEN: z.string(),
   },
-  runtimeEnv: {
+  runtimeEnvStrict: {
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
 

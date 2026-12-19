@@ -42,7 +42,7 @@
         "@dnd-kit/utilities": "^3.2.2",
         "@hookform/resolvers": "^5.9.2",
         "@number-flow/react": "^0.5.14",
-        "@t3-oss/env-nextjs": "catalog:",
+        "@t3-oss/env-core": "catalog:",
         "@tanstack/react-query": "catalog:",
         "@tanstack/react-table": "^8.21.3",
         "@trpc/client": "catalog:",
@@ -118,7 +118,7 @@
         "@agentset/utils": "workspace:*",
         "@agentset/validation": "workspace:*",
         "@agentset/webhooks": "workspace:*",
-        "@t3-oss/env-core": "^0.13.11",
+        "@t3-oss/env-core": "catalog:",
         "@upstash/ratelimit": "^2.2.4",
         "@upstash/redis": "^1.41.1",
         "@vercel/functions": "^3.3.6",
@@ -215,7 +215,7 @@
       "dependencies": {
         "@react-email/components": "^1.0.12",
         "@react-email/render": "^1.0.1",
-        "@t3-oss/env-nextjs": "catalog:",
+        "@t3-oss/env-core": "catalog:",
         "react": "catalog:react19",
         "react-dom": "catalog:react19",
         "resend": "^6.50.0",
@@ -249,7 +249,7 @@
         "@ai-sdk/provider": "^2.0.0",
         "@llamaindex/core": "^0.5.8",
         "@pinecone-database/pinecone": "5.1.1",
-        "@t3-oss/env-nextjs": "catalog:",
+        "@t3-oss/env-core": "catalog:",
         "@turbopuffer/turbopuffer": "^1.10.0",
         "ai": "catalog:",
         "cohere-ai": "^7.19.0",
@@ -311,7 +311,7 @@
         "@agentset/utils": "workspace:*",
         "@aws-sdk/client-s3": "^3.1194.0",
         "@aws-sdk/s3-request-presigner": "^3.1194.0",
-        "@t3-oss/env-nextjs": "catalog:",
+        "@t3-oss/env-core": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -330,7 +330,7 @@
       "dependencies": {
         "@agentset/utils": "workspace:*",
         "@stripe/stripe-js": "^7.0.0",
-        "@t3-oss/env-nextjs": "catalog:",
+        "@t3-oss/env-core": "catalog:",
         "stripe": "^18.0.0",
         "zod": "catalog:",
       },
@@ -524,7 +524,7 @@
     },
   },
   "catalog": {
-    "@t3-oss/env-nextjs": "^0.13.11",
+    "@t3-oss/env-core": "^0.13.11",
     "@tanstack/react-query": "^5.108.9",
     "@trpc/client": "^11.7.2",
     "@trpc/server": "^11.7.2",
@@ -1504,8 +1504,6 @@
     "@swc/helpers": ["@swc/helpers@0.5.24", "", {}, "sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg=="],
 
     "@t3-oss/env-core": ["@t3-oss/env-core@0.13.11", "", { "peerDependencies": { "arktype": "^2.1.0", "typescript": ">=5.0.0", "valibot": "^1.0.0-beta.7 || ^1.0.0", "zod": "^3.24.0 || ^4.0.0" }, "optionalPeers": ["arktype", "typescript", "valibot", "zod"] }, "sha512-sM7GYY+KL7H/Hl0BE0inWfk3nRHZOLhmVn7sHGxaZt9FAR6KqREXAE+6TqKfiavfXmpRxO/OZ2QgKRd+oiBYRQ=="],
-
-    "@t3-oss/env-nextjs": ["@t3-oss/env-nextjs@0.13.11", "", { "dependencies": { "@t3-oss/env-core": "0.13.11" }, "peerDependencies": { "arktype": "^2.1.0", "typescript": ">=5.0.0", "valibot": "^1.0.0-beta.7 || ^1.0.0", "zod": "^3.24.0 || ^4.0.0" }, "optionalPeers": ["arktype", "typescript", "valibot", "zod"] }, "sha512-NC+3j7YWgpzdFu1t5y/8wqibTK0lm5RS4bjXA1n8uwik3wIR4iZM4Fa+U2BaMa5k3Qk8RZiYhoAIX0WogmGkzg=="],
 
     "@tailwindcss/node": ["@tailwindcss/node@4.3.5", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "enhanced-resolve": "^5.24.5", "jiti": "^2.7.0", "lightningcss": "1.33.0", "magic-string": "^1.1.0", "source-map-js": "^1.2.1", "tailwindcss": "4.3.5" } }, "sha512-yT53FzV4ke0cr/BguDxhWMpm5MJu1O2muzk+tKw6lKHjODAsYArBbWwFbJiaksfzFv1tpkO9QHGzmfs1hJT66g=="],
 
