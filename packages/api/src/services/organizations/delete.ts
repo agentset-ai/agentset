@@ -1,9 +1,9 @@
-import { revalidateTag } from "next/cache";
-
 import { OrganizationStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { triggerDeleteOrganization } from "@agentset/jobs";
 import { cancelSubscription } from "@agentset/stripe";
+
+import { expireOrganizationCache } from "./cache";
 
 export async function deleteOrganization({
   organizationId,
@@ -34,9 +34,9 @@ export async function deleteOrganization({
     select: { key: true },
   });
   await db.organizationApiKey.deleteMany({ where: { organizationId } });
-  for (const { key } of apiKeys) {
-    revalidateTag(`apiKey:${key}`, { expire: 0 });
-  }
+  await expireOrganizationCache(organizationId, {
+    apiKeys: apiKeys.map(({ key }) => key),
+  });
 
   if (org.stripeId) {
     await cancelSubscription(org.stripeId);

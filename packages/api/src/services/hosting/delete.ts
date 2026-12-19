@@ -1,9 +1,10 @@
-import { getCache, waitUntil } from "@vercel/functions";
+import { waitUntil } from "@vercel/functions";
 
 import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { deleteAsset } from "@agentset/storage";
 
+import { expireHostingCache } from "../../cache/runtime-cache";
 import { env } from "../../env";
 import { AgentsetApiError } from "../../errors";
 
@@ -17,8 +18,8 @@ export const deleteHosting = async ({
       where: { namespaceId },
     });
 
-    // Expire cache
-    await getCache().expireTag(`hosting:${hosting.id}`);
+    // K6/K7: the proxy routes the next request with the new state
+    await expireHostingCache(hosting.id);
 
     // Delete logo if it exists
     if (hosting.logo) {

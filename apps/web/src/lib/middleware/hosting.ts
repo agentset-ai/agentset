@@ -1,9 +1,14 @@
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { parse } from "@/lib/middleware/utils";
-import { getCache } from "@vercel/functions";
 import { getSessionCookie } from "better-auth/cookies";
+import { z } from "zod/v4";
 
+import {
+  HOSTING_CACHE_TTL,
+  hostingCacheTag,
+  runtimeCache,
+} from "@agentset/api/cache/runtime-cache";
 import { isEuRegion } from "@agentset/utils";
 
 import type { Session } from "../auth-types";
@@ -16,25 +21,27 @@ import {
   getInternalMiddlewareUrl,
 } from "./internal-api";
 
-type Hosting = {
-  id: string;
-  slug: string;
-  protected: boolean;
-  allowedEmailDomains: string[];
-  allowedEmails: string[];
-  namespaceId: string;
-};
+const hostingRouteSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  protected: z.boolean(),
+  namespaceId: z.string(),
+});
+
+const hostingSchema = hostingRouteSchema.extend({
+  allowedEmailDomains: z.array(z.string()),
+  allowedEmails: z.array(z.string()),
+});
+
+type Hosting = z.infer<typeof hostingSchema>;
 
 // on EU the lookup returns (and the cache holds) routing fields only, and
 // access checks run in the internal route
-type HostingRoute = Pick<Hosting, "id" | "slug" | "protected" | "namespaceId">;
+type HostingRoute = z.infer<typeof hostingRouteSchema>;
 
-const toHostingRoute = (hosting: HostingRoute): HostingRoute => ({
-  id: hosting.id,
-  slug: hosting.slug,
-  protected: hosting.protected,
-  namespaceId: hosting.namespaceId,
-});
+const cachedHostingSchema: z.ZodType<Hosting | HostingRoute> = isEuRegion
+  ? hostingRouteSchema
+  : hostingSchema;
 
 type HostingFilter = { key: string; mode: "domain" | "slug"; value: string };
 
@@ -153,31 +160,20 @@ const isAllowedHostingUser = async (
   return true;
 };
 
-const getCachedHosting = async (
+// K8: misses aren't cached; stored in the background
+const getCachedHosting = (
   filter: HostingFilter,
   event: NextFetchEvent,
   req: NextRequest,
-) => {
-  let hosting: Hosting | HostingRoute | null = null;
-  const cache = getCache();
-  const cachedHosting = await cache.get(filter.key);
-
-  if (cachedHosting) return cachedHosting as unknown as Hosting | HostingRoute;
-
-  hosting = await getHosting(req, filter);
-
-  // cache the hosting in background
-  if (hosting) {
-    event.waitUntil(
-      cache.set(filter.key, isEuRegion ? toHostingRoute(hosting) : hosting, {
-        ttl: 3600, // 1 hour
-        tags: [`hosting:${hosting.id}`],
-      }),
-    );
-  }
-
-  return hosting;
-};
+) =>
+  runtimeCache.getOrSet<Hosting | HostingRoute>({
+    key: filter.key,
+    ttl: HOSTING_CACHE_TTL,
+    schema: cachedHostingSchema,
+    tags: (hosting) => [hostingCacheTag(hosting.id)],
+    load: () => getHosting(req, filter),
+    waitUntil: (promise) => event.waitUntil(promise),
+  });
 
 export default async function HostingMiddleware(
   req: NextRequest,

@@ -84,7 +84,6 @@ afterEach(() => {
   vi.doUnmock("@agentset/api/tenant");
   vi.doUnmock("@agentset/api/analytics");
   vi.doUnmock("@agentset/db/client");
-  vi.doUnmock("next/cache");
 });
 
 describe("API key prefix", () => {
@@ -110,7 +109,6 @@ describe("API key prefix", () => {
     vi.doMock("@agentset/db/client", () => ({
       db: { organizationApiKey: { create } },
     }));
-    vi.doMock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
     const { createApiKey } = await import("@/services/api-key/create");
     const apiKey = await createApiKey({

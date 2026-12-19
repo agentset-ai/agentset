@@ -1,4 +1,3 @@
-import { revalidateTag } from "next/cache";
 import { z } from "zod/v4";
 
 import { db } from "@agentset/db/client";
@@ -41,7 +40,6 @@ export const createApiKey = async (
     },
   });
 
-  revalidateTag(`apiKey:${apiKey.key}`, "max");
-
+  // nothing to expire: unknown keys aren't cached (K1)
   return apiKey;
 };

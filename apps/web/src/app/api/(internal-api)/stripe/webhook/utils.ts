@@ -1,9 +1,8 @@
-import { revalidateTag } from "next/cache";
 import { log } from "@/lib/log";
-import { waitUntil } from "@vercel/functions";
 
 import type { Organization, Prisma } from "@agentset/db";
 import type { Stripe } from "@agentset/stripe";
+import { expireOrganizationCache } from "@agentset/api/services/organizations/cache";
 import { db } from "@agentset/db/client";
 import { sendEmail } from "@agentset/emails";
 import {
@@ -51,27 +50,6 @@ export async function sendCancellationFeedback({
           text: `Hey ${owner.name ? owner.name.split(" ")[0] : "there"}!\n\nSaw you canceled your Agentset subscription${reasonText ? ` and mentioned that ${reasonText}` : ""} – do you mind sharing if there's anything we could've done better on our side?\n\nWe're always looking to improve our product offering so any feedback would be greatly appreciated.\n\nAbdellatif\nCo-founder, Agentset`,
         }),
     ),
-  );
-}
-
-export function revalidateOrganizationCache(organizationId: string) {
-  waitUntil(
-    (async () => {
-      revalidateTag(`org:${organizationId}`, "max");
-
-      const apiKeys = await db.organizationApiKey.findMany({
-        where: {
-          organizationId,
-        },
-        select: {
-          key: true,
-        },
-      });
-
-      for (const apiKey of apiKeys) {
-        revalidateTag(`apiKey:${apiKey.key}`, "max");
-      }
-    })(),
   );
 }
 
@@ -130,7 +108,8 @@ export async function updateOrganizationPlan({
       },
     });
 
-    revalidateOrganizationCache(organization.id);
+    // K5: API keys and namespaces reload with the new plan
+    await expireOrganizationCache(organization.id);
 
     // Disable the webhooks if the new plan does not support webhooks
     if (shouldDisableWebhooks) {

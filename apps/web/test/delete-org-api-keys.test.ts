@@ -33,12 +33,19 @@ const load = async () => {
       }),
     },
   };
-  const revalidateTag = vi.fn((tag: string) => calls.push(`expire ${tag}`));
+  const expireOrganizationCache = vi.fn(
+    (organizationId: string, options: { apiKeys: string[] }) => {
+      calls.push(`expire ${organizationId} ${options.apiKeys.join(",")}`);
+      return Promise.resolve(true);
+    },
+  );
   const triggerDeleteOrganization = vi.fn(() => {
     calls.push("job");
     return Promise.resolve();
   });
-  vi.doMock("next/cache", () => ({ revalidateTag }));
+  vi.doMock("@agentset/api/services/organizations/cache", () => ({
+    expireOrganizationCache,
+  }));
   vi.doMock("@agentset/db", () => ({
     OrganizationStatus: { DELETING: "DELETING" },
   }));
@@ -50,12 +57,12 @@ const load = async () => {
 
   const { deleteOrganization } =
     await import("@/services/organizations/delete");
-  return { deleteOrganization, db, revalidateTag, calls };
+  return { deleteOrganization, db, expireOrganizationCache, calls };
 };
 
 afterEach(() => {
   for (const path of [
-    "next/cache",
+    "@agentset/api/services/organizations/cache",
     "@agentset/db",
     "@agentset/db/client",
     "@agentset/jobs",
@@ -67,18 +74,23 @@ afterEach(() => {
 
 describe("deleteOrganization", () => {
   it("removes the organization's API keys and expires their cache before the job", async () => {
-    const { deleteOrganization, db, revalidateTag, calls } = await load();
+    const { deleteOrganization, db, expireOrganizationCache, calls } =
+      await load();
 
     await deleteOrganization({ organizationId: "org_1" });
 
     expect(db.organizationApiKey.deleteMany).toHaveBeenCalledWith({
       where: { organizationId: "org_1" },
     });
-    expect(revalidateTag.mock.calls).toEqual([
-      ["apiKey:agentset_KeyOne", { expire: 0 }],
-      ["apiKey:agentset_KeyTwo", { expire: 0 }],
+    // by key and by the org tag (namespaces too), awaited after the delete
+    expect(expireOrganizationCache.mock.calls).toEqual([
+      ["org_1", { apiKeys: ["agentset_KeyOne", "agentset_KeyTwo"] }],
     ]);
-    expect(calls.indexOf("delete keys")).toBeLessThan(calls.indexOf("job"));
-    expect(calls.at(-1)).toBe("job");
+    expect(calls).toEqual([
+      "status",
+      "delete keys",
+      "expire org_1 agentset_KeyOne,agentset_KeyTwo",
+      "job",
+    ]);
   });
 });

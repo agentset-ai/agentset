@@ -51,6 +51,7 @@ const MOCKED = [
   "@/app/api/(internal-api)/stripe/webhook/invoice-payment-failed",
   "@/app/api/(internal-api)/stripe/webhook/invoice-payment-succeeded",
   "@/app/api/(internal-api)/stripe/webhook/utils",
+  "@agentset/api/services/organizations/cache",
   "@/lib/auth",
   "@/lib/utils",
 ];
@@ -332,14 +333,25 @@ const loadCheckoutHandler = async (
   vi.doMock("@agentset/stripe/plans", () => ({
     getPlanFromPriceId: () => plan,
   }));
-  vi.doMock("@/app/api/(internal-api)/stripe/webhook/utils", () => ({
-    revalidateOrganizationCache: vi.fn(),
+  const expireOrganizationCache = vi.fn(() => {
+    // the plan is already stored when the cache is expired
+    expect(db.organization.update).toHaveBeenCalled();
+    return Promise.resolve(true);
+  });
+  vi.doMock("@agentset/api/services/organizations/cache", () => ({
+    expireOrganizationCache,
   }));
 
   const { checkoutSessionCompleted } =
     await import("@/app/api/(internal-api)/stripe/webhook/checkout-session-completed");
 
-  return { checkoutSessionCompleted, db, log, triggerMeterOrgDocuments };
+  return {
+    checkoutSessionCompleted,
+    db,
+    log,
+    triggerMeterOrgDocuments,
+    expireOrganizationCache,
+  };
 };
 
 describe("checkout.session.completed", () => {
@@ -396,12 +408,18 @@ describe("checkout.session.completed", () => {
   );
 
   it("keeps the us subscriber alert", async () => {
-    const { checkoutSessionCompleted, db, log, triggerMeterOrgDocuments } =
-      await loadCheckoutHandler("us", { id: "org_1" });
+    const {
+      checkoutSessionCompleted,
+      db,
+      log,
+      triggerMeterOrgDocuments,
+      expireOrganizationCache,
+    } = await loadCheckoutHandler("us", { id: "org_1" });
 
     await checkoutSessionCompleted(checkoutEvent() as never);
 
     expect(db.organization.update).toHaveBeenCalled();
+    expect(expireOrganizationCache).toHaveBeenCalledExactlyOnceWith("org_1");
     expect(triggerMeterOrgDocuments).toHaveBeenCalledWith({
       organizationId: "org_1",
     });

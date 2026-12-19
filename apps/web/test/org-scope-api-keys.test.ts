@@ -10,8 +10,12 @@ const KEYS = [
 // `role` is the user's role in org_a; the user isn't a member of org_b
 const loadRouter = async (role: Role | null) => {
   vi.resetModules();
-  const revalidateTag = vi.fn();
-  vi.doMock("next/cache", () => ({ revalidateTag }));
+  const calls: string[] = [];
+  const expireApiKeys = vi.fn((keys: string[]) => {
+    calls.push(`expire ${keys.join(",")}`);
+    return Promise.resolve(true);
+  });
+  vi.doMock("@agentset/api/api-key", () => ({ expireApiKeys }));
   vi.doMock("@/lib/auth", () => ({ auth: {} }));
   vi.doMock("@agentset/db/client", () => ({ db: {} }));
 
@@ -45,6 +49,7 @@ const loadRouter = async (role: Role | null) => {
           ),
       ),
       delete: vi.fn(({ where }: { where: { id: string } }) => {
+        calls.push(`delete ${where.id}`);
         const index = keys.findIndex((key) => key.id === where.id);
         return Promise.resolve(keys.splice(index, 1)[0]);
       }),
@@ -59,12 +64,12 @@ const loadRouter = async (role: Role | null) => {
     headers: new Headers(),
   } as never);
 
-  return { caller, db, keys, revalidateTag };
+  return { caller, db, keys, expireApiKeys, calls };
 };
 
 afterEach(() => {
   vi.restoreAllMocks();
-  vi.doUnmock("next/cache");
+  vi.doUnmock("@agentset/api/api-key");
   vi.doUnmock("@/lib/auth");
   vi.doUnmock("@agentset/db/client");
 });
@@ -73,7 +78,7 @@ describe("apiKey.deleteApiKey", () => {
   it.each<Role>(["admin", "owner"])(
     "deletes a key of the organization for an %s",
     async (role) => {
-      const { caller, db, keys, revalidateTag } = await loadRouter(role);
+      const { caller, db, keys, expireApiKeys, calls } = await loadRouter(role);
 
       await expect(
         caller.deleteApiKey({ orgId: "org_a", id: "key_a" }),
@@ -83,14 +88,16 @@ describe("apiKey.deleteApiKey", () => {
         where: { id: "key_a" },
       });
       expect(keys.map((key) => key.id)).toEqual(["key_b"]);
-      expect(revalidateTag).toHaveBeenCalledWith("apiKey:agentset_OrgAKey", {
-        expire: 0,
-      });
+      // the cached entry is expired after the row is gone, before answering
+      expect(expireApiKeys).toHaveBeenCalledExactlyOnceWith([
+        "agentset_OrgAKey",
+      ]);
+      expect(calls).toEqual(["delete key_a", "expire agentset_OrgAKey"]);
     },
   );
 
   it("returns not found for a key of another organization", async () => {
-    const { caller, db, keys, revalidateTag } = await loadRouter("admin");
+    const { caller, db, keys, expireApiKeys } = await loadRouter("admin");
 
     await expect(
       caller.deleteApiKey({ orgId: "org_a", id: "key_b" }),
@@ -103,7 +110,7 @@ describe("apiKey.deleteApiKey", () => {
     );
     expect(db.organizationApiKey.delete).not.toHaveBeenCalled();
     expect(keys.map((key) => key.id)).toEqual(["key_a", "key_b"]);
-    expect(revalidateTag).not.toHaveBeenCalled();
+    expect(expireApiKeys).not.toHaveBeenCalled();
   });
 
   it("rejects members", async () => {
