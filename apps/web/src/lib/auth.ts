@@ -74,6 +74,8 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
       }),
     },
     plugins: [
+      // first, so other plugins' before hooks only see sessions usable here
+      sessionHost({ host: params ? new URL(params.baseUrl).host : null }),
       admin(),
       organization({
         organizationHooks: {
@@ -124,8 +126,6 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
           }
         },
       }),
-      // keep last: its before hook decides which session the call sees
-      sessionHost({ host: params ? new URL(params.baseUrl).host : null }),
     ],
     account: {
       accountLinking: {

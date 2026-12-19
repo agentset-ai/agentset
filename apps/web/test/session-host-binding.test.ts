@@ -1,3 +1,4 @@
+import type { BetterAuthPlugin } from "better-auth";
 import type * as NextServer from "next/server";
 import { NextRequest } from "next/server";
 import { memoryAdapter } from "better-auth/adapters/memory";
@@ -607,4 +608,73 @@ describe("session host rule", () => {
     );
     expect(isHostingDomainHost(null, HOSTING_HOST)).toBe(false);
   });
+});
+
+describe("session host hook", () => {
+  // a separate instance on the same store, with a before hook that reads the
+  // session itself, placed before or after the session host hook
+  const withReader = async (position: "user" | "before" | "after") => {
+    const { betterAuth } = await import("better-auth");
+    const { createAuthMiddleware, getSessionFromCtx } =
+      await import("better-auth/api");
+    const { sessionHost } = await import("@/lib/session-host-plugin");
+
+    const reads: unknown[] = [];
+    const reader = createAuthMiddleware(async (ctx) => {
+      reads.push(await getSessionFromCtx(ctx));
+    });
+    const readerPlugin = {
+      id: "session-reader",
+      hooks: { before: [{ matcher: () => true, handler: reader }] },
+    } satisfies BetterAuthPlugin;
+
+    return (store: Store) =>
+      betterAuth({
+        database: memoryAdapter(store),
+        secret: AUTH_SECRET,
+        baseURL: "https://app.agentset.ai",
+        advanced: { useSecureCookies: true },
+        session: { freshAge: 0 },
+        hooks: position === "user" ? { before: reader } : {},
+        plugins:
+          position === "after"
+            ? [sessionHost({ host: null }), readerPlugin]
+            : position === "before"
+              ? [readerPlugin, sessionHost({ host: null })]
+              : [sessionHost({ host: null })],
+      });
+  };
+
+  it.each(["user", "before", "after"] as const)(
+    "refuses a custom domain session when another hook (%s) reads it",
+    async (position) => {
+      const { signIn, store } = await load("us");
+      const cookie = await signIn(HOSTING_HOST);
+      const instance = (await withReader(position))(store);
+
+      await expect(
+        instance.api.listSessions({ headers: new Headers({ cookie }) }),
+      ).rejects.toMatchObject({ statusCode: 401 });
+
+      const res = await instance.handler(
+        new Request("https://app.agentset.ai/api/auth/list-sessions", {
+          headers: { cookie },
+        }),
+      );
+      expect(res.status).toBe(401);
+    },
+  );
+
+  it.each(["user", "before", "after"] as const)(
+    "keeps app host sessions working when another hook (%s) reads them",
+    async (position) => {
+      const { signIn, store } = await load("us");
+      const cookie = await signIn("app.agentset.ai");
+      const instance = (await withReader(position))(store);
+
+      await expect(
+        instance.api.listSessions({ headers: new Headers({ cookie }) }),
+      ).resolves.toHaveLength(1);
+    },
+  );
 });

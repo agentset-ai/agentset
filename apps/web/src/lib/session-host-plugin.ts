@@ -30,6 +30,10 @@ const withoutCookie = (header: string, name: string) =>
  * session may not be used there (see `canUseSession`) without the session
  * cookie, so it behaves as signed out.
  *
+ * Its before hook hides the session from every later hook and the endpoint,
+ * and drops a session an earlier hook loaded. Earlier before hooks (the
+ * `hooks.before` option always runs first) must not act on the session.
+ *
  * `host` is the host the auth instance serves, or null for the server-side
  * instance, which serves app access only.
  */
@@ -89,16 +93,27 @@ export const sessionHost = ({ host }: { host: string | null }) => {
             );
             if (!token) return;
 
+            // an extra lookup on every call with a cookie (the endpoint loads
+            // the session again)
             const found = await ctx.context.internalAdapter.findSession(token);
             if (!found || canUseSession(found.session, getAccess(ctx.path))) {
               return;
             }
 
-            const headers = new Headers(ctx.headers ?? ctx.request?.headers);
-            headers.set(
-              "cookie",
-              withoutCookie(headers.get("cookie") ?? "", cookieName),
+            // drop a session an earlier hook loaded: getSessionFromCtx caches
+            // it for the rest of the call
+            ctx.context.session = null;
+
+            const cookie = withoutCookie(
+              (ctx.headers ?? ctx.request?.headers)?.get("cookie") ?? "",
+              cookieName,
             );
+            // later hooks get the same headers object as this one, while
+            // returned headers only apply once every hook has run
+            ctx.headers?.set("cookie", cookie);
+
+            const headers = new Headers(ctx.headers ?? ctx.request?.headers);
+            headers.set("cookie", cookie);
             return { context: { headers } };
           }),
         },
