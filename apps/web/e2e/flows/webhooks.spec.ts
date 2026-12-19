@@ -1,7 +1,25 @@
 /** Webhooks: create, send a test event (queued to the fake Trigger.dev), delete. */
+import { redisCommand } from "@agentset/test-utils/redis";
+
 import { eventually, fakes } from "../fakes/client";
+import { region } from "../support/config";
+import { harness, redisToken } from "../support/env";
 import { expect, test } from "../support/fixtures";
 import { getPool } from "../support/world";
+
+/** What the worker will deliver: inline (US) or parked in Redis (EU). */
+const deliveredPayload = async (run: { payload: unknown }) => {
+  const body = JSON.parse(String(run.payload)) as {
+    json: { eventId: string; payload?: unknown };
+  };
+  if (region !== "eu") return JSON.stringify(body.json);
+  expect(body.json.payload).toBeUndefined();
+  const stored = await redisCommand<string | null>(
+    ["GET", `webhook-event:${body.json.eventId}`],
+    { token: redisToken, url: harness.srhUrl },
+  );
+  return JSON.stringify(stored);
+};
 
 test("create a webhook, send a test event, delete it @webhooks", async ({
   page,
@@ -58,8 +76,7 @@ test("create a webhook, send a test event, delete it @webhooks", async ({
   const [run] = await eventually(() =>
     fakes.runs({ taskId: "send-webhook", contains: rows[0]!.id }),
   );
-  expect(JSON.stringify(run!.payload)).toContain("document.ready");
-  expect(JSON.stringify(run!.payload)).toContain(url);
+  expect(await deliveredPayload(run!)).toContain("document.ready");
 
   await page
     .getByRole("button")

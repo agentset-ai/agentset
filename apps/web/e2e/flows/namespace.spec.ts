@@ -5,6 +5,7 @@
  */
 import { eventually, fakes } from "../fakes/client";
 import { DEFAULT_CHAT_REPLY } from "../fakes/providers";
+import { region } from "../support/config";
 import { expect, test } from "../support/fixtures";
 import {
   createDocument,
@@ -40,7 +41,22 @@ test("create a namespace, upload a file, follow the job, search @namespace", asy
   await create.getByLabel("Name", { exact: true }).fill(`Flow ${slug}`);
   await create.getByLabel("Slug").fill(slug);
   await create.getByRole("button", { name: "Next" }).click();
-  await create.getByRole("button", { name: "Use Recommended" }).click();
+  if (region === "eu") {
+    // no managed vector stores: embeddings (managed default) → own Turbopuffer
+    await expect(
+      create.getByRole("heading", { name: "Embeddings" }),
+    ).toBeVisible();
+    await create.getByRole("button", { name: "Next" }).click();
+    await expect(
+      create.getByRole("heading", { name: "Vector Store" }),
+    ).toBeVisible();
+    await create.getByLabel(/Api Key/).fill("tpuf-e2e-key");
+    await create.getByRole("combobox").click();
+    await page.getByRole("option", { name: "aws-eu-central-1" }).click();
+    await create.getByRole("button", { name: "Create" }).click();
+  } else {
+    await create.getByRole("button", { name: "Use Recommended" }).click();
+  }
   await expect(page).toHaveURL(
     `/${tenant.organizationSlug}/${slug}/quick-start`,
   );

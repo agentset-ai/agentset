@@ -61,16 +61,25 @@ def test_namespace_warm_up(sdk):
     assert res.data.status is True
 
 
+def _search_extra(world):
+    # the SDK always sends its default reranker, which EU does not offer
+    if world["region"] == "eu":
+        return {"rerank_model": "cohere:rerank-v4.0-fast"}
+    return {}
+
+
 @case("search.semantic")
 def test_search_semantic(sdk, world):
-    res = sdk.search.execute(query=world["searchQuery"], rerank=False)
+    res = sdk.search.execute(query=world["searchQuery"], rerank=False, **_search_extra(world))
     assert len(res.data) > 0
     assert 0 <= res.data[0].score <= 1
 
 
 @case("search.keyword")
 def test_search_keyword(sdk, world):
-    res = sdk.search.execute(query=world["keywordQuery"], mode="keyword", rerank=False)
+    res = sdk.search.execute(
+        query=world["keywordQuery"], mode="keyword", rerank=False, **_search_extra(world)
+    )
     assert [r.text for r in res.data] == ["Hosting a chat page on a custom domain"]
 
 
