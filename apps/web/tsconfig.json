@@ -10,5 +10,17 @@
     "module": "esnext"
   },
   "include": [".", ".next/types/**/*.ts", "@agentset/db/types"],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    // TanStack Start: tsconfig.start.json
+    "vite.config.ts",
+    "src/start.ts",
+    "src/router.tsx",
+    "src/client.tsx",
+    "src/routeTree.gen.ts",
+    "src/routes",
+    "src/lib/start",
+    "test/start",
+    "e2e/start"
+  ]
 }

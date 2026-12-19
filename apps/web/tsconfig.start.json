@@ -1,0 +1,30 @@
+{
+  "extends": "@agentset/tsconfig/base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "dom", "dom.iterable"],
+    "jsx": "react-jsx",
+    "module": "esnext",
+    "types": ["node", "vite/client"],
+    // the generated route tree imports ./router.tsx and ./start.ts
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "tsBuildInfoFile": "${configDir}/.cache/tsbuildinfo.start.json"
+  },
+  // TanStack Start entry points (beside Next until L3-11); shared code is
+  // checked through their imports
+  "include": [
+    "vite.config.ts",
+    "start-build.ts",
+    "src/start.ts",
+    "src/router.tsx",
+    "src/client.tsx",
+    "src/routeTree.gen.ts",
+    "src/routes",
+    "src/lib/start",
+    "test/start",
+    "e2e/start"
+  ],
+  "exclude": ["node_modules"]
+}
