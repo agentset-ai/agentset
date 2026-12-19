@@ -436,8 +436,6 @@ describe("default organization route", () => {
 describe("internal middleware secret env", () => {
   const WEB_ENV = {
     NODE_ENV: "development",
-    CI: undefined,
-    npm_lifecycle_event: undefined,
     SKIP_ENV_VALIDATION: undefined,
     NEXT_PUBLIC_DEPLOYMENT_REGION: "us",
     NEXT_PUBLIC_VERCEL_ENV: undefined,

@@ -29,6 +29,9 @@ jobs:
     env:
       # prisma generate runs on install and needs a URL; nothing connects to it
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      # the env modules validate on import unless this is "1"; only the static
+      # and unit jobs skip (e2e builds validate, like Vercel builds)
+      SKIP_ENV_VALIDATION: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,6 +91,7 @@ jobs:
       contents: read
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      SKIP_ENV_VALIDATION: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

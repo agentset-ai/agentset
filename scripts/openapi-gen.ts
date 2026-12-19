@@ -20,9 +20,8 @@ const scriptPath = fileURLToPath(import.meta.url);
 const root = join(dirname(scriptPath), "..");
 const specPath = (region: Region) => join(root, "openapi", `${region}.json`);
 
-// The env modules validate on import. CI and SKIP_ENV_VALIDATION switch that
-// off where the module allows it; the placeholders cover the modules that
-// always validate. None of these values reach the spec.
+// The env modules validate on import; SKIP_ENV_VALIDATION=1 switches that
+// off. None of these values reach the spec.
 const renderEnv = (region: Region): Record<string, string> => {
   const inherited = Object.fromEntries(
     (["PATH", "HOME", "TMPDIR"] as const).flatMap((name) => {
@@ -33,10 +32,7 @@ const renderEnv = (region: Region): Record<string, string> => {
   return {
     ...inherited,
     NEXT_PUBLIC_DEPLOYMENT_REGION: region,
-    CI: "1",
     SKIP_ENV_VALIDATION: "1",
-    RESEND_API_KEY: "openapi-gen",
-    STRIPE_API_KEY: "openapi-gen",
   };
 };
 

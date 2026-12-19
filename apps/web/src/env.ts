@@ -11,8 +11,7 @@ import {
   getEuWebConfigIssues,
 } from "@agentset/utils/region-guard";
 
-const skipValidation =
-  !!process.env.CI || process.env.npm_lifecycle_event === "lint";
+const skipValidation = process.env.SKIP_ENV_VALIDATION === "1";
 
 export const env = createEnv({
   extends: [apiEnv, engineEnv, storageEnv, stripeEnv, emailsEnv],

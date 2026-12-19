@@ -19,7 +19,7 @@
     "test:watch": "vitest --project unit",
     "typecheck": "bun run typegen:ci && bun check --no-script",
     "typegen:ci": "CI=1 SKIP_ENV_VALIDATION=1 bun --env-file=../../.env.example run next typegen",
-    "verify": "bun run typecheck && bun lint --cwd=../.. apps/web"
+    "verify": "bun run typecheck && SKIP_ENV_VALIDATION=1 bun lint --cwd=../.. apps/web"
   },
   "dependencies": {
     "@agentset/api": "workspace:*",

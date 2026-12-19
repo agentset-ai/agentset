@@ -6,8 +6,6 @@ type EnvValues = Record<string, string | undefined>;
 const BASE_ENV: EnvValues = {
   // the stripe env schema doesn't accept vitest's "test"
   NODE_ENV: "development",
-  CI: undefined,
-  npm_lifecycle_event: undefined,
   SKIP_ENV_VALIDATION: undefined,
   VERCEL: undefined,
   NEXT_PUBLIC_VERCEL_ENV: undefined,
@@ -248,8 +246,37 @@ describe("web env", () => {
     );
   });
 
-  it("skips the eu checks in CI", async () => {
-    stubEnv({ ...EU_ENV, CI: "1", GOOGLE_CLIENT_ID: "google-id" });
+  it.each<[string, EnvValues]>([
+    ["CI=1", { CI: "1" }],
+    ["npm_lifecycle_event=lint", { npm_lifecycle_event: "lint" }],
+    ["SKIP_ENV_VALIDATION=true", { SKIP_ENV_VALIDATION: "true" }],
+  ])("still runs the eu checks with %s", async (_label, values) => {
+    stubEnv({ ...EU_ENV, ...values, GOOGLE_CLIENT_ID: "google-id" });
+    const error = await importError(() => import("@/env"));
+
+    expect(error?.message).toContain(
+      "GOOGLE_CLIENT_ID must not be set in the EU region",
+    );
+  });
+
+  it("still validates the server variables in CI", async () => {
+    stubEnv({ ...US_ENV, CI: "1", BETTER_AUTH_URL: "not-a-url" });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const error = await importError(() => import("@/env"));
+
+    expect(error?.message).toBe("Invalid environment variables");
+  });
+
+  it("skips every check with SKIP_ENV_VALIDATION=1", async () => {
+    stubEnv({
+      ...EU_ENV,
+      SKIP_ENV_VALIDATION: "1",
+      GOOGLE_CLIENT_ID: "google-id",
+      BETTER_AUTH_URL: "not-a-url",
+      ASSETS_S3_URL: "not-a-url",
+      STRIPE_API_KEY: undefined,
+      RESEND_API_KEY: undefined,
+    });
 
     await expect(import("@/env")).resolves.toBeDefined();
   });
@@ -260,4 +287,33 @@ describe("web env", () => {
 
     expect(error).toBeInstanceOf(Error);
   });
+});
+
+describe("skip predicate", () => {
+  const PACKAGE_ENVS = [
+    ["emails", "RESEND_API_KEY", () => import("@agentset/emails/env")],
+    ["stripe", "STRIPE_API_KEY", () => import("@agentset/stripe/env")],
+    ["engine", "PARTITION_API_URL", () => import("@agentset/engine/env")],
+    ["storage", "ASSETS_S3_URL", () => import("@agentset/storage/env")],
+    ["api", "REDIS_URL", () => import("@agentset/api/env")],
+  ] as const;
+
+  it.each(PACKAGE_ENVS)(
+    "%s env fails without %s",
+    async (_name, variable, load) => {
+      stubEnv({ ...US_ENV, CI: "1", [variable]: undefined });
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      expect(await importError(load)).toBeInstanceOf(Error);
+    },
+  );
+
+  it.each(PACKAGE_ENVS)(
+    "%s env skips with SKIP_ENV_VALIDATION=1",
+    async (_name, variable, load) => {
+      stubEnv({ ...US_ENV, SKIP_ENV_VALIDATION: "1", [variable]: undefined });
+
+      await expect(load()).resolves.toBeDefined();
+    },
+  );
 });

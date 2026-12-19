@@ -6,7 +6,7 @@ import {
   getEuStorageConfigIssues,
 } from "@agentset/utils/region-guard";
 
-const skipValidation = !!process.env.SKIP_ENV_VALIDATION;
+const skipValidation = process.env.SKIP_ENV_VALIDATION === "1";
 
 export const env = createEnv({
   server: {
