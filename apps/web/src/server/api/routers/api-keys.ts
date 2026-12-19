@@ -104,7 +104,8 @@ export const apiKeysRouter = createTRPCRouter({
         },
       });
 
-      revalidateTag(`apiKey:${apiKey.key}`, "max");
+      // expire now: serving the cached entry once more would accept the key
+      revalidateTag(`apiKey:${apiKey.key}`, { expire: 0 });
 
       return { success: true };
     }),
