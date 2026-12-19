@@ -2,7 +2,6 @@ import type { z } from "zod/v4";
 import { nanoid } from "nanoid";
 
 import type { PrismaClient } from "@agentset/db";
-import type { triggerSendWebhook } from "@agentset/jobs";
 import { prefixId } from "@agentset/utils";
 
 import type { CachedWebhook } from "./cache";
@@ -12,13 +11,12 @@ import type {
   GenericWebhookEventData,
   IngestJobEventPayload,
   IngestJobWebhookTrigger,
+  TriggerSendWebhookFn,
   WebhookTrigger,
 } from "./types";
 import { webhookCache } from "./cache";
 import { WEBHOOK_EVENT_ID_PREFIX } from "./constants";
 import { documentEventDataSchema, ingestJobEventDataSchema } from "./schemas";
-
-type TriggerSendWebhookFn = typeof triggerSendWebhook;
 
 export const transformDocumentEventData = (
   document: DocumentEventPayload,

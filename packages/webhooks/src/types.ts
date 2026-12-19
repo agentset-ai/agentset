@@ -33,3 +33,18 @@ export type IngestJobEventPayload = z.infer<typeof ingestJobEventInputSchema>;
 export interface GenericWebhookEventData {
   [key: string]: unknown;
 }
+
+// One webhook delivery, as handed to the send-webhook trigger
+export interface SendWebhookBody {
+  webhookId: string;
+  eventId: string;
+  event: WebhookTrigger;
+  url: string;
+  secret: string;
+  payload: unknown;
+}
+
+// Injected by callers (implemented by `triggerSendWebhook` in @agentset/jobs)
+export type TriggerSendWebhookFn = (
+  body: SendWebhookBody | SendWebhookBody[],
+) => Promise<unknown>;
