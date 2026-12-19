@@ -78,7 +78,7 @@
     "@agentset/tsconfig": "workspace:*",
     "@react-email/render": "^1.0.1",
     "@tailwindcss/postcss": "^4.1.18",
-    "@trigger.dev/sdk": "^4.3.0",
+    "@trigger.dev/sdk": "4.9.10",
     "@types/node": "catalog:",
     "@types/react": "catalog:react19",
     "@types/react-dom": "catalog:react19",
