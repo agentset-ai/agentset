@@ -442,11 +442,6 @@
       "count": 1
     }
   },
-  "apps/web/test/text-source-cleanup-region.test.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
   "apps/web/test/trpc-method-region.test.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
@@ -571,6 +566,11 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    }
+  },
+  "packages/jobs/test/text-source-cleanup-region.test.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     }
   },

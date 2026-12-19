@@ -43,7 +43,7 @@ const importGuard = async (region: "us" | "eu", env: EnvValues) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
-  return import("../../../packages/jobs/src/region-guard");
+  return import("../src/region-guard");
 };
 
 afterEach(() => {

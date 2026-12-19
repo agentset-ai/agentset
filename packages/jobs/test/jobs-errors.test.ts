@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const importErrors = async (region: "us" | "eu") => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-  return import("../../../packages/jobs/src/errors");
+  return import("../src/errors");
 };
 
 const contentError = () =>

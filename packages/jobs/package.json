@@ -7,7 +7,9 @@
     "trigger:deploy": "bun --env-file=./.env run trigger deploy --skip-sync-env-vars",
     "trigger:deploy:eu": "bun --env-file=../../.env.eu.local scripts/check-eu-env.ts && bun --env-file=../../.env.eu.local run trigger deploy --env-file ../../.env.eu.local --skip-sync-env-vars",
     "typecheck": "bun check --no-script",
-    "clean": "git clean -xdf .cache .turbo .trigger node_modules"
+    "clean": "git clean -xdf .cache .turbo .trigger node_modules",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "prisma": {
     "schema": "prisma/schema/schema.prisma"
@@ -40,7 +42,8 @@
     "eslint": "catalog:",
     "prettier": "catalog:",
     "trigger.dev": "^4.3.0",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "prettier": "@agentset/prettier-config"
 }

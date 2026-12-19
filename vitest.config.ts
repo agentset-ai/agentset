@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 // Per-package runs (`bun run test` via turbo) use each package's own config.
 export default defineConfig({
   test: {
-    projects: ["apps/web", "packages/engine"],
+    projects: ["apps/web", "packages/engine", "packages/jobs"],
     coverage: {
       provider: "v8",
       include: ["apps/*/src/**", "packages/*/src/**"],
