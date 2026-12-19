@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod/v4";
 
-import type { LegacyMeta } from "../src";
+import type { ContractMeta, LegacyMeta } from "../src";
 import { contract, getLegacy, listProcedures } from "../src";
 
 const procedures = listProcedures(contract).map(({ path, procedure }) => {
@@ -12,6 +12,7 @@ const procedures = listProcedures(contract).map(({ path, procedure }) => {
     input: def.inputSchema as z.ZodObject | undefined,
     output: def.outputSchema as z.ZodType | undefined,
     legacy: getLegacy(procedure) as LegacyMeta,
+    minRole: (def.meta as ContractMeta).minRole,
   };
 });
 
@@ -150,8 +151,43 @@ describe("public contract", () => {
         operationId: `${b.route.operationId}Put`,
       });
       expect(a.legacy).toEqual({ ...b.legacy, hidden: true });
+      expect(a.minRole).toBe(b.minRole);
       expect(a.input).toBe(b.input);
       expect(a.output).toBe(b.output);
     }
+  });
+
+  it("asks session callers for admin on namespace and hosting writes only", () => {
+    const admin = procedures.filter((p) => p.minRole === "admin");
+    expect(admin.map((p) => p.key).sort()).toEqual(
+      [
+        "namespaces.create",
+        "namespaces.update",
+        "namespaces.updatePut",
+        "namespaces.delete",
+        "hosting.enable",
+        "hosting.update",
+        "hosting.updatePut",
+        "hosting.delete",
+      ].sort(),
+    );
+    for (const p of procedures) {
+      expect([p.key, p.minRole]).toEqual([
+        p.key,
+        admin.includes(p) ? "admin" : undefined,
+      ]);
+    }
+  });
+
+  it("runs the quota checks before the body only where legacy does", () => {
+    const checks = Object.fromEntries(
+      procedures
+        .filter((p) => p.legacy.preValidation)
+        .map((p) => [p.key, p.legacy.preValidation]),
+    );
+    expect(checks).toEqual({
+      "ingestJobs.create": ["freePagesQuota"],
+      "search.execute": ["searchQuota"],
+    });
   });
 });

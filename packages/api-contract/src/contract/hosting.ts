@@ -51,6 +51,7 @@ const enable = pub
     successDescription: "The created hosting configuration",
   })
   .meta({
+    minRole: "admin",
     legacy: {
       envelope: "data",
       routeName: "POST /v1/namespace/[namespaceId]/hosting",
@@ -107,14 +108,14 @@ const updateInput = updateHostingSchema.extend(namespacePath);
 
 const update = pub
   .route(updateRoute)
-  .meta({ legacy: updateLegacy })
+  .meta({ minRole: "admin", legacy: updateLegacy })
   .input(updateInput)
   .output(HostingSchema);
 
 /** `PUT = PATCH` in the legacy route file; same routeName. */
 const updatePut = pub
   .route({ ...updateRoute, method: "PUT", operationId: "updateHostingPut" })
-  .meta({ legacy: { ...updateLegacy, hidden: true } })
+  .meta({ minRole: "admin", legacy: { ...updateLegacy, hidden: true } })
   .input(updateInput)
   .output(HostingSchema);
 
@@ -131,6 +132,7 @@ const del = pub
     successDescription: "The deleted hosting configuration",
   })
   .meta({
+    minRole: "admin",
     legacy: {
       envelope: "data",
       routeName: "DELETE /v1/namespace/[namespaceId]/hosting",

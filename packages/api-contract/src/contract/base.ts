@@ -17,6 +17,11 @@ export interface LegacyMeta {
   /** Routed but left out of the spec (the PUT aliases of the PATCH routes). */
   hidden?: boolean;
   /**
+   * Quota checks legacy runs before it reads the body, so their 429 wins
+   * over 400/422.
+   */
+  preValidation?: readonly PreValidationCheck[];
+  /**
    * Documented 2xx status when it differs from `route.successStatus`, the
    * runtime status after cutover (the 4 deletes: documented 204, sent
    * 200 + body). Legacy deleteDocument / deleteIngestJob send 200 today;
@@ -38,8 +43,24 @@ export interface LegacyMeta {
   extensions?: Record<`x-${string}`, unknown>;
 }
 
+/**
+ * - `freePagesQuota`: a free organization at its pages limit (ingest).
+ * - `searchQuota`: an organization at its search limit (search).
+ */
+export type PreValidationCheck = "freePagesQuota" | "searchQuota";
+
+/** Organization roles, least to most privileged. */
+export const MEMBER_ROLES = ["member", "admin", "owner"] as const;
+export type MemberRole = (typeof MEMBER_ROLES)[number];
+
 export interface ContractMeta {
   legacy?: LegacyMeta;
+  /**
+   * The least role a session caller needs in the procedure's organization
+   * (default `member`). API keys act for the whole organization
+   * and skip it. Not in the spec.
+   */
+  minRole?: MemberRole;
 }
 
 export const pub = oc.$meta<ContractMeta>({});

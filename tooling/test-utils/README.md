@@ -12,6 +12,7 @@ docker compose -f tooling/test-utils/compose.yml up -d --wait
 bun run test:integration                         # from the repo root
 TZ=Africa/Cairo bun run test:integration         # CI runs UTC and Cairo
 bun run test:contract                            # replay API goldens
+bun run test:authz                               # G-authz (packages/api)
 ```
 
 Slots use separate compose projects and ports (PG 55132/55232/55332, Redis

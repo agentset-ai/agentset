@@ -52,6 +52,7 @@ const create = pub
     successDescription: "The created namespace",
   })
   .meta({
+    minRole: "admin",
     legacy: {
       envelope: "data",
       routeName: "POST /v1/namespace",
@@ -144,14 +145,14 @@ const updateInput = updateNamespaceSchema.extend(namespacePath);
 
 const update = pub
   .route(updateRoute)
-  .meta({ legacy: updateLegacy })
+  .meta({ minRole: "admin", legacy: updateLegacy })
   .input(updateInput)
   .output(NamespaceSchema);
 
 /** `PUT = PATCH` in the legacy route file; same routeName. */
 const updatePut = pub
   .route({ ...updateRoute, method: "PUT", operationId: "updateNamespacePut" })
-  .meta({ legacy: { ...updateLegacy, hidden: true } })
+  .meta({ minRole: "admin", legacy: { ...updateLegacy, hidden: true } })
   .input(updateInput)
   .output(NamespaceSchema);
 
@@ -168,6 +169,7 @@ const del = pub
     successDescription: "The deleted namespace",
   })
   .meta({
+    minRole: "admin",
     legacy: {
       envelope: "data",
       routeName: "DELETE /v1/namespace/[namespaceId]",

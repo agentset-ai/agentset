@@ -22,6 +22,7 @@ const execute = pub
     legacy: {
       envelope: "data",
       routeName: "POST /v1/namespace/[namespaceId]/search",
+      preValidation: ["searchQuota"],
       params: [namespaceIdPathSchema, tenantHeaderSchema],
       body: queryVectorStoreSchema,
       specData: z.array(NodeSchema),

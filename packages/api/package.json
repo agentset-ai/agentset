@@ -9,8 +9,9 @@
     "build": "tsc",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "dev": "tsc",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "vitest run --project api",
+    "test:authz": "vitest run --project authz",
+    "test:watch": "vitest --project api",
     "typecheck": "bun check --no-script"
   },
   "dependencies": {
@@ -24,6 +25,10 @@
     "@agentset/utils": "workspace:*",
     "@agentset/validation": "workspace:*",
     "@agentset/webhooks": "workspace:*",
+    "@orpc/client": "1.17.4",
+    "@orpc/contract": "1.17.4",
+    "@orpc/openapi": "1.17.4",
+    "@orpc/server": "1.17.4",
     "@t3-oss/env-core": "catalog:",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
