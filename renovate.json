@@ -1,0 +1,109 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "timezone": "UTC",
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "rangeStrategy": "bump",
+  "labels": ["dependencies"],
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null,
+    "addLabels": ["security"]
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on the first day of the month"]
+  },
+  "packageRules": [
+    {
+      "description": "Majors wait for approval on the dependency dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Node runtime versions (engines, .nvmrc, setup-node) move with the Vercel and Trigger settings, by hand",
+      "matchDepNames": ["node"],
+      "enabled": false
+    },
+    {
+      "description": "Exact pins (global rule GR5)",
+      "matchPackageNames": [
+        "/^@orpc\\//",
+        "drizzle-orm",
+        "drizzle-kit",
+        "trigger.dev",
+        "/^@trigger\\.dev\\//",
+        "@playwright/test",
+        "nitro",
+        "@tanstack/react-start",
+        "@tanstack/react-router",
+        "@tanstack/start-server-core",
+        "@tanstack/router-plugin",
+        "@tanstack/react-router-ssr-query",
+        "vite",
+        "zod-openapi",
+        "zod",
+        "zod-error",
+        "@better-auth/drizzle-adapter"
+      ],
+      "rangeStrategy": "pin"
+    },
+    {
+      "description": "Floor for @tanstack/start-server-core (S-7)",
+      "matchPackageNames": ["@tanstack/start-server-core"],
+      "allowedVersions": ">=1.169.39"
+    },
+    {
+      "groupName": "orpc",
+      "matchPackageNames": ["/^@orpc\\//"]
+    },
+    {
+      "groupName": "drizzle",
+      "matchPackageNames": ["drizzle-orm", "drizzle-kit"]
+    },
+    {
+      "groupName": "tanstack, vite and nitro",
+      "matchPackageNames": ["/^@tanstack\\//", "vite", "nitro"]
+    },
+    {
+      "description": "trigger.dev CLI, SDK and build must stay on one exact version",
+      "groupName": "trigger.dev",
+      "matchPackageNames": ["trigger.dev", "/^@trigger\\.dev\\//"]
+    },
+    {
+      "groupName": "vitest",
+      "matchPackageNames": ["vitest", "/^@vitest\\//"]
+    },
+    {
+      "groupName": "playwright",
+      "matchPackageNames": ["@playwright/test", "playwright", "playwright-core"]
+    },
+    {
+      "groupName": "better-auth",
+      "matchPackageNames": ["better-auth", "/^@better-auth\\//"]
+    },
+    {
+      "groupName": "ai-sdk",
+      "matchPackageNames": ["ai", "/^@ai-sdk\\//"]
+    },
+    {
+      "groupName": "zod",
+      "matchPackageNames": ["zod", "zod-error"]
+    },
+    {
+      "description": "Validation messages (422 text) and spec bytes are public contract",
+      "matchPackageNames": ["zod", "zod-error", "zod-openapi"],
+      "prBodyNotes": [
+        "Changes 422 error text or `openapi/*.json` bytes? Then this bump needs a decision id and a docs changelog entry, or it is rejected."
+      ]
+    },
+    {
+      "groupName": "github actions",
+      "matchManagers": ["github-actions"]
+    }
+  ]
+}

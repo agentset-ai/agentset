@@ -26,6 +26,8 @@
     "lint:fix": "bun lint --fix",
     "lint:ratchet": "bun scripts/lint-ratchet.ts",
     "lint:ws": "sherif",
+    "openapi:check": "bun scripts/openapi-gen.ts --check",
+    "openapi:gen": "bun scripts/openapi-gen.ts",
     "test": "turbo run test",
     "test:coverage": "vitest run --coverage",
     "typecheck": "turbo run typecheck",

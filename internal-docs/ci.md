@@ -1,0 +1,36 @@
+# CI
+
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`. The required check is `ci-gate`.
+
+| Job                 | Checks                                                                                                                                         | Locally                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `static`            | `bun run ci:static` (format, lint, sherif, typecheck), actionlint, zizmor                                                                      | `bun run ci:static`, `actionlint`, `zizmor .github` |
+| `unit`              | `bun run test`, only affected packages on PRs                                                                                                  | `bun run test`                                      |
+| `audit`             | high and critical `bun audit` advisories, minus `.github/audit-ignore.txt`                                                                     | `bun scripts/audit-deps.ts`                         |
+| `dependency-review` | new dependencies with high advisories (PRs only)                                                                                               |                                                     |
+| `openapi`           | `openapi/us.json` and `openapi/eu.json` equal the generator output; `oasdiff breaking` against the base branch fails on any error-level change | `bun run openapi:check`                             |
+| `ci-gate`           | every job passed (`dependency-review` may skip outside PRs)                                                                                    |                                                     |
+
+## Changing the public API
+
+1. Change the schemas, then `bun run openapi:gen` and commit `openapi/`.
+2. A breaking change needs a decision id and a docs changelog entry, and an `err-ignore` entry wired up in `.oasdiff.yaml` (see the comment there).
+
+`scripts/openapi-hash.sh` prints a key-order independent hash, to compare a served `/openapi.json` with `openapi/<region>.json`.
+
+## Audit ignore list
+
+`.github/audit-ignore.txt` holds the accepted advisories, each with an expiry date. An unlisted high or critical advisory fails `audit`, and so does an expired entry: upgrade the package (`bun audit fix`) or check the advisory again and renew the date. Entries that no longer apply are reported; delete them.
+
+## Workflow rules
+
+- Top-level `permissions: {}`; each job asks for what it needs.
+- Actions pinned by commit SHA (Renovate bumps the digests); every checkout has `persist-credentials: false`.
+- No secrets at install: `DATABASE_URL` is a dummy that only `prisma generate` reads.
+- Turbo remote cache needs the `TURBO_TOKEN` secret and `TURBO_TEAM` variable: `main` reads and writes, PRs read, forks run without it.
+- A newer push cancels the running CI for the same PR or branch, `main` included.
+- Workflow changes must pass actionlint and zizmor (both run in `static`).
+
+## Renovate
+
+`renovate.json`: weekly (Monday before 06:00 UTC), 3-day minimum release age, monthly lockfile maintenance. Security fixes skip the wait and get the `security` label. Majors wait for approval on the dependency dashboard. GR5 packages are pinned exactly; lockstep sets (trigger.dev, oRPC, drizzle, TanStack + Vite + Nitro, better-auth, AI SDK, zod) come as one PR each. Node version bumps are manual.
