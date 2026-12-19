@@ -27,7 +27,7 @@ const renderSearchChunk = async (
   const { default: SearchChunk } = await import("@/components/search-chunk");
   return renderToStaticMarkup(
     React.createElement(SearchChunk, {
-      chunk: chunk(text) as React.ComponentProps<typeof SearchChunk>["chunk"],
+      chunk: chunk(text),
       ...props,
     }),
   );

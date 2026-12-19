@@ -175,9 +175,6 @@ const mockModules = () => {
   vi.doMock("@/services/hosting/update", () => ({
     updateHosting: vi.fn(() => Promise.resolve({ id: "hosting_1" })),
   }));
-  vi.doMock("@/services/hosting/delete", () => ({
-    deleteHosting: vi.fn(() => Promise.resolve()),
-  }));
 
   vi.doMock("@/lib/domains/add-domain", () => ({
     addDomainToVercel: vi.fn(() => Promise.resolve({})),
@@ -242,7 +239,6 @@ const MOCKED_MODULES = [
   "@/services/hosting/get",
   "@/services/hosting/enable",
   "@/services/hosting/update",
-  "@/services/hosting/delete",
   "@/lib/domains/add-domain",
   "@/lib/domains/remove-domain",
   "@/lib/domains/get-domain-response",
@@ -390,8 +386,6 @@ describe("hosting", () => {
       caller.hosting.enable({ namespaceId: NAMESPACE_ID }),
     update: (caller: Awaited<ReturnType<typeof load>>["caller"]) =>
       caller.hosting.update({ namespaceId: NAMESPACE_ID, title: "Docs" }),
-    delete: (caller: Awaited<ReturnType<typeof load>>["caller"]) =>
-      caller.hosting.delete({ namespaceId: NAMESPACE_ID }),
   };
 
   it.each(Object.keys(mutations) as (keyof typeof mutations)[])(
@@ -516,7 +510,7 @@ describe("billing", () => {
     const upgrade = async (baseUrl: string, activeSubscription: boolean) => {
       const { caller, stripe } = await load("owner");
       if (!activeSubscription) {
-        stripe.subscriptions.list.mockResolvedValueOnce({ data: [] } as never);
+        stripe.subscriptions.list.mockResolvedValueOnce({ data: [] });
       }
 
       await caller.billing.upgrade({

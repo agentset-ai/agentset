@@ -16,11 +16,7 @@ const loadRoute = async (region: Region = "us") => {
   vi.doMock("@/env", () => ({ env: { NODE_ENV: "production" } }));
   vi.doMock("@agentset/db/client", () => ({ db: {} }));
   vi.doMock("@/lib/auth", () => ({
-    auth: {
-      api: {
-        getSession: () => Promise.resolve({ user: { id: "user_1" } }),
-      },
-    },
+    getAppSession: () => Promise.resolve({ user: { id: "user_1" } }),
   }));
   vi.doMock("@/server/api/root", async () => {
     const { TRPCError } = await import("@trpc/server");

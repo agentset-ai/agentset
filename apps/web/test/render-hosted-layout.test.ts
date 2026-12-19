@@ -6,8 +6,6 @@ import type { Hosting } from "@agentset/db/browser";
 // The package sources are compiled with the classic JSX runtime here
 vi.stubGlobal("React", React);
 
-const LAYOUT = "@/app/[hostingId]/(defaultLayout)/layout";
-
 const PUBLIC_KEYS = [
   "citationMetadataPath",
   "exampleQuestions",
@@ -76,10 +74,11 @@ describe("hosted page layout", () => {
     vi.doMock("@agentset/db/client", () => ({
       db: {
         hosting: {
-          findFirst: async () => ({
-            ...hostingRow,
-            namespace: { organization: { name: "Acme" } },
-          }),
+          findFirst: () =>
+            Promise.resolve({
+              ...hostingRow,
+              namespace: { organization: { name: "Acme" } },
+            }),
         },
       },
     }));
@@ -88,7 +87,8 @@ describe("hosted page layout", () => {
     }));
     vi.doMock("@/lib/metadata", () => ({ constructMetadata: () => ({}) }));
 
-    const { default: Layout } = await import(LAYOUT);
+    const { default: Layout } =
+      await import("@/app/[hostingId]/(defaultLayout)/layout");
     const { HostingProvider } = await import("@/contexts/hosting-context");
     const element = (await Layout({
       params: Promise.resolve({ hostingId: "hosting-1" }),
