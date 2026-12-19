@@ -244,7 +244,7 @@ describe("createVectorStoreSchema", () => {
   it("keeps the us OpenAPI description", async () => {
     const { createVectorStoreSchema } = await importValidation("us");
 
-    expect(z.toJSONSchema(createVectorStoreSchema).description).toBe(
+    expect(createVectorStoreSchema.meta()?.description).toBe(
       "The vector store config. If not provided, our MANAGED_PINECONE vector store will be used. Note: You can't change the vector store config after the namespace is created.",
     );
   });

@@ -43,7 +43,7 @@
     "eslint": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:",
-    "typescript-eslint": "^8.53.0",
+    "typescript-eslint": "^8.76.0",
     "vitest": "catalog:"
   },
   "prettier": "@agentset/prettier-config"

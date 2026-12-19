@@ -6,6 +6,8 @@ import { z, ZodError } from "zod/v4";
 import { isProviderUnavailableError } from "@agentset/engine/errors";
 import { capitalize, isEuRegion, logError } from "@agentset/utils";
 
+import { zod43Message } from "./zod-messages";
+
 export const ErrorCode = z.enum([
   "bad_request",
   "not_found",
@@ -100,10 +102,14 @@ export class AgentsetApiError extends Error {
 const docErrorUrl = `${docsBase}/api-reference/errors`;
 
 export function fromZodError(error: ZodError): Pick<ErrorResponse, "error"> {
+  const issues = error.issues.map((issue) => ({
+    ...issue,
+    message: zod43Message(issue),
+  }));
   return {
     error: {
       code: "unprocessable_entity",
-      message: generateErrorMessage(error.issues, {
+      message: generateErrorMessage(issues, {
         maxErrors: 1,
         delimiter: {
           component: ": ",
