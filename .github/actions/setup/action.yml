@@ -1,12 +1,18 @@
 name: Setup
-description: Node 24, bun from package.json packageManager, frozen bun install with a cached download store.
+description: Node (24 unless set), bun from package.json packageManager, frozen bun install with a cached download store.
+
+inputs:
+  node-version:
+    description: Node major
+    required: false
+    default: "24"
 
 runs:
   using: composite
   steps:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
-        node-version: "24"
+        node-version: ${{ inputs.node-version }}
         package-manager-cache: false
 
     - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
