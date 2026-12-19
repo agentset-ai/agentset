@@ -104,6 +104,45 @@
         "vitest": "catalog:",
       },
     },
+    "packages/api": {
+      "name": "@agentset/api",
+      "dependencies": {
+        "@agentset/api-contract": "workspace:*",
+        "@agentset/db": "workspace:*",
+        "@agentset/emails": "workspace:*",
+        "@agentset/engine": "workspace:*",
+        "@agentset/jobs": "workspace:*",
+        "@agentset/storage": "workspace:*",
+        "@agentset/stripe": "workspace:*",
+        "@agentset/utils": "workspace:*",
+        "@agentset/validation": "workspace:*",
+        "@agentset/webhooks": "workspace:*",
+        "@t3-oss/env-core": "^0.13.11",
+        "@upstash/ratelimit": "^2.2.4",
+        "@upstash/redis": "^1.41.1",
+        "@vercel/functions": "^3.3.6",
+        "ai": "catalog:",
+        "nanoid": "^5.1.16",
+        "posthog-node": "^5.21.1",
+        "zod": "catalog:",
+        "zod-error": "catalog:",
+      },
+      "devDependencies": {
+        "@agentset/eslint-config": "workspace:*",
+        "@agentset/prettier-config": "workspace:*",
+        "@agentset/test-utils": "workspace:*",
+        "@agentset/tsconfig": "workspace:*",
+        "@types/node": "catalog:",
+        "eslint": "catalog:",
+        "next": "^16.5.3",
+        "prettier": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:",
+      },
+      "peerDependencies": {
+        "next": "^16.5.3",
+      },
+    },
     "packages/api-contract": {
       "name": "@agentset/api-contract",
       "dependencies": {
@@ -511,6 +550,8 @@
     },
   },
   "packages": {
+    "@agentset/api": ["@agentset/api@workspace:packages/api"],
+
     "@agentset/api-contract": ["@agentset/api-contract@workspace:packages/api-contract"],
 
     "@agentset/db": ["@agentset/db@workspace:packages/db"],

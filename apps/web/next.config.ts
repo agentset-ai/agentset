@@ -39,6 +39,7 @@ const makeConfig = async (): Promise<NextConfig> => {
 
     /** Enables hot reloading for local packages without a build step */
     transpilePackages: [
+      "@agentset/api",
       "@agentset/api-contract",
       "@agentset/db",
       "@agentset/demo",
