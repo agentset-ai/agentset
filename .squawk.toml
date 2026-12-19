@@ -5,9 +5,6 @@ pg_version = "17.0"
 excluded_rules = [
   # Prisma emits plain CREATE/ALTER; migrations run once, in order
   "prefer-robust-stmts",
-  # deploy.yml sets lock_timeout + statement_timeout on the connection
-  "require-lock-timeout",
-  "require-statement-timeout",
   # schema-wide type choices (Prisma DateTime -> timestamp(3), Int -> integer)
   "prefer-timestamp-tz",
   "prefer-bigint-over-int",

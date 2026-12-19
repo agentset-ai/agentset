@@ -6,19 +6,28 @@
  *   bun scripts/ci/db-migrate.ts apply <us|eu>    prisma migrate deploy
  *
  * DB_URL is the region's session pooler URL (port 5432, IPv4) without TLS or
- * `options` parameters. This script adds lock_timeout/statement_timeout and,
- * on EU, TLS verified against the CA in packages/db/src/ssl.ts, then checks
- * both on a live connection before Prisma runs.
+ * `options` parameters. On EU this script adds TLS verified against the CA in
+ * packages/db/src/ssl.ts and checks it on a live connection before Prisma
+ * runs. Prisma's schema engine ignores libpq's sslrootcert/verify-full: the CA
+ * goes in `sslcert` with `sslaccept=strict` (which also checks the host name).
  *
- * Prisma's schema engine ignores PGOPTIONS and libpq's sslrootcert/verify-full:
- * timeouts go in the URL `options` parameter, and the CA in `sslcert` with
- * `sslaccept=strict` (which also checks the host name).
+ * Timeouts: the Supabase pooler drops startup options (URL `options`,
+ * PGOPTIONS), so they cannot be set per connection. The read-only role has
+ * them as role defaults (checked by the guard); apply runs as the app's owner
+ * role, so every pending migration must SET lock_timeout and
+ * statement_timeout itself (checked before anything runs).
  *
  * Actions logs are public and Prisma's output includes the database host, so
  * only migration names, Prisma error codes and SQLSTATE codes are printed.
  */
 import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -59,20 +68,8 @@ const { getDatabaseSslConfig } = await import("@agentset/db/ssl");
 const { EU_DATABASE_HOST_PATTERN } =
   await import("@agentset/utils/region-guard");
 
-const readMs = (name: string, fallback: number) => {
-  const value = process.env[name] || String(fallback);
-  if (!/^[1-9]\d*$/.test(value))
-    fail(`${name} must be a positive integer (ms)`);
-  return value;
-};
-
-const timeouts =
-  mode === "apply"
-    ? {
-        lock: readMs("MIGRATE_LOCK_TIMEOUT_MS", 10_000),
-        statement: readMs("MIGRATE_STATEMENT_TIMEOUT_MS", 900_000),
-      }
-    : { lock: "5000", statement: "60000" };
+// deploy_ro role defaults (docs/ops/migrations.md), in ms
+const STATUS_TIMEOUTS = { lock: "5000", statement: "60000" };
 
 const stripAnsi = (text: string) =>
   text.replace(new RegExp(String.raw`\u001b\[[0-9;]*m`, "g"), "");
@@ -127,11 +124,6 @@ const buildUrl = (raw: string | undefined, tempDir: string) => {
     );
   }
 
-  url.searchParams.set(
-    "options",
-    `-c lock_timeout=${timeouts.lock} -c statement_timeout=${timeouts.statement}`,
-  );
-
   if (region === "eu") {
     const ca = getDatabaseSslConfig(raw)?.ca;
     if (typeof ca !== "string") {
@@ -170,7 +162,7 @@ const prisma = (args: string[], input?: string) => {
     env,
     input,
     encoding: "utf8",
-    timeout: Number(timeouts.statement) + 120_000,
+    timeout: 30 * 60_000,
   });
   if (result.error) fail(`could not run prisma ${args.join(" ")}`);
 
@@ -180,12 +172,13 @@ const prisma = (args: string[], input?: string) => {
   };
 };
 
-// Checks the connection Prisma will use: timeouts applied, TLS on EU
+// Checks the connection Prisma will use: role timeouts (status), TLS on EU
 const guard = () => {
   const sql = `DO $$
 BEGIN
-  IF (SELECT setting FROM pg_settings WHERE name = 'lock_timeout') <> '${timeouts.lock}'
-    OR (SELECT setting FROM pg_settings WHERE name = 'statement_timeout') <> '${timeouts.statement}' THEN
+  IF ${mode === "status"} AND (
+    (SELECT setting FROM pg_settings WHERE name = 'lock_timeout') <> '${STATUS_TIMEOUTS.lock}'
+    OR (SELECT setting FROM pg_settings WHERE name = 'statement_timeout') <> '${STATUS_TIMEOUTS.statement}') THEN
     RAISE EXCEPTION '${GUARD_PREFIX} session timeouts not applied';
   END IF;
   IF ${region === "eu"} AND NOT coalesce(
@@ -197,9 +190,49 @@ END $$;`;
   const { code, output } = prisma(["db", "execute", "--stdin"], sql);
   if (code !== 0)
     fail(`${region}: connection checks failed`, summarize(output));
+  const checks = [
+    mode === "status" &&
+      `lock_timeout ${STATUS_TIMEOUTS.lock}ms, statement_timeout ${STATUS_TIMEOUTS.statement}ms`,
+    region === "eu" && "TLS verified",
+  ].filter(Boolean);
   console.log(
-    `${region}: connection ok (lock_timeout ${timeouts.lock}ms, statement_timeout ${timeouts.statement}ms${region === "eu" ? ", TLS verified" : ""})`,
+    `${region}: connection ok${checks.length ? ` (${checks.join(", ")})` : ""}`,
   );
+};
+
+// Leading SET statements of a migration, comments and blank lines skipped
+const leadingSets = (sql: string) => {
+  const names = new Set<string>();
+  const body = sql.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const statement of body.split(";")) {
+    const match = /^\s*SET\s+(?:SESSION\s+)?(\w+)/i.exec(statement);
+    if (!match) {
+      if (statement.trim()) break;
+      continue;
+    }
+    names.add(match[1].toLowerCase());
+  }
+  return names;
+};
+
+// apply runs as the owner role, which has no timeouts of its own
+const requireTimeouts = (pending: string[]) => {
+  const missing = pending.filter((name) => {
+    const file = path.join(
+      DB_PACKAGE_DIR,
+      "prisma/migrations",
+      name,
+      "migration.sql",
+    );
+    const sets = leadingSets(readFileSync(file, "utf8"));
+    return !sets.has("lock_timeout") || !sets.has("statement_timeout");
+  });
+  if (missing.length) {
+    fail(
+      `${region}: migrations must start with SET lock_timeout and SET statement_timeout`,
+      missing,
+    );
+  }
 };
 
 const readPending = () => {
@@ -234,6 +267,7 @@ guard();
 
 if (mode === "status") {
   const pending = readPending();
+  requireTimeouts(pending);
   appendTo(
     process.env.GITHUB_OUTPUT,
     `pending_${region}=${pending.length > 0}\n`,
@@ -257,6 +291,7 @@ if (mode === "status") {
     );
   }
 } else {
+  requireTimeouts(readPending());
   const { code, output } = prisma(["migrate", "deploy"]);
   if (code !== 0) {
     fail(`${region}: prisma migrate deploy failed`, summarize(output));

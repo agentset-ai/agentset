@@ -70,7 +70,7 @@ Environments (deployment branches: `main` only):
 | Environment                          | Secrets                                                                        | Variables                                                                                             | Reviewers     |
 | ------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------- |
 | `db-us-status`, `db-eu-status`       | `DATABASE_URL_RO` (read-only role, session pooler)                             |                                                                                                       | none          |
-| `db-us-prod`, `db-eu-prod`           | `DIRECT_URL` (migration role, session pooler 5432, no `ssl*`/`options` params) | optional `MIGRATE_LOCK_TIMEOUT_MS`, `MIGRATE_STATEMENT_TIMEOUT_MS`                                    | required: you |
+| `db-us-prod`, `db-eu-prod`           | `DIRECT_URL` (migration role, session pooler 5432, no `ssl*`/`options` params) |                                                                                                       | required: you |
 | `trigger-us-prod`, `trigger-eu-prod` | `TRIGGER_ACCESS_TOKEN` (prod, Deploy-only, env-scoped)                         | `TRIGGER_PROJECT_REF`, `TRIGGER_PROJECT_ID` (both the project ref), `DEPLOYMENT_REGION` (`us` / `eu`) | none          |
 
 Create the environments before `deploy.yml` lands on main: GitHub creates a

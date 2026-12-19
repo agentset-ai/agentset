@@ -209,8 +209,6 @@ jobs:
         env:
           DB_URL: ${{ secrets.DIRECT_URL }}
           REGION: ${{ matrix.region }}
-          MIGRATE_LOCK_TIMEOUT_MS: ${{ vars.MIGRATE_LOCK_TIMEOUT_MS }}
-          MIGRATE_STATEMENT_TIMEOUT_MS: ${{ vars.MIGRATE_STATEMENT_TIMEOUT_MS }}
         run: bun scripts/ci/db-migrate.ts apply "$REGION"
 
   trigger:

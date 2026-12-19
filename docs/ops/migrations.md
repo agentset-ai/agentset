@@ -23,23 +23,31 @@ production through [`deploy.yml`](../../.github/workflows/deploy.yml) (see
 - **Dependent app code merges only after the migration ran in both regions.**
   Payload-shape changes ship task-side first; the dependent PR merges only
   after that `deploy.yml` run is green. Tasks accept N-1 payload shapes.
-- **squawk clean; `lock_timeout` + `statement_timeout`; manual pg_dump before
-  approving.**
+- **squawk clean; every migration starts with `SET lock_timeout` +
+  `SET statement_timeout`; manual pg_dump before approving.**
 
 ## Writing a migration
 
 1. Change `packages/db/prisma/schema/*` and run `bun run db:migrate` against
    your local database.
-2. Lint it like CI does:
+2. Put the timeouts first (the pooler drops per-connection timeouts and
+   `deploy.yml` refuses a pending migration without them):
+
+   ```sql
+   SET lock_timeout = '10s';
+   SET statement_timeout = '15min';
+   ```
+
+3. Lint it like CI does:
    `npx squawk-cli@2.75.0 --config .squawk.toml packages/db/prisma/migrations/<name>/migration.sql`.
    [`.squawk.toml`](../../.squawk.toml) turns off style rules that don't fit
    Prisma output; the safety rules stay. To accept a finding (small table,
    reviewed), put `-- squawk-ignore <rule>` above the statement with the
    reason on the line before.
-3. Indexes on large tables: create them by hand first with
+4. Indexes on large tables: create them by hand first with
    `CREATE INDEX CONCURRENTLY` (outside a transaction) in both regions, then
    commit the migration as `CREATE INDEX IF NOT EXISTS`.
-4. Open the PR with the `migration` label.
+5. Open the PR with the `migration` label.
 
 ## Releasing: migration-first hold
 
@@ -78,24 +86,23 @@ Both go through [`scripts/ci/db-migrate.ts`](../../scripts/ci/db-migrate.ts):
 - Region guard: the EU URL must match the EU host pattern
   (`EU_DATABASE_HOST_PATTERN`, `packages/utils/src/region-guard.ts`); the US
   URL must not.
-- Timeouts: `options=-c lock_timeout=… -c statement_timeout=…` on the URL.
-  Apply defaults: 10 s / 15 min (environment variables
-  `MIGRATE_LOCK_TIMEOUT_MS`, `MIGRATE_STATEMENT_TIMEOUT_MS`); status: 5 s / 60 s.
+- Timeouts: the Supabase pooler drops startup options (`options=` on the URL,
+  `PGOPTIONS`), so nothing is set per connection. Status: `deploy_ro` role
+  defaults 5 s / 60 s, checked by the guard. Apply runs as the owner role
+  (shared with the app, so no role defaults): status and apply both refuse a
+  pending migration that doesn't start with `SET lock_timeout` and
+  `SET statement_timeout`.
 - EU TLS: verified against the Supabase root CA in `packages/db/src/ssl.ts`,
   host name included. Prisma's schema engine takes the CA as
   `sslcert=<file>&sslaccept=strict`; it **ignores** libpq's
-  `sslrootcert`/`sslmode=verify-full` and `PGOPTIONS` (checked with Prisma
-  7.4: a wrong CA still connected with `verify-full`).
-- Before Prisma runs, a guard query on the same connection checks the timeouts
-  (`pg_settings`) and, on EU, `pg_stat_ssl.ssl`.
+  `sslrootcert`/`sslmode=verify-full` (checked with Prisma 7.4: a wrong CA
+  still connected with `verify-full`). macOS rejects the Supabase chain in
+  Prisma (P1011) even with the right CA; Linux (CI) accepts it.
+- Before Prisma runs, a guard query on the same connection checks, on status,
+  the timeouts (`pg_settings`) and, on EU, `pg_stat_ssl.ssl`.
 - Logs show migration names, Prisma error codes and SQLSTATE only: Actions
   logs are public and Prisma's own output includes the database host. Read
   the full error locally (`bun run db:status:eu` etc. from the main checkout).
-
-If the pooler drops the `options` startup parameter, the guard fails with
-"session timeouts not applied". Then set them on the migration role instead,
-with the values the job expects:
-`ALTER ROLE <role> SET lock_timeout = '10s'; ALTER ROLE <role> SET statement_timeout = '15min';`
 
 ## Read-only role (once per region)
 
@@ -105,6 +112,11 @@ GRANT CONNECT ON DATABASE postgres TO deploy_ro;
 GRANT USAGE ON SCHEMA public TO deploy_ro;
 GRANT SELECT ON public._prisma_migrations TO deploy_ro;
 ALTER ROLE deploy_ro SET default_transaction_read_only = on;
+ALTER ROLE deploy_ro SET lock_timeout = '5000';
+ALTER ROLE deploy_ro SET statement_timeout = '60000';
+-- where RLS is on for _prisma_migrations (US), else status sees no rows
+CREATE POLICY deploy_ro_read ON public._prisma_migrations
+  FOR SELECT TO deploy_ro USING (true);
 ```
 
 These grants are enough for `prisma migrate status` and the guard query. On
