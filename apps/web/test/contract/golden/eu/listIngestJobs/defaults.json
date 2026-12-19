@@ -1,0 +1,196 @@
+{
+  "op": "listIngestJobs",
+  "case": "defaults",
+  "title": "newest first, all tenants, perPage 30",
+  "region": "eu",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nsdocs/ingest-jobs",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "job_jobfailed",
+          "name": null,
+          "namespaceId": "ns_nsdocs",
+          "tenantId": null,
+          "externalId": null,
+          "status": "FAILED",
+          "error": "Parsing failed",
+          "payload": {
+            "type": "TEXT",
+            "text": "Text of jobfailed"
+          },
+          "config": null,
+          "createdAt": "2025-01-01T02:06:00.000Z",
+          "queuedAt": "2025-01-01T02:06:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": "2025-01-01T02:13:00.000Z"
+        },
+        {
+          "id": "job_jobdeleting",
+          "name": null,
+          "namespaceId": "ns_nsdocs",
+          "tenantId": null,
+          "externalId": null,
+          "status": "QUEUED_FOR_DELETE",
+          "error": null,
+          "payload": {
+            "type": "TEXT",
+            "text": "Text of jobdeleting"
+          },
+          "config": null,
+          "createdAt": "2025-01-01T02:05:00.000Z",
+          "queuedAt": "2025-01-01T02:05:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        },
+        {
+          "id": "job_jobprocessing",
+          "name": null,
+          "namespaceId": "ns_nsdocs",
+          "tenantId": null,
+          "externalId": null,
+          "status": "PROCESSING",
+          "error": null,
+          "payload": {
+            "type": "TEXT",
+            "text": "Text of jobprocessing"
+          },
+          "config": null,
+          "createdAt": "2025-01-01T02:04:00.000Z",
+          "queuedAt": "2025-01-01T02:04:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": "2025-01-01T02:12:00.000Z",
+          "completedAt": null,
+          "failedAt": null
+        },
+        {
+          "id": "job_jobqueued",
+          "name": null,
+          "namespaceId": "ns_nsdocs",
+          "tenantId": null,
+          "externalId": null,
+          "status": "QUEUED",
+          "error": null,
+          "payload": {
+            "type": "TEXT",
+            "text": "Text of jobqueued"
+          },
+          "config": null,
+          "createdAt": "2025-01-01T02:03:00.000Z",
+          "queuedAt": "2025-01-01T02:03:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        },
+        {
+          "id": "job_jobtenant",
+          "name": null,
+          "namespaceId": "ns_nsdocs",
+          "tenantId": "t1",
+          "externalId": null,
+          "status": "COMPLETED",
+          "error": null,
+          "payload": {
+            "type": "TEXT",
+            "text": "Text of jobtenant"
+          },
+          "config": null,
+          "createdAt": "2025-01-01T02:02:00.000Z",
+          "queuedAt": "2025-01-01T02:02:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        },
+        {
+          "id": "job_jobfile",
+          "name": null,
+          "namespaceId": "ns_nsdocs",
+          "tenantId": null,
+          "externalId": null,
+          "status": "COMPLETED",
+          "error": null,
+          "payload": {
+            "type": "MANAGED_FILE",
+            "key": "namespaces/nsdocs/report.pdf",
+            "fileName": "report.pdf"
+          },
+          "config": null,
+          "createdAt": "2025-01-01T02:01:00.000Z",
+          "queuedAt": "2025-01-01T02:01:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": "2025-01-01T02:11:00.000Z",
+          "failedAt": null
+        },
+        {
+          "id": "job_jobdone",
+          "name": "Handbook",
+          "namespaceId": "ns_nsdocs",
+          "tenantId": null,
+          "externalId": "ext-handbook",
+          "status": "COMPLETED",
+          "error": null,
+          "payload": {
+            "type": "TEXT",
+            "fileName": "handbook.txt",
+            "text": "Agentset handbook"
+          },
+          "config": {
+            "chunkSize": 512,
+            "metadata": {
+              "team": "docs"
+            }
+          },
+          "createdAt": "2025-01-01T02:00:00.000Z",
+          "queuedAt": "2025-01-01T02:00:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": "2025-01-01T02:10:00.000Z",
+          "failedAt": null
+        }
+      ],
+      "pagination": {
+        "nextCursor": null,
+        "prevCursor": "cursor(job_jobfailed@1735697160000)",
+        "hasMore": false
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

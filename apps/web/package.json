@@ -10,8 +10,11 @@
     "dev": "bun --env-file=../../.env run next dev",
     "preview": "next build && next start",
     "start": "bun --env-file=../../.env run next start",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "vitest run --project unit",
+    "test:contract": "vitest run --project contract",
+    "test:contract:record": "CONTRACT_RECORD=1 vitest run --project contract",
+    "test:integration": "vitest run --project integration",
+    "test:watch": "vitest --project unit",
     "typecheck": "CI=1 SKIP_ENV_VALIDATION=1 bun --env-file=../../.env.example run next typegen && bun check --no-script",
     "verify": "bun lint --cwd=../.. apps/web && bun run typecheck"
   },
@@ -75,6 +78,7 @@
   "devDependencies": {
     "@agentset/eslint-config": "workspace:*",
     "@agentset/prettier-config": "workspace:*",
+    "@agentset/test-utils": "workspace:*",
     "@agentset/tsconfig": "workspace:*",
     "@react-email/render": "^1.0.1",
     "@tailwindcss/postcss": "^4.1.18",

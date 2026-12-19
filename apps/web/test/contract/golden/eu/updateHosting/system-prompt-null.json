@@ -1,0 +1,85 @@
+{
+  "op": "updateHosting",
+  "case": "system-prompt-null",
+  "title": "systemPrompt null is stored as null",
+  "region": "eu",
+  "request": {
+    "method": "PATCH",
+    "path": "/v1/namespace/nsdocs/hosting",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"systemPrompt\":null}",
+      "$json": {
+        "systemPrompt": null
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "namespaceId": "ns_nsdocs",
+        "title": "Docs",
+        "slug": "docs-hosting",
+        "logo": "https://assets.agentset.invalid/namespaces/ns_nsdocs/hosting/logo_world01",
+        "ogTitle": null,
+        "ogDescription": null,
+        "ogImage": "https://assets.agentset.invalid/namespaces/ns_nsdocs/hosting/og_image_world01",
+        "systemPrompt": null,
+        "exampleQuestions": ["What is Agentset?"],
+        "exampleSearchQueries": [],
+        "welcomeMessage": "Ask me about the docs",
+        "citationMetadataPath": null,
+        "searchEnabled": true,
+        "rerankConfig": {
+          "model": "cohere:rerank-v4.0-pro",
+          "limit": 15
+        },
+        "llmConfig": {
+          "model": "openai:gpt-5.5"
+        },
+        "topK": 50,
+        "protected": true,
+        "allowedEmails": [],
+        "allowedEmailDomains": [],
+        "createdAt": "2025-01-01T00:20:00.000Z",
+        "updatedAt": "<now>"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "Hosting",
+          "id": "hostingdocs",
+          "changes": {
+            "updatedAt": ["2025-01-01T00:20:00", "<now>"]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": ["hosting:hostingdocs"]
+    },
+    "providers": []
+  }
+}

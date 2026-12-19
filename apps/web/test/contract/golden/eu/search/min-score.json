@@ -1,0 +1,77 @@
+{
+  "op": "search",
+  "case": "min-score",
+  "title": "minScore drops weak semantic matches",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/search",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"query\":\"what is agentset\",\"minScore\":0.9,\"rerank\":false}",
+      "$json": {
+        "query": "what is agentset",
+        "minScore": 0.9,
+        "rerank": false
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": []
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "organization",
+          "id": "orgpro",
+          "changes": {
+            "searchUsage": [42, 43]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": [
+      {
+        "provider": "azure.embedding",
+        "op": "embed",
+        "model": "text-embedding-3-large",
+        "values": 1
+      },
+      {
+        "provider": "turbopuffer",
+        "op": "query",
+        "namespace": "as_nsdocs",
+        "rankBy": "vector:ANN",
+        "topK": 10,
+        "filters": null,
+        "includeAttributes": null,
+        "excludeAttributes": ["vector"]
+      }
+    ]
+  }
+}

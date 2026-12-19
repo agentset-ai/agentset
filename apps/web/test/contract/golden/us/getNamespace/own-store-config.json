@@ -1,0 +1,84 @@
+{
+  "op": "getNamespace",
+  "case": "own-store-config",
+  "title": "namespace on its own Pinecone index",
+  "region": "us",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nspinecone",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "ns_nspinecone",
+        "name": "Pinecone",
+        "slug": "pinecone",
+        "organizationId": "org_orgpro",
+        "createdAt": "2025-01-01T00:09:00.000Z",
+        "embeddingConfig": {
+          "provider": "MANAGED_OPENAI",
+          "model": "text-embedding-3-large"
+        },
+        "vectorStoreConfig": {
+          "provider": "PINECONE",
+          "apiKey": "pc-world-key",
+          "indexHost": "https://world-index.pinecone.agentset.invalid"
+        }
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgpro",
+        "properties": {
+          "name": "Pro Org",
+          "plan": "pro"
+        },
+        "distinctId": "api:org_orgpro"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgpro",
+        "event": "api_request",
+        "properties": {
+          "namespaceId": "nspinecone",
+          "routeName": "GET /v1/namespace/[namespaceId]",
+          "pathname": "/v1/namespace/nspinecone",
+          "method": "GET",
+          "statusCode": 200
+        },
+        "groups": {
+          "organization": "orgpro"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

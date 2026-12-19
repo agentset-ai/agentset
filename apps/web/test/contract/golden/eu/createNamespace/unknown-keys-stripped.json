@@ -1,0 +1,122 @@
+{
+  "op": "createNamespace",
+  "case": "unknown-keys-stripped",
+  "title": "unknown body keys are ignored",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"name\":\"Guides\",\"slug\":\"guides\",\"vectorStoreConfig\":{\"provider\":\"TURBOPUFFER\",\"apiKey\":\"tpuf-new-key\",\"region\":\"aws-eu-central-1\"},\"organizationId\":\"orgother\",\"status\":\"DELETING\"}",
+      "$json": {
+        "name": "Guides",
+        "slug": "guides",
+        "vectorStoreConfig": {
+          "provider": "TURBOPUFFER",
+          "apiKey": "tpuf-new-key",
+          "region": "aws-eu-central-1"
+        },
+        "organizationId": "orgother",
+        "status": "DELETING"
+      }
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "ns_<cuid:1>",
+        "name": "Guides",
+        "slug": "guides",
+        "organizationId": "org_orgpro",
+        "createdAt": "<now>",
+        "embeddingConfig": {
+          "provider": "MANAGED_OPENAI",
+          "model": "text-embedding-3-large"
+        },
+        "vectorStoreConfig": {
+          "provider": "TURBOPUFFER",
+          "apiKey": "tpuf-new-key",
+          "region": "aws-eu-central-1"
+        }
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [
+        {
+          "table": "namespace",
+          "row": {
+            "id": "<cuid:1>",
+            "name": "Guides",
+            "slug": "guides",
+            "demoId": null,
+            "status": "ACTIVE",
+            "createdAt": "<now>",
+            "updatedAt": "<now>",
+            "totalPages": 0,
+            "keywordEnabled": false,
+            "organizationId": "orgpro",
+            "totalDocuments": 0,
+            "embeddingConfig": {
+              "model": "text-embedding-3-large",
+              "provider": "MANAGED_OPENAI"
+            },
+            "fileStoreConfig": null,
+            "totalIngestJobs": 0,
+            "vectorStoreConfig": {
+              "apiKey": "tpuf-new-key",
+              "region": "aws-eu-central-1",
+              "provider": "TURBOPUFFER"
+            },
+            "totalPlaygroundUsage": 0
+          }
+        }
+      ],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": [
+      {
+        "provider": "turbopuffer",
+        "op": "write",
+        "namespace": "_agentset_test",
+        "upserts": 1,
+        "deletes": 0,
+        "deleteByFilter": null
+      },
+      {
+        "provider": "turbopuffer",
+        "op": "deleteAll",
+        "namespace": "_agentset_test"
+      },
+      {
+        "provider": "azure.embedding",
+        "op": "embed",
+        "model": "text-embedding-3-large",
+        "values": 1
+      }
+    ]
+  }
+}

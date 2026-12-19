@@ -1,0 +1,47 @@
+{
+  "op": "listNamespaces",
+  "case": "rate-limited",
+  "title": "apiRatelimit 0 -> 429 with rate limit headers",
+  "region": "eu",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace",
+    "headers": {
+      "authorization": "Bearer agentset_eu_limitedworldkey"
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "0",
+      "x-ratelimit-remaining": "0",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "rate_limit_exceeded",
+        "message": "Too many requests.",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#rate-limit_exceeded"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

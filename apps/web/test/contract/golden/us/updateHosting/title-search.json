@@ -1,0 +1,114 @@
+{
+  "op": "updateHosting",
+  "case": "title-search",
+  "title": "title + searchEnabled -> 200, runtime cache tag expired",
+  "region": "us",
+  "request": {
+    "method": "PATCH",
+    "path": "/v1/namespace/nsdocs/hosting",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"title\":\"New\",\"searchEnabled\":false}",
+      "$json": {
+        "title": "New",
+        "searchEnabled": false
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "namespaceId": "ns_nsdocs",
+        "title": "New",
+        "slug": "docs-hosting",
+        "logo": "https://assets.agentset.invalid/namespaces/ns_nsdocs/hosting/logo_world01",
+        "ogTitle": null,
+        "ogDescription": null,
+        "ogImage": "https://assets.agentset.invalid/namespaces/ns_nsdocs/hosting/og_image_world01",
+        "systemPrompt": null,
+        "exampleQuestions": ["What is Agentset?"],
+        "exampleSearchQueries": [],
+        "welcomeMessage": "Ask me about the docs",
+        "citationMetadataPath": null,
+        "searchEnabled": false,
+        "rerankConfig": {
+          "model": "cohere:rerank-v4.0-pro",
+          "limit": 15
+        },
+        "llmConfig": {
+          "model": "openai:gpt-5.5"
+        },
+        "topK": 50,
+        "protected": true,
+        "allowedEmails": [],
+        "allowedEmailDomains": [],
+        "createdAt": "2025-01-01T00:20:00.000Z",
+        "updatedAt": "<now>"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "Hosting",
+          "id": "hostingdocs",
+          "changes": {
+            "title": ["Docs", "New"],
+            "updatedAt": ["2025-01-01T00:20:00", "<now>"],
+            "searchEnabled": [true, false]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgpro",
+        "properties": {
+          "name": "Pro Org",
+          "plan": "pro"
+        },
+        "distinctId": "api:org_orgpro"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgpro",
+        "event": "api_request",
+        "properties": {
+          "namespaceId": "nsdocs",
+          "routeName": "PATCH /v1/namespace/[namespaceId]/hosting",
+          "pathname": "/v1/namespace/nsdocs/hosting",
+          "method": "PATCH",
+          "statusCode": 200
+        },
+        "groups": {
+          "organization": "orgpro"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": ["hosting:hostingdocs"]
+    },
+    "providers": []
+  }
+}

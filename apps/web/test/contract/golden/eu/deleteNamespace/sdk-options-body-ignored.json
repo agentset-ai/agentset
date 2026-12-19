@@ -1,0 +1,77 @@
+{
+  "op": "deleteNamespace",
+  "case": "sdk-options-body-ignored",
+  "title": "JSON body (TS SDK sends its options) is ignored",
+  "region": "eu",
+  "request": {
+    "method": "DELETE",
+    "path": "/v1/namespace/nsdocs",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"timeoutMs\":1000,\"retries\":{\"strategy\":\"none\"}}",
+      "$json": {
+        "timeoutMs": 1000,
+        "retries": {
+          "strategy": "none"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 500,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "internal_server_error",
+        "message": "An internal server error occurred. Please contact our support if the problem persists.",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#internal-server-error"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [
+      {
+        "taskId": "delete-namespace-job",
+        "payload": {
+          "namespaceId": "nsdocs"
+        },
+        "options": {
+          "tags": ["ns_nsdocs"],
+          "region": "eu-central-1"
+        }
+      }
+    ],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "namespace",
+          "id": "nsdocs",
+          "changes": {
+            "status": ["ACTIVE", "DELETING"],
+            "updatedAt": ["2025-01-01T00:08:00", "<now>"]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

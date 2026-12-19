@@ -79,6 +79,7 @@
       "devDependencies": {
         "@agentset/eslint-config": "workspace:*",
         "@agentset/prettier-config": "workspace:*",
+        "@agentset/test-utils": "workspace:*",
         "@agentset/tsconfig": "workspace:*",
         "@react-email/render": "^1.0.1",
         "@tailwindcss/postcss": "^4.1.18",
@@ -192,6 +193,7 @@
       "devDependencies": {
         "@agentset/eslint-config": "workspace:*",
         "@agentset/prettier-config": "workspace:*",
+        "@agentset/test-utils": "workspace:*",
         "@agentset/tsconfig": "workspace:*",
         "@types/node": "catalog:",
         "eslint": "catalog:",
@@ -224,6 +226,7 @@
       "devDependencies": {
         "@agentset/eslint-config": "workspace:*",
         "@agentset/prettier-config": "workspace:*",
+        "@agentset/test-utils": "workspace:*",
         "@agentset/tsconfig": "workspace:*",
         "@trigger.dev/build": "4.9.10",
         "@types/node": "catalog:",
@@ -428,6 +431,26 @@
         "typescript": "catalog:",
       },
     },
+    "tooling/test-utils": {
+      "name": "@agentset/test-utils",
+      "dependencies": {
+        "@aws-sdk/client-s3": "^3.772.0",
+        "@upstash/redis": "^1.34.9",
+        "pg": "^8.16.3",
+      },
+      "devDependencies": {
+        "@agentset/eslint-config": "workspace:*",
+        "@agentset/prettier-config": "workspace:*",
+        "@agentset/tsconfig": "workspace:*",
+        "@types/node": "catalog:",
+        "@types/pg": "^8.20.0",
+        "eslint": "catalog:",
+        "prettier": "catalog:",
+        "typescript": "catalog:",
+        "typescript-eslint": "^8.53.0",
+        "vitest": "catalog:",
+      },
+    },
     "tooling/typescript": {
       "name": "@agentset/tsconfig",
       "version": "0.1.0",
@@ -478,6 +501,8 @@
     "@agentset/storage": ["@agentset/storage@workspace:packages/storage"],
 
     "@agentset/stripe": ["@agentset/stripe@workspace:packages/stripe"],
+
+    "@agentset/test-utils": ["@agentset/test-utils@workspace:tooling/test-utils"],
 
     "@agentset/tinybird": ["@agentset/tinybird@workspace:packages/tinybird"],
 

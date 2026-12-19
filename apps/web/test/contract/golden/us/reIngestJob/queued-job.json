@@ -1,0 +1,93 @@
+{
+  "op": "reIngestJob",
+  "case": "queued-job",
+  "title": "queued jobs can be re-ingested",
+  "region": "us",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/ingest-jobs/job_jobqueued/re-ingest",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "job_jobqueued"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [
+      {
+        "taskId": "re-ingest-job",
+        "payload": {
+          "jobId": "jobqueued"
+        },
+        "options": {
+          "tags": ["job_jobqueued"],
+          "priority": 86400
+        }
+      }
+    ],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "ingest_job",
+          "id": "jobqueued",
+          "changes": {
+            "status": ["QUEUED", "QUEUED_FOR_RESYNC"],
+            "queuedAt": ["2025-01-01T02:03:00", "<now>"],
+            "updatedAt": ["2025-01-01T02:03:00", "<now>"],
+            "workflowRunsIds": [[], ["run_test_1"]]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgpro",
+        "properties": {
+          "name": "Pro Org",
+          "plan": "pro"
+        },
+        "distinctId": "api:org_orgpro"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgpro",
+        "event": "api_request",
+        "properties": {
+          "namespaceId": "nsdocs",
+          "routeName": "POST /v1/namespace/[namespaceId]/ingest-jobs/[jobId]/re-ingest",
+          "pathname": "/v1/namespace/nsdocs/ingest-jobs/job_jobqueued/re-ingest",
+          "method": "POST",
+          "statusCode": 200
+        },
+        "groups": {
+          "organization": "orgpro"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

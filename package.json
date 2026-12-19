@@ -29,7 +29,11 @@
     "openapi:check": "bun scripts/openapi-gen.ts --check",
     "openapi:gen": "bun scripts/openapi-gen.ts",
     "test": "turbo run test",
-    "test:coverage": "vitest run --coverage",
+    "test:contract": "cd apps/web && bun run test:contract",
+    "test:contract:record": "cd apps/web && bun run test:contract:record",
+    "test:coverage": "vitest run --coverage --project '!*(integration)' --project '!*(contract)'",
+    "test:integration": "cd apps/web && bun run test:integration",
+    "test:services": "docker compose -f tooling/test-utils/compose.yml up -d --wait",
     "typecheck": "turbo run typecheck",
     "ui-add": "turbo run ui-add"
   },

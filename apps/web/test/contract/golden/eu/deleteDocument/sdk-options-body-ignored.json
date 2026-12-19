@@ -1,0 +1,136 @@
+{
+  "op": "deleteDocument",
+  "case": "sdk-options-body-ignored",
+  "title": "JSON body (TS SDK sends its options) is ignored",
+  "region": "eu",
+  "request": {
+    "method": "DELETE",
+    "path": "/v1/namespace/nsdocs/documents/doc_docdone",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"timeoutMs\":1000,\"retries\":{\"strategy\":\"none\"}}",
+      "$json": {
+        "timeoutMs": 1000,
+        "retries": {
+          "strategy": "none"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "doc_docdone",
+        "ingestJobId": "job_jobdone",
+        "name": "handbook.txt",
+        "tenantId": null,
+        "status": "QUEUED_FOR_DELETE",
+        "error": null,
+        "source": {
+          "type": "TEXT",
+          "text": "Agentset handbook"
+        },
+        "properties": null,
+        "config": null,
+        "totalChunks": 3,
+        "totalTokens": 120,
+        "totalCharacters": 480,
+        "totalPages": 1,
+        "createdAt": "2025-01-01T04:00:00.000Z",
+        "queuedAt": "2025-01-01T04:00:00.000Z",
+        "preProcessingAt": null,
+        "processingAt": null,
+        "completedAt": "2025-01-01T04:10:00.000Z",
+        "failedAt": null
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [
+      {
+        "taskId": "delete-document-job",
+        "payload": {
+          "documentId": "docdone",
+          "updateCounters": true
+        },
+        "options": {
+          "tags": ["doc_docdone"],
+          "region": "eu-central-1"
+        }
+      },
+      {
+        "taskId": "send-webhook",
+        "payload": {
+          "webhookId": "webhookpro",
+          "eventId": "evt_m9Ik2BvXHepfdMj3DcPGsVbTY"
+        },
+        "options": {
+          "tags": ["webhook_webhookpro", "event_evt_m9Ik2BvXHepfdMj3DcPGsVbTY"],
+          "idempotencyKey": "evt_m9Ik2BvXHepfdMj3DcPGsVbTY",
+          "region": "eu-central-1"
+        }
+      }
+    ],
+    "webhooks": [
+      {
+        "event": "document.queued_for_deletion",
+        "stored": {
+          "id": "evt_m9Ik2BvXHepfdMj3DcPGsVbTY",
+          "event": "document.queued_for_deletion",
+          "createdAt": "<now>",
+          "data": {
+            "id": "doc_docdone",
+            "name": "handbook.txt",
+            "namespaceId": "ns_nsdocs",
+            "organizationId": "org_orgpro",
+            "status": "QUEUED_FOR_DELETE",
+            "source": {
+              "type": "TEXT",
+              "text": "Agentset handbook"
+            },
+            "totalCharacters": 480,
+            "totalChunks": 3,
+            "totalPages": 1,
+            "error": null,
+            "createdAt": "2025-01-01T04:00:00.000Z",
+            "updatedAt": "<now>"
+          }
+        }
+      }
+    ],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "document",
+          "id": "docdone",
+          "changes": {
+            "status": ["COMPLETED", "QUEUED_FOR_DELETE"],
+            "updatedAt": ["2025-01-01T04:00:00", "<now>"],
+            "workflowRunsIds": [[], ["run_test_1"]]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

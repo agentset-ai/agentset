@@ -1,0 +1,68 @@
+{
+  "op": "deleteNamespace",
+  "case": "after-cached-read",
+  "title": "after a cached read the response parse fails -> 422 (B-1, B-4)",
+  "region": "eu",
+  "ref": "B-1",
+  "request": {
+    "method": "DELETE",
+    "path": "/v1/namespace/nsdocs",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 422,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "598",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "unprocessable_entity",
+        "message": "invalid_type: createdAt: Invalid input: expected date, received string",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#unprocessable-entity"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [
+      {
+        "taskId": "delete-namespace-job",
+        "payload": {
+          "namespaceId": "nsdocs"
+        },
+        "options": {
+          "tags": ["ns_nsdocs"],
+          "region": "eu-central-1"
+        }
+      }
+    ],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "namespace",
+          "id": "nsdocs",
+          "changes": {
+            "status": ["ACTIVE", "DELETING"],
+            "updatedAt": ["2025-01-01T00:08:00", "<now>"]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

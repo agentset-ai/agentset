@@ -1,0 +1,172 @@
+{
+  "op": "createIngestJob",
+  "case": "text-drops-file-options",
+  "title": "TEXT drops file-only and deprecated config fields",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/ingest-jobs",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"payload\":{\"type\":\"TEXT\",\"text\":\"hello\",\"fileName\":\"hello.txt\"},\"config\":{\"mode\":\"accurate\",\"chunkSize\":256,\"chunkOverlap\":20,\"disableImageCaptions\":true,\"forceOcr\":true}}",
+      "$json": {
+        "payload": {
+          "type": "TEXT",
+          "text": "hello",
+          "fileName": "hello.txt"
+        },
+        "config": {
+          "mode": "accurate",
+          "chunkSize": 256,
+          "chunkOverlap": 20,
+          "disableImageCaptions": true,
+          "forceOcr": true
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "job_<cuid:1>",
+        "name": null,
+        "namespaceId": "ns_nsdocs",
+        "tenantId": null,
+        "externalId": null,
+        "status": "QUEUED",
+        "error": null,
+        "payload": {
+          "type": "TEXT",
+          "fileName": "hello.txt",
+          "text": "hello"
+        },
+        "config": {
+          "chunkSize": 256
+        },
+        "createdAt": "<now>",
+        "queuedAt": "<now>",
+        "preProcessingAt": null,
+        "processingAt": null,
+        "completedAt": null,
+        "failedAt": null
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [
+      {
+        "taskId": "trigger-ingestion-job",
+        "payload": {
+          "jobId": "<cuid:1>",
+          "organizationId": "orgpro"
+        },
+        "options": {
+          "tags": ["job_<cuid:1>"],
+          "priority": 86400,
+          "region": "eu-central-1"
+        }
+      },
+      {
+        "taskId": "send-webhook",
+        "payload": {
+          "webhookId": "webhookpro",
+          "eventId": "evt_m9Ik2BvXHepfdMj3DcPGsVbTY"
+        },
+        "options": {
+          "tags": ["webhook_webhookpro", "event_evt_m9Ik2BvXHepfdMj3DcPGsVbTY"],
+          "idempotencyKey": "evt_m9Ik2BvXHepfdMj3DcPGsVbTY",
+          "region": "eu-central-1"
+        }
+      }
+    ],
+    "webhooks": [
+      {
+        "event": "ingest_job.queued",
+        "stored": {
+          "id": "evt_m9Ik2BvXHepfdMj3DcPGsVbTY",
+          "event": "ingest_job.queued",
+          "createdAt": "<now>",
+          "data": {
+            "id": "job_<cuid:1>",
+            "name": null,
+            "namespaceId": "ns_nsdocs",
+            "organizationId": "org_orgpro",
+            "status": "QUEUED",
+            "error": null,
+            "createdAt": "<now>",
+            "updatedAt": "<now>"
+          }
+        }
+      }
+    ],
+    "db": {
+      "created": [
+        {
+          "table": "ingest_job",
+          "row": {
+            "id": "<cuid:1>",
+            "name": null,
+            "error": null,
+            "config": {
+              "chunkSize": 256
+            },
+            "status": "QUEUED",
+            "payload": {
+              "text": "hello",
+              "type": "TEXT",
+              "fileName": "hello.txt"
+            },
+            "failedAt": null,
+            "queuedAt": "<now>",
+            "tenantId": null,
+            "createdAt": "<now>",
+            "updatedAt": "<now>",
+            "externalId": null,
+            "completedAt": null,
+            "namespaceId": "nsdocs",
+            "processingAt": null,
+            "preProcessingAt": null,
+            "workflowRunsIds": ["run_test_1"]
+          }
+        }
+      ],
+      "updated": [
+        {
+          "table": "organization",
+          "id": "orgpro",
+          "changes": {
+            "totalIngestJobs": [7, 8]
+          }
+        },
+        {
+          "table": "namespace",
+          "id": "nsdocs",
+          "changes": {
+            "updatedAt": ["2025-01-01T00:08:00", "<now>"],
+            "totalIngestJobs": [7, 8]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "op": "getFileDownloadUrl",
+  "case": "sdk-options-body-ignored",
+  "title": "JSON body (TS SDK sends its options) is ignored",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/documents/doc_docfile/file-download-url",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"timeoutMs\":1000,\"retries\":{\"strategy\":\"none\"}}",
+      "$json": {
+        "timeoutMs": 1000,
+        "retries": {
+          "strategy": "none"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "url": "https://agentset-test.test-account.eu.r2.cloudflarestorage.com/namespaces/nsdocs/report.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=test-access-key%2F<date>%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=<amz-date>&X-Amz-Expires=86400&X-Amz-Signature=<signature>&X-Amz-SignedHeaders=host&response-content-disposition=attachment%3B%20filename%3D%22Q3%20%22final%22%20report.pdf%22&x-amz-checksum-mode=ENABLED&x-id=GetObject"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

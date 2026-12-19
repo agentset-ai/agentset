@@ -1,0 +1,57 @@
+{
+  "op": "createUpload",
+  "case": "invalid-tenant",
+  "title": "invalid x-tenant-id -> 400 with rate limit headers",
+  "region": "us",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/uploads",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey",
+      "content-type": "application/json",
+      "x-tenant-id": "bad tenant!"
+    },
+    "body": {
+      "$raw": "{\"fileName\":\"Quarterly Report.pdf\",\"contentType\":\"application/pdf\",\"fileSize\":1024}",
+      "$json": {
+        "fileName": "Quarterly Report.pdf",
+        "contentType": "application/pdf",
+        "fileSize": 1024
+      }
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "bad_request",
+        "message": "Invalid tenant ID.",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#bad-request"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "op": "createNamespace",
+  "case": "requires-own-vector-store",
+  "title": "EU: no vector store config -> 422",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"name\":\"Guides\",\"slug\":\"guides\"}",
+      "$json": {
+        "name": "Guides",
+        "slug": "guides"
+      }
+    }
+  },
+  "response": {
+    "status": 422,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "unprocessable_entity",
+        "message": "invalid_type: vectorStoreConfig: EU namespaces need your own Turbopuffer or Pinecone credentials",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#unprocessable-entity"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

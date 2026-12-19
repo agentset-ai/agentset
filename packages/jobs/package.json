@@ -35,6 +35,7 @@
   "devDependencies": {
     "@agentset/eslint-config": "workspace:*",
     "@agentset/prettier-config": "workspace:*",
+    "@agentset/test-utils": "workspace:*",
     "@agentset/tsconfig": "workspace:*",
     "@trigger.dev/build": "4.9.10",
     "@types/node": "catalog:",

@@ -1,0 +1,97 @@
+{
+  "op": "listDocuments",
+  "case": "cursor-raw-id",
+  "title": "cursor carrying a raw id",
+  "region": "eu",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nsdocs/documents?perPage=2&cursor=ZG9jZGVsZXRpbmc6MTczNTcwNDI0MDAwMA%3D%3D",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "doc_docqueued",
+          "ingestJobId": "job_jobqueued",
+          "name": null,
+          "tenantId": null,
+          "status": "QUEUED",
+          "error": null,
+          "source": {
+            "type": "TEXT",
+            "text": "Text of docqueued"
+          },
+          "properties": null,
+          "config": null,
+          "totalChunks": 0,
+          "totalTokens": 0,
+          "totalCharacters": 0,
+          "totalPages": 0,
+          "createdAt": "2025-01-01T04:03:00.000Z",
+          "queuedAt": "2025-01-01T04:03:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        },
+        {
+          "id": "doc_docnochunks",
+          "ingestJobId": "job_jobdone",
+          "name": null,
+          "tenantId": null,
+          "status": "COMPLETED",
+          "error": null,
+          "source": {
+            "type": "TEXT",
+            "text": "Text of docnochunks"
+          },
+          "properties": null,
+          "config": null,
+          "totalChunks": 0,
+          "totalTokens": 0,
+          "totalCharacters": 0,
+          "totalPages": 0,
+          "createdAt": "2025-01-01T04:02:00.000Z",
+          "queuedAt": "2025-01-01T04:02:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        }
+      ],
+      "pagination": {
+        "nextCursor": "cursor(doc_docnochunks@1735704120000)",
+        "prevCursor": "cursor(doc_docqueued@1735704180000)",
+        "hasMore": true
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

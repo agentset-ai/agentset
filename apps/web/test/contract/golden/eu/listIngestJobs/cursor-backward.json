@@ -1,0 +1,90 @@
+{
+  "op": "listIngestJobs",
+  "case": "cursor-backward",
+  "title": "backward page drops the row next to the cursor (B-7)",
+  "region": "eu",
+  "ref": "B-7",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nsdocs/ingest-jobs?perPage=2&cursorDirection=backward&cursor=am9iX2pvYnRlbmFudDoxNzM1Njk2OTIwMDAw",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "job_jobdeleting",
+          "name": null,
+          "namespaceId": "ns_nsdocs",
+          "tenantId": null,
+          "externalId": null,
+          "status": "QUEUED_FOR_DELETE",
+          "error": null,
+          "payload": {
+            "type": "TEXT",
+            "text": "Text of jobdeleting"
+          },
+          "config": null,
+          "createdAt": "2025-01-01T02:05:00.000Z",
+          "queuedAt": "2025-01-01T02:05:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        },
+        {
+          "id": "job_jobprocessing",
+          "name": null,
+          "namespaceId": "ns_nsdocs",
+          "tenantId": null,
+          "externalId": null,
+          "status": "PROCESSING",
+          "error": null,
+          "payload": {
+            "type": "TEXT",
+            "text": "Text of jobprocessing"
+          },
+          "config": null,
+          "createdAt": "2025-01-01T02:04:00.000Z",
+          "queuedAt": "2025-01-01T02:04:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": "2025-01-01T02:12:00.000Z",
+          "completedAt": null,
+          "failedAt": null
+        }
+      ],
+      "pagination": {
+        "nextCursor": "cursor(job_jobprocessing@1735697040000)",
+        "prevCursor": "cursor(job_jobdeleting@1735697100000)",
+        "hasMore": true
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}
