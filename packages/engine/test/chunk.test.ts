@@ -543,57 +543,9 @@ describe("metadataToChunk", () => {
       const result = metadataToChunk(metadata);
       expect(result).toBeNull();
     });
-
-    // it("should return null when _node_content has malformed structure", () => {
-    //   const metadata: VectorStoreMetadata = {
-    //     _node_content: JSON.stringify({ incomplete: "data" }),
-    //   };
-
-    //   const result = metadataToChunk(metadata);
-    //   expect(result).toBeNull();
-    // });
-
-    // it("should return null when metadataDictToNode throws error", () => {
-    //   const metadata: VectorStoreMetadata = {
-    //     _node_content: JSON.stringify({
-    //       id_: null,
-    //       text: null,
-    //     }),
-    //   };
-
-    //   const result = metadataToChunk(metadata);
-    //   expect(result).toBeNull();
-    // });
   });
 
   describe("edge cases", () => {
-    // it("should handle metadata with numeric _node_content", () => {
-    //   const metadata: VectorStoreMetadata = {
-    //     _node_content: "12345",
-    //   };
-
-    //   const result = metadataToChunk(metadata);
-    //   expect(result).toBeNull();
-    // });
-
-    // it("should handle metadata with boolean _node_content", () => {
-    //   const metadata: VectorStoreMetadata = {
-    //     _node_content: "true",
-    //   };
-
-    //   const result = metadataToChunk(metadata);
-    //   expect(result).toBeNull();
-    // });
-
-    // it("should handle metadata with array _node_content", () => {
-    //   const metadata: VectorStoreMetadata = {
-    //     _node_content: '["array", "values"]',
-    //   };
-
-    //   const result = metadataToChunk(metadata);
-    //   expect(result).toBeNull();
-    // });
-
     it("should handle very large _node_content", () => {
       const largeText = "x".repeat(100000);
       const nodeContent = JSON.stringify({

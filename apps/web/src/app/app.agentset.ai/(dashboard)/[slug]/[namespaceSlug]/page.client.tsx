@@ -153,19 +153,6 @@ export default function NamespacePage() {
             </p>
           )}
         </div>
-
-        {/* <div >
-                <h2 className="text-lg font-medium">File Store</h2>
-                <Separator className="my-2" />
-                {activeNamespace.fileStoreConfig ? (
-                  <SensitiveInfo info={activeNamespace.fileStoreConfig} />
-                ) : (
-                  <p className="text-muted-foreground">
-                    No file store configured for this namespace. Using default file
-                    store.
-                  </p>
-                )}
-              </div> */}
       </div>
     </>
   );
