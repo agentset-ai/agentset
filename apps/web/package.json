@@ -19,7 +19,7 @@
     "test:watch": "vitest --project unit",
     "typecheck": "bun run typegen:ci && bun check --no-script",
     "typegen:ci": "CI=1 SKIP_ENV_VALIDATION=1 bun --env-file=../../.env.example run next typegen",
-    "verify": "bun run typecheck && bun lint --cwd=../.. apps/web"
+    "verify": "bun run typecheck && SKIP_ENV_VALIDATION=1 bun lint --cwd=../.. apps/web"
   },
   "dependencies": {
     "@agentset/api": "workspace:*",
@@ -44,7 +44,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^5.9.2",
     "@number-flow/react": "^0.5.14",
-    "@t3-oss/env-nextjs": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-table": "^8.21.3",
     "@trpc/client": "catalog:",

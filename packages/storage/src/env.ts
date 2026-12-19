@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-nextjs";
+import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod/v4";
 
 import {
@@ -6,7 +6,7 @@ import {
   getEuStorageConfigIssues,
 } from "@agentset/utils/region-guard";
 
-const skipValidation = !!process.env.SKIP_ENV_VALIDATION;
+const skipValidation = process.env.SKIP_ENV_VALIDATION === "1";
 
 export const env = createEnv({
   server: {
@@ -20,7 +20,7 @@ export const env = createEnv({
 
     IMAGES_S3_BUCKET: z.string(),
   },
-  runtimeEnv: {
+  runtimeEnvStrict: {
     S3_ACCESS_KEY: process.env.S3_ACCESS_KEY,
     S3_SECRET_KEY: process.env.S3_SECRET_KEY,
     S3_ENDPOINT: process.env.S3_ENDPOINT,

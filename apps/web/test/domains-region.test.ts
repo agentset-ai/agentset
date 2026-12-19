@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Region = "us" | "eu";
 
 const ENV = {
@@ -12,7 +14,7 @@ const ENV = {
 const mockCommon = (region: Region, domainExists = false) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-  vi.doMock("@/env", () => ({ env: ENV }));
+  mockWebEnv(() => ({ env: ENV }));
   vi.doMock("@agentset/api/env", () => ({ env: ENV }));
 
   const db = {
@@ -77,7 +79,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   for (const path of [
-    "@/env",
+    "@/env.client",
+    "@/env.server",
     "@agentset/api/env",
     "@agentset/db/client",
     "@/lib/auth",

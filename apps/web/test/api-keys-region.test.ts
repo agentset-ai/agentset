@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Region = "us" | "eu" | undefined;
 
 const US_KEY = "agentset_AbCdEfGhIjKlMnOp";
@@ -32,7 +34,7 @@ const loadHandler = async (region: Region) => {
   );
 
   const envModule = () => ({ env: { NODE_ENV: "development" } });
-  vi.doMock("@/env", envModule);
+  mockWebEnv(envModule);
   vi.doMock("@agentset/api/env", envModule);
   vi.doMock("@agentset/api/api-key", () => ({ getApiKeyInfo }));
   vi.doMock("@agentset/api/rate-limit", () => ({
@@ -77,7 +79,8 @@ const call = async (
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  vi.doUnmock("@/env");
+  vi.doUnmock("@/env.client");
+  vi.doUnmock("@/env.server");
   vi.doUnmock("@agentset/api/env");
   vi.doUnmock("@agentset/api/api-key");
   vi.doUnmock("@agentset/api/rate-limit");

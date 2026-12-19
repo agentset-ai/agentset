@@ -70,7 +70,7 @@ export const baseTestEnv = (
   VERCEL_URL: undefined,
   VERCEL_REGION: undefined,
   NEXT_PUBLIC_VERCEL_ENV: undefined,
-  // env.ts skips validation under CI; tests validate in every environment
+  // CI jobs may set SKIP_ENV_VALIDATION=1; tests validate in every environment
   CI: undefined,
   SKIP_ENV_VALIDATION: undefined,
 });

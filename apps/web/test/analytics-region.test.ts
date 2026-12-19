@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Region = "us" | "eu";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -11,7 +13,7 @@ const setup = (
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
   const envModule = () => ({ env: { NEXT_PUBLIC_POSTHOG_KEY: posthogKey } });
-  vi.doMock("@/env", envModule);
+  mockWebEnv(envModule);
   vi.doMock("@agentset/api/env", envModule);
 
   const posthog = {
@@ -43,7 +45,8 @@ const setup = (
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.doUnmock("@/env");
+  vi.doUnmock("@/env.client");
+  vi.doUnmock("@/env.server");
   vi.doUnmock("@agentset/api/env");
   vi.doUnmock("posthog-js");
   vi.doUnmock("posthog-node");

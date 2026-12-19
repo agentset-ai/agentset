@@ -3,10 +3,7 @@ import { z } from "zod/v4";
 
 import { env as storageEnv } from "@agentset/storage/env";
 
-// Same predicate as apps/web/src/env.ts, which validated these variables
-// before they moved here (L3-02 switches every env to SKIP_ENV_VALIDATION).
-const skipValidation =
-  !!process.env.CI || process.env.npm_lifecycle_event === "lint";
+const skipValidation = process.env.SKIP_ENV_VALIDATION === "1";
 
 export const env = createEnv({
   extends: [storageEnv],
@@ -31,7 +28,7 @@ export const env = createEnv({
     VERCEL_TEAM_ID: z.string(),
     VERCEL_API_TOKEN: z.string(),
   },
-  runtimeEnv: {
+  runtimeEnvStrict: {
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
 

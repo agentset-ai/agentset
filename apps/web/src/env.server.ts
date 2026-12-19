@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-nextjs";
+import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod/v4";
 
 import { env as apiEnv } from "@agentset/api/env";
@@ -11,30 +11,21 @@ import {
   getEuWebConfigIssues,
 } from "@agentset/utils/region-guard";
 
-const skipValidation =
-  !!process.env.CI || process.env.npm_lifecycle_event === "lint";
+import { env as clientEnv } from "./env.client";
+
+/**
+ * Server-only (no clientPrefix: every read throws in the browser). Validated
+ * on import, by `next build` too (next.config.ts), unless
+ * SKIP_ENV_VALIDATION=1.
+ */
+const skipValidation = process.env.SKIP_ENV_VALIDATION === "1";
 
 export const env = createEnv({
-  extends: [apiEnv, engineEnv, storageEnv, stripeEnv, emailsEnv],
+  extends: [clientEnv, apiEnv, engineEnv, storageEnv, stripeEnv, emailsEnv],
   shared: {
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
-    NEXT_PUBLIC_APP_NAME: z.string().optional().default("Agentset"),
-    NEXT_PUBLIC_APP_SHORT_DOMAIN: z.string().optional().default("agentset.ai"),
-    NEXT_PUBLIC_DEPLOYMENT_REGION: z
-      .enum(["us", "eu"])
-      .optional()
-      .default("us"),
-    NEXT_PUBLIC_APP_HOSTNAME: z.string().optional(),
-    NEXT_PUBLIC_API_HOSTNAME: z.string().optional(),
-    NEXT_PUBLIC_HOSTING_CNAME: z.string().optional(),
-
-    NEXT_PUBLIC_VERCEL_ENV: z
-      .enum(["development", "preview", "production"])
-      .optional()
-      .default("development"),
-    NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
   },
   server: {
     DATABASE_URL: z.url(),
@@ -65,18 +56,9 @@ export const env = createEnv({
     VERCEL_AUTOMATION_BYPASS_SECRET: z.string().optional(),
     PORT: z.string().optional(),
   },
-  client: {},
-  runtimeEnv: {
-    NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
-    NEXT_PUBLIC_APP_SHORT_DOMAIN: process.env.NEXT_PUBLIC_APP_SHORT_DOMAIN,
-    NEXT_PUBLIC_DEPLOYMENT_REGION: process.env.NEXT_PUBLIC_DEPLOYMENT_REGION,
-    NEXT_PUBLIC_APP_HOSTNAME: process.env.NEXT_PUBLIC_APP_HOSTNAME,
-    NEXT_PUBLIC_API_HOSTNAME: process.env.NEXT_PUBLIC_API_HOSTNAME,
-    NEXT_PUBLIC_HOSTING_CNAME: process.env.NEXT_PUBLIC_HOSTING_CNAME,
-    NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV,
-    NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
-    DATABASE_URL: process.env.DATABASE_URL,
+  runtimeEnvStrict: {
     NODE_ENV: process.env.NODE_ENV,
+    DATABASE_URL: process.env.DATABASE_URL,
 
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,

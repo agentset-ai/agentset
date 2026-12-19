@@ -7,7 +7,7 @@ const processEnv = {
   name: "process",
   importNames: ["env"],
   message:
-    "Use `import { env } from '@/env'` instead to ensure validated types.",
+    "Use `import { env } from '@/env.server'` (or '@/env.client') instead to ensure validated types.",
 };
 
 const NEXT = ["next", "next/*", "@bprogress/next", "@bprogress/next/*"];
@@ -66,7 +66,12 @@ export default [
   },
   {
     files: ["src/**/*.ts", "src/**/*.tsx"],
-    ignores: ["src/app/**", "src/lib/navigation/index.ts", "**/env.ts"],
+    ignores: [
+      "src/app/**",
+      "src/lib/navigation/index.ts",
+      "**/env.client.ts",
+      "**/env.server.ts",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -79,7 +84,7 @@ export default [
   },
   {
     files: NEXT_SERVER_CODE,
-    ignores: ["**/env.ts"],
+    ignores: ["**/env.client.ts", "**/env.server.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

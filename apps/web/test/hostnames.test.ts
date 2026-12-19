@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type WebEnv = {
   NEXT_PUBLIC_APP_NAME: string;
   NEXT_PUBLIC_APP_SHORT_DOMAIN: string;
@@ -26,7 +28,7 @@ const load = async ({ region, env, port }: Scenario) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
   vi.stubEnv("PORT", port);
-  vi.doMock("@/env", () => ({
+  mockWebEnv(() => ({
     env: {
       NEXT_PUBLIC_APP_NAME: "Agentset",
       NEXT_PUBLIC_APP_SHORT_DOMAIN: "agentset.ai",
@@ -43,7 +45,8 @@ const load = async ({ region, env, port }: Scenario) => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.doUnmock("@/env");
+  vi.doUnmock("@/env.client");
+  vi.doUnmock("@/env.server");
   vi.doUnmock("next/headers");
 });
 

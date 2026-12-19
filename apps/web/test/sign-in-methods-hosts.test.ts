@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 // The package sources are compiled with the classic JSX runtime here
 vi.stubGlobal("React", React);
 
@@ -38,7 +40,7 @@ const loadAuth = async (region: Region, env: Record<string, unknown> = {}) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
   vi.stubEnv("BETTER_AUTH_URL", "https://app.agentset.ai");
-  vi.doMock("@/env", () => ({
+  mockWebEnv(() => ({
     env: {
       NEXT_PUBLIC_APP_NAME: "Agentset",
       NEXT_PUBLIC_APP_SHORT_DOMAIN: "agentset.ai",
@@ -121,7 +123,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   for (const path of [
-    "@/env",
+    "@/env.client",
+    "@/env.server",
     "@agentset/db/client",
     "@agentset/api/services/api-key/create",
     "@agentset/emails",

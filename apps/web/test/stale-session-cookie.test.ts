@@ -2,6 +2,8 @@ import type { NextFetchEvent } from "next/server";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Region = "us" | "eu";
 
 const EU_HOSTNAMES = {
@@ -24,7 +26,7 @@ const load = async (
 ) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-  vi.doMock("@/env", () => ({
+  mockWebEnv(() => ({
     env: {
       NEXT_PUBLIC_APP_NAME: "Agentset",
       NEXT_PUBLIC_APP_SHORT_DOMAIN: "agentset.ai",
@@ -115,7 +117,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  vi.doUnmock("@/env");
+  vi.doUnmock("@/env.client");
+  vi.doUnmock("@/env.server");
   vi.doUnmock("@vercel/functions");
 });
 

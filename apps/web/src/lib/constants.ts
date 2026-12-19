@@ -1,4 +1,4 @@
-import { env } from "@/env";
+import { env } from "@/env.client";
 
 export const APP_NAME = env.NEXT_PUBLIC_APP_NAME;
 export const SHORT_DOMAIN = env.NEXT_PUBLIC_APP_SHORT_DOMAIN;

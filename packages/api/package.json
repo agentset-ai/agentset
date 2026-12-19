@@ -24,7 +24,7 @@
     "@agentset/utils": "workspace:*",
     "@agentset/validation": "workspace:*",
     "@agentset/webhooks": "workspace:*",
-    "@t3-oss/env-core": "^0.13.11",
+    "@t3-oss/env-core": "catalog:",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "@vercel/functions": "^3.3.6",

@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "crypto";
-import { env } from "@/env";
+import { env } from "@/env.server";
 
 import { INTERNAL_MIDDLEWARE_SECRET_HEADER } from "./middleware/internal-api";
 

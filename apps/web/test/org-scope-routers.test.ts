@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Role = "owner" | "admin" | "member";
 type MemberFilter = { userId: string; role?: { in: string[] } };
 
@@ -130,7 +132,7 @@ const createDb = (role: Role | null) => {
 };
 
 const mockModules = () => {
-  vi.doMock("@/env", () => ({ env: { NODE_ENV: "development" } }));
+  mockWebEnv(() => ({ env: { NODE_ENV: "development" } }));
   vi.doMock("@/lib/auth", () => ({ auth: {} }));
   vi.doMock("@agentset/db/client", () => ({ db: {} }));
   vi.doMock("@/lib/utils", () => ({ getBaseUrl: () => "https://app.test" }));
@@ -232,7 +234,8 @@ const mockModules = () => {
 };
 
 const MOCKED_MODULES = [
-  "@/env",
+  "@/env.client",
+  "@/env.server",
   "@/lib/auth",
   "@agentset/db/client",
   "@/lib/utils",

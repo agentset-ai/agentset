@@ -2,6 +2,8 @@ import type { NextFetchEvent } from "next/server";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Region = "us" | "eu";
 
 const INTERNAL_SECRET = "internal-middleware-secret-0123456789abcdef";
@@ -15,7 +17,7 @@ const EU_HOSTNAMES = {
 const mockEnv = (region: Region, env: Record<string, unknown> = {}) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-  vi.doMock("@/env", () => ({
+  mockWebEnv(() => ({
     env: {
       NEXT_PUBLIC_APP_NAME: "Agentset",
       NEXT_PUBLIC_APP_SHORT_DOMAIN: "agentset.ai",
@@ -32,7 +34,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   for (const path of [
-    "@/env",
+    "@/env.client",
+    "@/env.server",
     "@vercel/functions",
     "better-auth/cookies",
     "@/lib/middleware/get-session",
@@ -436,8 +439,6 @@ describe("default organization route", () => {
 describe("internal middleware secret env", () => {
   const WEB_ENV = {
     NODE_ENV: "development",
-    CI: undefined,
-    npm_lifecycle_event: undefined,
     SKIP_ENV_VALIDATION: undefined,
     NEXT_PUBLIC_DEPLOYMENT_REGION: "us",
     NEXT_PUBLIC_VERCEL_ENV: undefined,
@@ -470,7 +471,7 @@ describe("internal middleware secret env", () => {
       vi.doMock(path, () => ({ env: {} }));
     }
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    return import("@/env");
+    return import("@/env.server");
   };
 
   it("loads with a dedicated secret", async () => {

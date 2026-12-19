@@ -33,6 +33,7 @@
 - Top-level `permissions: {}`; each job asks for what it needs.
 - Actions pinned by commit SHA (Renovate bumps the digests); every checkout has `persist-credentials: false`.
 - No secrets at install: `DATABASE_URL` is a dummy that only `prisma generate` reads.
+- Env validation: the env modules validate on import unless `SKIP_ENV_VALIDATION=1` (`CI` no longer skips). Only `static` and `unit` set it; `e2e` and `sdk-compat` build with a complete placeholder env and validate, like Vercel builds. A variable the schemas require must exist in both Vercel projects (Production + Preview) before merge, or their builds fail.
 - Turbo remote cache needs the `TURBO_TOKEN` secret and `TURBO_TEAM` variable, and is used only on pushes to `main`: the token can write, and PR code (Renovate bumps included) must not be able to poison the cache. PRs use the local cache only.
 - A newer push cancels the running CI for the same PR or branch, `main` included.
 - Workflow changes must pass actionlint and zizmor (both run in `static`).

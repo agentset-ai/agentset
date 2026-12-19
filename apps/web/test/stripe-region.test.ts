@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Region = "us" | "eu";
 
 const event = (
@@ -35,7 +37,8 @@ const MISSING_ITEMS_ALERT = {
 };
 
 const MOCKED = [
-  "@/env",
+  "@/env.client",
+  "@/env.server",
   "@agentset/api/log",
   "@/lib/bottleneck",
   "@/lib/constants",
@@ -141,7 +144,7 @@ const loadWebhookRoute = async (
   };
   const log = vi.fn(() => Promise.resolve());
 
-  vi.doMock("@/env", () => ({ env: { STRIPE_WEBHOOK_SECRET: "whsec_test" } }));
+  mockWebEnv(() => ({ env: { STRIPE_WEBHOOK_SECRET: "whsec_test" } }));
   vi.doMock("@agentset/api/log", () => ({ log }));
   vi.doMock("@agentset/stripe", () => ({
     stripe: { webhooks: { constructEvent: () => stripeEvent } },
