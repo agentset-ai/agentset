@@ -6,7 +6,12 @@ import { toNextJsHandler } from "better-auth/next-js";
 export const { POST, GET } = toNextJsHandler((_req) => {
   const req = _req as NextRequest;
 
-  const host = req.headers.get("host") ?? "";
+  const host = req.headers.get("host");
+  if (!host) {
+    return Promise.resolve(
+      Response.json({ message: "host is required" }, { status: 400 }),
+    );
+  }
   const baseUrl = getAuthBaseUrl(host);
 
   const searchParams = req.nextUrl.searchParams;

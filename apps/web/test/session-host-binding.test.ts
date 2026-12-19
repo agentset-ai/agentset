@@ -719,6 +719,16 @@ describe("session lookups that fail", () => {
     });
     expect((await resolve(HOSTING_HOST)).status).toBe(500);
   });
+
+  it("make the auth route answer 400 without a host", async () => {
+    await load("us");
+    const route = await import("@/app/api/(internal-api)/auth/[...all]/route");
+
+    const res = await route.GET(
+      new NextRequest("https://app.agentset.ai/api/auth/get-session"),
+    );
+    expect(res.status).toBe(400);
+  });
 });
 
 describe("auth instances for hosts", () => {
