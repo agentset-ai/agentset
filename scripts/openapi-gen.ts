@@ -41,7 +41,8 @@ const renderEnv = (region: Region): Record<string, string> => {
 };
 
 const render = async () => {
-  const { createOpenApiDocument } = await import("../apps/web/src/openapi");
+  const { createOpenApiDocument } =
+    await import("../packages/api-contract/src/openapi");
   // 2-space indent, no trailing newline: the format of the committed specs.
   process.stdout.write(JSON.stringify(createOpenApiDocument(), null, 2));
 };

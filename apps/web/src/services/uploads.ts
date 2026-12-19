@@ -1,8 +1,11 @@
 import { extname } from "node:path";
 import { getMaxUploadSize, uploadSizeLimitError } from "@/lib/upload-limits";
-import { batchUploadSchema, uploadFileSchema } from "@/schemas/api/upload";
 import { z } from "zod/v4";
 
+import {
+  batchUploadSchema,
+  uploadFileSchema,
+} from "@agentset/api-contract/schemas/upload";
 import { presignUploadUrl } from "@agentset/storage";
 import { filenamize, tryCatch } from "@agentset/utils";
 

@@ -1,9 +1,9 @@
-import type { createIngestJobSchema } from "@/schemas/api/ingest-job";
 import type { z } from "zod/v4";
 import { AgentsetApiError } from "@/lib/api/errors";
 import { emitIngestJobWebhook } from "@/lib/webhook/emit";
 import { waitUntil } from "@vercel/functions";
 
+import type { createIngestJobSchema } from "@agentset/api-contract/schemas/ingest-job";
 import type { IngestJobBatchItem } from "@agentset/validation";
 import { IngestJobStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";

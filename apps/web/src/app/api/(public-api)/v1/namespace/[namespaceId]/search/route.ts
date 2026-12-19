@@ -2,10 +2,10 @@ import { AgentsetApiError, exceededLimitError } from "@/lib/api/errors";
 import { withNamespaceApiHandler } from "@/lib/api/handler";
 import { makeApiSuccessResponse } from "@/lib/api/response";
 import { parseRequestBody } from "@/lib/api/utils";
-import { queryVectorStoreSchema } from "@/schemas/api/query";
 import { waitUntil } from "@vercel/functions";
 
 import type { QueryVectorStoreResult } from "@agentset/engine";
+import { queryVectorStoreSchema } from "@agentset/api-contract/schemas/query";
 import { db } from "@agentset/db/client";
 import {
   getNamespaceEmbeddingModel,

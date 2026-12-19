@@ -1,8 +1,9 @@
-import { batchUploadSchema } from "@/schemas/api/upload";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { createBatchUpload } from "@/services/uploads";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
+
+import { batchUploadSchema } from "@agentset/api-contract/schemas/upload";
 
 import { getNamespaceByUser } from "../auth";
 
