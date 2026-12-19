@@ -42,17 +42,19 @@ const loadMiddleware = async ({
   email,
   isMember = false,
   hasAccess = false,
+  cached,
 }: {
   region: Region;
   lookup: object;
   email: string;
   isMember?: boolean;
   hasAccess?: boolean;
+  cached?: object;
 }) => {
   mockEnv(region);
 
   const cache = {
-    get: vi.fn(() => Promise.resolve(undefined)),
+    get: vi.fn(() => Promise.resolve(cached)),
     set: vi.fn(() => Promise.resolve()),
   };
   vi.doMock("@vercel/functions", () => ({ getCache: () => cache }));
@@ -141,6 +143,53 @@ describe("hosting middleware on us", () => {
     );
     expect(rewriteOf(res)).toBe("https://docs.example.com/hosting_1/chat");
     expect(paths()).toEqual(["/api/middleware/hosting"]);
+  });
+
+  it("serves a cached hosting without the lookup", async () => {
+    const { run, cache, paths } = await loadMiddleware({
+      region: "us",
+      lookup: FULL_HOSTING,
+      cached: FULL_HOSTING,
+      email: "someone@example.com",
+    });
+
+    const res = await run();
+
+    expect(rewriteOf(res)).toBe("https://docs.example.com/hosting_1/chat");
+    expect(paths()).toEqual([]);
+    expect(cache.set).not.toHaveBeenCalled();
+  });
+
+  it("looks up again when the cached entry lacks the access lists", async () => {
+    const { run, cache, paths } = await loadMiddleware({
+      region: "us",
+      lookup: FULL_HOSTING,
+      cached: ROUTING_FIELDS,
+      email: "someone@example.com",
+    });
+
+    const res = await run();
+
+    expect(rewriteOf(res)).toBe("https://docs.example.com/hosting_1/chat");
+    expect(paths()).toEqual(["/api/middleware/hosting"]);
+    expect(cache.set).toHaveBeenCalledWith(
+      "domain:docs.example.com",
+      FULL_HOSTING,
+      { ttl: 3600, tags: ["hosting:hosting_1"] },
+    );
+  });
+
+  it("doesn't cache an unknown domain", async () => {
+    const { run, cache } = await loadMiddleware({
+      region: "us",
+      lookup: null as never,
+      email: "someone@example.com",
+    });
+
+    const res = await run();
+
+    expect(rewriteOf(res)).toBe("https://docs.example.com/hosting-not-found");
+    expect(cache.set).not.toHaveBeenCalled();
   });
 
   it.each<[string, string, boolean, string]>([

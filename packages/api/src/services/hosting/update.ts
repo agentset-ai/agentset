@@ -1,4 +1,4 @@
-import { getCache, waitUntil } from "@vercel/functions";
+import { waitUntil } from "@vercel/functions";
 import { nanoid } from "nanoid";
 import { z } from "zod/v4";
 
@@ -9,6 +9,7 @@ import { deleteAsset, uploadImage } from "@agentset/storage";
 import { prefixId } from "@agentset/utils";
 
 import { isKnownDefaultPrompt } from "../../agentic-search/prompts";
+import { expireHostingCache } from "../../cache/runtime-cache";
 import { env } from "../../env";
 import { AgentsetApiError } from "../../errors";
 
@@ -105,8 +106,8 @@ export const updateHosting = async ({
       },
     });
 
-    // Expire cache
-    await getCache().expireTag(`hosting:${hosting.id}`);
+    // K6/K7: the proxy routes the next request with the new state
+    await expireHostingCache(hosting.id);
 
     // Delete old logo if it exists
     if ((newLogo || newLogo === null) && hosting.logo) {
