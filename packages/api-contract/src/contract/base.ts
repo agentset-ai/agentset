@@ -17,8 +17,11 @@ export interface LegacyMeta {
   /** Routed but left out of the spec (the PUT aliases of the PATCH routes). */
   hidden?: boolean;
   /**
-   * Documented 2xx status when it differs from `route.successStatus`, which is
-   * what the server sends (the 4 deletes: documented 204, sent 200 + body).
+   * Documented 2xx status when it differs from `route.successStatus`, the
+   * runtime status after cutover (the 4 deletes: documented 204, sent
+   * 200 + body). Legacy deleteDocument / deleteIngestJob send 200 today;
+   * namespaces.delete and hosting.delete answer 500 on legacy (B-1) until
+   * L2-06 / L2-07 switch them to 200 with a B-1 override.
    */
   specSuccessStatus?: number;
 
