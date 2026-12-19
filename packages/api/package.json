@@ -9,6 +9,8 @@
     "build": "tsc",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "dev": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "typecheck": "bun check --no-script"
   },
   "dependencies": {

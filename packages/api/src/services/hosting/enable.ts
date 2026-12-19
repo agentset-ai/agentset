@@ -1,7 +1,8 @@
-import { AgentsetApiError } from "@/lib/api/errors";
 import { nanoid } from "nanoid";
 
 import { db } from "@agentset/db/client";
+
+import { AgentsetApiError } from "../../errors";
 
 export const enableHosting = async ({
   namespaceId,

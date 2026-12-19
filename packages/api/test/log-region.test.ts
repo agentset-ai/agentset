@@ -5,15 +5,15 @@ type Region = "us" | "eu";
 const loadLog = async (region: Region, env: Record<string, string> = {}) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-  vi.doMock("@/env", () => ({ env: { NODE_ENV: "production", ...env } }));
-  return import("@/lib/log");
+  vi.doMock("../src/env", () => ({ env: { NODE_ENV: "production", ...env } }));
+  return import("../src/log");
 };
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  vi.doUnmock("@/env");
+  vi.doUnmock("../src/env");
 });
 
 describe("log", () => {

@@ -52,7 +52,9 @@ const loadAuth = async (region: Region, env: Record<string, unknown> = {}) => {
     },
   }));
   vi.doMock("@agentset/db/client", () => ({ db: fakeDb() }));
-  vi.doMock("@/services/api-key/create", () => ({ createApiKey: vi.fn() }));
+  vi.doMock("@agentset/api/services/api-key/create", () => ({
+    createApiKey: vi.fn(),
+  }));
 
   const sendEmail = vi.fn((_: { subject: string; email: string }) =>
     Promise.resolve(),
@@ -121,7 +123,7 @@ afterEach(() => {
   for (const path of [
     "@/env",
     "@agentset/db/client",
-    "@/services/api-key/create",
+    "@agentset/api/services/api-key/create",
     "@agentset/emails",
     "@/lib/auth-client",
     "next/navigation",

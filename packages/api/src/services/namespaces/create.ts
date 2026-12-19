@@ -1,5 +1,3 @@
-import { AgentsetApiError } from "@/lib/api/errors";
-
 import type {
   CreateVectorStoreConfig,
   EmbeddingConfig,
@@ -11,6 +9,8 @@ import {
   getEmbeddingRegionIssue,
   getVectorStoreRegionIssue,
 } from "@agentset/validation";
+
+import { AgentsetApiError } from "../../errors";
 
 // EU namespaces must bring their own vector store
 const getEuNamespaceConfig = ({

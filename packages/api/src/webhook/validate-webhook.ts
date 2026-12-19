@@ -4,7 +4,7 @@ import type { Webhook } from "@agentset/db";
 import type { createWebhookSchema } from "@agentset/webhooks";
 import { db } from "@agentset/db/client";
 
-import { AgentsetApiError } from "../api/errors";
+import { AgentsetApiError } from "../errors";
 
 export async function validateWebhook({
   input,

@@ -13,6 +13,7 @@ const mockCommon = (region: Region, domainExists = false) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
   vi.doMock("@/env", () => ({ env: ENV }));
+  vi.doMock("@agentset/api/env", () => ({ env: ENV }));
 
   const db = {
     domain: {
@@ -54,8 +55,8 @@ const loadRouter = async ({
   const isDomainOnProject = vi.fn(() => Promise.resolve(!!onProject));
 
   vi.doMock("@/lib/auth", () => ({ auth: {} }));
-  vi.doMock("@/lib/domains/add-domain", () => ({ addDomainToVercel }));
-  vi.doMock("@/lib/domains/get-domain-response", () => ({
+  vi.doMock("@agentset/api/domains/add-domain", () => ({ addDomainToVercel }));
+  vi.doMock("@agentset/api/domains/get-domain-response", () => ({
     getDomainResponse: vi.fn(),
     isDomainOnProject,
   }));
@@ -77,10 +78,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
   for (const path of [
     "@/env",
+    "@agentset/api/env",
     "@agentset/db/client",
     "@/lib/auth",
-    "@/lib/domains/add-domain",
-    "@/lib/domains/get-domain-response",
+    "@agentset/api/domains/add-domain",
+    "@agentset/api/domains/get-domain-response",
   ]) {
     vi.doUnmock(path);
   }

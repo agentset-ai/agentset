@@ -1,9 +1,8 @@
-import { env } from "@/env";
-
 import { db } from "@agentset/db/client";
 import { isEuRegion } from "@agentset/utils";
 
-import type { AgentsetApiError } from "../api/errors";
+import type { AgentsetApiError } from "../errors";
+import { env } from "../env";
 
 export const validDomainRegex = new RegExp(
   /^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/,

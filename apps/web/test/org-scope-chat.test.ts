@@ -5,11 +5,12 @@ const SCHEMA_PATH = "@/app/api/(internal-api)/chat/schema";
 
 const MOCKED_MODULES = [
   "@/env",
+  "@agentset/api/env",
   "@/lib/api/session",
-  "@/lib/api/rate-limit",
-  "@/lib/api/tenant",
-  "@/lib/api/api-key",
-  "@/lib/analytics-server",
+  "@agentset/api/rate-limit",
+  "@agentset/api/tenant",
+  "@agentset/api/api-key",
+  "@agentset/api/analytics",
   "@/lib/agentic-search",
   "@/lib/agentic-search/tools",
   "@agentset/db/client",
@@ -41,19 +42,21 @@ const loadRoute = async (status: string) => {
     }),
   );
 
-  vi.doMock("@/env", () => ({ env: { NODE_ENV: "development" } }));
+  const envModule = () => ({ env: { NODE_ENV: "development" } });
+  vi.doMock("@/env", envModule);
+  vi.doMock("@agentset/api/env", envModule);
   vi.doMock("@/lib/api/session", () => ({ authenticateRequestSession }));
-  vi.doMock("@/lib/api/rate-limit", () => ({
+  vi.doMock("@agentset/api/rate-limit", () => ({
     ratelimit: () => ({
       limit: () =>
         Promise.resolve({ success: true, limit: 600, reset: 0, remaining: 1 }),
     }),
   }));
-  vi.doMock("@/lib/api/tenant", () => ({
+  vi.doMock("@agentset/api/tenant", () => ({
     getTenantFromRequest: () => undefined,
   }));
-  vi.doMock("@/lib/api/api-key", () => ({ getApiKeyInfo: vi.fn() }));
-  vi.doMock("@/lib/analytics-server", () => ({
+  vi.doMock("@agentset/api/api-key", () => ({ getApiKeyInfo: vi.fn() }));
+  vi.doMock("@agentset/api/analytics", () => ({
     flushServerEvents: vi.fn(),
     identifyOrganization: vi.fn(),
     logServerEvent: vi.fn(),

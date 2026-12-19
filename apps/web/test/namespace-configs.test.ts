@@ -45,7 +45,7 @@ afterEach(() => {
   vi.doUnmock("@/lib/auth");
   vi.doUnmock("@agentset/db/client");
   vi.doUnmock("@agentset/jobs");
-  vi.doUnmock("@/services/namespaces/validate");
+  vi.doUnmock("@agentset/api/services/namespaces/validate");
   vi.doUnmock("@/hooks/use-namespace");
   vi.doUnmock("@/lib/utils");
   vi.doUnmock("@agentset/ui/ai/snippet");
@@ -143,7 +143,7 @@ describe("namespace router configs", () => {
     vi.doMock("@agentset/jobs", () => ({
       triggerSeedDemoNamespace: vi.fn(() => Promise.resolve()),
     }));
-    vi.doMock("@/services/namespaces/validate", () => ({
+    vi.doMock("@agentset/api/services/namespaces/validate", () => ({
       validateEmbeddingModel: vi.fn(() => Promise.resolve({ success: true })),
       validateVectorStoreConfig: vi.fn(() =>
         Promise.resolve({ success: true }),

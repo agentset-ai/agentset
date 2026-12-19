@@ -20,6 +20,7 @@
       "name": "@agentset/web",
       "version": "0.1.0",
       "dependencies": {
+        "@agentset/api": "workspace:*",
         "@agentset/api-contract": "workspace:*",
         "@agentset/db": "workspace:*",
         "@agentset/demo": "workspace:*",

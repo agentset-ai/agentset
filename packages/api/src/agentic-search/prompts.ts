@@ -1,4 +1,4 @@
-import { DEFAULT_SYSTEM_PROMPT } from "@/lib/prompts";
+import { DEFAULT_SYSTEM_PROMPT } from "../prompts";
 
 export const AGENTIC_SYSTEM_PROMPT = `You are an AI research assistant powered by Agentset, with access to the user's knowledge base through the available search and expand tools.
 

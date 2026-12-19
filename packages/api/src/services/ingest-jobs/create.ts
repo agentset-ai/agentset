@@ -1,6 +1,4 @@
 import type { z } from "zod/v4";
-import { AgentsetApiError } from "@/lib/api/errors";
-import { emitIngestJobWebhook } from "@/lib/webhook/emit";
 import { waitUntil } from "@vercel/functions";
 
 import type { createIngestJobSchema } from "@agentset/api-contract/schemas/ingest-job";
@@ -11,6 +9,8 @@ import { triggerIngestionJob } from "@agentset/jobs";
 import { checkFileExists } from "@agentset/storage";
 import { REGION_FEATURES } from "@agentset/utils";
 
+import { AgentsetApiError } from "../../errors";
+import { emitIngestJobWebhook } from "../../webhook/emit";
 import { validateNamespaceFileKey } from "../uploads";
 
 const regionUnavailableError = (source: string) =>

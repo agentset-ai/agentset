@@ -31,13 +31,17 @@ const loadHandler = async (region: Region) => {
     Promise.resolve({ success: true, limit: 100, reset: 0, remaining: 99 }),
   );
 
-  vi.doMock("@/env", () => ({ env: { NODE_ENV: "development" } }));
-  vi.doMock("@/lib/api/api-key", () => ({ getApiKeyInfo }));
-  vi.doMock("@/lib/api/rate-limit", () => ({ ratelimit: () => ({ limit }) }));
-  vi.doMock("@/lib/api/tenant", () => ({
+  const envModule = () => ({ env: { NODE_ENV: "development" } });
+  vi.doMock("@/env", envModule);
+  vi.doMock("@agentset/api/env", envModule);
+  vi.doMock("@agentset/api/api-key", () => ({ getApiKeyInfo }));
+  vi.doMock("@agentset/api/rate-limit", () => ({
+    ratelimit: () => ({ limit }),
+  }));
+  vi.doMock("@agentset/api/tenant", () => ({
     getTenantFromRequest: () => undefined,
   }));
-  vi.doMock("@/lib/analytics-server", () => ({
+  vi.doMock("@agentset/api/analytics", () => ({
     flushServerEvents: vi.fn(),
     identifyOrganization: vi.fn(),
     logServerEvent: vi.fn(),
@@ -74,10 +78,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.doUnmock("@/env");
-  vi.doUnmock("@/lib/api/api-key");
-  vi.doUnmock("@/lib/api/rate-limit");
-  vi.doUnmock("@/lib/api/tenant");
-  vi.doUnmock("@/lib/analytics-server");
+  vi.doUnmock("@agentset/api/env");
+  vi.doUnmock("@agentset/api/api-key");
+  vi.doUnmock("@agentset/api/rate-limit");
+  vi.doUnmock("@agentset/api/tenant");
+  vi.doUnmock("@agentset/api/analytics");
   vi.doUnmock("@agentset/db/client");
   vi.doUnmock("next/cache");
 });

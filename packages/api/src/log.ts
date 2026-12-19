@@ -1,7 +1,7 @@
-import { env } from "@/env";
-
 import type { LogErrorContext } from "@agentset/utils";
 import { isEuRegion, logError } from "@agentset/utils";
+
+import { env } from "./env";
 
 const logTypeToEnv = {
   alerts: env.DISCORD_HOOK_ALERTS,

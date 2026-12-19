@@ -1,5 +1,4 @@
-import { env } from "@/env";
-
+import { env } from "../env";
 import { callVercelApi } from "./utils";
 
 export const removeDomainFromVercel = async (domain: string) => {

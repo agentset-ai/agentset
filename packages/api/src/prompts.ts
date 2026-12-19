@@ -1,4 +1,4 @@
-import { prmpt } from "@/lib/prompt";
+import { prmpt } from "./prompt";
 
 // FROZEN legacy text — used only to detect pre-agentic stored prompts
 // (hosting rows + the playground localStorage migration). Never edit: the

@@ -22,6 +22,7 @@
     "verify": "bun run typecheck && bun lint --cwd=../.. apps/web"
   },
   "dependencies": {
+    "@agentset/api": "workspace:*",
     "@agentset/api-contract": "workspace:*",
     "@agentset/db": "workspace:*",
     "@agentset/demo": "workspace:*",

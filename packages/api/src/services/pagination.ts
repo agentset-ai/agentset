@@ -1,9 +1,10 @@
 import type { z } from "zod/v4";
-import { decodeCursor, encodeCursor } from "@/lib/cursor";
 
 import type { paginationSchema } from "@agentset/api-contract/schemas/pagination";
 import { Prisma } from "@agentset/db";
 import { normalizeId } from "@agentset/utils";
+
+import { decodeCursor, encodeCursor } from "../cursor";
 
 // flip sort helper
 const flip = (s: Prisma.SortOrder): Prisma.SortOrder =>

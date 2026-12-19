@@ -1,8 +1,9 @@
 import { revalidateTag } from "next/cache";
-import { API_KEY_PREFIX } from "@/lib/api/api-key-region";
 import { z } from "zod/v4";
 
 import { db } from "@agentset/db/client";
+
+import { API_KEY_PREFIX } from "../../api-key-region";
 
 const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 // bytes at or above this are skipped so every character is equally likely

@@ -1,6 +1,7 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod/v4";
 
+import { env as apiEnv } from "@agentset/api/env";
 import { env as emailsEnv } from "@agentset/emails/env";
 import { env as engineEnv } from "@agentset/engine/env";
 import { env as storageEnv } from "@agentset/storage/env";
@@ -14,7 +15,7 @@ const skipValidation =
   !!process.env.CI || process.env.npm_lifecycle_event === "lint";
 
 export const env = createEnv({
-  extends: [engineEnv, storageEnv, stripeEnv, emailsEnv],
+  extends: [apiEnv, engineEnv, storageEnv, stripeEnv, emailsEnv],
   shared: {
     NODE_ENV: z
       .enum(["development", "test", "production"])
@@ -55,21 +56,10 @@ export const env = createEnv({
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
 
-    REDIS_URL: z.url(),
-    REDIS_TOKEN: z.string(),
-
     STRIPE_WEBHOOK_SECRET: z.string(),
-
-    DISCORD_HOOK_ALERTS: z.url().optional(),
-    DISCORD_HOOK_CRON: z.url().optional(),
-    DISCORD_HOOK_SUBSCRIBERS: z.url().optional(),
-    DISCORD_HOOK_ERRORS: z.url().optional(),
 
     TRIGGER_SECRET_KEY: z.string(),
 
-    VERCEL_PROJECT_ID: z.string(),
-    VERCEL_TEAM_ID: z.string(),
-    VERCEL_API_TOKEN: z.string(),
     VERCEL_REGION: z.string().optional(),
     VERCEL_URL: z.string().optional(),
     VERCEL_AUTOMATION_BYPASS_SECRET: z.string().optional(),
@@ -98,21 +88,10 @@ export const env = createEnv({
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
 
-    REDIS_URL: process.env.REDIS_URL,
-    REDIS_TOKEN: process.env.REDIS_TOKEN,
-
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
-
-    DISCORD_HOOK_ALERTS: process.env.DISCORD_HOOK_ALERTS,
-    DISCORD_HOOK_CRON: process.env.DISCORD_HOOK_CRON,
-    DISCORD_HOOK_SUBSCRIBERS: process.env.DISCORD_HOOK_SUBSCRIBERS,
-    DISCORD_HOOK_ERRORS: process.env.DISCORD_HOOK_ERRORS,
 
     TRIGGER_SECRET_KEY: process.env.TRIGGER_SECRET_KEY,
 
-    VERCEL_PROJECT_ID: process.env.VERCEL_PROJECT_ID,
-    VERCEL_TEAM_ID: process.env.VERCEL_TEAM_ID,
-    VERCEL_API_TOKEN: process.env.VERCEL_API_TOKEN,
     VERCEL_REGION: process.env.VERCEL_REGION,
     VERCEL_URL: process.env.VERCEL_URL,
     VERCEL_AUTOMATION_BYPASS_SECRET:

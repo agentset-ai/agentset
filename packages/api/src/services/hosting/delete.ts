@@ -1,10 +1,11 @@
-import { env } from "@/env";
-import { AgentsetApiError } from "@/lib/api/errors";
 import { getCache, waitUntil } from "@vercel/functions";
 
 import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { deleteAsset } from "@agentset/storage";
+
+import { env } from "../../env";
+import { AgentsetApiError } from "../../errors";
 
 export const deleteHosting = async ({
   namespaceId,

@@ -1,5 +1,4 @@
 import type { z } from "zod/v4";
-import { NextResponse } from "next/server";
 import { generateErrorMessage } from "zod-error";
 import { ZodError } from "zod/v4";
 
@@ -139,17 +138,6 @@ export function handleApiError(
     },
     status: 500,
   };
-}
-
-export function handleAndReturnErrorResponse(
-  err: unknown,
-  headers?: Record<string, string>,
-) {
-  const { error, status } = handleApiError(err);
-  return NextResponse.json<ErrorResponse>(
-    { success: false, error },
-    { headers, status },
-  );
 }
 
 export const exceededLimitError = ({

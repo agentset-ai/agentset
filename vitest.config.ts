@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     projects: [
       "apps/web",
+      "packages/api",
       "packages/api-contract",
       "packages/engine",
       "packages/jobs",

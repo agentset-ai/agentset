@@ -20,7 +20,7 @@ const loadRoute = async (webhookSecret: string) => {
   vi.doMock("@/env", () => ({
     env: { STRIPE_WEBHOOK_SECRET: webhookSecret },
   }));
-  vi.doMock("@/lib/log", () => ({ log: vi.fn() }));
+  vi.doMock("@agentset/api/log", () => ({ log: vi.fn() }));
   vi.doMock("@agentset/stripe", () => ({
     stripe: { webhooks: { constructEvent } },
   }));
@@ -43,7 +43,7 @@ const webhookRequest = (headers: Record<string, string> = {}) =>
 afterEach(() => {
   vi.restoreAllMocks();
   vi.doUnmock("@/env");
-  vi.doUnmock("@/lib/log");
+  vi.doUnmock("@agentset/api/log");
   vi.doUnmock("@agentset/stripe");
   for (const [file] of HANDLERS) vi.doUnmock(`${DIR}/${file}`);
 });

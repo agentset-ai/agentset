@@ -1,7 +1,8 @@
-import { fromZodError } from "@/lib/api/errors";
-import { zod43Message } from "@/lib/api/zod-messages";
 import { describe, expect, it } from "vitest";
 import { z } from "zod/v4";
+
+import { fromZodError } from "../src/errors";
+import { zod43Message } from "../src/zod-messages";
 
 const messageOf = (schema: z.ZodType, input: unknown) => {
   const result = schema.safeParse(input);

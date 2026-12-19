@@ -10,9 +10,9 @@ const setup = (
 ) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-  vi.doMock("@/env", () => ({
-    env: { NEXT_PUBLIC_POSTHOG_KEY: posthogKey },
-  }));
+  const envModule = () => ({ env: { NEXT_PUBLIC_POSTHOG_KEY: posthogKey } });
+  vi.doMock("@/env", envModule);
+  vi.doMock("@agentset/api/env", envModule);
 
   const posthog = {
     init: vi.fn(),
@@ -44,6 +44,7 @@ const setup = (
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.doUnmock("@/env");
+  vi.doUnmock("@agentset/api/env");
   vi.doUnmock("posthog-js");
   vi.doUnmock("posthog-node");
   vi.doUnmock("jiti");

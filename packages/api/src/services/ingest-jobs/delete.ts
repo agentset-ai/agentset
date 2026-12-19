@@ -1,9 +1,10 @@
-import { emitIngestJobWebhook } from "@/lib/webhook/emit";
 import { waitUntil } from "@vercel/functions";
 
 import { IngestJobStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { triggerDeleteIngestJob } from "@agentset/jobs";
+
+import { emitIngestJobWebhook } from "../../webhook/emit";
 
 export const deleteIngestJob = async ({
   jobId,

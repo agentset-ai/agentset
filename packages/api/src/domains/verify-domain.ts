@@ -1,6 +1,5 @@
-import type { DomainResponse } from "@/types/vercel";
-import { env } from "@/env";
-
+import type { DomainResponse } from "./types";
+import { env } from "../env";
 import { callVercelApi } from "./utils";
 
 export const verifyDomain = async (domain: string) => {

@@ -4,8 +4,8 @@ const MOCKED_MODULES = [
   "@agentset/db/client",
   "@agentset/jobs",
   "@agentset/storage",
-  "@/lib/webhook/emit",
-  "@/services/uploads",
+  "../src/webhook/emit",
+  "../src/services/uploads",
   "@vercel/functions",
 ];
 
@@ -29,16 +29,17 @@ const loadCreateIngestJob = async (region: "us" | "eu" | undefined) => {
   vi.doMock("@agentset/storage", () => ({
     checkFileExists: vi.fn(() => Promise.resolve(true)),
   }));
-  vi.doMock("@/lib/webhook/emit", () => ({
+  vi.doMock("../src/webhook/emit", () => ({
     emitIngestJobWebhook: vi.fn(() => Promise.resolve()),
   }));
-  vi.doMock("@/services/uploads", () => ({
+  vi.doMock("../src/services/uploads", () => ({
     validateNamespaceFileKey: vi.fn(() => true),
   }));
   vi.doMock("@vercel/functions", () => ({ waitUntil: vi.fn() }));
 
-  const { createIngestJob } = await import("@/services/ingest-jobs/create");
-  const { AgentsetApiError } = await import("@/lib/api/errors");
+  const { createIngestJob } =
+    await import("../src/services/ingest-jobs/create");
+  const { AgentsetApiError } = await import("../src/errors");
 
   return { createIngestJob, AgentsetApiError, db, triggerIngestionJob };
 };

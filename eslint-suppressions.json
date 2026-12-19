@@ -316,31 +316,13 @@
       "count": 1
     }
   },
-  "apps/web/src/lib/analytics-server.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
   "apps/web/src/lib/analytics.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
     }
   },
-  "apps/web/src/lib/api/errors.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 4
-    }
-  },
   "apps/web/src/lib/constants.ts": {
     "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "apps/web/src/lib/domains/utils.ts": {
-    "@typescript-eslint/no-explicit-any": {
       "count": 1
     }
   },
@@ -365,24 +347,6 @@
       "count": 1
     }
   },
-  "apps/web/src/services/ingest-jobs/create.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "prefer-const": {
-      "count": 1
-    }
-  },
-  "apps/web/src/services/namespaces/validate.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
-  "apps/web/src/services/pagination.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "apps/web/test/hosting-cache-region.test.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -396,6 +360,42 @@
   "apps/web/test/trpc-method-region.test.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
+    }
+  },
+  "packages/api/src/analytics.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "packages/api/src/domains/utils.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "packages/api/src/errors.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 4
+    }
+  },
+  "packages/api/src/services/ingest-jobs/create.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "packages/api/src/services/namespaces/validate.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    }
+  },
+  "packages/api/src/services/pagination.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
     }
   },
   "packages/engine/src/chunk.ts": {

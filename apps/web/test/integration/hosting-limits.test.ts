@@ -7,7 +7,7 @@ import { getHarnessConfig, workerRedisToken } from "@agentset/test-utils";
 // proxy (serverless-redis-http), on this worker's logical DB.
 const loadLimits = async () => {
   vi.resetModules();
-  vi.doMock("@/lib/redis", () => ({
+  vi.doMock("@agentset/api/redis", () => ({
     redis: new Redis({
       url: getHarnessConfig().srhUrl,
       token: workerRedisToken(),
@@ -23,7 +23,7 @@ const visitor = (ip: string) =>
   });
 
 afterEach(() => {
-  vi.doUnmock("@/lib/redis");
+  vi.doUnmock("@agentset/api/redis");
 });
 
 describe("hosting visitor limits on redis", () => {

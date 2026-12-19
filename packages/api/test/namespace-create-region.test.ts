@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { importForRegion } from "./helpers/region";
+import { importForRegion } from "@agentset/test-utils/region";
 
 const mocks = vi.hoisted(() => ({
   createNamespace:
@@ -21,9 +21,9 @@ const load = (region: "us" | "eu") =>
 
     return {
       schemas: await import("@agentset/api-contract/schemas/namespace"),
-      create: await import("@/services/namespaces/create"),
-      validate: await import("@/services/namespaces/validate"),
-      errors: await import("@/lib/api/errors"),
+      create: await import("../src/services/namespaces/create"),
+      validate: await import("../src/services/namespaces/validate"),
+      errors: await import("../src/errors"),
     };
   });
 

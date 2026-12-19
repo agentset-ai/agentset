@@ -91,7 +91,9 @@ const load = async (region: Region, env: Record<string, unknown> = {}) => {
     prismaAdapter: () => memoryAdapter(store),
   }));
   vi.doMock("@agentset/db/client", () => ({ db: fakeDb() }));
-  vi.doMock("@/services/api-key/create", () => ({ createApiKey: vi.fn() }));
+  vi.doMock("@agentset/api/services/api-key/create", () => ({
+    createApiKey: vi.fn(),
+  }));
   // welcome emails are sent after the response
   vi.doMock("next/server", async (importOriginal) => ({
     ...(await importOriginal<typeof NextServer>()),
@@ -175,7 +177,7 @@ afterEach(() => {
     "better-auth",
     "better-auth/adapters/prisma",
     "@agentset/db/client",
-    "@/services/api-key/create",
+    "@agentset/api/services/api-key/create",
     "@agentset/emails",
     "@agentset/engine/errors",
     "@vercel/functions",
@@ -512,7 +514,9 @@ describe("session host storage", () => {
       },
     );
     vi.doMock("@agentset/db/client", () => ({ db }));
-    vi.doMock("@/services/api-key/create", () => ({ createApiKey: vi.fn() }));
+    vi.doMock("@agentset/api/services/api-key/create", () => ({
+      createApiKey: vi.fn(),
+    }));
     vi.doMock("@agentset/emails", () => ({ sendEmail: vi.fn() }));
 
     const { makeAuth } = await import("@/lib/auth");

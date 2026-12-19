@@ -34,14 +34,11 @@ const navigationMessage =
 // (L3-01) and the Start head (L3-07); shrink this list as it does.
 const NEXT_SERVER_CODE = [
   "src/proxy.ts",
-  "src/lib/analytics-server.ts",
   "src/lib/auth.ts",
   "src/lib/metadata.ts",
   "src/lib/api/**",
   "src/lib/middleware/**",
-  "src/lib/webhook/**",
   "src/server/**",
-  "src/services/**",
 ];
 
 /** @type {import('typescript-eslint').Config} */

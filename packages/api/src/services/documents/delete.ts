@@ -1,9 +1,10 @@
-import { emitDocumentWebhook } from "@/lib/webhook/emit";
 import { waitUntil } from "@vercel/functions";
 
 import { DocumentStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { triggerDeleteDocument } from "@agentset/jobs";
+
+import { emitDocumentWebhook } from "../../webhook/emit";
 
 export const deleteDocument = async ({
   documentId,

@@ -1,9 +1,10 @@
-import { NextRequest } from "next/server";
-import { env } from "@/env";
+import type { NextRequest } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { PostHog } from "posthog-node";
 
 import { prefixId, REGION_FEATURES } from "@agentset/utils";
+
+import { env } from "./env";
 
 const posthog =
   REGION_FEATURES.productAnalytics && env.NEXT_PUBLIC_POSTHOG_KEY

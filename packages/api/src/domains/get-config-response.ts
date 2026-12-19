@@ -1,5 +1,4 @@
-import type { DomainConfigResponse } from "@/types/vercel";
-
+import type { DomainConfigResponse } from "./types";
 import { callVercelApi } from "./utils";
 
 export const getConfigResponse = async (domain: string) => {

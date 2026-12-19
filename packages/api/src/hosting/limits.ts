@@ -1,8 +1,8 @@
 import type { Organization } from "@agentset/db";
 import { INFINITY_NUMBER } from "@agentset/utils";
 
-import { AgentsetApiError, exceededLimitError } from "./errors";
-import { ratelimit } from "./rate-limit";
+import { AgentsetApiError, exceededLimitError } from "../errors";
+import { ratelimit } from "../rate-limit";
 
 /**
  * Hosted pages are anonymous surfaces: rate limits each visitor IP per hosting

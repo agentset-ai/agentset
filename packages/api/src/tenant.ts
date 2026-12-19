@@ -1,10 +1,8 @@
-import type { NextRequest } from "next/server";
-
 import { tenantHeaderSchema } from "@agentset/api-contract/openapi/params";
 
 import { AgentsetApiError } from "./errors";
 
-export const getTenantFromRequest = (request: NextRequest) => {
+export const getTenantFromRequest = (request: Request) => {
   const tenantId = request.headers.get("x-tenant-id") ?? undefined;
 
   const parsedTenantId = tenantHeaderSchema.safeParse(tenantId);

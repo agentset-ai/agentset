@@ -1,5 +1,4 @@
 import { extname } from "node:path";
-import { getMaxUploadSize, uploadSizeLimitError } from "@/lib/upload-limits";
 import { z } from "zod/v4";
 
 import {
@@ -8,6 +7,8 @@ import {
 } from "@agentset/api-contract/schemas/upload";
 import { presignUploadUrl } from "@agentset/storage";
 import { filenamize, tryCatch } from "@agentset/utils";
+
+import { getMaxUploadSize, uploadSizeLimitError } from "../upload-limits";
 
 const generateStorageKey = (namespaceId: string, fileName: string): string => {
   const ext = extname(fileName);

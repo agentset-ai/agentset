@@ -1,6 +1,3 @@
-import { env } from "@/env";
-import { isKnownDefaultPrompt } from "@/lib/agentic-search/prompts";
-import { AgentsetApiError } from "@/lib/api/errors";
 import { getCache, waitUntil } from "@vercel/functions";
 import { nanoid } from "nanoid";
 import { z } from "zod/v4";
@@ -10,6 +7,10 @@ import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { deleteAsset, uploadImage } from "@agentset/storage";
 import { prefixId } from "@agentset/utils";
+
+import { isKnownDefaultPrompt } from "../../agentic-search/prompts";
+import { env } from "../../env";
+import { AgentsetApiError } from "../../errors";
 
 export const updateHosting = async ({
   namespaceId,

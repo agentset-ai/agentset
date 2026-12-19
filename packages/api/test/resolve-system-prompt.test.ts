@@ -1,13 +1,14 @@
 import { createHash } from "node:crypto";
+import { describe, expect, it } from "vitest";
+
 import {
   AGENTIC_SYSTEM_PROMPT,
   isKnownDefaultPrompt,
   LEGACY_DEFAULT_PROMPT_2025_03,
   PLATFORM_CONTRACT_PROMPT,
   resolveSystemPrompt,
-} from "@/lib/agentic-search/prompts";
-import { DEFAULT_SYSTEM_PROMPT } from "@/lib/prompts";
-import { describe, expect, it } from "vitest";
+} from "../src/agentic-search/prompts";
+import { DEFAULT_SYSTEM_PROMPT } from "../src/prompts";
 
 const LEGACY_DEFAULT = DEFAULT_SYSTEM_PROMPT.compile();
 

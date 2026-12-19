@@ -36,7 +36,7 @@ const MISSING_ITEMS_ALERT = {
 
 const MOCKED = [
   "@/env",
-  "@/lib/log",
+  "@agentset/api/log",
   "@/lib/bottleneck",
   "@/lib/constants",
   "@agentset/db",
@@ -141,7 +141,7 @@ const loadWebhookRoute = async (
   const log = vi.fn(() => Promise.resolve());
 
   vi.doMock("@/env", () => ({ env: { STRIPE_WEBHOOK_SECRET: "whsec_test" } }));
-  vi.doMock("@/lib/log", () => ({ log }));
+  vi.doMock("@agentset/api/log", () => ({ log }));
   vi.doMock("@agentset/stripe", () => ({
     stripe: { webhooks: { constructEvent: () => stripeEvent } },
   }));
@@ -295,7 +295,7 @@ const loadCheckoutHandler = async (
   const triggerMeterOrgDocuments = vi.fn(() => Promise.resolve());
   const plan = { name: "pro", features: [] };
 
-  vi.doMock("@/lib/log", () => ({ log }));
+  vi.doMock("@agentset/api/log", () => ({ log }));
   vi.doMock("@/lib/bottleneck", () => ({
     limiter: { schedule: (fn: () => unknown) => fn() },
   }));
