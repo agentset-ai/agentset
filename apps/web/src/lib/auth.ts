@@ -21,7 +21,7 @@ import { toSlug } from "@agentset/utils";
 import { env } from "../env";
 import { getSocialProviders, getTrustedProviders } from "./auth-providers";
 import { APP_DOMAIN } from "./constants";
-import { isAppHost, normalizeHost } from "./session-host";
+import { canUseSession, isAppHost, normalizeHost } from "./session-host";
 import { sessionHost } from "./session-host-plugin";
 import { getBaseUrl } from "./utils";
 
@@ -222,6 +222,14 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
 // server-side instance: only sessions usable for app access resolve here
 export const auth = makeAuth();
 
+// the session for app access (dashboard, tRPC, internal routes)
+export const getAppSession = async (headersObj: Headers) => {
+  const session = await auth.api.getSession({ headers: headersObj });
+  return session && canUseSession(session.session, { scope: "app" })
+    ? session
+    : null;
+};
+
 // the session get-session on `host` returns for this request's cookies
 export const getSessionForHost = (headersObj: Headers, host: string | null) => {
   const instance = host
@@ -238,12 +246,6 @@ export const getSessionForHost = (headersObj: Headers, host: string | null) => {
     .catch(() => null);
 };
 
-export const getSession = cache(async (headersObj?: Headers) => {
-  const session = await auth.api
-    .getSession({
-      headers: headersObj ?? (await headers()),
-    })
-    .catch(() => null);
-
-  return session;
-});
+export const getSession = cache(async (headersObj?: Headers) =>
+  getAppSession(headersObj ?? (await headers())).catch(() => null),
+);
