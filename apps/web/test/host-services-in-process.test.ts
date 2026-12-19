@@ -139,6 +139,8 @@ describe.each(REGIONS)("the proxy on %s", (region, appHost, env) => {
       [appHost, "/a/docs", "/hosting_open/"],
       ["docs.example.com", "/chat", "/hosting_open/chat"],
       ["WWW.Docs.Example.com", "/", "/hosting_open/"],
+      // normalized once: one www. only
+      ["www.www.docs.example.com", "/", "/hosting-not-found"],
       ["secret.example.com", "/", "/hosting_secret/"],
       ["unknown.example.com", "/", "/hosting-not-found"],
       ["web-git-main.vercel.app", "/acme", "/app.agentset.ai/acme"],

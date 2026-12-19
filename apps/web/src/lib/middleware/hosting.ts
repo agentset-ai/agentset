@@ -16,12 +16,13 @@ export default async function HostingMiddleware(
   event: NextFetchEvent,
   mode: "domain" | "path" = "domain",
 ) {
-  const { domain, path, fullPath: _fullPath } = parse(req);
+  const { path, fullPath: _fullPath } = parse(req);
 
   let lookup: HostingLookup;
   let fullPath = _fullPath;
   if (mode === "domain") {
-    lookup = { mode: "domain", value: domain };
+    // the raw Host: resolveHosting normalizes it, once
+    lookup = { mode: "domain", value: req.headers.get("host") ?? "" };
   } else {
     // fullPath will looks like this: /a/my-slug/...
     // we need to get the slug and the rest of the path
