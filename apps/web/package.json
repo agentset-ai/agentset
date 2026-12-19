@@ -44,6 +44,8 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^5.9.2",
     "@number-flow/react": "^0.5.14",
+    "@orpc/client": "1.17.4",
+    "@orpc/tanstack-query": "1.17.4",
     "@t3-oss/env-core": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-table": "^8.21.3",
