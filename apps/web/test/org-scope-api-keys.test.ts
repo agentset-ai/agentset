@@ -83,10 +83,9 @@ describe("apiKey.deleteApiKey", () => {
         where: { id: "key_a" },
       });
       expect(keys.map((key) => key.id)).toEqual(["key_b"]);
-      expect(revalidateTag).toHaveBeenCalledWith(
-        "apiKey:agentset_OrgAKey",
-        "max",
-      );
+      expect(revalidateTag).toHaveBeenCalledWith("apiKey:agentset_OrgAKey", {
+        expire: 0,
+      });
     },
   );
 
