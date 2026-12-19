@@ -8,7 +8,8 @@ export default defineConfig({
     projects: ["apps/web", "packages/engine", "packages/jobs"],
     coverage: {
       provider: "v8",
-      include: ["apps/*/src/**", "packages/*/src/**"],
+      // matched against paths relative to each project's root
+      include: ["src/**"],
       reporter: ["text-summary", "json-summary", "lcov"],
       reportsDirectory: "coverage",
     },

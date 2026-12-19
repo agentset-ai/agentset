@@ -108,6 +108,20 @@ jobs:
             bun run test
           fi
 
+      # main only: PRs test affected packages, coverage needs every suite
+      - name: Coverage
+        if: github.event_name == 'push'
+        run: bun run test:coverage
+
+      - name: Coverage report
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage
+          retention-days: 14
+          if-no-files-found: error
+
   # Real Postgres 17 + Redis 7 + SRH (tooling/test-utils/compose.yml, slot a
   # ports), in UTC and a non-UTC zone.
   integration:
