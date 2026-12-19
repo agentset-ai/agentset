@@ -28,14 +28,34 @@ const otpState = (overrides: Partial<OtpState> = {}) => ({
   ...overrides,
 });
 
-const renderLoginForm = async (state: ReturnType<typeof otpState>) => {
+// `email` stands in for an address typed on the email step: the form's
+// email state (its first useState("")) starts with that value
+const renderLoginForm = async (
+  state: ReturnType<typeof otpState>,
+  email?: string,
+) => {
   vi.resetModules();
   vi.doMock("@/hooks/use-auth", () => ({ useOtpAuth: () => state }));
+  if (email !== undefined) {
+    vi.doMock("react", async (importOriginal) => {
+      const actual = await importOriginal<typeof React>();
+      let seeded = false;
+      const useState = ((init: unknown) => {
+        if (!seeded && init === "") {
+          seeded = true;
+          return [email, () => undefined];
+        }
+        return actual.useState(init);
+      }) as typeof React.useState;
+      return { ...actual, default: { ...actual, useState }, useState };
+    });
+  }
   const { LoginForm } = await import("@/app/[hostingId]/login/login-form");
   return renderToStaticMarkup(React.createElement(LoginForm));
 };
 
 afterEach(() => {
+  vi.doUnmock("react");
   vi.doUnmock("@/hooks/use-auth");
   vi.doUnmock("@agentset/ui/input-otp");
   vi.doUnmock("@agentset/ui/button");
@@ -76,6 +96,39 @@ describe("hosted login form", () => {
     (inputOtp.onComplete as (code: string) => void)("123456");
 
     expect(state.verifyOtp).toHaveBeenCalledWith({ email: "", code: "123456" });
+  });
+
+  it("sends the typed email with the code and on resend", async () => {
+    let inputOtp: CapturedProps = {};
+    const buttons: CapturedProps[] = [];
+    vi.doMock("@agentset/ui/input-otp", () => ({
+      InputOTP: (props: CapturedProps) => {
+        inputOtp = props;
+        return null;
+      },
+      InputOTPGroup: () => null,
+      InputOTPSlot: () => null,
+    }));
+    vi.doMock("@agentset/ui/button", () => ({
+      Button: (props: CapturedProps) => {
+        buttons.push(props);
+        return null;
+      },
+    }));
+    const state = otpState({ otpSent: true });
+
+    const html = await renderLoginForm(state, "user@example.com");
+    expect(html).toContain("We sent a 6-digit code to user@example.com");
+
+    (inputOtp.onComplete as (code: string) => void)("123456");
+    expect(state.verifyOtp).toHaveBeenLastCalledWith({
+      email: "user@example.com",
+      code: "123456",
+    });
+
+    const resend = buttons.find((props) => props.children === "Resend code");
+    (resend?.onClick as () => void)();
+    expect(state.sendOtp).toHaveBeenCalledWith("user@example.com");
   });
 
   it("handles a failed resend without an unhandled rejection", async () => {
