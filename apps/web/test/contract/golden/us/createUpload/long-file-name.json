@@ -1,0 +1,81 @@
+{
+  "op": "createUpload",
+  "case": "long-file-name",
+  "title": "file name is slugged and truncated, extension kept",
+  "region": "us",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/uploads",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"fileName\":\"A very long file name that keeps going and going.pdf\",\"contentType\":\"application/pdf\",\"fileSize\":1024}",
+      "$json": {
+        "fileName": "A very long file name that keeps going and going.pdf",
+        "contentType": "application/pdf",
+        "fileSize": 1024
+      }
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "url": "https://agentset-test.s3.agentset.invalid/namespaces/nsdocs/a-very-long-file-name-that-keeps-g.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=test-access-key%2F<date>%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=<amz-date>&X-Amz-Expires=3600&X-Amz-Signature=<signature>&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&x-amz-checksum-crc32=AAAAAA%3D%3D&x-amz-sdk-checksum-algorithm=CRC32&x-id=PutObject",
+        "key": "namespaces/nsdocs/a-very-long-file-name-that-keeps-g.pdf"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgpro",
+        "properties": {
+          "name": "Pro Org",
+          "plan": "pro"
+        },
+        "distinctId": "api:org_orgpro"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgpro",
+        "event": "api_request",
+        "properties": {
+          "namespaceId": "nsdocs",
+          "routeName": "POST /v1/namespace/[namespaceId]/uploads",
+          "pathname": "/v1/namespace/nsdocs/uploads",
+          "method": "POST",
+          "statusCode": 201
+        },
+        "groups": {
+          "organization": "orgpro"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

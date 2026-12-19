@@ -16,7 +16,7 @@ import { Separator } from "@agentset/ui/separator";
 import { Textarea } from "@agentset/ui/textarea";
 
 import type { HostingData, HostingFormValues } from "../../use-hosting-form";
-import { TabValue } from "../hosting-tabs";
+import type { TabValue } from "./types";
 
 interface GeneralTabProps {
   form: UseFormReturn<HostingFormValues>;
@@ -30,7 +30,7 @@ export function GeneralTab({ form, data, setTab }: GeneralTabProps) {
       <section>
         <div>
           <h2 className="text-lg font-medium">Basic Information</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="mt-1 text-sm text-muted-foreground">
             Configure the basic details for your hosted AI assistant
           </p>
         </div>
@@ -63,7 +63,7 @@ export function GeneralTab({ form, data, setTab }: GeneralTabProps) {
                 <div className="flex justify-between">
                   <FormLabel>Slug</FormLabel>
                   <button
-                    className="text-primary text-sm underline"
+                    className="text-sm text-primary underline"
                     onClick={() => setTab("other")}
                     type="button"
                   >

@@ -66,20 +66,6 @@ export type VectorStoreResult = {
 
 export type VectorStoreQueryResponse = VectorStoreResult[];
 
-export interface VectorStoreListOptions {
-  prefix?: string;
-  paginationToken?: string;
-}
-
-export interface VectorStoreListResponse {
-  results: {
-    id: string;
-  }[];
-  pagination: {
-    nextCursor?: string;
-  };
-}
-
 export abstract class VectorStore<Filter = VectorFilter> {
   abstract readonly namespaceId: string;
 

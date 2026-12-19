@@ -1,8 +1,8 @@
-import type { Webhook } from "@agentset/db";
 import type { z } from "zod/v4";
 
-import { db } from "@agentset/db/client";
+import type { Webhook } from "@agentset/db";
 import type { createWebhookSchema } from "@agentset/webhooks";
+import { db } from "@agentset/db/client";
 
 import { AgentsetApiError } from "../api/errors";
 

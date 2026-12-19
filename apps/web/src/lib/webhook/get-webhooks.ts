@@ -1,6 +1,5 @@
-import { db } from "@agentset/db/client";
-
 import type { WebhookTrigger } from "@agentset/webhooks";
+import { db } from "@agentset/db/client";
 
 interface GetWebhooksProps {
   organizationId: string;

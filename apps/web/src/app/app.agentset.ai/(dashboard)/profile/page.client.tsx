@@ -215,7 +215,7 @@ const FormCard = ({
 }) => {
   return (
     <form
-      className={cn("bg-background rounded-xl border", className)}
+      className={cn("rounded-xl border bg-background", className)}
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit?.(e);
@@ -231,7 +231,7 @@ const FormCard = ({
         <div className="flex flex-col gap-1">
           <h2 className="text-base font-semibold">{title}</h2>
           {description && (
-            <p className="text-muted-foreground text-sm">{description}</p>
+            <p className="text-sm text-muted-foreground">{description}</p>
           )}
         </div>
 
@@ -240,7 +240,7 @@ const FormCard = ({
           : children}
       </div>
 
-      <div className="bg-muted flex flex-col items-start justify-end gap-4 rounded-b-xl border-t px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:space-y-0 sm:py-3">
+      <div className="flex flex-col items-start justify-end gap-4 rounded-b-xl border-t bg-muted px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:space-y-0 sm:py-3">
         <Button
           type="submit"
           isLoading={isSubmitting}

@@ -127,30 +127,9 @@ export const SELF_SERVE_PAID_PLANS = PLANS.filter((p) =>
   ["Pro"].includes(p.name),
 );
 
-export const FREE_ORGANIZATIONS_LIMIT = 2;
-
 export const getPlanFromPriceId = (priceId?: string) => {
   if (!priceId) return null;
   return PLANS.find((plan) => plan.price.ids?.includes(priceId)) || null;
-};
-
-export const getPlanDetails = (plan: string) => {
-  return SELF_SERVE_PAID_PLANS.find(
-    (p) => p.name.toLowerCase() === plan.toLowerCase(),
-  )!;
-};
-
-export const getCurrentPlan = (plan: string) => {
-  return (
-    PLANS.find((p) => p.name.toLowerCase() === plan.toLowerCase()) || FREE_PLAN
-  );
-};
-
-export const getNextPlan = (plan?: string | null) => {
-  if (!plan) return PRO_PLAN;
-  return PLANS[
-    PLANS.findIndex((p) => p.name.toLowerCase() === plan.toLowerCase()) + 1
-  ];
 };
 
 export const isDowngradePlan = (currentPlan: string, newPlan: string) => {

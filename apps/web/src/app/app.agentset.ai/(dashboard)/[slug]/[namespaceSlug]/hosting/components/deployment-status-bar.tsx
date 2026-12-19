@@ -14,7 +14,7 @@ export function DeploymentStatusBar({ url }: DeploymentStatusBarProps) {
   const displayText = url.replace(/^https?:\/\//, "");
 
   return (
-    <div className="bg-background flex items-center justify-between border-b pb-4">
+    <div className="flex items-center justify-between border-b bg-background pb-4">
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
           <span className="relative flex size-2">
@@ -27,7 +27,7 @@ export function DeploymentStatusBar({ url }: DeploymentStatusBarProps) {
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-muted-foreground text-sm underline"
+          className="text-sm text-muted-foreground underline"
         >
           {displayText}
         </a>

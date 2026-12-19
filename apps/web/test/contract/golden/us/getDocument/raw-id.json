@@ -1,0 +1,92 @@
+{
+  "op": "getDocument",
+  "case": "raw-id",
+  "title": "raw id",
+  "region": "us",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nsdocs/documents/docdone",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "doc_docdone",
+        "ingestJobId": "job_jobdone",
+        "name": "handbook.txt",
+        "tenantId": null,
+        "status": "COMPLETED",
+        "error": null,
+        "source": {
+          "type": "TEXT",
+          "text": "Agentset handbook"
+        },
+        "properties": null,
+        "config": null,
+        "totalChunks": 3,
+        "totalTokens": 120,
+        "totalCharacters": 480,
+        "totalPages": 1,
+        "createdAt": "2025-01-01T04:00:00.000Z",
+        "queuedAt": "2025-01-01T04:00:00.000Z",
+        "preProcessingAt": null,
+        "processingAt": null,
+        "completedAt": "2025-01-01T04:10:00.000Z",
+        "failedAt": null
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgpro",
+        "properties": {
+          "name": "Pro Org",
+          "plan": "pro"
+        },
+        "distinctId": "api:org_orgpro"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgpro",
+        "event": "api_request",
+        "properties": {
+          "namespaceId": "nsdocs",
+          "routeName": "GET /v1/namespace/[namespaceId]/documents/[documentId]",
+          "pathname": "/v1/namespace/nsdocs/documents/docdone",
+          "method": "GET",
+          "statusCode": 200
+        },
+        "groups": {
+          "organization": "orgpro"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

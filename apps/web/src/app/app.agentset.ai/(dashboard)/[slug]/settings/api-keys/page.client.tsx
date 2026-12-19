@@ -29,7 +29,7 @@ export default function ApiKeysPage() {
         )}
       >
         {isEuRegion && (
-          <p className="text-muted-foreground flex items-center gap-2 text-sm">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <RegionBadge />
             Keys created here only work with {API_DOMAIN}
           </p>

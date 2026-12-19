@@ -1,0 +1,47 @@
+{
+  "op": "getIngestJobInfo",
+  "case": "empty-id",
+  "title": "id that is only the prefix -> 400",
+  "region": "eu",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nsdocs/ingest-jobs/job_",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "bad_request",
+        "message": "Invalid job id",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#bad-request"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

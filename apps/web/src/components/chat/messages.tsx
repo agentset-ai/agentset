@@ -59,7 +59,7 @@ function PureMessages() {
         </MessageScrollerViewport>
 
         <MessageScrollerButton
-          className="dark:bg-background dark:hover:bg-muted rounded-full"
+          className="rounded-full dark:bg-background dark:hover:bg-muted"
           variant="outline"
           size="icon"
         />

@@ -16,7 +16,7 @@ function Separator({
       decorative={decorative}
       orientation={orientation}
       className={cn(
-        "bg-border shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px",
+        "shrink-0 bg-border data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px",
         className,
       )}
       {...props}
@@ -32,7 +32,7 @@ function SeparatorContent({
   return (
     <span
       className={cn(
-        "bg-background text-muted-foreground relative mx-auto block w-fit -translate-y-1/2 px-2 text-sm",
+        "relative mx-auto block w-fit -translate-y-1/2 bg-background px-2 text-sm text-muted-foreground",
         className,
       )}
       data-slot="separator-content"

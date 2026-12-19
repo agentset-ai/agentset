@@ -19,7 +19,7 @@ const mailBody = `Can you tell us about what connector you'd like access to and 
 
 export default function EmptyState() {
   return (
-    <div className="border-border w-full rounded-md border py-16">
+    <div className="w-full rounded-md border border-border py-16">
       <div className="relative flex h-[350px] w-full flex-col items-center justify-center overflow-hidden">
         <OrbitingCircles iconSize={40} speed={0.1} radius={150}>
           <NotionIcon />
@@ -38,7 +38,7 @@ export default function EmptyState() {
 
       <div className="mt-10 flex flex-col items-center justify-center">
         <h1 className="text-4xl font-semibold">Connectors</h1>
-        <p className="text-muted-foreground mt-2 text-sm">
+        <p className="mt-2 text-sm text-muted-foreground">
           Import your data from your favorite tools
         </p>
 

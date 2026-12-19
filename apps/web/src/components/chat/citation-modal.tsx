@@ -72,7 +72,7 @@ export function ChunksCitationModal({ chunks }: { chunks: FormattedChunk[] }) {
     <Dialog>
       <DialogTrigger asChild>
         <button
-          className="bg-muted text-muted-foreground hover:bg-primary hover:text-primary-foreground mx-0.5 cursor-pointer rounded-full px-2 py-0.5 text-sm font-medium hover:no-underline"
+          className="mx-0.5 cursor-pointer rounded-full bg-muted px-2 py-0.5 text-sm font-medium text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:no-underline"
           type="button"
         >
           {truncate(label, 25, "...")}
@@ -99,7 +99,7 @@ export function ChunksCitationModal({ chunks }: { chunks: FormattedChunk[] }) {
           return (
             <div
               key={chunk.id}
-              className={cn(index > 0 && "border-border mt-6 border-t pt-6")}
+              className={cn(index > 0 && "mt-6 border-t border-border pt-6")}
             >
               {chunks.length > 1 && chunk.filename && (
                 <h3 className="mb-2 text-xs font-medium">{chunk.filename}</h3>

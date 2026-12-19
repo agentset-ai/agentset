@@ -70,7 +70,7 @@ function PaymentMethodsInner() {
       <div className="flex flex-col items-start justify-between gap-y-4 md:flex-row md:items-center">
         <div>
           <h2 className="text-xl font-medium">Payment methods</h2>
-          <p className="text-muted-foreground mt-1 text-sm text-balance">
+          <p className="mt-1 text-sm text-balance text-muted-foreground">
             Manage your payment methods
           </p>
         </div>
@@ -140,11 +140,11 @@ const PaymentMethodCard = ({
     <Card className="flex-row gap-4 p-4">
       <div
         className={cn(
-          "bg-muted flex size-12 items-center justify-center rounded-lg",
+          "flex size-12 items-center justify-center rounded-lg bg-muted",
           iconBgColor,
         )}
       >
-        <Icon className="text-muted-foreground size-6" />
+        <Icon className="size-6 text-muted-foreground" />
       </div>
 
       <div className="flex flex-col justify-center">

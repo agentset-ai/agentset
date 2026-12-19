@@ -310,13 +310,13 @@ export function CustomDomainConfigurator(props: { defaultDomain?: string }) {
 
   return (
     <Card className="flex w-full flex-col space-y-6">
-      <CardContent className="bg-background relative flex w-full flex-row items-center justify-between">
+      <CardContent className="relative flex w-full flex-row items-center justify-between bg-background">
         <div className="flex w-full gap-2">
           <Input
             type="text"
             placeholder="example.com"
             maxLength={64}
-            className="bg-background max-w-sm"
+            className="max-w-sm bg-background"
             value={domainInput}
             onChange={(e) => setDomainInput(e.target.value)}
           />

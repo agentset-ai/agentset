@@ -1,0 +1,69 @@
+{
+  "op": "updateHosting",
+  "case": "rerank-limit-only",
+  "title": "rerankLimit alone on a null config -> stored, then 422 (B-11)",
+  "region": "us",
+  "ref": "B-11",
+  "request": {
+    "method": "PATCH",
+    "path": "/v1/namespace/nsdocs/hosting",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"rerankLimit\":5}",
+      "$json": {
+        "rerankLimit": 5
+      }
+    }
+  },
+  "response": {
+    "status": 422,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "unprocessable_entity",
+        "message": "invalid_value: rerankConfig.model: Invalid option: expected one of \"cohere:rerank-v4.0-pro\"|\"cohere:rerank-v4.0-fast\"|\"cohere:rerank-v3.5\"|\"cohere:rerank-english-v3.0\"|\"cohere:rerank-multilingual-v3.0\"|\"zeroentropy:zerank-2\"|\"zeroentropy:zerank-1\"|\"zeroentropy:zerank-1-small\"",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#unprocessable-entity"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "Hosting",
+          "id": "hostingdocs",
+          "changes": {
+            "updatedAt": ["2025-01-01T00:20:00", "<now>"],
+            "rerankConfig": [
+              null,
+              {
+                "limit": 5
+              }
+            ]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": ["hosting:hostingdocs"]
+    },
+    "providers": []
+  }
+}

@@ -54,7 +54,7 @@ function WebhookEventItem({
     <button
       type="button"
       onClick={onClick}
-      className="hover:bg-accent/40 flex w-full items-center justify-between gap-5 px-4 py-3 focus:outline-none"
+      className="flex w-full items-center justify-between gap-5 px-4 py-3 hover:bg-accent/40 focus:outline-none"
     >
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-2.5">
@@ -79,15 +79,15 @@ function WebhookEventItem({
             </TooltipContent>
           </Tooltip>
 
-          <span className="text-muted-foreground text-sm">
+          <span className="text-sm text-muted-foreground">
             {event.http_status || "—"}
           </span>
         </div>
 
-        <span className="text-foreground text-sm">{event.event}</span>
+        <span className="text-sm text-foreground">{event.event}</span>
       </div>
 
-      <span className="text-muted-foreground text-xs">
+      <span className="text-xs text-muted-foreground">
         {formatDistanceToNow(new Date(event.timestamp + "Z"), {
           addSuffix: true,
         })}
@@ -125,7 +125,7 @@ function EventDetailSheet({
         <SheetHeader>
           <SheetTitle>{event.event}</SheetTitle>
           <div className="flex items-center gap-2">
-            <code className="text-muted-foreground font-mono text-sm">
+            <code className="font-mono text-sm text-muted-foreground">
               {event.event_id}
             </code>
             <Button
@@ -143,7 +143,7 @@ function EventDetailSheet({
           <div className="flex flex-col gap-3">
             <h4 className="font-semibold">Response</h4>
             <div className="flex items-center gap-2">
-              <span className="text-muted-foreground text-sm">
+              <span className="text-sm text-muted-foreground">
                 HTTP status code
               </span>
               <span

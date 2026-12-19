@@ -39,7 +39,7 @@ export function RadioButton({
       <Label
         htmlFor={value}
         className={cn(
-          "border-muted hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary flex flex-col items-center justify-between rounded-md border-2 bg-transparent p-4 text-black",
+          "flex flex-col items-center justify-between rounded-md border-2 border-muted bg-transparent p-4 text-black peer-data-[state=checked]:border-primary hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary",
           align === "center" && "items-center",
           align === "start" && "items-start",
           align === "end" && "items-end",
@@ -69,7 +69,7 @@ export function RadioButton({
         {description && (
           <p
             className={cn(
-              "text-muted-foreground text-xs",
+              "text-xs text-muted-foreground",
               align === "center" && "text-center",
               align === "start" && "text-start",
               align === "end" && "text-end",
@@ -86,8 +86,8 @@ export function RadioButton({
             className={cn(
               "w-fit rounded-full px-3 py-0.5 text-center text-xs",
               noteStyle === "primary"
-                ? "text-primary-foreground bg-primary"
-                : "text-muted-foreground bg-background border-border border",
+                ? "bg-primary text-primary-foreground"
+                : "border border-border bg-background text-muted-foreground",
             )}
           >
             {note}

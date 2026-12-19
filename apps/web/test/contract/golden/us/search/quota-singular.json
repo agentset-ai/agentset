@@ -1,0 +1,54 @@
+{
+  "op": "search",
+  "case": "quota-singular",
+  "title": "limit of 1 -> singular 'retrieval'",
+  "region": "us",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsone/search",
+    "headers": {
+      "authorization": "Bearer agentset_oneworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"query\":\"what is agentset\"}",
+      "$json": {
+        "query": "what is agentset"
+      }
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "rate_limit_exceeded",
+        "message": "You've reached your monthly limit of 1 retrieval on the Pro plan. Please upgrade to add more retrievals.",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#rate-limit_exceeded"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

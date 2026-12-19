@@ -1,0 +1,17 @@
+[project]
+name = "agentset-sdk-compat"
+version = "0.0.0"
+description = "Python SDK compat suite for the e2e harness (apps/web/e2e/sdk/py.spec.ts)"
+requires-python = ">=3.10"
+dependencies = [
+  "agentset==0.7.1",
+  "pytest==8.4.2",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers -p no:cacheprovider"
+testpaths = ["."]
+markers = ["case(id): SDK compat case id, matched against ../expected-failures.json"]

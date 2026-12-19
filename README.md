@@ -2,7 +2,7 @@
   <a href="https://agentset.ai">
     <img width="100" height="100" alt="Agentset Logo" src="https://github.com/user-attachments/assets/2dd23f69-c0f0-4c73-91df-db529f709f2c" style="border-radius: 2px;" />
   </a>
-  
+
 </p>
 
 <h1 align="center">Agentset</h1>

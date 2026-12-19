@@ -5,6 +5,7 @@ import type {
   BundledLanguage,
   BundledTheme,
   HighlighterGeneric,
+  SpecialLanguage,
   ThemedToken,
 } from "shiki";
 import {
@@ -33,10 +34,8 @@ import { capitalize } from "@agentset/utils";
 
 // Shiki uses bitflags for font styles: 1=italic, 2=bold, 4=underline
 // biome-ignore lint/suspicious/noBitwiseOperators: shiki bitflag check
-// eslint-disable-next-line no-bitwise -- shiki bitflag check
 const isItalic = (fontStyle: number | undefined) => fontStyle && fontStyle & 1;
 // biome-ignore lint/suspicious/noBitwiseOperators: shiki bitflag check
-// eslint-disable-next-line no-bitwise -- shiki bitflag check
 // oxlint-disable-next-line eslint(no-bitwise)
 const isBold = (fontStyle: number | undefined) => fontStyle && fontStyle & 2;
 const isUnderline = (fontStyle: number | undefined) =>
@@ -100,9 +99,11 @@ const LineSpan = ({
 );
 
 // Types
+export type CodeBlockLanguage = BundledLanguage | SpecialLanguage;
+
 type CodeBlockProps = HTMLAttributes<HTMLDivElement> & {
   code: string;
-  language: BundledLanguage;
+  language: CodeBlockLanguage;
   showLineNumbers?: boolean;
 };
 
@@ -133,14 +134,14 @@ const tokensCache = new Map<string, TokenizedCode>();
 // Subscribers for async token updates
 const subscribers = new Map<string, Set<(result: TokenizedCode) => void>>();
 
-const getTokensCacheKey = (code: string, language: BundledLanguage) => {
+const getTokensCacheKey = (code: string, language: CodeBlockLanguage) => {
   const start = code.slice(0, 100);
   const end = code.length > 100 ? code.slice(-100) : "";
   return `${language}:${code.length}:${start}:${end}`;
 };
 
 const getHighlighter = (
-  language: BundledLanguage,
+  language: CodeBlockLanguage,
 ): Promise<HighlighterGeneric<BundledLanguage, BundledTheme>> => {
   const cached = highlighterCache.get(language);
   if (cached) {
@@ -175,7 +176,7 @@ const createRawTokens = (code: string): TokenizedCode => ({
 // Synchronous highlight with callback for async results
 export const highlightCode = (
   code: string,
-  language: BundledLanguage,
+  language: CodeBlockLanguage,
   // oxlint-disable-next-line eslint-plugin-promise(prefer-await-to-callbacks)
   callback?: (result: TokenizedCode) => void,
 ): TokenizedCode | null => {
@@ -316,7 +317,7 @@ export const CodeBlockContainer = ({
 }: HTMLAttributes<HTMLDivElement> & { language: string }) => (
   <div
     className={cn(
-      "group bg-background text-foreground relative w-full overflow-hidden rounded-md border",
+      "group relative w-full overflow-hidden rounded-md border bg-background text-foreground",
       className,
     )}
     data-language={language}
@@ -336,7 +337,7 @@ export const CodeBlockHeader = ({
 }: HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "bg-muted/80 text-muted-foreground flex items-center justify-between border-b px-3 py-2 text-xs",
+      "flex items-center justify-between border-b bg-muted/80 px-3 py-2 text-xs text-muted-foreground",
       className,
     )}
     {...props}
@@ -384,7 +385,7 @@ export const CodeBlockContent = ({
   showLineNumbers = false,
 }: {
   code: string;
-  language: BundledLanguage;
+  language: CodeBlockLanguage;
   showLineNumbers?: boolean;
 }) => {
   // Memoized raw tokens for immediate display
@@ -562,7 +563,7 @@ export const MultiLanguageCodeBlock = ({
 }: {
   languages: {
     code: string;
-    language: BundledLanguage;
+    language: CodeBlockLanguage;
     title?: string;
   }[];
   defaultIndex?: number;
@@ -575,7 +576,7 @@ export const MultiLanguageCodeBlock = ({
   }, []);
 
   return (
-    <CodeBlock code={code} language={language as BundledLanguage}>
+    <CodeBlock code={code} language={language}>
       <CodeBlockHeader>
         <CodeBlockTitle>
           <FileIcon size={14} />
@@ -615,7 +616,7 @@ export const SingleLanguageCodeBlock = ({
   header = true,
 }: {
   code: string;
-  language: BundledLanguage;
+  language: CodeBlockLanguage;
   className?: string;
   header?: boolean;
 }) => {

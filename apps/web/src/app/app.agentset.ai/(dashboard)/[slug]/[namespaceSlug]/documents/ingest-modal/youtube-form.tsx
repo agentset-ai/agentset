@@ -126,7 +126,7 @@ function YoutubeSettings({ form }: YoutubeSettingsProps) {
     <>
       <div className="flex flex-col gap-1">
         <Label>Transcript languages (optional)</Label>
-        <p className="text-muted-foreground mb-2 text-sm">
+        <p className="mb-2 text-sm text-muted-foreground">
           Preferred languages for transcripts (e.g., en, es, fr)
         </p>
         <DynamicArrayField

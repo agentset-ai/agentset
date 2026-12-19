@@ -1,0 +1,55 @@
+{
+  "op": "search",
+  "case": "bad-mode",
+  "title": "unknown mode -> 422",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/search",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"query\":\"what is agentset\",\"mode\":\"hybrid\"}",
+      "$json": {
+        "query": "what is agentset",
+        "mode": "hybrid"
+      }
+    }
+  },
+  "response": {
+    "status": 422,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "unprocessable_entity",
+        "message": "invalid_value: mode: Invalid option: expected one of \"semantic\"|\"keyword\"",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#unprocessable-entity"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

@@ -6,7 +6,7 @@ import { cn } from "@agentset/ui/cn";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@agentset/ui/tooltip";
 import { formatBytes } from "@agentset/utils";
 
-export type TimestampTooltipProps = {
+type DocumentSizeTooltipProps = {
   totalCharacters: number;
   totalChunks: number;
   totalBytes?: number;
@@ -14,13 +14,13 @@ export type TimestampTooltipProps = {
   children: React.ReactNode;
 };
 
-export function DocumentSizeTooltip({
+function DocumentSizeTooltip({
   totalCharacters,
   totalChunks,
   totalBytes,
   totalTokens,
   children,
-}: TimestampTooltipProps) {
+}: DocumentSizeTooltipProps) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
@@ -43,7 +43,7 @@ function DocumentSizeTooltipContent({
   totalBytes,
   totalTokens,
 }: Pick<
-  TimestampTooltipProps,
+  DocumentSizeTooltipProps,
   "totalCharacters" | "totalChunks" | "totalBytes" | "totalTokens"
 >) {
   const rows = [
@@ -73,7 +73,7 @@ function DocumentSizeTooltipContent({
             <tr key={idx}>
               <td className="relative py-0.5">
                 <span
-                  className="text-primary-foreground/70 truncate"
+                  className="truncate text-primary-foreground/70"
                   title={row.label}
                 >
                   {row.label}

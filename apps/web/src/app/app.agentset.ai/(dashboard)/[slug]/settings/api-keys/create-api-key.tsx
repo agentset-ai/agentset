@@ -95,7 +95,7 @@ export default function CreateApiKey({ orgId }: { orgId: string }) {
               <DialogTitle>Here is your API Key</DialogTitle>
             </DialogHeader>
 
-            <pre className="bg-muted relative mt-5 flex-1 rounded-md p-4">
+            <pre className="relative mt-5 flex-1 rounded-md bg-muted p-4">
               {data.key}
               <CopyButton
                 className="absolute top-1 right-1"

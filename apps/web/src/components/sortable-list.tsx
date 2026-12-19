@@ -207,7 +207,7 @@ function SortableItem({
         {...attributes}
         {...listeners}
       >
-        <GripVerticalIcon className="text-muted-foreground h-4 w-4" />
+        <GripVerticalIcon className="h-4 w-4 text-muted-foreground" />
       </div>
 
       <FormControl>

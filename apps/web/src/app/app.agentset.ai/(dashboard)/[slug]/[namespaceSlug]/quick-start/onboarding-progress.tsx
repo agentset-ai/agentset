@@ -54,7 +54,7 @@ const NamespaceOnboardingProgress = ({
                     >
                       <span className="text-base font-medium">{step.name}</span>
                       {step.description && (
-                        <span className="text-muted-foreground text-base">
+                        <span className="text-base text-muted-foreground">
                           {step.description}
                         </span>
                       )}
@@ -66,7 +66,7 @@ const NamespaceOnboardingProgress = ({
                   {stepIdx !== steps.length - 1 ? (
                     <div
                       aria-hidden="true"
-                      className="bg-primary absolute top-4 left-4 mt-0.5 -ml-px h-full w-0.5"
+                      className="absolute top-4 left-4 mt-0.5 -ml-px h-full w-0.5 bg-primary"
                     />
                   ) : null}
                   <Tag
@@ -74,10 +74,10 @@ const NamespaceOnboardingProgress = ({
                     className="group relative flex items-start"
                   >
                     <span className="flex h-9 items-center">
-                      <span className="bg-primary group-hover:bg-primary/80 relative z-10 flex size-8 items-center justify-center rounded-full">
+                      <span className="relative z-10 flex size-8 items-center justify-center rounded-full bg-primary group-hover:bg-primary/80">
                         <CheckIcon
                           aria-hidden="true"
-                          className="text-primary-foreground size-5"
+                          className="size-5 text-primary-foreground"
                         />
                       </span>
                     </span>
@@ -89,7 +89,7 @@ const NamespaceOnboardingProgress = ({
                     >
                       <span className="text-base font-medium">{step.name}</span>
                       {step.description && (
-                        <span className="text-muted-foreground text-base">
+                        <span className="text-base text-muted-foreground">
                           {step.description}
                         </span>
                       )}
@@ -101,7 +101,7 @@ const NamespaceOnboardingProgress = ({
                   {stepIdx !== steps.length - 1 ? (
                     <div
                       aria-hidden="true"
-                      className="bg-border absolute top-4 left-4 mt-0.5 -ml-px h-full w-0.5"
+                      className="absolute top-4 left-4 mt-0.5 -ml-px h-full w-0.5 bg-border"
                     />
                   ) : null}
                   <Tag
@@ -110,8 +110,8 @@ const NamespaceOnboardingProgress = ({
                     className="group relative flex items-start"
                   >
                     <span aria-hidden="true" className="flex h-9 items-center">
-                      <span className="border-primary bg-background relative z-10 flex size-8 items-center justify-center rounded-full border-2">
-                        <span className="bg-primary size-2.5 rounded-full" />
+                      <span className="relative z-10 flex size-8 items-center justify-center rounded-full border-2 border-primary bg-background">
+                        <span className="size-2.5 rounded-full bg-primary" />
                       </span>
                     </span>
                     <span
@@ -120,11 +120,11 @@ const NamespaceOnboardingProgress = ({
                         !step.description && "self-center",
                       )}
                     >
-                      <span className="text-primary text-base font-medium">
+                      <span className="text-base font-medium text-primary">
                         {step.name}
                       </span>
                       {step.description && (
-                        <span className="text-muted-foreground text-base">
+                        <span className="text-base text-muted-foreground">
                           {step.description}
                         </span>
                       )}
@@ -136,7 +136,7 @@ const NamespaceOnboardingProgress = ({
                   {stepIdx !== steps.length - 1 ? (
                     <div
                       aria-hidden="true"
-                      className="bg-border absolute top-4 left-4 mt-0.5 -ml-px h-full w-0.5"
+                      className="absolute top-4 left-4 mt-0.5 -ml-px h-full w-0.5 bg-border"
                     />
                   ) : null}
                   <Tag
@@ -144,8 +144,8 @@ const NamespaceOnboardingProgress = ({
                     className="group relative flex items-start"
                   >
                     <span aria-hidden="true" className="flex h-9 items-center">
-                      <span className="border-border bg-primary-foreground relative z-10 flex size-8 items-center justify-center rounded-full border-2">
-                        <span className="group-hover:bg-border size-2.5 rounded-full bg-transparent" />
+                      <span className="relative z-10 flex size-8 items-center justify-center rounded-full border-2 border-border bg-primary-foreground">
+                        <span className="size-2.5 rounded-full bg-transparent group-hover:bg-border" />
                       </span>
                     </span>
                     <span
@@ -154,11 +154,11 @@ const NamespaceOnboardingProgress = ({
                         !step.description && "self-center",
                       )}
                     >
-                      <span className="text-muted-foreground text-base font-medium">
+                      <span className="text-base font-medium text-muted-foreground">
                         {step.name}
                       </span>
                       {step.description && (
-                        <span className="text-muted-foreground text-base">
+                        <span className="text-base text-muted-foreground">
                           {step.description}
                         </span>
                       )}

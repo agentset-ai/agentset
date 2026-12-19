@@ -35,7 +35,7 @@ function Progress({
           : undefined
       }
       className={cn(
-        "bg-muted relative flex h-1 w-full items-center overflow-x-hidden rounded-full",
+        "relative flex h-1 w-full items-center overflow-x-hidden rounded-full bg-muted",
         className,
       )}
       {...props}
@@ -46,7 +46,7 @@ function Progress({
             key={index}
             data-slot="progress-indicator"
             className={cn(
-              "bg-primary h-full shrink-0 transition-all",
+              "h-full shrink-0 bg-primary transition-all",
               segment.className,
             )}
             style={{ width: `${Math.min(100, Math.max(0, segment.value))}%` }}
@@ -55,7 +55,7 @@ function Progress({
       ) : (
         <ProgressPrimitive.Indicator
           data-slot="progress-indicator"
-          className="bg-primary size-full flex-1 transition-all"
+          className="size-full flex-1 bg-primary transition-all"
           style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
         />
       )}

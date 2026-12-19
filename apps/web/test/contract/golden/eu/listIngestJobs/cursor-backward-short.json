@@ -1,0 +1,89 @@
+{
+  "op": "listIngestJobs",
+  "case": "cursor-backward-short",
+  "title": "backward with fewer rows than perPage",
+  "region": "eu",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nsdocs/ingest-jobs?perPage=5&cursorDirection=backward&cursor=am9iX2pvYnByb2Nlc3Npbmc6MTczNTY5NzA0MDAwMA%3D%3D",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "job_jobfailed",
+          "name": null,
+          "namespaceId": "ns_nsdocs",
+          "tenantId": null,
+          "externalId": null,
+          "status": "FAILED",
+          "error": "Parsing failed",
+          "payload": {
+            "type": "TEXT",
+            "text": "Text of jobfailed"
+          },
+          "config": null,
+          "createdAt": "2025-01-01T02:06:00.000Z",
+          "queuedAt": "2025-01-01T02:06:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": "2025-01-01T02:13:00.000Z"
+        },
+        {
+          "id": "job_jobdeleting",
+          "name": null,
+          "namespaceId": "ns_nsdocs",
+          "tenantId": null,
+          "externalId": null,
+          "status": "QUEUED_FOR_DELETE",
+          "error": null,
+          "payload": {
+            "type": "TEXT",
+            "text": "Text of jobdeleting"
+          },
+          "config": null,
+          "createdAt": "2025-01-01T02:05:00.000Z",
+          "queuedAt": "2025-01-01T02:05:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        }
+      ],
+      "pagination": {
+        "nextCursor": null,
+        "prevCursor": "cursor(job_jobfailed@1735697160000)",
+        "hasMore": false
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

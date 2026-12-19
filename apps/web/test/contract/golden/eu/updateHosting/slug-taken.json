@@ -1,0 +1,54 @@
+{
+  "op": "updateHosting",
+  "case": "slug-taken",
+  "title": "slug of another hosting -> 409",
+  "region": "eu",
+  "request": {
+    "method": "PATCH",
+    "path": "/v1/namespace/nsdocs/hosting",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"slug\":\"free-hosting\"}",
+      "$json": {
+        "slug": "free-hosting"
+      }
+    }
+  },
+  "response": {
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "conflict",
+        "message": "The slug \"free-hosting\" is already in use.",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#conflict"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

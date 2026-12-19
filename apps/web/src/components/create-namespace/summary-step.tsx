@@ -43,14 +43,14 @@ const MUTABLE_SETTINGS: Setting[] = [
 
 const SettingCard = ({ setting }: { setting: Setting }) => {
   return (
-    <div className="border-border bg-card flex flex-1 items-center gap-3 rounded-lg border p-3">
-      <div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-md">
+    <div className="flex flex-1 items-center gap-3 rounded-lg border border-border bg-card p-3">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted">
         <setting.icon className="h-4.5 w-auto" />
       </div>
 
       <div className="flex flex-col">
         <span className="truncate text-sm font-medium">{setting.title}</span>
-        <span className="text-muted-foreground text-sm">
+        <span className="text-sm text-muted-foreground">
           {setting.subtitle}
         </span>
       </div>
@@ -87,7 +87,7 @@ const SectionHeader = ({
           "flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
           badgeVariant === "warning"
             ? "bg-yellow-500/20 text-yellow-600"
-            : "text-muted-foreground bg-muted",
+            : "bg-muted text-muted-foreground",
         )}
       >
         {badgeVariant === "warning" && <LockIcon className="size-3" />}

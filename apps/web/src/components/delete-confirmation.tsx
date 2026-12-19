@@ -54,7 +54,7 @@ export function DeleteConfirmation({
         </DialogHeader>
         {confirmText && (
           <div className="py-4">
-            <p className="text-muted-foreground mb-2 text-sm">
+            <p className="mb-2 text-sm text-muted-foreground">
               Please type <span className="font-semibold">{confirmText}</span>{" "}
               to confirm
             </p>
@@ -142,7 +142,7 @@ export function DeleteConfirmationDialog({
         <div className="space-y-3">
           <p className="text-sm">
             To confirm, type{" "}
-            <span className="bg-muted rounded px-1.5 py-0.5 font-mono text-sm font-semibold">
+            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-sm font-semibold">
               {itemName}
             </span>{" "}
             below:

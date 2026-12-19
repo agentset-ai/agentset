@@ -1,0 +1,134 @@
+{
+  "op": "enableHosting",
+  "case": "sdk-options-body-ignored",
+  "title": "JSON body (TS SDK sends its options) is ignored",
+  "region": "us",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nspinecone/hosting",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"timeoutMs\":1000,\"retries\":{\"strategy\":\"none\"}}",
+      "$json": {
+        "timeoutMs": 1000,
+        "retries": {
+          "strategy": "none"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "namespaceId": "ns_nspinecone",
+        "title": "Pinecone",
+        "slug": "pinecone-m9Ik2BvXHe",
+        "logo": null,
+        "ogTitle": null,
+        "ogDescription": null,
+        "ogImage": null,
+        "systemPrompt": null,
+        "exampleQuestions": [],
+        "exampleSearchQueries": [],
+        "welcomeMessage": null,
+        "citationMetadataPath": null,
+        "searchEnabled": true,
+        "rerankConfig": {
+          "model": "cohere:rerank-v4.0-pro",
+          "limit": 15
+        },
+        "llmConfig": {
+          "model": "openai:gpt-5.5"
+        },
+        "topK": 50,
+        "protected": true,
+        "allowedEmails": [],
+        "allowedEmailDomains": [],
+        "createdAt": "<now>",
+        "updatedAt": "<now>"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [
+        {
+          "table": "Hosting",
+          "row": {
+            "id": "<cuid:1>",
+            "logo": null,
+            "slug": "pinecone-m9Ik2BvXHe",
+            "topK": 50,
+            "title": "Pinecone",
+            "ogImage": null,
+            "ogTitle": null,
+            "createdAt": "<now>",
+            "llmConfig": null,
+            "protected": true,
+            "updatedAt": "<now>",
+            "namespaceId": "nspinecone",
+            "rerankConfig": null,
+            "systemPrompt": null,
+            "allowedEmails": [],
+            "ogDescription": null,
+            "searchEnabled": true,
+            "welcomeMessage": null,
+            "exampleQuestions": [],
+            "allowedEmailDomains": [],
+            "citationMetadataPath": null,
+            "exampleSearchQueries": []
+          }
+        }
+      ],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgpro",
+        "properties": {
+          "name": "Pro Org",
+          "plan": "pro"
+        },
+        "distinctId": "api:org_orgpro"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgpro",
+        "event": "api_request",
+        "properties": {
+          "namespaceId": "nspinecone",
+          "routeName": "POST /v1/namespace/[namespaceId]/hosting",
+          "pathname": "/v1/namespace/nspinecone/hosting",
+          "method": "POST",
+          "statusCode": 201
+        },
+        "groups": {
+          "organization": "orgpro"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

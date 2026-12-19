@@ -1,0 +1,167 @@
+{
+  "op": "createIngestJob",
+  "case": "enterprise",
+  "title": "enterprise jobs carry no queue priority",
+  "region": "us",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsenterprise/ingest-jobs",
+    "headers": {
+      "authorization": "Bearer agentset_enterpriseworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"payload\":{\"type\":\"TEXT\",\"text\":\"hello world\"},\"config\":{\"chunkSize\":512,\"metadata\":{\"a\":1}}}",
+      "$json": {
+        "payload": {
+          "type": "TEXT",
+          "text": "hello world"
+        },
+        "config": {
+          "chunkSize": 512,
+          "metadata": {
+            "a": 1
+          }
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "job_<cuid:1>",
+        "name": null,
+        "namespaceId": "ns_nsenterprise",
+        "tenantId": null,
+        "externalId": null,
+        "status": "QUEUED",
+        "error": null,
+        "payload": {
+          "type": "TEXT",
+          "text": "hello world"
+        },
+        "config": {
+          "chunkSize": 512,
+          "metadata": {
+            "a": 1
+          }
+        },
+        "createdAt": "<now>",
+        "queuedAt": "<now>",
+        "preProcessingAt": null,
+        "processingAt": null,
+        "completedAt": null,
+        "failedAt": null
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [
+      {
+        "taskId": "trigger-ingestion-job",
+        "payload": {
+          "jobId": "<cuid:1>",
+          "organizationId": "orgenterprise"
+        },
+        "options": {
+          "tags": ["job_<cuid:1>"]
+        }
+      }
+    ],
+    "webhooks": [],
+    "db": {
+      "created": [
+        {
+          "table": "ingest_job",
+          "row": {
+            "id": "<cuid:1>",
+            "name": null,
+            "error": null,
+            "config": {
+              "metadata": {
+                "a": 1
+              },
+              "chunkSize": 512
+            },
+            "status": "QUEUED",
+            "payload": {
+              "text": "hello world",
+              "type": "TEXT"
+            },
+            "failedAt": null,
+            "queuedAt": "<now>",
+            "tenantId": null,
+            "createdAt": "<now>",
+            "updatedAt": "<now>",
+            "externalId": null,
+            "completedAt": null,
+            "namespaceId": "nsenterprise",
+            "processingAt": null,
+            "preProcessingAt": null,
+            "workflowRunsIds": ["run_test_1"]
+          }
+        }
+      ],
+      "updated": [
+        {
+          "table": "organization",
+          "id": "orgenterprise",
+          "changes": {
+            "totalIngestJobs": [0, 1]
+          }
+        },
+        {
+          "table": "namespace",
+          "id": "nsenterprise",
+          "changes": {
+            "updatedAt": ["2025-01-01T00:16:00", "<now>"],
+            "totalIngestJobs": [0, 1]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgenterprise",
+        "properties": {
+          "name": "Enterprise Org",
+          "plan": "enterprise"
+        },
+        "distinctId": "api:org_orgenterprise"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgenterprise",
+        "event": "api_request",
+        "properties": {
+          "namespaceId": "nsenterprise",
+          "routeName": "POST /v1/namespace/[namespaceId]/ingest-jobs",
+          "pathname": "/v1/namespace/nsenterprise/ingest-jobs",
+          "method": "POST",
+          "statusCode": 201
+        },
+        "groups": {
+          "organization": "orgenterprise"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

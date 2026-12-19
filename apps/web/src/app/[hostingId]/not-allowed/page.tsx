@@ -27,12 +27,12 @@ export default function NotAllowed() {
   return (
     <main className="grid min-h-screen place-items-center px-6 py-24 sm:py-32 lg:px-8">
       <div className="text-center">
-        <p className="text-primary text-base font-semibold">403</p>
+        <p className="text-base font-semibold text-primary">403</p>
         <h1 className="mt-4 text-5xl font-semibold tracking-tight text-balance sm:text-7xl">
           Unauthorized
         </h1>
 
-        <p className="text-secondary-foreground mt-6 text-lg font-medium text-pretty sm:text-xl/8">
+        <p className="mt-6 text-lg font-medium text-pretty text-secondary-foreground sm:text-xl/8">
           Sorry, you are not authorized to access this page.
         </p>
 
@@ -41,7 +41,7 @@ export default function NotAllowed() {
             Sign out
           </Button>
 
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             Signed in as {session?.user.email}
           </p>
         </div>

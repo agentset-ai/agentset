@@ -1,0 +1,68 @@
+{
+  "op": "reIngestJob",
+  "case": "failed-job",
+  "title": "failed jobs can be re-ingested",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/ingest-jobs/jobfailed/re-ingest",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "job_jobfailed"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [
+      {
+        "taskId": "re-ingest-job",
+        "payload": {
+          "jobId": "jobfailed"
+        },
+        "options": {
+          "tags": ["job_jobfailed"],
+          "priority": 86400,
+          "region": "eu-central-1"
+        }
+      }
+    ],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "ingest_job",
+          "id": "jobfailed",
+          "changes": {
+            "status": ["FAILED", "QUEUED_FOR_RESYNC"],
+            "queuedAt": ["2025-01-01T02:06:00", "<now>"],
+            "updatedAt": ["2025-01-01T02:06:00", "<now>"],
+            "workflowRunsIds": [[], ["run_test_1"]]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

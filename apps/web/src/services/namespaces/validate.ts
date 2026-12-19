@@ -80,12 +80,6 @@ export const validateVectorStoreConfig = async (
 export const validateEmbeddingModel = async (
   embeddingConfig: NonNullable<Namespace["embeddingConfig"]>,
 ) => {
-  // if (embeddingConfig.provider.startsWith("MANAGED_")) {
-  //   return {
-  //     success: true as const,
-  //   };
-  // }
-
   const regionIssue = getEmbeddingRegionIssue(embeddingConfig);
   if (regionIssue) {
     return {

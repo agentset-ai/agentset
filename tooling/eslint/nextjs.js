@@ -13,6 +13,8 @@ export default [
       ...nextPlugin.configs["core-web-vitals"].rules,
       // TypeError: context.getAncestors is not a function
       "@next/next/no-duplicate-head": "off",
+      // App Router only: the rule looks for a pages/ directory
+      "@next/next/no-html-link-for-pages": "off",
     },
   },
 ];

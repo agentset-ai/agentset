@@ -27,7 +27,7 @@ export function ConnectivityTab({ form, data }: ConnectivityTabProps) {
       <section>
         <div>
           <h2 className="text-lg font-medium">Search Settings</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="mt-1 text-sm text-muted-foreground">
             Allow users to search through your documents directly
           </p>
         </div>
@@ -70,7 +70,7 @@ export function ConnectivityTab({ form, data }: ConnectivityTabProps) {
       <section>
         <div>
           <h2 className="text-lg font-medium">Custom Domain</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="mt-1 text-sm text-muted-foreground">
             Connect your own domain to your hosted AI assistant
           </p>
         </div>

@@ -25,19 +25,6 @@ function WelcomeModal({
   const planId = searchParams.get("plan");
   const upgraded = searchParams.get("upgraded");
 
-  // const handlePlanUpgrade = async () => {
-  //   if (planId) {
-  //     const currentPlan = getPlanDetails(planId);
-  //     const period = searchParams.get("period");
-  //     if (currentPlan && period) {
-  //       // TODO: Add analytics
-  //     }
-  //   }
-  // };
-  // useEffect(() => {
-  //   handlePlanUpgrade();
-  // }, [searchParams, planId]);
-
   const plan = planId
     ? (PLANS.find(
         (p) => p.name.toLowerCase() === planId.replace("+", " ").toLowerCase(),

@@ -8,8 +8,7 @@
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo node_modules",
-    "format": "prettier --check . --ignore-path ../../.gitignore",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^4.7.0",
@@ -18,7 +17,7 @@
   },
   "devDependencies": {
     "@agentset/tsconfig": "workspace:*",
-    "@types/node": "^22.10.10",
+    "@types/node": "catalog:",
     "typescript": "catalog:"
   },
   "prettier": "@agentset/prettier-config"

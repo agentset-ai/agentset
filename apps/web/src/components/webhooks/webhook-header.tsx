@@ -137,7 +137,7 @@ export default function WebhookHeader({ webhookId }: WebhookHeaderProps) {
       <div className="space-y-6">
         <Link
           href={`/${organization.slug}/webhooks`}
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeftIcon className="size-4" />
           Back to webhooks
@@ -154,12 +154,12 @@ export default function WebhookHeader({ webhookId }: WebhookHeaderProps) {
             </div>
           ) : (
             <div className="flex items-center gap-3">
-              <div className="bg-muted shrink-0 rounded-md border p-2.5">
-                <WebhookIcon className="text-muted-foreground size-6" />
+              <div className="shrink-0 rounded-md border bg-muted p-2.5">
+                <WebhookIcon className="size-6 text-muted-foreground" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-foreground font-semibold">
+                  <span className="font-semibold text-foreground">
                     {webhook.name}
                   </span>
                   <WebhookStatus disabledAt={webhook.disabledAt} />
@@ -168,7 +168,7 @@ export default function WebhookHeader({ webhookId }: WebhookHeaderProps) {
                   href={webhook.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-foreground line-clamp-1 text-sm underline-offset-4 hover:underline"
+                  className="line-clamp-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                 >
                   {webhook.url}
                 </a>
@@ -234,7 +234,7 @@ export default function WebhookHeader({ webhookId }: WebhookHeaderProps) {
                   "border-b-2 px-1 py-2 text-sm font-medium transition-colors",
                   page === tab.id
                     ? "border-primary text-foreground"
-                    : "text-muted-foreground hover:text-foreground border-transparent",
+                    : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
                 {tab.label}

@@ -1,0 +1,89 @@
+{
+  "op": "listIngestJobs",
+  "case": "cursor-forward",
+  "title": "next page from a cursor",
+  "region": "eu",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nsdocs/ingest-jobs?perPage=2&cursor=am9iX2pvYnByb2Nlc3Npbmc6MTczNTY5NzA0MDAwMA%3D%3D",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "job_jobqueued",
+          "name": null,
+          "namespaceId": "ns_nsdocs",
+          "tenantId": null,
+          "externalId": null,
+          "status": "QUEUED",
+          "error": null,
+          "payload": {
+            "type": "TEXT",
+            "text": "Text of jobqueued"
+          },
+          "config": null,
+          "createdAt": "2025-01-01T02:03:00.000Z",
+          "queuedAt": "2025-01-01T02:03:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        },
+        {
+          "id": "job_jobtenant",
+          "name": null,
+          "namespaceId": "ns_nsdocs",
+          "tenantId": "t1",
+          "externalId": null,
+          "status": "COMPLETED",
+          "error": null,
+          "payload": {
+            "type": "TEXT",
+            "text": "Text of jobtenant"
+          },
+          "config": null,
+          "createdAt": "2025-01-01T02:02:00.000Z",
+          "queuedAt": "2025-01-01T02:02:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        }
+      ],
+      "pagination": {
+        "nextCursor": "cursor(job_jobtenant@1735696920000)",
+        "prevCursor": "cursor(job_jobqueued@1735696980000)",
+        "hasMore": true
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

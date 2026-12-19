@@ -1,0 +1,143 @@
+{
+  "op": "createIngestJob",
+  "case": "free-plan",
+  "title": "free org under its page limit -> 201 (free priority)",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsfree/ingest-jobs",
+    "headers": {
+      "authorization": "Bearer agentset_eu_freeworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"payload\":{\"type\":\"TEXT\",\"text\":\"hello world\"},\"config\":{\"chunkSize\":512,\"metadata\":{\"a\":1}}}",
+      "$json": {
+        "payload": {
+          "type": "TEXT",
+          "text": "hello world"
+        },
+        "config": {
+          "chunkSize": 512,
+          "metadata": {
+            "a": 1
+          }
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "60",
+      "x-ratelimit-remaining": "59",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "job_<cuid:1>",
+        "name": null,
+        "namespaceId": "ns_nsfree",
+        "tenantId": null,
+        "externalId": null,
+        "status": "QUEUED",
+        "error": null,
+        "payload": {
+          "type": "TEXT",
+          "text": "hello world"
+        },
+        "config": {
+          "chunkSize": 512,
+          "metadata": {
+            "a": 1
+          }
+        },
+        "createdAt": "<now>",
+        "queuedAt": "<now>",
+        "preProcessingAt": null,
+        "processingAt": null,
+        "completedAt": null,
+        "failedAt": null
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [
+      {
+        "taskId": "trigger-ingestion-job",
+        "payload": {
+          "jobId": "<cuid:1>",
+          "organizationId": "orgfree"
+        },
+        "options": {
+          "tags": ["job_<cuid:1>"],
+          "priority": 57600,
+          "region": "eu-central-1"
+        }
+      }
+    ],
+    "webhooks": [],
+    "db": {
+      "created": [
+        {
+          "table": "ingest_job",
+          "row": {
+            "id": "<cuid:1>",
+            "name": null,
+            "error": null,
+            "config": {
+              "metadata": {
+                "a": 1
+              },
+              "chunkSize": 512
+            },
+            "status": "QUEUED",
+            "payload": {
+              "text": "hello world",
+              "type": "TEXT"
+            },
+            "failedAt": null,
+            "queuedAt": "<now>",
+            "tenantId": null,
+            "createdAt": "<now>",
+            "updatedAt": "<now>",
+            "externalId": null,
+            "completedAt": null,
+            "namespaceId": "nsfree",
+            "processingAt": null,
+            "preProcessingAt": null,
+            "workflowRunsIds": ["run_test_1"]
+          }
+        }
+      ],
+      "updated": [
+        {
+          "table": "organization",
+          "id": "orgfree",
+          "changes": {
+            "totalIngestJobs": [0, 1]
+          }
+        },
+        {
+          "table": "namespace",
+          "id": "nsfree",
+          "changes": {
+            "updatedAt": ["2025-01-01T00:12:00", "<now>"],
+            "totalIngestJobs": [0, 1]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

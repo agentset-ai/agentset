@@ -4,8 +4,6 @@ import { isEuRegion } from "@agentset/utils";
 
 import { APP_HOSTNAME, SHORT_DOMAIN } from "../constants";
 
-// import { SHORT_DOMAIN } from "@/lib/constants";
-
 export const parse = (req: NextRequest) => {
   let domain = req.headers.get("host") as string;
   // path is the path of the URL (e.g. agentset.ai/stats/github -> /stats/github)
@@ -14,7 +12,6 @@ export const parse = (req: NextRequest) => {
   // remove www. from domain and convert to lowercase
   domain = domain.replace(/^www./, "").toLowerCase();
 
-  // if (domain === "agentset.localhost:8888" || domain.endsWith(".vercel.app")) {
   if (domain.endsWith(".vercel.app")) {
     // for local development and preview URLs
     domain = isEuRegion ? APP_HOSTNAME : SHORT_DOMAIN;

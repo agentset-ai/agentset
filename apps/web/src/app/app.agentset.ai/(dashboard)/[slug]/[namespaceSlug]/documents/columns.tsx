@@ -120,16 +120,6 @@ export const columns: ColumnDef<JobCol>[] = [
       );
     },
   },
-  // {
-  //   id: "type",
-  //   accessorKey: "payload",
-  //   header: "Type",
-  //   cell: ({ row }) => {
-  //     return (
-  //       <p>{capitalize(row.original.payload.type.split("_").join(" "))}</p>
-  //     );
-  //   },
-  // },
   {
     accessorKey: "tenantId",
     header: "Tenant ID",

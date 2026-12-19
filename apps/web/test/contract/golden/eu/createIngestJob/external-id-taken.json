@@ -1,0 +1,64 @@
+{
+  "op": "createIngestJob",
+  "case": "external-id-taken",
+  "title": "externalId already used in the namespace -> 409",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/ingest-jobs",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"payload\":{\"type\":\"TEXT\",\"text\":\"hello world\"},\"config\":{\"chunkSize\":512,\"metadata\":{\"a\":1}},\"externalId\":\"ext-handbook\"}",
+      "$json": {
+        "payload": {
+          "type": "TEXT",
+          "text": "hello world"
+        },
+        "config": {
+          "chunkSize": 512,
+          "metadata": {
+            "a": 1
+          }
+        },
+        "externalId": "ext-handbook"
+      }
+    }
+  },
+  "response": {
+    "status": 409,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "conflict",
+        "message": "The external ID \"ext-handbook\" is already in use.",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#conflict"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

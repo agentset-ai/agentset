@@ -1,0 +1,161 @@
+# Deploying
+
+Internal runbook. Two regions, US and EU, each with its own Vercel project,
+Trigger.dev project and database.
+
+## What deploys how
+
+| Part                                | How                                                                                    | Gate                                                       |
+| ----------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Web (`apps/web`)                    | Vercel Git integration, one project per region, Root Directory `apps/web`              | Deployment Checks: production promotion requires `ci-gate` |
+| DB migrations                       | [`deploy.yml`](../../.github/workflows/deploy.yml) after `ci` passes on a push to main | approval per region ([migrations.md](./migrations.md))     |
+| Trigger.dev tasks (`packages/jobs`) | `deploy.yml`, after the migrate jobs                                                   | region guard, env-scoped keys                              |
+
+Order per region: **migrate → Trigger.dev → web**. Vercel builds in parallel
+and promotion waits only for `ci-gate`, so:
+
+- schema changes ship with the migration-first hold (auto-assign off until the
+  migration ran, [migrations.md](./migrations.md));
+- task payload changes ship task-side first; the PR that sends the new shape
+  merges after that `deploy.yml` run is green. Tasks accept N-1 payloads.
+
+## deploy.yml
+
+Runs on `workflow_run` of the `CI` workflow (completed, branch main) and on
+manual dispatch. Every job:
+
+- runs only for a **successful same-repo push** to main, or a dispatch. A fork
+  PR from `<fork>:main` yields a CI run with `head_branch == main` too, and
+  `workflow_run` would run it in this repo's context, hence the full guard
+  (`conclusion`, `event == push`, `head_branch`, `head_repository`);
+- checks out `workflow_run.head_sha`, the commit CI verified (under
+  `workflow_run`, `GITHUB_SHA` is main's latest commit);
+- fails if that commit isn't on main, and **skips itself (success)** once main
+  has moved on: a newer run deploys. If main's newest CI run then fails,
+  nothing deploys until the next green push or a manual dispatch.
+
+Jobs:
+
+1. `plan`: Trigger.dev regions from the dispatch input `regions`, else the
+   repository variable `TRIGGER_DEPLOY_REGIONS`, else `us,eu`.
+2. `migrate-status (us|eu)`: pending migrations, read-only.
+3. `migrate-apply (us|eu)`: only regions with pending migrations, US then EU,
+   each waiting for approval.
+4. `trigger (us|eu)`: needs the migrate jobs (a skipped apply is fine, a
+   failed or rejected one stops the deploy). Region guard (environment
+   `DEPLOYMENT_REGION` equals the region; `TRIGGER_PROJECT_ID` set and equal
+   to `TRIGGER_PROJECT_REF`; EU runs `scripts/check-eu-env.ts`), then
+   `bun run deploy --env prod --project-ref <ref> --external-id <sha> --skip-sync-env-vars`.
+   Each environment's `TRIGGER_ACCESS_TOKEN` is that project's **prod
+   Deploy-only key**, so a US key can't deploy the EU project. Env vars stay
+   managed in each Trigger.dev project.
+
+Concurrency: one apply per region (`deploy-db-<region>`), one Trigger.dev
+deploy per region (`deploy-trigger-<region>`), never cancelled mid-way.
+Every main push deploys both regions (no change detection); deploying the same
+SHA again returns the existing version (`--external-id`).
+
+Manual runs (from main): `gh workflow run deploy.yml`, one region:
+`gh workflow run deploy.yml -f regions=us`.
+
+Until `deploy.yml` has had its first green run, a merge touching
+`packages/jobs` or a package bundled into tasks is deployed by hand the same
+day: `cd packages/jobs && bun run trigger:deploy:eu` → one EU ingest
+round-trip → `bun run trigger:deploy`.
+
+## GitHub setup
+
+Environments (deployment branches: `main` only):
+
+| Environment                          | Secrets                                                                        | Variables                                                                                             | Reviewers     |
+| ------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------- |
+| `db-us-status`, `db-eu-status`       | `DATABASE_URL_RO` (read-only role, session pooler)                             |                                                                                                       | none          |
+| `db-us-prod`, `db-eu-prod`           | `DIRECT_URL` (migration role, session pooler 5432, no `ssl*`/`options` params) |                                                                                                       | required: you |
+| `trigger-us-prod`, `trigger-eu-prod` | `TRIGGER_ACCESS_TOKEN` (prod, Deploy-only, env-scoped)                         | `TRIGGER_PROJECT_REF`, `TRIGGER_PROJECT_ID` (both the project ref), `DEPLOYMENT_REGION` (`us` / `eu`) | none          |
+
+Create the environments before `deploy.yml` lands on main: GitHub creates a
+missing environment on first use, without reviewers or branch rules. Keep
+these secrets in the environments only, never as repository secrets (those
+reach every job).
+
+Repository variable `TRIGGER_DEPLOY_REGIONS` (optional; `eu` holds US task
+deploys during an EU-first window).
+
+The CI workflow must be named `CI` (`deploy.yml` matches it by name). Required
+status check on main: `ci-gate` (it covers e2e, sdk-compat and migration-lint).
+
+## Smoke test
+
+Keyless, read-only, prints no bodies:
+
+```bash
+scripts/smoke.sh https://api.agentset.ai
+scripts/smoke.sh https://api.eu.agentset.ai
+# protected deployment URL: VERCEL_AUTOMATION_BYPASS_SECRET=… scripts/smoke.sh https://<deployment>.vercel.app --region eu
+```
+
+Checks `/api/health` (healthy, function in the right region via
+`x-vercel-id`), `/openapi.json` equal to `openapi/<region>.json` (skipped until
+that file exists), `/v1/namespace` and `/api/v1/namespace` without a key → 401
+error envelope with `Content-Type: application/json`, and the app login page.
+
+## Rollback
+
+**Web (per Vercel project, US and EU separately)**
+
+1. Project → Deployments → last good production deployment → **Instant
+   Rollback** (CLI: `vercel rollback <deployment-url> --scope <team>`).
+2. Rollback turns off auto-assign of production domains: later merges don't go
+   live until it's undone.
+3. Fix: revert PR (or fix forward) → merge → new deployment ready → **Undo
+   Rollback** / `vercel promote <new-url>` → confirm auto-assign is back on.
+
+**Trigger.dev (per region project)**
+
+1. Dashboard → Deployments (prod) → note the previous version.
+2. From `packages/jobs`:
+   `TRIGGER_PROJECT_ID=<ref> TRIGGER_ACCESS_TOKEN=<PAT or region prod key> bunx trigger.dev@4.9.10 promote <version> --env prod --project-ref <ref> --skip-update-check`
+   (confirm in the first promote drill whether a Deploy-only key can promote;
+   otherwise use a PAT).
+3. Revert on main → the next `deploy.yml` run deploys the revert as a new
+   version. In-flight runs keep their version; tasks accept N-1 payloads.
+
+**DB**
+
+1. Default: roll forward (expand/contract; old code tolerates the new schema).
+2. Bad data operation: restore the affected table from the restore point into
+   a scratch database and reconcile ([migrations.md](./migrations.md#restore-points)).
+   Never a full restore over prod without an explicit decision.
+
+## EU-first window
+
+Only for the big switches (REST → oRPC, Next → Start, Prisma → Drizzle). One
+window at a time, no migrations during a window, only non-live merges
+(tests, docs, CI, unused code) while it's open.
+
+Before: every PR in the set green (stacked, rebased on main); no pending
+migrations; no other window open; low-traffic time.
+
+1. **Hold US**: US Vercel project → Settings → Environments → Production →
+   Auto-assign Custom Production Domains = off. Task changes: repository
+   variable `TRIGGER_DEPLOY_REGIONS=eu`. (Next → Start: nothing; the US
+   project settings stay on Next until step 5.)
+2. **Merge** the set in order, one at a time (rebase the next onto main, wait
+   for `ci-gate`); EU checks after each.
+3. **EU checks (≤ 30 min)**: `scripts/smoke.sh https://api.eu.agentset.ai` + the
+   EU app host; log in; namespace list + search through a TS and a Python SDK
+   script with your own test-org key, run locally; for task changes, one
+   ingest + delete round-trip.
+4. **Watch 24 h**: 5xx by route and p95, new error classes in logs, API status
+   mix vs the previous day, auth success, Trigger.dev failures per task
+   (Next → Start: also SSE/chat completion and Stripe webhook deliveries).
+   **Abort**: EU Instant Rollback (+ Trigger.dev promote EU) → fix forward →
+   restart the window.
+5. **Promote US**: `vercel promote <latest US deployment>` (Next → Start:
+   switch the US project settings); auto-assign back on;
+   `gh workflow run deploy.yml -f regions=us`; delete `TRIGGER_DEPLOY_REGIONS`.
+   Same smoke test on US.
+6. Next → Start only: US stable for 24 h (same signals) before Next is
+   deleted. Rolling back that switch also restores the Framework Preset,
+   Build Command and Node version recorded in the switch PR, plus an Instant
+   Rollback to the last Next deployment.

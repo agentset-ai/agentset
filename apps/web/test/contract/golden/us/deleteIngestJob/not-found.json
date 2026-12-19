@@ -1,0 +1,47 @@
+{
+  "op": "deleteIngestJob",
+  "case": "not-found",
+  "title": "unknown job -> 404",
+  "region": "us",
+  "request": {
+    "method": "DELETE",
+    "path": "/v1/namespace/nsdocs/ingest-jobs/job_jobmissing",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey"
+    }
+  },
+  "response": {
+    "status": 404,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "not_found",
+        "message": "Ingest job not found",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#not-found"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

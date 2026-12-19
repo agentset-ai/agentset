@@ -12,8 +12,10 @@ import {
 import { WEBHOOK_TRIGGERS } from "@agentset/webhooks";
 import { storeWebhookEventPayload } from "@agentset/webhooks/event-store";
 
+// Trigger.dev priority is a time offset in seconds: higher values are
+// dequeued earlier
 const getPriorityByPlan = (plan: string) => {
-  if (isEnterprisePlan(plan)) return;
+  if (isEnterprisePlan(plan)) return 3600 * 48; // 48 hours
   if (isProPlan(plan)) return 3600 * 24; // 24 hours
   return 3600 * 16; // 16 hours
 };

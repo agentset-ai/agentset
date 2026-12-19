@@ -1,0 +1,117 @@
+{
+  "op": "search",
+  "case": "no-rerank",
+  "title": "rerank false",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/search",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"query\":\"what is agentset\",\"rerank\":false}",
+      "$json": {
+        "query": "what is agentset",
+        "rerank": false
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "chunk-handbook-3",
+          "score": 0.7981425,
+          "text": "Ingest jobs turn files and text into searchable chunks",
+          "metadata": {
+            "documentId": "doc_docdone",
+            "page": 3,
+            "category": "concepts"
+          }
+        },
+        {
+          "id": "chunk-handbook-1",
+          "score": 0.75,
+          "text": "Agentset is a platform for retrieval augmented generation",
+          "metadata": {
+            "documentId": "doc_docdone",
+            "page": 1,
+            "category": "intro"
+          }
+        },
+        {
+          "id": "chunk-handbook-2",
+          "score": 0.660128,
+          "text": "Namespaces group documents and their vector index",
+          "metadata": {
+            "documentId": "doc_docdone",
+            "page": 2,
+            "category": "concepts"
+          }
+        },
+        {
+          "id": "chunk-report-1",
+          "score": 0.660128,
+          "text": "Quarterly revenue grew while costs stayed flat",
+          "metadata": {
+            "documentId": "doc_docfile",
+            "page": 1,
+            "category": "finance"
+          }
+        }
+      ]
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "organization",
+          "id": "orgpro",
+          "changes": {
+            "searchUsage": [42, 43]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": [
+      {
+        "provider": "azure.embedding",
+        "op": "embed",
+        "model": "text-embedding-3-large",
+        "values": 1
+      },
+      {
+        "provider": "turbopuffer",
+        "op": "query",
+        "namespace": "as_nsdocs",
+        "rankBy": "vector:ANN",
+        "topK": 10,
+        "filters": null,
+        "includeAttributes": null,
+        "excludeAttributes": ["vector"]
+      }
+    ]
+  }
+}

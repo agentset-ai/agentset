@@ -1,0 +1,74 @@
+{
+  "op": "listDocuments",
+  "case": "cursor-backward",
+  "title": "backward page drops the row next to the cursor (B-7)",
+  "region": "eu",
+  "ref": "B-7",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nsdocs/documents?perPage=1&cursorDirection=backward&cursor=ZG9jX2RvY3F1ZXVlZDoxNzM1NzA0MTgwMDAw",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "doc_doctenant",
+          "ingestJobId": "job_jobtenant",
+          "name": null,
+          "tenantId": "t1",
+          "status": "COMPLETED",
+          "error": null,
+          "source": {
+            "type": "TEXT",
+            "text": "Text of doctenant"
+          },
+          "properties": null,
+          "config": null,
+          "totalChunks": 0,
+          "totalTokens": 0,
+          "totalCharacters": 0,
+          "totalPages": 0,
+          "createdAt": "2025-01-01T04:05:00.000Z",
+          "queuedAt": "2025-01-01T04:05:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        }
+      ],
+      "pagination": {
+        "nextCursor": "cursor(doc_doctenant@1735704300000)",
+        "prevCursor": "cursor(doc_doctenant@1735704300000)",
+        "hasMore": true
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

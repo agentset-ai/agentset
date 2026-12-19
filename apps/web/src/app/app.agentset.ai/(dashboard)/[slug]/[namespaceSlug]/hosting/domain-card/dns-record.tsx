@@ -7,7 +7,7 @@ import { CopyButton } from "@agentset/ui/copy-button";
 // supports inline <code>...</code> spans only; everything else renders as text
 const MarkdownText = ({ text }: { text: string }) => {
   return (
-    <p className="[&>code]:bg-muted [&>code]:text-foreground max-w-none [&>code]:rounded-md [&>code]:p-1 [&>code]:font-mono [&>code]:text-[.8125rem] [&>code]:font-medium">
+    <p className="max-w-none [&>code]:rounded-md [&>code]:bg-muted [&>code]:p-1 [&>code]:font-mono [&>code]:text-[.8125rem] [&>code]:font-medium [&>code]:text-foreground">
       {text
         .split(/<code>([^<]*)<\/code>/g)
         .map((part, idx) =>
@@ -29,20 +29,20 @@ export const DnsRecord = ({
   const hasTtl = records.some((x) => x.ttl);
 
   return (
-    <div className="text-foreground/60 text-left">
+    <div className="text-left text-foreground/60">
       <div className="mb-5">
         <MarkdownText text={instructions} />
       </div>
       <div
         className={cn(
-          "scrollbar-hide bg-muted/80 grid items-end gap-x-10 gap-y-1 overflow-x-auto rounded-lg p-4 text-sm",
+          "scrollbar-hide grid items-end gap-x-10 gap-y-1 overflow-x-auto rounded-lg bg-muted/80 p-4 text-sm",
           hasTtl
             ? "grid-cols-[repeat(4,min-content)]"
             : "grid-cols-[repeat(3,min-content)]",
         )}
       >
         {["Type", "Name", "Value"].concat(hasTtl ? "TTL" : []).map((s) => (
-          <p key={s} className="text-foreground font-medium">
+          <p key={s} className="font-medium text-foreground">
             {s}
           </p>
         ))}

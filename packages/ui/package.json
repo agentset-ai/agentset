@@ -9,7 +9,6 @@
     "./image-uploader": "./src/components/image-uploader.tsx",
     "./client-only": "./src/components/client-only.tsx",
     "./copy-button": "./src/components/copy-button.tsx",
-    "./cropper": "./src/components/cropper.tsx",
     "./card": "./src/components/ui/card.tsx",
     "./theme-provider": "./src/components/theme-provider.tsx",
     "./data-wrapper": "./src/components/data-wrapper.tsx",
@@ -22,12 +21,10 @@
     "./accordion": "./src/components/ui/accordion.tsx",
     "./timestamp-tooltip": "./src/components/timestamp-tooltip.tsx",
     "./alert": "./src/components/ui/alert.tsx",
-    "./alert-dialog": "./src/components/ui/alert-dialog.tsx",
     "./avatar": "./src/components/ui/avatar.tsx",
     "./badge": "./src/components/ui/badge.tsx",
     "./breadcrumb": "./src/components/ui/breadcrumb.tsx",
     "./button": "./src/components/ui/button.tsx",
-    "./button-group": "./src/components/ui/button-group.tsx",
     "./checkbox": "./src/components/ui/checkbox.tsx",
     "./collapsible": "./src/components/ui/collapsible.tsx",
     "./command": "./src/components/ui/command.tsx",
@@ -50,10 +47,8 @@
     "./sheet": "./src/components/ui/sheet.tsx",
     "./sidebar": "./src/components/ui/sidebar.tsx",
     "./skeleton": "./src/components/ui/skeleton.tsx",
-    "./slider": "./src/components/ui/slider.tsx",
     "./sonner": "./src/components/ui/sonner.tsx",
     "./switch": "./src/components/ui/switch.tsx",
-    "./table": "./src/components/ui/table.tsx",
     "./tabs": "./src/components/ui/tabs.tsx",
     "./textarea": "./src/components/ui/textarea.tsx",
     "./tooltip": "./src/components/ui/tooltip.tsx",
@@ -64,9 +59,7 @@
     "build": "tsc",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "dev": "tsc",
-    "format": "prettier --check . --ignore-path ../../.gitignore",
-    "lint": "eslint",
-    "typecheck": "tsc --noEmit --emitDeclarationOnly false",
+    "typecheck": "bun check --no-script",
     "ui-add": "bunx shadcn@latest add && prettier src --write --list-different"
   },
   "dependencies": {
@@ -89,23 +82,26 @@
     "radix-ui": "^1.4.3",
     "react-dropzone": "^14.3.8",
     "react-hook-form": "^7.62.0",
+    "shiki": "^3.21.0",
     "sonner": "^2.0.7",
     "streamdown": "^2.5.0",
-    "tailwind-merge": "^3.4.0",
-    "tokenlens": "^1.3.1"
+    "tailwind-merge": "^3.4.0"
   },
   "peerDependencies": {
     "ai": "catalog:",
+    "next": "^16.1.6",
     "react": "catalog:react19"
   },
   "devDependencies": {
     "@agentset/eslint-config": "workspace:*",
     "@agentset/prettier-config": "workspace:*",
     "@agentset/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
     "@types/react": "catalog:react19",
     "eslint": "catalog:",
     "prettier": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.53.0"
   },
   "prettier": "@agentset/prettier-config"
 }

@@ -155,7 +155,7 @@ function TimestampTooltipContent({
   return (
     <div className="flex flex-col gap-2 text-left text-xs">
       {diff > 0 && (
-        <span className="text-primary-foreground/70 cursor-default">
+        <span className="cursor-default text-primary-foreground/70">
           {relative}
         </span>
       )}
@@ -167,7 +167,7 @@ function TimestampTooltipContent({
               key={idx}
               className={cn(
                 interactive &&
-                  "before:bg-muted/30 relative select-none before:absolute before:-inset-x-1 before:inset-y-0 before:rounded before:opacity-0 before:content-[''] hover:cursor-copy hover:before:opacity-60 active:before:opacity-100",
+                  "relative select-none before:absolute before:-inset-x-1 before:inset-y-0 before:rounded before:bg-muted/30 before:opacity-0 before:content-[''] hover:cursor-copy hover:before:opacity-60 active:before:opacity-100",
               )}
               onClick={
                 interactive
@@ -193,9 +193,9 @@ function TimestampTooltipContent({
               <td className="relative py-0.5">
                 <span
                   className={cn(
-                    "text-primary-foreground/70 truncate",
+                    "truncate text-primary-foreground/70",
                     shortLabels &&
-                      "bg-primary-foreground/20 rounded px-1 font-mono",
+                      "rounded bg-primary-foreground/20 px-1 font-mono",
                   )}
                   title={shortLabels ? row.label : undefined}
                 >
@@ -218,5 +218,3 @@ function TimestampTooltipContent({
     </div>
   );
 }
-
-export default TimestampTooltip;

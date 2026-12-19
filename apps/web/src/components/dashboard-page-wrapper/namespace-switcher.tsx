@@ -69,12 +69,12 @@ export const NamespaceSwitcher = () => {
         <DropdownMenuTrigger asChild disabled={isLoading || isPending}>
           <Button
             variant="ghost"
-            className="focus-visible:bg-accent text-foreground h-8 px-2 focus-visible:ring-0"
+            className="h-8 px-2 text-foreground focus-visible:bg-accent focus-visible:ring-0"
           >
-            <span className="text-muted-foreground truncate text-sm font-medium">
+            <span className="truncate text-sm font-medium text-muted-foreground">
               {namespace.name}
             </span>
-            <ChevronsUpDownIcon className="text-muted-foreground/80 size-3" />
+            <ChevronsUpDownIcon className="size-3 text-muted-foreground/80" />
           </Button>
         </DropdownMenuTrigger>
 
@@ -103,7 +103,7 @@ export const NamespaceSwitcher = () => {
           >
             <PlusIcon className="size-4" />
 
-            <div className="text-muted-foreground font-medium">
+            <div className="font-medium text-muted-foreground">
               New Namespace
             </div>
           </DropdownMenuItem>

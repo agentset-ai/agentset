@@ -23,13 +23,13 @@ export default function GlobalError({
     <html>
       <body
         className={cn(
-          "bg-background text-foreground flex min-h-screen w-full font-sans antialiased",
+          "flex min-h-screen w-full bg-background font-sans text-foreground antialiased",
           inter.variable,
         )}
       >
         <main className="grid min-h-screen w-full place-items-center px-6 py-24 sm:py-32 lg:px-8">
           <div className="text-center">
-            <p className="text-destructive text-base font-semibold">ERROR</p>
+            <p className="text-base font-semibold text-destructive">ERROR</p>
             <h1 className="mt-4 text-5xl font-semibold tracking-tight text-balance sm:text-7xl">
               Something went wrong!
             </h1>

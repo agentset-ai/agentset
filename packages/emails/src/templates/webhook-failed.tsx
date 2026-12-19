@@ -3,7 +3,7 @@ import { Button, Heading, Section, Text } from "@react-email/components";
 import { DefaultLayout } from "../components/default-layout";
 import { APP_DOMAIN } from "../domain";
 
-export function WebhookFailed({
+function WebhookFailed({
   email = "john@doe.com",
   organization = {
     name: "Acme, Inc",

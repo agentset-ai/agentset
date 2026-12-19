@@ -1,0 +1,203 @@
+{
+  "op": "createIngestJob",
+  "case": "name-and-external-id",
+  "title": "name and externalId are stored",
+  "region": "us",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/ingest-jobs",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"payload\":{\"type\":\"TEXT\",\"text\":\"hello world\"},\"config\":{\"chunkSize\":512,\"metadata\":{\"a\":1}},\"name\":\"Release notes\",\"externalId\":\"ext-new\"}",
+      "$json": {
+        "payload": {
+          "type": "TEXT",
+          "text": "hello world"
+        },
+        "config": {
+          "chunkSize": 512,
+          "metadata": {
+            "a": 1
+          }
+        },
+        "name": "Release notes",
+        "externalId": "ext-new"
+      }
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "job_<cuid:1>",
+        "name": "Release notes",
+        "namespaceId": "ns_nsdocs",
+        "tenantId": null,
+        "externalId": "ext-new",
+        "status": "QUEUED",
+        "error": null,
+        "payload": {
+          "type": "TEXT",
+          "text": "hello world"
+        },
+        "config": {
+          "chunkSize": 512,
+          "metadata": {
+            "a": 1
+          }
+        },
+        "createdAt": "<now>",
+        "queuedAt": "<now>",
+        "preProcessingAt": null,
+        "processingAt": null,
+        "completedAt": null,
+        "failedAt": null
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [
+      {
+        "taskId": "trigger-ingestion-job",
+        "payload": {
+          "jobId": "<cuid:1>",
+          "organizationId": "orgpro"
+        },
+        "options": {
+          "tags": ["job_<cuid:1>"],
+          "priority": 86400
+        }
+      },
+      {
+        "taskId": "send-webhook",
+        "payload": {
+          "webhookId": "webhookpro",
+          "eventId": "evt_m9Ik2BvXHepfdMj3DcPGsVbTY",
+          "event": "ingest_job.queued",
+          "url": "https://hooks.example.test/agentset",
+          "secret": "whsec_world_placeholder",
+          "payload": {
+            "id": "evt_m9Ik2BvXHepfdMj3DcPGsVbTY",
+            "event": "ingest_job.queued",
+            "createdAt": "<now>",
+            "data": {
+              "id": "job_<cuid:1>",
+              "name": "Release notes",
+              "namespaceId": "ns_nsdocs",
+              "organizationId": "org_orgpro",
+              "status": "QUEUED",
+              "error": null,
+              "createdAt": "<now>",
+              "updatedAt": "<now>"
+            }
+          }
+        },
+        "options": {
+          "tags": ["webhook_webhookpro", "event_evt_m9Ik2BvXHepfdMj3DcPGsVbTY"],
+          "idempotencyKey": "evt_m9Ik2BvXHepfdMj3DcPGsVbTY"
+        }
+      }
+    ],
+    "webhooks": [
+      {
+        "event": "ingest_job.queued"
+      }
+    ],
+    "db": {
+      "created": [
+        {
+          "table": "ingest_job",
+          "row": {
+            "id": "<cuid:1>",
+            "name": "Release notes",
+            "error": null,
+            "config": {
+              "metadata": {
+                "a": 1
+              },
+              "chunkSize": 512
+            },
+            "status": "QUEUED",
+            "payload": {
+              "text": "hello world",
+              "type": "TEXT"
+            },
+            "failedAt": null,
+            "queuedAt": "<now>",
+            "tenantId": null,
+            "createdAt": "<now>",
+            "updatedAt": "<now>",
+            "externalId": "ext-new",
+            "completedAt": null,
+            "namespaceId": "nsdocs",
+            "processingAt": null,
+            "preProcessingAt": null,
+            "workflowRunsIds": ["run_test_1"]
+          }
+        }
+      ],
+      "updated": [
+        {
+          "table": "organization",
+          "id": "orgpro",
+          "changes": {
+            "totalIngestJobs": [7, 8]
+          }
+        },
+        {
+          "table": "namespace",
+          "id": "nsdocs",
+          "changes": {
+            "updatedAt": ["2025-01-01T00:08:00", "<now>"],
+            "totalIngestJobs": [7, 8]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgpro",
+        "properties": {
+          "name": "Pro Org",
+          "plan": "pro"
+        },
+        "distinctId": "api:org_orgpro"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgpro",
+        "event": "api_request",
+        "properties": {
+          "namespaceId": "nsdocs",
+          "routeName": "POST /v1/namespace/[namespaceId]/ingest-jobs",
+          "pathname": "/v1/namespace/nsdocs/ingest-jobs",
+          "method": "POST",
+          "statusCode": 201
+        },
+        "groups": {
+          "organization": "orgpro"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

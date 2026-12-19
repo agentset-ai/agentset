@@ -1,0 +1,483 @@
+name: CI
+
+on:
+  pull_request:
+    # labeled/unlabeled: migration-lint reads the `migration` label
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+
+permissions: {}
+
+# A newer push supersedes the running CI, on main too: a cancelled run never
+# deploys, the newer one does.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+
+jobs:
+  static:
+    name: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      # prisma generate runs on install and needs a URL; nothing connects to it
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # the lint ratchet compares with the base commit
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Format, lint, sherif, typecheck
+        env:
+          # remote cache on pushes to main only: PR code (Renovate bumps
+          # included) never sees the write-capable token
+          TURBO_TOKEN: ${{ github.event_name == 'push' && secrets.TURBO_TOKEN || '' }}
+          TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+          TURBO_CACHE: ${{ github.event_name == 'push' && 'local:rw,remote:rw' || 'local:rw' }}
+        run: bun run ci:static
+
+      - name: Lint suppressions only shrink
+        if: ${{ !cancelled() }}
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # PR: first parent of the merge commit = base branch tip.
+          # push: previous tip of main.
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            base=HEAD^1
+          else
+            base=$BEFORE
+          fi
+          case "$base" in
+            "" | 0000000000000000000000000000000000000000) base=HEAD~1 ;;
+          esac
+          bun scripts/lint-ratchet.ts "$base"
+
+      - name: actionlint
+        if: ${{ !cancelled() }}
+        uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+        with:
+          args: -color
+
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1
+          inputs: .github
+          online-audits: false
+          advanced-security: false
+          annotations: true
+
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # turbo --affected diffs against the PR base branch
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Test
+        env:
+          TURBO_TOKEN: ${{ github.event_name == 'push' && secrets.TURBO_TOKEN || '' }}
+          TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+          TURBO_CACHE: ${{ github.event_name == 'push' && 'local:rw,remote:rw' || 'local:rw' }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            bun run test --affected
+          else
+            bun run test
+          fi
+
+      # main only: PRs test affected packages, coverage needs every suite
+      - name: Coverage
+        if: github.event_name == 'push'
+        run: bun run test:coverage
+
+      - name: Coverage report
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage
+          retention-days: 14
+          if-no-files-found: error
+
+  # Real Postgres 17 + Redis 7 + SRH (tooling/test-utils/compose.yml, slot a
+  # ports), in UTC and a non-UTC zone.
+  integration:
+    name: integration (${{ matrix.tz }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        tz: [UTC, Africa/Cairo]
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      AGENTSET_TEST_SLOT: a
+      TZ: ${{ matrix.tz }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Test services (Postgres, Redis, SRH)
+        run: docker compose -f tooling/test-utils/compose.yml up -d --wait
+
+      - name: Integration tests
+        run: bun run test:integration
+
+  # Public API goldens (US + EU, both mounts) replayed in-process on Node 24.
+  contract:
+    name: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      AGENTSET_TEST_SLOT: a
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Test services (Postgres, Redis, SRH)
+        run: docker compose -f tooling/test-utils/compose.yml up -d --wait
+
+      - name: Contract replay
+        run: bun run test:contract
+
+  # Trigger.dev tasks run on node-22 until L5-11; everything else here runs
+  # on Node 24. Unit suites (web, engine, jobs) and the goldens on Node 22.
+  node22:
+    name: node22 (unit + contract)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      AGENTSET_TEST_SLOT: a
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+        with:
+          node-version: "22"
+
+      - name: Test services (Postgres, Redis, SRH)
+        run: docker compose -f tooling/test-utils/compose.yml up -d --wait
+
+      - name: Unit + contract
+        run: |
+          node --version
+          bunx vitest run --project '!*(integration)'
+
+  audit:
+    name: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # bun audit reads bun.lock; no install needed
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: High and critical advisories (ignore list .github/audit-ignore.txt)
+        run: bun scripts/audit-deps.ts
+
+  dependency-review:
+    name: dependency-review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never
+
+  openapi:
+    name: openapi
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # the base specs come from git history
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Committed specs match the generator
+        run: bun run openapi:check
+
+      - name: Base specs
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # PR: first parent of the merge commit = base branch tip.
+          # push: previous tip of main.
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            base=HEAD^1
+          else
+            base=$BEFORE
+          fi
+          mkdir -p .oasdiff-base
+          for region in us eu; do
+            if git cat-file -e "$base:openapi/$region.json" 2>/dev/null; then
+              git show "$base:openapi/$region.json" > ".oasdiff-base/$region.json"
+            else
+              echo "::notice::no openapi/$region.json at base $base, comparing with the committed spec"
+              cp "openapi/$region.json" ".oasdiff-base/$region.json"
+            fi
+          done
+
+      - name: Breaking changes (US)
+        uses: oasdiff/oasdiff-action/breaking@3fe3c9d05cf99c7b9e85983096bba7cfada9d1d9 # v0.2.8
+        with:
+          base: .oasdiff-base/us.json
+          revision: openapi/us.json
+          fail-on: ERR
+          review: false
+          github-token: ""
+
+      - name: Breaking changes (EU)
+        if: ${{ !cancelled() }}
+        uses: oasdiff/oasdiff-action/breaking@3fe3c9d05cf99c7b9e85983096bba7cfada9d1d9 # v0.2.8
+        with:
+          base: .oasdiff-base/eu.json
+          revision: openapi/eu.json
+          fail-on: ERR
+          review: false
+          github-token: ""
+
+  # Playwright against a production build (next build && next start) with
+  # every external service faked (apps/web/e2e/fakes). PRs: US full + EU
+  # @smoke; main: both regions full. Logs and artifacts are public: synthetic
+  # data only, reports uploaded on failure only, SDK suites never traced.
+  e2e:
+    name: e2e (${{ matrix.region }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        region: [us, eu]
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      E2E: "1"
+      # prisma generate runs on install and needs a URL; the e2e servers get
+      # their own (apps/web/e2e/support/env.ts)
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      # harness slot a: PG 55132, Redis 56179, SRH 57180 (tooling/test-utils)
+      AGENTSET_TEST_SLOT: a
+      E2E_PORT: "3100"
+      E2E_REGION: ${{ matrix.region }}
+      E2E_GREP: ${{ (matrix.region == 'eu' && github.event_name == 'pull_request') && '@smoke' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Test services (Postgres, Redis, SRH)
+        run: docker compose -f tooling/test-utils/compose.yml up -d --wait
+
+      - name: Loopback names for the API host and custom domains
+        run: echo "127.0.0.1 api.localhost acme.localhost secret.localhost" | sudo tee -a /etc/hosts
+
+      - name: Chromium
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+
+      - name: Playwright (${{ matrix.region }})
+        working-directory: apps/web
+        run: |
+          if [ -n "$E2E_GREP" ]; then
+            bunx playwright test --project chromium --grep "$E2E_GREP"
+          else
+            bunx playwright test --project chromium
+          fi
+
+      - name: Report (failures only)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report-${{ matrix.region }}
+          path: apps/web/e2e/.report
+          retention-days: 7
+          if-no-files-found: ignore
+
+  sdk-compat:
+    name: sdk-compat
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      E2E: "1"
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      AGENTSET_TEST_SLOT: a
+      E2E_PORT: "3100"
+      E2E_REGION: us
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # the shrink-only check reads expected-failures.json at the PR base
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.14"
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Expected SDK failures only shrink
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bun apps/web/e2e/sdk/check-expected-failures.ts "$BASE_SHA"
+
+      - name: Test services (Postgres, Redis, SRH)
+        run: docker compose -f tooling/test-utils/compose.yml up -d --wait
+
+      - name: Loopback names for the API host
+        run: echo "127.0.0.1 api.localhost" | sudo tee -a /etc/hosts
+
+      - name: TS agentset@1.9.1 + Python agentset==0.7.1
+        working-directory: apps/web
+        run: bunx playwright test --project sdk
+
+  # PRs touching packages/db/prisma/** or packages/db/drizzle/**:
+  #   - squawk on added/changed migration SQL (.squawk.toml);
+  #   - require the `migration` label: such PRs ship with the migration-first
+  #     hold (docs/ops/migrations.md).
+  # Passes when nothing under those paths changed.
+  migration-lint:
+    name: migration-lint
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # PR merge commit; its first parent is the base branch
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Lint migrations
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          mapfile -t changed < <(git diff --name-only HEAD^1 HEAD -- packages/db/prisma packages/db/drizzle)
+          if [ "${#changed[@]}" -eq 0 ]; then
+            echo "No changes under packages/db/prisma or packages/db/drizzle"
+            exit 0
+          fi
+          echo "Schema/migration changes:"
+          printf '  %s\n' "${changed[@]}"
+
+          status=0
+          mapfile -t sql < <(git diff --name-only --diff-filter=AM HEAD^1 HEAD -- packages/db/prisma/migrations packages/db/drizzle | grep '\.sql$' || true)
+          if [ "${#sql[@]}" -gt 0 ]; then
+            npx --yes squawk-cli@2.75.0 --config .squawk.toml "${sql[@]}" || status=1
+          fi
+
+          if ! jq -e 'any(. == "migration")' <<<"$LABELS" >/dev/null; then
+            echo "::error::Schema/migration change: add the 'migration' label and release with the migration-first hold (docs/ops/migrations.md)"
+            status=1
+          fi
+          exit "$status"
+
+  # The one required check. Passes when every job passed, or was skipped on
+  # purpose (dependency-review and migration-lint outside pull requests).
+  ci-gate:
+    name: ci-gate
+    if: always()
+    needs:
+      [
+        static,
+        unit,
+        integration,
+        contract,
+        node22,
+        audit,
+        dependency-review,
+        openapi,
+        e2e,
+        sdk-compat,
+        migration-lint,
+      ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: All jobs passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          MAY_SKIP: dependency-review migration-lint
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          failed=$(echo "$NEEDS" | jq -r --arg may_skip "$MAY_SKIP" '
+            ($may_skip | split(" ")) as $skippable
+            | to_entries[]
+            | select(.value.result != "success")
+            | select(.value.result != "skipped" or (.key | IN($skippable[]) | not))
+            | .key' | tr '\n' ' ')
+          if [ -n "$failed" ]; then
+            echo "::error::not passed: $failed"
+            exit 1
+          fi

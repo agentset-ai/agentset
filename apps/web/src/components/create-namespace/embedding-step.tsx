@@ -251,7 +251,7 @@ export default function CreateNamespaceEmbeddingStep({
         </div>
 
         <DialogFooter className="flex-row items-center justify-between sm:justify-between">
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             Can't find the model you need?{" "}
             <a
               href="mailto:support@agentset.ai"

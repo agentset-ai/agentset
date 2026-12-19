@@ -7,10 +7,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@upstash/redis", () => ({
-  Redis: mocks.Redis.mockImplementation(() => ({
-    set: mocks.set,
-    get: mocks.get,
-  })),
+  // called with `new`, so the implementation can't be an arrow function
+  Redis: mocks.Redis.mockImplementation(function () {
+    return { set: mocks.set, get: mocks.get };
+  }),
 }));
 
 afterEach(() => {

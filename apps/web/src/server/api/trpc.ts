@@ -37,6 +37,9 @@ export const createTRPCContext = async (opts: { headers: Headers }) => {
   };
 };
 
+/** Message for unexpected errors; their details stay in the server logs */
+export const INTERNAL_ERROR_MESSAGE = "Something went wrong. Please try again.";
+
 /**
  * 2. INITIALIZATION
  *
@@ -47,12 +50,17 @@ export const createTRPCContext = async (opts: { headers: Headers }) => {
 const t = initTRPC.context<typeof createTRPCContext>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
+    const isInternal = error.code === "INTERNAL_SERVER_ERROR";
+
     return {
       ...shape,
+      message: isInternal ? INTERNAL_ERROR_MESSAGE : shape.message,
       data: {
         ...shape.data,
         zodError:
-          error.cause instanceof ZodError ? error.cause.flatten() : null,
+          !isInternal && error.cause instanceof ZodError
+            ? error.cause.flatten()
+            : null,
       },
     };
   },
@@ -124,23 +132,28 @@ const errorCodeToTRPCCode = (
 const timingMiddleware = t.middleware(async ({ next, path }) => {
   const start = Date.now();
 
-  try {
-    const result = await next();
+  const result = await next();
 
-    const end = Date.now();
-    console.log(`[TRPC] ${path} took ${end - start}ms to execute`);
+  const end = Date.now();
+  console.log(`[TRPC] ${path} took ${end - start}ms to execute`);
 
-    return result;
-  } catch (error) {
-    // Convert AgentsetApiError to TRPCError
-    if (error instanceof AgentsetApiError) {
-      throw new TRPCError({
-        code: errorCodeToTRPCCode(error.code),
-        message: error.message,
-      });
-    }
-    throw error;
+  return result;
+});
+
+/**
+ * Returns AgentsetApiErrors thrown by services with their own code and message
+ */
+const apiErrorMiddleware = t.middleware(async ({ next }) => {
+  const result = await next();
+
+  if (!result.ok && result.error.cause instanceof AgentsetApiError) {
+    throw new TRPCError({
+      code: errorCodeToTRPCCode(result.error.cause.code),
+      message: result.error.cause.message,
+    });
   }
+
+  return result;
 });
 
 /**
@@ -159,7 +172,9 @@ const providerErrorMiddleware = t.middleware(async ({ next }) => {
   return result;
 });
 
-const baseProcedure = t.procedure.use(providerErrorMiddleware);
+const baseProcedure = t.procedure
+  .use(providerErrorMiddleware)
+  .use(apiErrorMiddleware);
 
 /**
  * Public (unauthenticated) procedure

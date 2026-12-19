@@ -45,7 +45,7 @@ export const CitationButton = ({ ids }: { ids?: string }) => {
 
   if (chunks.length === 0)
     return (
-      <span className="text-muted-foreground text-xs">Unknown citation</span>
+      <span className="text-xs text-muted-foreground">Unknown citation</span>
     );
 
   return <ChunksCitationModal chunks={chunks} />;

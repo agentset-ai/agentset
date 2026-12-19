@@ -1,6 +1,5 @@
 import { AgentsetApiError, exceededLimitError } from "@/lib/api/errors";
 import { withNamespaceApiHandler } from "@/lib/api/handler";
-import { prefixId } from "@agentset/utils";
 import { makeApiSuccessResponse } from "@/lib/api/response";
 import { parseRequestBody } from "@/lib/api/utils";
 import {
@@ -14,6 +13,7 @@ import { getPaginationArgs, paginateResults } from "@/services/pagination";
 import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { isFreePlan } from "@agentset/stripe/plans";
+import { prefixId } from "@agentset/utils";
 
 export const GET = withNamespaceApiHandler(
   async ({ searchParams, namespace, tenantId, headers }) => {

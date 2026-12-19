@@ -1,0 +1,52 @@
+{
+  "op": "search",
+  "case": "quota-exceeded",
+  "title": "monthly retrievals used up -> 429 before body validation",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsfull/search",
+    "headers": {
+      "authorization": "Bearer agentset_eu_fullworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{}",
+      "$json": {}
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "60",
+      "x-ratelimit-remaining": "59",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "rate_limit_exceeded",
+        "message": "You've reached your monthly limit of 1000 retrievals on the Free plan. Please upgrade to add more retrievals.",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#rate-limit_exceeded"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

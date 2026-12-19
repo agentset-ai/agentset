@@ -39,11 +39,11 @@ export default function OrganizationInvoicesClient() {
           title="Back to billing"
           className="group flex items-center gap-2"
         >
-          <ChevronLeftIcon className="text-muted-foreground size-5" />
+          <ChevronLeftIcon className="size-5 text-muted-foreground" />
           <h2 className="text-xl font-medium">Invoices</h2>
         </Link>
 
-        <p className="text-muted-foreground mt-1 text-sm text-balance">
+        <p className="mt-1 text-sm text-balance text-muted-foreground">
           A history of all your invoices
         </p>
       </div>
@@ -97,7 +97,7 @@ const InvoiceCard = ({ invoice }: { invoice: Invoice }) => {
 
       <div className="text-left text-sm">
         <div className="font-medium">Total</div>
-        <div className="text-muted-foreground flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 text-muted-foreground">
           <span className="text-sm">
             {formatNumber(invoice.total / 100, "currency")}
           </span>

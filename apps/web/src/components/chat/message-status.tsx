@@ -288,7 +288,7 @@ const HostedMessageStatus = ({
 
   return (
     <div className="mt-4">
-      <div className="text-muted-foreground flex w-full items-center gap-0.5 text-sm">
+      <div className="flex w-full items-center gap-0.5 text-sm text-muted-foreground">
         <div className="relative overflow-hidden text-start">
           <AnimatePresence initial={false} mode="popLayout">
             <motion.div
@@ -302,7 +302,7 @@ const HostedMessageStatus = ({
               {showSearchIcon && (
                 <SearchIcon
                   aria-hidden="true"
-                  className="fill-muted-foreground/15 text-muted-foreground/60 size-4 shrink-0"
+                  className="size-4 shrink-0 fill-muted-foreground/15 text-muted-foreground/60"
                 />
               )}
               <Shimmer

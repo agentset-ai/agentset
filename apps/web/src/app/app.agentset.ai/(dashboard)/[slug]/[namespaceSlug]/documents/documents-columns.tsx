@@ -16,7 +16,7 @@ import { DocumentStatus } from "@agentset/db/browser";
 import { Badge } from "@agentset/ui/badge";
 import { Button } from "@agentset/ui/button";
 import { YouTubeIcon } from "@agentset/ui/icons/youtube";
-import TimestampTooltip from "@agentset/ui/timestamp-tooltip";
+import { TimestampTooltip } from "@agentset/ui/timestamp-tooltip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@agentset/ui/tooltip";
 import { capitalize } from "@agentset/utils";
 
@@ -70,7 +70,7 @@ const MimeType = ({
   return (
     <Tooltip>
       <TooltipTrigger>
-        <Icon className="text-muted-foreground size-5" />
+        <Icon className="size-5 text-muted-foreground" />
       </TooltipTrigger>
       <TooltipContent>{mimeType}</TooltipContent>
     </Tooltip>

@@ -1,0 +1,101 @@
+{
+  "op": "updateHosting",
+  "case": "logo-base64",
+  "title": "base64 PNG logo is uploaded; the old one deleted",
+  "region": "eu",
+  "request": {
+    "method": "PATCH",
+    "path": "/v1/namespace/nsdocs/hosting",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"logo\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\"}",
+      "$json": {
+        "logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "namespaceId": "ns_nsdocs",
+        "title": "Docs",
+        "slug": "docs-hosting",
+        "logo": "https://assets.agentset.invalid/namespaces/ns_nsdocs/hosting/logo_m9Ik2Bv",
+        "ogTitle": null,
+        "ogDescription": null,
+        "ogImage": "https://assets.agentset.invalid/namespaces/ns_nsdocs/hosting/og_image_world01",
+        "systemPrompt": null,
+        "exampleQuestions": ["What is Agentset?"],
+        "exampleSearchQueries": [],
+        "welcomeMessage": "Ask me about the docs",
+        "citationMetadataPath": null,
+        "searchEnabled": true,
+        "rerankConfig": {
+          "model": "cohere:rerank-v4.0-pro",
+          "limit": 15
+        },
+        "llmConfig": {
+          "model": "openai:gpt-5.5"
+        },
+        "topK": 50,
+        "protected": true,
+        "allowedEmails": [],
+        "allowedEmailDomains": [],
+        "createdAt": "2025-01-01T00:20:00.000Z",
+        "updatedAt": "<now>"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "Hosting",
+          "id": "hostingdocs",
+          "changes": {
+            "logo": [
+              "https://assets.agentset.invalid/namespaces/ns_nsdocs/hosting/logo_world01",
+              "https://assets.agentset.invalid/namespaces/ns_nsdocs/hosting/logo_m9Ik2Bv"
+            ],
+            "updatedAt": ["2025-01-01T00:20:00", "<now>"]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [
+      {
+        "op": "put",
+        "bucket": "agentset-test-assets",
+        "key": "namespaces/ns_nsdocs/hosting/logo_m9Ik2Bv",
+        "size": 70
+      },
+      {
+        "op": "delete",
+        "bucket": "agentset-test-assets",
+        "key": "namespaces/ns_nsdocs/hosting/logo_world01"
+      }
+    ],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": ["hosting:hostingdocs"]
+    },
+    "providers": []
+  }
+}

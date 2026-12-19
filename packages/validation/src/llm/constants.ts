@@ -27,7 +27,9 @@ export const LLM_MODEL_TO_PROVIDER: Record<LLM, keyof typeof LLM_PROVIDERS> =
   ) as Record<LLM, keyof typeof LLM_PROVIDERS>;
 
 type _LLMMap = {
-  [T in keyof typeof LLM_MODELS]: `${T}:${(typeof LLM_MODELS)[T][number]["model"]}`;
+  [
+    T in keyof typeof LLM_MODELS
+  ]: `${T}:${(typeof LLM_MODELS)[T][number]["model"]}`;
 };
 
 export type LLM = _LLMMap[keyof _LLMMap];

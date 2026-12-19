@@ -15,13 +15,6 @@ import type { AgenticToolContext } from "./tools";
 import { resolveSystemPrompt } from "./prompts";
 import { agenticTools } from "./tools";
 
-export type { AgenticToolContext, SearchToolConfig } from "./tools";
-export {
-  AGENTIC_SYSTEM_PROMPT,
-  isKnownDefaultPrompt,
-  resolveSystemPrompt,
-} from "./prompts";
-
 // stop after 20 steps
 const MAX_STEPS = 20;
 

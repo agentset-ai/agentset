@@ -57,7 +57,7 @@ Triggered when organization settings are updated.
 
 ```typescript
 {
-  id: string;           // Organization ID
+  id: string; // Organization ID
   nameChanged: boolean; // Whether the name was changed
   slugChanged: boolean; // Whether the slug was changed
 }
@@ -98,8 +98,8 @@ Triggered when a namespace is successfully deleted.
 
 ```typescript
 {
-  id: string;            // Namespace ID
-  name: string;          // Namespace name
+  id: string; // Namespace ID
+  name: string; // Namespace name
   organizationId: string; // Parent organization ID
 }
 ```
@@ -139,9 +139,9 @@ Triggered when a document is successfully deleted.
 
 ```typescript
 {
-  documentId: string;  // Document ID
+  documentId: string; // Document ID
   namespaceId: string; // Namespace ID
-  status: string;      // Document status at time of deletion
+  status: string; // Document status at time of deletion
 }
 ```
 
@@ -157,9 +157,9 @@ Triggered when a user sends a message in either the playground or hosted chat.
 
 ```typescript
 {
-  type: "playground" | "hosted";  // Chat interface type
-  messageLength: number;          // Length of the message in characters
-  hasExistingMessages: boolean;   // Whether there were previous messages in the conversation
+  type: "playground" | "hosted"; // Chat interface type
+  messageLength: number; // Length of the message in characters
+  hasExistingMessages: boolean; // Whether there were previous messages in the conversation
 }
 ```
 
@@ -206,7 +206,7 @@ Triggered when a new API key is successfully created.
 
 ```typescript
 {
-  orgId: string;        // Organization ID
+  orgId: string; // Organization ID
   scope: "all" | string; // API key scope
 }
 ```
@@ -248,8 +248,8 @@ Triggered when a user clicks to invite a new member to their organization.
 ```typescript
 {
   organizationId: string; // Organization ID
-  email: string;          // Email address of the invited member
-  role: string;           // Role being assigned ("admin" | "member")
+  email: string; // Email address of the invited member
+  role: string; // Role being assigned ("admin" | "member")
 }
 ```
 
@@ -263,10 +263,10 @@ Triggered when a user accepts an organization invitation.
 
 ```typescript
 {
-  invitationId: string;     // Invitation ID
-  organizationId: string;   // Organization ID
-  role: string;             // Role assigned to the member
-  email: string;            // Email address of the invited member
+  invitationId: string; // Invitation ID
+  organizationId: string; // Organization ID
+  role: string; // Role assigned to the member
+  email: string; // Email address of the invited member
 }
 ```
 
@@ -280,10 +280,10 @@ Triggered when a user rejects an organization invitation.
 
 ```typescript
 {
-  invitationId: string;     // Invitation ID
-  organizationId: string;   // Organization ID
-  role: string;             // Role that was offered
-  email: string;            // Email address of the invited member
+  invitationId: string; // Invitation ID
+  organizationId: string; // Organization ID
+  role: string; // Role that was offered
+  email: string; // Email address of the invited member
 }
 ```
 
@@ -298,7 +298,7 @@ Triggered when an admin revokes a pending invitation.
 ```typescript
 {
   organizationId: string; // Organization ID
-  invitationId: string;   // Invitation ID being revoked
+  invitationId: string; // Invitation ID being revoked
 }
 ```
 
@@ -313,7 +313,7 @@ Triggered when a member is removed from an organization (or leaves).
 ```typescript
 {
   organizationId: string; // Organization ID
-  memberId: string;       // Member ID being removed
+  memberId: string; // Member ID being removed
   isCurrentMember: boolean; // Whether the current user is removing themselves
 }
 ```
@@ -329,9 +329,9 @@ Triggered when a member's role is updated in an organization.
 ```typescript
 {
   organizationId: string; // Organization ID
-  memberId: string;       // Member ID being updated
-  oldRole: string;        // Previous role
-  newRole: string;        // New role
+  memberId: string; // Member ID being updated
+  oldRole: string; // Previous role
+  newRole: string; // New role
 }
 ```
 
@@ -347,8 +347,8 @@ Triggered when a custom domain is added to a hosting configuration.
 
 ```typescript
 {
-  domain: string;       // Domain name added
-  namespaceId: string;  // Namespace ID
+  domain: string; // Domain name added
+  namespaceId: string; // Namespace ID
 }
 ```
 
@@ -362,8 +362,8 @@ Triggered when a custom domain is removed from a hosting configuration.
 
 ```typescript
 {
-  domain: string;       // Domain name removed
-  namespaceId: string;  // Namespace ID
+  domain: string; // Domain name removed
+  namespaceId: string; // Namespace ID
 }
 ```
 
@@ -380,7 +380,7 @@ Triggered when a user performs a search in the playground search interface.
 ```typescript
 {
   namespaceId: string; // Namespace ID where search was performed
-  query: string;       // Search query entered
+  query: string; // Search query entered
 }
 ```
 
@@ -396,8 +396,8 @@ Triggered when a user clicks to upgrade their billing plan.
 
 ```typescript
 {
-  organizationId: string;     // Organization ID
-  plan: string;               // Plan being upgraded to
+  organizationId: string; // Organization ID
+  plan: string; // Plan being upgraded to
   period: "monthly" | "yearly"; // Billing period selected
 }
 ```
@@ -460,14 +460,14 @@ Triggered when hosting configuration for a namespace is updated.
 
 ```typescript
 {
-  namespaceId: string;                    // Namespace ID
-  slug: string;                           // Hosting slug
-  protected: boolean;                     // Whether hosting is password protected
-  searchEnabled: boolean;                 // Whether search functionality is enabled
-  hasCustomPrompt: boolean;               // Whether a custom system prompt is set
-  hasWelcomeMessage: boolean;             // Whether a welcome message is set
-  exampleQuestionsCount: number;          // Number of example questions configured
-  exampleSearchQueriesCount: number;      // Number of example search queries configured
+  namespaceId: string; // Namespace ID
+  slug: string; // Hosting slug
+  protected: boolean; // Whether hosting is password protected
+  searchEnabled: boolean; // Whether search functionality is enabled
+  hasCustomPrompt: boolean; // Whether a custom system prompt is set
+  hasWelcomeMessage: boolean; // Whether a welcome message is set
+  exampleQuestionsCount: number; // Number of example questions configured
+  exampleSearchQueriesCount: number; // Number of example search queries configured
 }
 ```
 

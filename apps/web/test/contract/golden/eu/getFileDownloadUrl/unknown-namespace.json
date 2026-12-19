@@ -1,0 +1,47 @@
+{
+  "op": "getFileDownloadUrl",
+  "case": "unknown-namespace",
+  "title": "unknown namespace -> 401 (not 404)",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/ns_nsmissing/documents/doc_docfile/file-download-url",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "unauthorized",
+        "message": "Unauthorized: You don't have access to this namespace.",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#unauthorized"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

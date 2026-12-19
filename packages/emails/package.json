@@ -11,9 +11,7 @@
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "dev:emails": "email dev -p 3001 --dir ./src/templates",
     "export": "email export --dir ./src/templates",
-    "format": "prettier --check . --ignore-path ../../.gitignore",
-    "lint": "eslint",
-    "typecheck": "tsc --noEmit --emitDeclarationOnly false"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@react-email/components": "^1.0.1",
@@ -29,12 +27,14 @@
     "@agentset/prettier-config": "workspace:*",
     "@agentset/tsconfig": "workspace:*",
     "@react-email/preview-server": "5.0.7",
+    "@types/node": "catalog:",
     "@types/react": "catalog:react19",
     "@types/react-dom": "catalog:react19",
     "eslint": "catalog:",
     "prettier": "catalog:",
     "react-email": "^5.0.7",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.53.0"
   },
   "prettier": "@agentset/prettier-config"
 }

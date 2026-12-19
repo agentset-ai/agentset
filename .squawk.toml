@@ -1,0 +1,13 @@
+# squawk (https://squawkhq.com): lint for new migration SQL, run by
+# .github/workflows/migration-lint.yml. Silence a reviewed finding in the file:
+#   -- squawk-ignore <rule>        (next statement; say why on the line above)
+pg_version = "17.0"
+excluded_rules = [
+  # Prisma emits plain CREATE/ALTER; migrations run once, in order
+  "prefer-robust-stmts",
+  # schema-wide type choices (Prisma DateTime -> timestamp(3), Int -> integer)
+  "prefer-timestamp-tz",
+  "prefer-bigint-over-int",
+  # Prisma appends enum values without BEFORE/AFTER
+  "require-enum-value-ordering",
+]

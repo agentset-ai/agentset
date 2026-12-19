@@ -1,0 +1,42 @@
+# CI
+
+`.github/workflows/ci.yml` runs on every pull request (label changes included) and every push to `main`. The required check is `ci-gate`, which covers every job below. `deploy.yml` runs after a green `CI` on `main`.
+
+| Job                 | Checks                                                                                                                                          | Locally                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `static`            | `bun run ci:static` (format, lint, sherif, typecheck), lint suppressions never grow vs the base (`scripts/lint-ratchet.ts`), actionlint, zizmor | `bun run ci:static`, `actionlint`, `zizmor .github` |
+| `unit`              | `bun run test`, only affected packages on PRs; on `main` also `bun run test:coverage`, uploaded as the `coverage` artifact                      | `bun run test`                                      |
+| `integration`       | `bun run test:integration` on Postgres 17 + Redis 7 + SRH (`tooling/test-utils/compose.yml`), in `UTC` and `Africa/Cairo`                       | see `tooling/test-utils/README.md`                  |
+| `contract`          | `bun run test:contract`: public API goldens, US + EU, both mounts                                                                               | same services                                       |
+| `node22`            | unit suites and the goldens on Node 22, the Trigger.dev runtime until it moves to node-24                                                       |                                                     |
+| `audit`             | high and critical `bun audit` advisories, minus `.github/audit-ignore.txt`                                                                      | `bun scripts/audit-deps.ts`                         |
+| `dependency-review` | new dependencies with high advisories (PRs only)                                                                                                |                                                     |
+| `openapi`           | `openapi/us.json` and `openapi/eu.json` equal the generator output; `oasdiff breaking` against the base branch fails on any error-level change  | `bun run openapi:check`                             |
+| `e2e (us\|eu)`      | Playwright against `next build && next start`, external services faked; PRs: US full + EU `@smoke`, `main`: both full                           | `bun run e2e` (see `apps/web/playwright.config.ts`) |
+| `sdk-compat`        | TS `agentset@1.9.1` + Python `agentset==0.7.1` against the US build; `e2e/sdk/expected-failures.json` only shrinks                              | `bun run e2e:sdk`                                   |
+| `migration-lint`    | PRs touching `packages/db/prisma` or `packages/db/drizzle`: squawk on new migration SQL and the `migration` label (PRs only)                    |                                                     |
+| `ci-gate`           | every job passed (`dependency-review` and `migration-lint` skip outside PRs)                                                                    |                                                     |
+
+## Changing the public API
+
+1. Change the schemas, then `bun run openapi:gen` and commit `openapi/`.
+2. A breaking change needs a decision id and a docs changelog entry, and an `err-ignore` entry wired up in `.oasdiff.yaml` (see the comment there).
+
+`scripts/openapi-hash.sh` prints a key-order independent hash, to compare a served `/openapi.json` with `openapi/<region>.json`.
+
+## Audit ignore list
+
+`.github/audit-ignore.txt` holds the accepted advisories, each with an expiry date. An unlisted high or critical advisory fails `audit`, and so does an expired entry: upgrade the package (`bun audit fix`) or check the advisory again and renew the date. Entries that no longer apply are reported; delete them.
+
+## Workflow rules
+
+- Top-level `permissions: {}`; each job asks for what it needs.
+- Actions pinned by commit SHA (Renovate bumps the digests); every checkout has `persist-credentials: false`.
+- No secrets at install: `DATABASE_URL` is a dummy that only `prisma generate` reads.
+- Turbo remote cache needs the `TURBO_TOKEN` secret and `TURBO_TEAM` variable, and is used only on pushes to `main`: the token can write, and PR code (Renovate bumps included) must not be able to poison the cache. PRs use the local cache only.
+- A newer push cancels the running CI for the same PR or branch, `main` included.
+- Workflow changes must pass actionlint and zizmor (both run in `static`).
+
+## Renovate
+
+`renovate.json`: weekly (Monday before 06:00 UTC), 3-day minimum release age, monthly lockfile maintenance. Security fixes skip the wait and get the `security` label. Majors wait for approval on the dependency dashboard. GR5 packages are pinned exactly; lockstep sets (trigger.dev, oRPC, drizzle, TanStack + Vite + Nitro, better-auth, AI SDK, zod) come as one PR each. Node version bumps are manual.
