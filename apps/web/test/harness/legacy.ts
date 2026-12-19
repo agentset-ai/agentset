@@ -8,7 +8,12 @@ import { NextRequest } from "next/server";
 import { vi } from "vitest";
 
 import type { Region } from "@agentset/test-utils/region";
-import { installFakes, vercelFunctionsFake } from "@agentset/test-utils/fakes";
+import { flushWorkerRedis, truncateAll } from "@agentset/test-utils";
+import {
+  installFakes,
+  resetFakes,
+  vercelFunctionsFake,
+} from "@agentset/test-utils/fakes";
 import { importForRegion } from "@agentset/test-utils/region";
 
 type RouteModule = Partial<
@@ -107,8 +112,10 @@ export const toNextRequest = (request: ApiRequest, mount: Mount) => {
   });
 };
 
-export interface LegacyApp {
+export interface LegacyApp<M = undefined> {
   region: Region;
+  /** Extra modules loaded in the same module graph (see loadLegacyApp). */
+  modules: M;
   /** Dispatches like Next's router; waits for after()/waitUntil work. */
   fetch: (request: ApiRequest, mount?: Mount) => Promise<Response>;
   dispose: () => Promise<void>;
@@ -118,9 +125,12 @@ export interface LegacyApp {
  * Loads the legacy API as the region's deployment runs it. Keep the env
  * stubbed (no vi.unstubAllEnvs) until dispose: some modules read it lazily.
  */
-export const loadLegacyApp = async (region: Region): Promise<LegacyApp> => {
+export const loadLegacyApp = async <M = undefined>(
+  region: Region,
+  loadModules?: () => Promise<M>,
+): Promise<LegacyApp<M>> => {
   installFakes();
-  const { routes, db } = await importForRegion(
+  const { routes, db, modules } = await importForRegion(
     region,
     async () => {
       const entries = await Promise.all(
@@ -130,13 +140,15 @@ export const loadLegacyApp = async (region: Region): Promise<LegacyApp> => {
         ),
       );
       const { db } = await import("@agentset/db/client");
-      return { routes: Object.fromEntries(entries), db };
+      const modules = (await loadModules?.()) as M;
+      return { routes: Object.fromEntries(entries), db, modules };
     },
     { env: "harness" },
   );
 
   return {
     region,
+    modules,
     fetch: async (request, mount = "api") => {
       const pathname = request.path.split("?")[0]!;
       const match = matchRoute(pathname);
@@ -159,3 +171,17 @@ export const loadLegacyApp = async (region: Region): Promise<LegacyApp> => {
     },
   };
 };
+
+/** Empty database, Redis and fakes (the app's caches included). */
+export const resetState = async () => {
+  await vercelFunctionsFake.drain();
+  await truncateAll();
+  await flushWorkerRedis();
+  resetFakes();
+};
+
+export const readJson = async (response: Response) =>
+  JSON.parse(await response.text()) as Record<string, unknown> & {
+    data?: unknown;
+    error?: { code: string; message: string; doc_url?: string };
+  };

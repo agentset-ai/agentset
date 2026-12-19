@@ -5,7 +5,8 @@ import type { UserWorkspaceConfig } from "vitest/config";
  * Test projects of the web app. Each has its own config file today
  * (vitest.config.ts, vitest.integration.config.ts, vitest.contract.config.ts)
  * so `vitest run` stays unit-only; on Vitest 5 they become `test.projects`
- * entries selected with `--project`.
+ * entries selected with `--project` (root-level options such as `silent`
+ * stay in the root config).
  */
 const alias = { "@": fileURLToPath(new URL("./src", import.meta.url)) };
 
