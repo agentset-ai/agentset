@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "@agentset/utils": "workspace:*",
-    "@aws-sdk/client-s3": "^3.772.0",
-    "@aws-sdk/s3-request-presigner": "^3.772.0",
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/s3-request-presigner": "^3.1194.0",
     "@t3-oss/env-nextjs": "catalog:",
     "zod": "catalog:"
   },

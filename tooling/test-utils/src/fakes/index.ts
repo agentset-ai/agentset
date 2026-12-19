@@ -30,6 +30,7 @@ export * from "./posthog";
 export * from "./random";
 export * from "./resend";
 export * from "./s3";
+export * from "./s3-recorder";
 export * from "./stripe";
 export * from "./tinybird";
 export * from "./trigger";
