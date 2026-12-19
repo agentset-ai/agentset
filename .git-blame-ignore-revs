@@ -1,0 +1,5 @@
+# Formatting-only commits, skipped by `git blame` (GitHub reads this file).
+# Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format repository with bun fmt
+e21a3f6fd485bfa579f347c42de566579629e93d
