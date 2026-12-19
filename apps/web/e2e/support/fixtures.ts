@@ -5,6 +5,7 @@
  * - `tenant`: a fresh org + owner + API key + namespace per test;
  * - `loginAs(userId)`: a real session cookie in the browser (testUtils).
  */
+import { randomBytes } from "node:crypto";
 import type { BrowserContext, Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 
@@ -34,7 +35,19 @@ interface Fixtures {
   pageErrors: string[];
 }
 
+/**
+ * Every test is its own client address: better-auth rate-limits sign-in
+ * emails per IP, and all browsers would otherwise share 127.0.0.1.
+ */
+const clientIp = () => {
+  const [a, b] = randomBytes(2);
+  return `198.18.${a}.${b}`;
+};
+
 export const test = base.extend<Fixtures>({
+  extraHTTPHeaders: async ({ extraHTTPHeaders }, provide) => {
+    await provide({ ...extraHTTPHeaders, "x-forwarded-for": clientIp() });
+  },
   context: async ({ context }, provide) => {
     await proxyUploads(context);
     await provide(context);
