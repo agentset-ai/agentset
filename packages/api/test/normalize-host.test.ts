@@ -19,6 +19,9 @@ describe("normalizeHost", () => {
     ["acme.localhost:3000", "acme.localhost:3000"],
     ["WWW.Acme.localhost:3000", "acme.localhost:3000"],
     ["localhost:3000", "localhost:3000"],
+    // a trailing dot stays, so routing never serves a host the session
+    // binding (exact host) and the auth instances treat as another one
+    ["docs.example.com.", "docs.example.com."],
     [" docs.example.com ", "docs.example.com"],
   ])("%j → %j", (host, expected) => {
     expect(normalizeHost(host)).toBe(expected);
