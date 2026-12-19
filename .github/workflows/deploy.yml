@@ -122,11 +122,11 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
+      # no lifecycle scripts next to DB credentials; the Prisma CLI fetches
+      # its schema engine on first use
       - name: Install
         if: steps.commit.outputs.current == 'true'
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci # dummy, for prisma generate
-        run: bun install --frozen-lockfile
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Pending migrations
         id: status
@@ -197,11 +197,11 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
+      # no lifecycle scripts next to DB credentials; the Prisma CLI fetches
+      # its schema engine on first use
       - name: Install
         if: steps.commit.outputs.current == 'true'
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci # dummy, for prisma generate
-        run: bun install --frozen-lockfile
+        run: bun install --frozen-lockfile --ignore-scripts
 
       # host/region guard, timeouts and EU TLS: scripts/ci/db-migrate.ts
       - name: Apply migrations
