@@ -136,6 +136,14 @@ const ROWS: Row[] = [
     status: 307,
     location: "/login",
   },
+  {
+    id: "H2",
+    desc: `*.vercel.app sitemap lists the app host (${region.toUpperCase()})`,
+    host: HOSTS.preview,
+    path: "/sitemap.xml",
+    status: 200,
+    contains: `<loc>https://${app}</loc>`,
+  },
 
   // A1–A4 app host
   {

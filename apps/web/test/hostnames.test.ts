@@ -225,21 +225,39 @@ describe("request hosts", () => {
     expect(middleware.parse(request(host)).domain).toBe(domain);
   });
 
-  it.each<[Scenario, string]>([
+  // F-3: the sitemap of a deployment URL lists the app host, like parse()
+  // (US listed the short domain before L3-01)
+  it.each<[string, Scenario, string, string]>([
     [
+      "us",
       { region: "us", env: { NEXT_PUBLIC_VERCEL_ENV: "production" } },
-      "https://agentset.ai",
+      "x.vercel.app",
+      "https://app.agentset.ai",
     ],
     [
+      "us preview",
+      { region: "us", env: { NEXT_PUBLIC_VERCEL_ENV: "preview" } },
+      "x.vercel.app",
+      "https://staging.agentset.ai",
+    ],
+    [
+      "eu",
       {
         region: "eu",
         env: { NEXT_PUBLIC_VERCEL_ENV: "production", ...EU_HOSTNAMES },
       },
+      "x.vercel.app",
       "https://eu.agentset.ai",
     ],
-  ])("builds the sitemap url on %j", async (scenario, url) => {
+    [
+      "a custom domain",
+      { region: "us", env: { NEXT_PUBLIC_VERCEL_ENV: "production" } },
+      "docs.example.com",
+      "https://docs.example.com",
+    ],
+  ])("builds the sitemap url on %s", async (_label, scenario, host, url) => {
     vi.doMock("next/headers", () => ({
-      headers: () => Promise.resolve(new Headers({ host: "x.vercel.app" })),
+      headers: () => Promise.resolve(new Headers({ host })),
     }));
     await load(scenario);
     const { default: sitemap } = await import("@/app/sitemap");
