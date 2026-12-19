@@ -56,13 +56,6 @@ export const uploadedImageSchema = z
   ])
   .transform((v) => v || null);
 
-export const publicHostedImageSchema = z
-  .url()
-  .trim()
-  .refine((url) => url.startsWith("http://") || url.startsWith("https://"), {
-    message: "Image URL must start with http:// or https://",
-  });
-
 export const slugSchema = z
   .string()
   .min(2, "Slug must be at least 2 characters")

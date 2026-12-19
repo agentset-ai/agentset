@@ -1,12 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, Suspense, useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { useWelcomeModal } from "./welcome-modal";
-
-export const ModalContext = createContext<{}>({});
 
 export function ModalProvider({ children }: { children: ReactNode }) {
   return (
@@ -28,9 +26,9 @@ function ModalProviderClient({ children }: { children: ReactNode }) {
   }, [searchParams]);
 
   return (
-    <ModalContext.Provider value={{}}>
+    <>
       <WelcomeModal />
       {children}
-    </ModalContext.Provider>
+    </>
   );
 }

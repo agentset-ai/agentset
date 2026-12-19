@@ -2,7 +2,7 @@
 
 import type { AppRouter } from "@/server/api/root";
 import type { QueryClient } from "@tanstack/react-query";
-import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
+import type { inferRouterOutputs } from "@trpc/server";
 import { env } from "@/env";
 import { getBaseUrl } from "@/lib/utils";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -48,13 +48,6 @@ export const trpcClient = createTRPCClient<AppRouter>({
     }),
   ],
 });
-
-/**
- * Inference helper for inputs.
- *
- * @example type HelloInput = RouterInputs['example']['hello']
- */
-export type RouterInputs = inferRouterInputs<AppRouter>;
 
 /**
  * Inference helper for outputs.

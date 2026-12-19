@@ -20,9 +20,6 @@ import { documentEventDataSchema, ingestJobEventDataSchema } from "./schemas";
 
 type TriggerSendWebhookFn = typeof triggerSendWebhook;
 
-export type DocumentWebhookInput = DocumentEventPayload;
-export type IngestJobWebhookInput = IngestJobEventPayload;
-
 export const transformDocumentEventData = (
   document: DocumentEventPayload,
 ): z.infer<typeof documentEventDataSchema> => {

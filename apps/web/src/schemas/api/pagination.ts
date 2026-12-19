@@ -26,12 +26,3 @@ export const paginationSchema = z.object({
     .optional()
     .default(30),
 });
-
-export const paginationResponseSchema = <T>(recordSchema: z.ZodSchema<T>) =>
-  z.object({
-    records: z.array(recordSchema).describe("The records to return."),
-    nextCursor: z
-      .string()
-      .nullable()
-      .describe("The next cursor to paginate by."),
-  });
