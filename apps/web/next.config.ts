@@ -56,6 +56,10 @@ const makeConfig = async (): Promise<NextConfig> => {
     /** We already do linting and typechecking as separate tasks in CI */
     typescript: { ignoreBuildErrors: true },
 
+    /** Keep `next dev` from writing an untracked AGENTS.md or upgrade nudges */
+    agentRules: false,
+    experimental: { agentUpgrade: false },
+
     async rewrites() {
       if (!REGION_FEATURES.productAnalytics) return [];
 

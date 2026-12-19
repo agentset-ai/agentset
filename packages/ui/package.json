@@ -89,7 +89,7 @@
   },
   "peerDependencies": {
     "ai": "catalog:",
-    "next": "^16.1.6",
+    "next": "^16.5.3",
     "react": "catalog:react19"
   },
   "devDependencies": {
