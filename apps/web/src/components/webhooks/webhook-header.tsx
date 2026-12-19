@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { DeleteConfirmationDialog } from "@/components/delete-confirmation";
 import { useOrganization } from "@/hooks/use-organization";
+import { Link, useRouter, useSelectedLayoutSegment } from "@/lib/navigation";
 import { useTRPC } from "@/trpc/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {

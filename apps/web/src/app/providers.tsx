@@ -1,7 +1,7 @@
 "use client";
 
+import { NavigationProgressProvider } from "@/lib/navigation/progress";
 import { TRPCReactProvider } from "@/trpc/react";
-import { ProgressProvider } from "@bprogress/next/app";
 
 import { Toaster } from "@agentset/ui/sonner";
 import { ThemeProvider } from "@agentset/ui/theme-provider";
@@ -15,7 +15,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       enableSystem={false}
       disableTransitionOnChange
     >
-      <ProgressProvider
+      <NavigationProgressProvider
         height="4px"
         color="var(--primary)"
         options={{ showSpinner: false }}
@@ -24,7 +24,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         <TRPCReactProvider>
           <TooltipProvider>{children}</TooltipProvider>
         </TRPCReactProvider>
-      </ProgressProvider>
+      </NavigationProgressProvider>
 
       <Toaster />
     </ThemeProvider>

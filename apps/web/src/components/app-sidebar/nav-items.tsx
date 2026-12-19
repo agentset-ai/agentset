@@ -1,9 +1,9 @@
 "use client";
 
+import type { ElementType } from "react";
 import { Fragment } from "react";
-import Link from "next/link";
-import { useParams, usePathname, useRouter } from "next/navigation";
 import { useOrganization } from "@/hooks/use-organization";
+import { Link, useParams, usePathname, useRouter } from "@/lib/navigation";
 import { ArrowUpRightIcon, ChevronRightIcon } from "lucide-react";
 
 import {
@@ -64,7 +64,7 @@ export function NavItems({
             ? processUrl(item.url, slug as string, namespaceSlug as string)
             : null;
 
-          const Comp = url ? Link : Fragment;
+          const Comp: ElementType = url ? Link : Fragment;
 
           if (!item.items && (!item.adminOnly || isAdmin)) {
             return (
@@ -76,13 +76,13 @@ export function NavItems({
               >
                 <Comp
                   {...(url
-                    ? ({
+                    ? {
                         href: url,
                         target: item.external ? "_blank" : undefined,
                         onMouseEnter: () => {
                           router.prefetch(url);
                         },
-                      } as any)
+                      }
                     : {})}
                 >
                   {item.icon && <item.icon />}
@@ -105,10 +105,10 @@ export function NavItems({
                   <SidebarMenuButton tooltip={item.title} asChild={!!url}>
                     <Comp
                       {...(url
-                        ? ({
+                        ? {
                             href: url,
                             target: item.external ? "_blank" : undefined,
-                          } as any)
+                          }
                         : {})}
                     >
                       {item.icon && <item.icon />}

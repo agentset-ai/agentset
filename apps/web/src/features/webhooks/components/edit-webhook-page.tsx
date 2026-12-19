@@ -1,8 +1,8 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import AddEditWebhookForm from "@/components/webhooks/add-edit-webhook-form";
 import { useOrganization } from "@/hooks/use-organization";
+import { useParams } from "@/lib/navigation";
 import { useTRPC } from "@/trpc/react";
 import { useQuery } from "@tanstack/react-query";
 

@@ -1,8 +1,8 @@
 "use client";
 
 import type { RouterOutputs } from "@/trpc/react";
-import Link from "next/link";
 import { useOrganization } from "@/hooks/use-organization";
+import { Link } from "@/lib/navigation";
 import { formatNumber } from "@/lib/utils";
 import { useTRPC } from "@/trpc/react";
 import { useQuery } from "@tanstack/react-query";

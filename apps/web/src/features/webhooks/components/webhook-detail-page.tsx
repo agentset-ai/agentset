@@ -1,8 +1,8 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import WebhookEvents from "@/components/webhooks/webhook-events";
 import { useOrganization } from "@/hooks/use-organization";
+import { useParams } from "@/lib/navigation";
 import { WebhookIcon } from "lucide-react";
 
 import { EmptyState } from "@agentset/ui/empty-state";

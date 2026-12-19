@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useHosting } from "@/contexts/hosting-context";
 import { logEvent } from "@/lib/analytics";
 import { HOSTING_PREFIX } from "@/lib/constants";
+import { Link, usePathname } from "@/lib/navigation";
 import { useChatProperty } from "ai-sdk-zustand";
 import { PlusIcon } from "lucide-react";
 

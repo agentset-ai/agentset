@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { useRouter } from "next/navigation";
 import { useSession } from "@/hooks/use-session";
 import { authClient } from "@/lib/auth-client";
 import { Session } from "@/lib/auth-types";
+import { useRouter } from "@/lib/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { LaptopIcon, SmartphoneIcon } from "lucide-react";
 import { toast } from "sonner";

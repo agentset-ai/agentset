@@ -4,8 +4,8 @@ import { DeleteConfirmation } from "@/components/delete-confirmation";
 import { useNamespace } from "@/hooks/use-namespace";
 import { useOrganization } from "@/hooks/use-organization";
 import { logEvent } from "@/lib/analytics";
+import { useRouter } from "@/lib/navigation";
 import { useTRPC } from "@/trpc/react";
-import { useRouter } from "@bprogress/next/app";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 

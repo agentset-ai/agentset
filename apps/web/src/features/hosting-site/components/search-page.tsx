@@ -1,8 +1,8 @@
 "use client";
 
-import { notFound } from "next/navigation";
 import SearchChunk from "@/components/search-chunk";
 import { useHosting } from "@/contexts/hosting-context";
+import { notFound } from "@/lib/navigation";
 import { SearchIcon } from "lucide-react";
 import { motion } from "motion/react";
 

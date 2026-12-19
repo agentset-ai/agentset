@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import WebhookCard from "@/components/webhooks/webhook-card";
 import WebhookSkeleton from "@/components/webhooks/webhook-skeleton";
 import { useOrganization } from "@/hooks/use-organization";
 import { useWebhooks } from "@/hooks/use-webhooks";
+import { Link } from "@/lib/navigation";
 import { WebhookIcon } from "lucide-react";
 
 import { isFreePlan } from "@agentset/stripe/plans";

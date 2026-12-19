@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/lib/navigation";
 import { CheckIcon } from "lucide-react";
 
 import { cn } from "@agentset/ui/cn";

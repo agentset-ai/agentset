@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useCal } from "@/hooks/use-cal";
 import { useOrganization } from "@/hooks/use-organization";
+import { Link } from "@/lib/navigation";
 import { ChevronLeftIcon } from "lucide-react";
 
 import {

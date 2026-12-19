@@ -1,7 +1,7 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import WebhookHeader from "@/components/webhooks/webhook-header";
+import { useParams } from "@/lib/navigation";
 
 export default function WebhookDetailLayout({
   children,

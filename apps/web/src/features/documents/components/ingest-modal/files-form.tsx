@@ -1,10 +1,10 @@
 import type { UseFormReturn } from "react-hook-form";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useOrganization } from "@/hooks/use-organization";
 import { useUploadFiles } from "@/hooks/use-upload";
 import { useZodForm } from "@/hooks/use-zod-form";
 import { SUPPORTED_TYPES } from "@/lib/file-types";
+import { Link } from "@/lib/navigation";
 import { getMaxUploadSize, uploadSizeLimitMessage } from "@/lib/upload-limits";
 import { toast } from "sonner";
 import { z } from "zod/v4";

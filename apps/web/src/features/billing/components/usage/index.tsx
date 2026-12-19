@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
 import {
   formatResetDate,
   PagesUsageTooltipContent,
   useNextCycleResetDate,
 } from "@/components/pages-usage-tooltip";
 import { useOrganization } from "@/hooks/use-organization";
+import { Link } from "@/lib/navigation";
 import { formatNumber } from "@/lib/utils";
 import NumberFlow from "@number-flow/react";
 import { BookIcon, PlugIcon, SearchIcon } from "lucide-react";

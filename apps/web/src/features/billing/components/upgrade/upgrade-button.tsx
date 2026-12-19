@@ -1,9 +1,9 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useOrganization } from "@/hooks/use-organization";
 import { logEvent } from "@/lib/analytics";
+import { usePathname, useSearchParams } from "@/lib/navigation";
 import { getBaseUrl } from "@/lib/utils";
 import { useTRPC } from "@/trpc/react";
 import { useMutation } from "@tanstack/react-query";
@@ -23,7 +23,6 @@ export function UpgradePlanButton({
   plan: string;
   period: "monthly" | "yearly";
 } & Partial<ComponentProps<typeof Button>>) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const trpc = useTRPC();
@@ -33,7 +32,7 @@ export function UpgradePlanButton({
     trpc.billing.upgrade.mutationOptions({
       onSuccess: async (data) => {
         if (data.url) {
-          router.push(data.url);
+          window.location.assign(data.url);
         } else if (data.sessionId) {
           const stripe = await getStripe();
           void stripe?.redirectToCheckout({ sessionId: data.sessionId });

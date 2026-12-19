@@ -32,11 +32,6 @@
       "count": 1
     }
   },
-  "apps/web/src/components/app-sidebar/nav-items.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
   "apps/web/src/components/app-sidebar/org-switcher/create-org-dialog.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1

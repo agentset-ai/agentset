@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useOrganization } from "@/hooks/use-organization";
 import { useTRPC } from "@/trpc/react";
-import { useRouter } from "@bprogress/next/app";
 import { useMutation } from "@tanstack/react-query";
 import { CalendarSyncIcon, MoreVerticalIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -19,7 +18,6 @@ import {
 export default function SubscriptionMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const { id } = useOrganization();
-  const router = useRouter();
   const trpc = useTRPC();
 
   const { mutateAsync: cancelSubscription, isPending: isCancelling } =
@@ -48,7 +46,7 @@ export default function SubscriptionMenu() {
     const method = cancel ? cancelSubscription : manageSubscription;
     const portalUrl = await method({ orgId: id });
 
-    router.push(portalUrl);
+    window.location.assign(portalUrl);
   };
 
   return (

@@ -1,6 +1,5 @@
 import { useCallback } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useRouter } from "@bprogress/next/app";
+import { usePathname, useRouter, useSearchParams } from "@/lib/navigation";
 
 export function useRouterStuff() {
   const pathname = usePathname();

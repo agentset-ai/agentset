@@ -4,7 +4,7 @@ import { Fragment, useEffect } from "react";
 import { useZodForm } from "@/hooks/use-zod-form";
 import { logEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
-import { useRouter } from "@bprogress/next/app";
+import { useRouter } from "@/lib/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod/v4";

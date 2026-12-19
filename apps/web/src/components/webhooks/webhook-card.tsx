@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { useOrganization } from "@/hooks/use-organization";
+import { Link } from "@/lib/navigation";
 import { WebhookIcon } from "lucide-react";
 
 import type { WebhookProps } from "@agentset/webhooks";

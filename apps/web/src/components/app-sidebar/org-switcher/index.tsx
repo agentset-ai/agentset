@@ -2,12 +2,11 @@
 
 import type { RouterOutputs } from "@/trpc/react";
 import React, { useState } from "react";
-import Link from "next/link";
 import { RegionBadge } from "@/components/region-badge";
 import { useOrganization } from "@/hooks/use-organization";
 import { authClient } from "@/lib/auth-client";
+import { Link, useRouter } from "@/lib/navigation";
 import { useTRPC } from "@/trpc/react";
-import { useRouter } from "@bprogress/next/app";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronsUpDownIcon, PlusIcon, SettingsIcon } from "lucide-react";
 import { toast } from "sonner";

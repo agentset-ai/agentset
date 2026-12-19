@@ -2,7 +2,6 @@
 
 import { useOrganization } from "@/hooks/use-organization";
 import { useTRPC } from "@/trpc/react";
-import { useRouter } from "@bprogress/next/app";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CreditCardIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -29,7 +28,6 @@ export default function PaymentMethods() {
 }
 
 function PaymentMethodsInner() {
-  const router = useRouter();
   const organization = useOrganization();
   const trpc = useTRPC();
 
@@ -61,7 +59,7 @@ function PaymentMethodsInner() {
   const managePaymentMethods = async () => {
     const url = await addPaymentMethod({ orgId: organization.id });
     if (url) {
-      router.push(url);
+      window.location.assign(url);
     }
   };
 

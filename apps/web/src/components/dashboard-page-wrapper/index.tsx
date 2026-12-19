@@ -1,8 +1,8 @@
 "use client";
 
-import { notFound, useParams } from "next/navigation";
 import { useNamespace } from "@/hooks/use-namespace";
 import { useOrganization } from "@/hooks/use-organization";
+import { notFound, useParams } from "@/lib/navigation";
 
 import {
   Breadcrumb,

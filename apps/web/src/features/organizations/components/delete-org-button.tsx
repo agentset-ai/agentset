@@ -2,8 +2,8 @@
 
 import { DeleteConfirmation } from "@/components/delete-confirmation";
 import { useOrganization } from "@/hooks/use-organization";
+import { useRouter } from "@/lib/navigation";
 import { useTRPC } from "@/trpc/react";
-import { useRouter } from "@bprogress/next/app";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 

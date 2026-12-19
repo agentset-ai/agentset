@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { logEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
+import { useSearchParams } from "@/lib/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { useIsClient } from "usehooks-ts";
 
