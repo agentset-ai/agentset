@@ -1,16 +1,23 @@
 import type { NextRequest } from "next/server";
 
 import type { Session } from "../auth-types";
+import {
+  getInternalMiddlewareUrl,
+  getPreviewBypassHeaders,
+} from "./internal-api";
 
 export const getMiddlewareSession = async (req: NextRequest) => {
-  const url = `${req.nextUrl.origin}/api/auth/get-session`;
-
-  const response = await fetch(url, {
-    headers: {
-      cookie: req.headers.get("cookie") ?? "",
-      "Content-Type": "application/json",
+  // fixed app origin, never the request host: the signed session cookie validates there
+  const response = await fetch(
+    getInternalMiddlewareUrl("/api/auth/get-session"),
+    {
+      headers: {
+        cookie: req.headers.get("cookie") ?? "",
+        "Content-Type": "application/json",
+        ...getPreviewBypassHeaders(),
+      },
     },
-  });
+  );
 
   if (!response.ok) {
     return null;

@@ -7,6 +7,7 @@ import { parseRequestBody } from "@/lib/api/utils";
 import { waitUntil } from "@vercel/functions";
 import { convertToModelMessages, pruneMessages } from "ai";
 
+import { NamespaceStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import {
   getNamespaceEmbeddingModel,
@@ -41,6 +42,14 @@ export const maxDuration = 300; // agentic runs can take multiple tool-calling s
 
 export const POST = withAuthApiHandler(
   async ({ req, namespace, tenantId, headers }) => {
+    // any org member can chat, but only with active namespaces
+    if (namespace.status !== NamespaceStatus.ACTIVE) {
+      throw new AgentsetApiError({
+        code: "not_found",
+        message: "Namespace not found",
+      });
+    }
+
     const body = await chatSchema.parseAsync(await parseRequestBody(req));
 
     if (body.messages.length === 0) {

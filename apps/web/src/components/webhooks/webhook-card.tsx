@@ -6,7 +6,7 @@ import { WebhookIcon } from "lucide-react";
 import WebhookStatus from "./webhook-status";
 
 interface WebhookCardProps {
-  webhook: WebhookProps;
+  webhook: Omit<WebhookProps, "secret">;
 }
 
 export default function WebhookCard({ webhook }: WebhookCardProps) {

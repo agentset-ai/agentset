@@ -4,12 +4,16 @@ import { InfoIcon } from "lucide-react";
 import { cn } from "@agentset/ui/cn";
 import { CopyButton } from "@agentset/ui/copy-button";
 
+// supports inline <code>...</code> spans only; everything else renders as text
 const MarkdownText = ({ text }: { text: string }) => {
   return (
-    <p
-      className="[&>code]:bg-muted [&>code]:text-foreground max-w-none [&>code]:rounded-md [&>code]:p-1 [&>code]:font-mono [&>code]:text-[.8125rem] [&>code]:font-medium"
-      dangerouslySetInnerHTML={{ __html: text }}
-    />
+    <p className="[&>code]:bg-muted [&>code]:text-foreground max-w-none [&>code]:rounded-md [&>code]:p-1 [&>code]:font-mono [&>code]:text-[.8125rem] [&>code]:font-medium">
+      {text
+        .split(/<code>([^<]*)<\/code>/g)
+        .map((part, idx) =>
+          idx % 2 === 1 ? <code key={idx}>{part}</code> : part,
+        )}
+    </p>
   );
 };
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { QueryVectorStoreResult } from "@agentset/engine";
 import { SingleLanguageCodeBlock } from "@agentset/ui/ai/code-block";
+import { MessageResponse } from "@agentset/ui/ai/message";
 import { Button } from "@agentset/ui/button";
 
 const CollapsibleMetadata = ({ metadata }: { metadata: unknown }) => {
@@ -99,11 +100,9 @@ const SearchChunk = ({
         ) : null}
       </div>
       <div className="mt-2 text-sm">
-        <span
-          dangerouslySetInnerHTML={{
-            __html: displayText.replace(/(\n)/g, "<br />"),
-          }}
-        />
+        {/* chunk text is parser markdown with some inline HTML; the shared
+            renderer keeps its formatting and sanitizes the HTML */}
+        <MessageResponse mode="static">{displayText}</MessageResponse>
         {shouldTruncate && (
           <Button
             size="sm"

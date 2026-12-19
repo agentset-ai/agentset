@@ -19,22 +19,26 @@ export const GET = async (req: NextRequest) => {
     );
   }
 
-  const organization = await db.organization.findFirst({
-    where: activeOrganizationId
-      ? {
-          id: activeOrganizationId,
-        }
-      : {
-          members: {
-            some: {
-              userId,
-            },
+  const findMemberOrganization = (organizationId?: string) =>
+    db.organization.findFirst({
+      where: {
+        ...(organizationId ? { id: organizationId } : {}),
+        members: {
+          some: {
+            userId,
           },
         },
-    select: {
-      slug: true,
-    },
-  });
+      },
+      select: {
+        slug: true,
+      },
+    });
+
+  // the active organization is only used if the user is still a member of it
+  const organization =
+    (activeOrganizationId
+      ? await findMemberOrganization(activeOrganizationId)
+      : null) ?? (await findMemberOrganization());
 
   return NextResponse.json({
     slug: organization?.slug ?? null,

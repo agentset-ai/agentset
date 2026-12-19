@@ -7,6 +7,7 @@ import { constructMetadata } from "@/lib/metadata";
 import { db } from "@agentset/db/client";
 
 import Header from "./header";
+import { toPublicHosting } from "./public-hosting";
 
 const getHosting = cache(async (id: string) => {
   return await db.hosting.findFirst({
@@ -61,7 +62,7 @@ export default async function CustomDomainLayout({
   if (!hosting) notFound();
 
   return (
-    <HostingProvider hosting={hosting}>
+    <HostingProvider hosting={toPublicHosting(hosting)}>
       <div>
         <Header />
         {children}

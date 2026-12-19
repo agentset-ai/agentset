@@ -31,7 +31,7 @@ import {
 interface SendTestWebhookModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  webhook: WebhookProps | undefined;
+  webhook: Omit<WebhookProps, "secret"> | undefined;
 }
 
 function SendTestWebhookModal({
@@ -121,7 +121,7 @@ function SendTestWebhookModal({
 export function useSendTestWebhookModal({
   webhook,
 }: {
-  webhook: WebhookProps | undefined;
+  webhook: Omit<WebhookProps, "secret"> | undefined;
 }) {
   const [showModal, setShowModal] = useState(false);
 

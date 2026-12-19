@@ -47,7 +47,9 @@ type WebhookFormValues = z.infer<typeof webhookFormSchema>;
 interface AddEditWebhookFormProps {
   organizationId: string;
   organizationSlug: string;
-  webhook?: WebhookProps & {
+  webhook?: Omit<WebhookProps, "secret"> & {
+    // only returned to admins
+    secret?: string | null;
     consecutiveFailures?: number;
     lastFailedAt?: Date | null;
     createdAt?: Date;

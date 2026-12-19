@@ -8,6 +8,7 @@ import {
 import { removeDomainFromVercel } from "@/lib/domains/remove-domain";
 import { validateDomain } from "@/lib/domains/utils";
 import { verifyDomain } from "@/lib/domains/verify-domain";
+import { ADMIN_ROLES, memberFilter } from "@/server/api/auth";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
@@ -30,13 +31,14 @@ export type DomainVerificationStatusProps =
 const getHosting = async (
   ctx: ProtectedProcedureContext,
   input: z.infer<typeof commonInput>,
+  roles?: string[],
 ) => {
   const hosting = await ctx.db.hosting.findFirst({
     where: {
       namespace: {
         id: input.namespaceId,
         organization: {
-          members: { some: { userId: ctx.session.user.id } },
+          members: { some: memberFilter(ctx, roles) },
         },
       },
     },
@@ -49,7 +51,7 @@ export const domainsRouter = createTRPCRouter({
   add: protectedProcedure
     .input(commonInput.extend({ domain: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      const hosting = await getHosting(ctx, input);
+      const hosting = await getHosting(ctx, input, ADMIN_ROLES);
       if (!hosting) {
         throw new TRPCError({
           code: "NOT_FOUND",
@@ -215,7 +217,7 @@ export const domainsRouter = createTRPCRouter({
   remove: protectedProcedure
     .input(commonInput)
     .mutation(async ({ ctx, input }) => {
-      const hosting = await getHosting(ctx, input);
+      const hosting = await getHosting(ctx, input, ADMIN_ROLES);
       if (!hosting) {
         throw new TRPCError({
           code: "NOT_FOUND",

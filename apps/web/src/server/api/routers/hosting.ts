@@ -1,5 +1,6 @@
 import type { ProtectedProcedureContext } from "@/server/api/trpc";
 import { updateHostingSchema } from "@/schemas/api/hosting";
+import { ADMIN_ROLES, memberFilter } from "@/server/api/auth";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { deleteHosting } from "@/services/hosting/delete";
 import { enableHosting } from "@/services/hosting/enable";
@@ -13,12 +14,13 @@ const commonInput = z.object({ namespaceId: z.string() });
 const verifyNamespaceAccess = async (
   ctx: ProtectedProcedureContext,
   namespaceId: string,
+  roles?: string[],
 ) => {
   const namespace = await ctx.db.namespace.findFirst({
     where: {
       id: namespaceId,
       organization: {
-        members: { some: { userId: ctx.session.user.id } },
+        members: { some: memberFilter(ctx, roles) },
       },
     },
   });
@@ -42,7 +44,7 @@ export const hostingRouter = createTRPCRouter({
   enable: protectedProcedure
     .input(commonInput)
     .mutation(async ({ ctx, input }) => {
-      await verifyNamespaceAccess(ctx, input.namespaceId);
+      await verifyNamespaceAccess(ctx, input.namespaceId, ADMIN_ROLES);
 
       return enableHosting({
         namespaceId: input.namespaceId,
@@ -51,7 +53,7 @@ export const hostingRouter = createTRPCRouter({
   update: protectedProcedure
     .input(commonInput.extend(updateHostingSchema.shape))
     .mutation(async ({ ctx, input: { namespaceId, ...input } }) => {
-      await verifyNamespaceAccess(ctx, namespaceId);
+      await verifyNamespaceAccess(ctx, namespaceId, ADMIN_ROLES);
 
       return updateHosting({
         namespaceId,
@@ -61,7 +63,7 @@ export const hostingRouter = createTRPCRouter({
   delete: protectedProcedure
     .input(commonInput)
     .mutation(async ({ ctx, input }) => {
-      await verifyNamespaceAccess(ctx, input.namespaceId);
+      await verifyNamespaceAccess(ctx, input.namespaceId, ADMIN_ROLES);
 
       await deleteHosting({ namespaceId: input.namespaceId });
 

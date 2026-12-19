@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { createApiKey } from "@/services/api-key/create";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, emailOTP, magicLink, organization } from "better-auth/plugins";
 import { nanoid } from "nanoid";
 
@@ -19,7 +20,7 @@ import { toSlug } from "@agentset/utils";
 
 import { env } from "../env";
 import { getSocialProviders, getTrustedProviders } from "./auth-providers";
-import { APP_DOMAIN } from "./constants";
+import { APP_DOMAIN, APP_HOSTNAMES } from "./constants";
 import { getBaseUrl } from "./utils";
 
 export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
@@ -47,6 +48,23 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
       : {}),
     secret: env.BETTER_AUTH_SECRET,
     socialProviders,
+    hooks: {
+      // magic links are only sent from app hosts; other hosts (custom hosting
+      // domains) sign in with an email code instead
+      // eslint-disable-next-line @typescript-eslint/require-await
+      before: createAuthMiddleware(async (ctx) => {
+        if (
+          ctx.path === "/sign-in/magic-link" &&
+          params &&
+          !APP_HOSTNAMES.has(new URL(params.baseUrl).host)
+        ) {
+          throw new APIError("FORBIDDEN", {
+            message:
+              "Magic link sign-in is not available on this domain. Use a login code instead.",
+          });
+        }
+      }),
+    },
     plugins: [
       admin(),
       organization({

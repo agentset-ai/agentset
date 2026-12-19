@@ -1,5 +1,5 @@
-import type { ProtectedProcedureContext } from "@/server/api/trpc";
 import { createNamespaceSchema } from "@/schemas/api/namespace";
+import { validateIsMember } from "@/server/api/auth";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { deleteNamespace } from "@/services/namespaces/delete";
 import {
@@ -13,40 +13,6 @@ import { NamespaceStatus } from "@agentset/db";
 import { getDemoTemplate } from "@agentset/demo";
 import { triggerSeedDemoNamespace } from "@agentset/jobs";
 import { REGION_FEATURES } from "@agentset/utils";
-
-const validateIsMember = async (
-  ctx: ProtectedProcedureContext,
-  orgId: string | { slug: string },
-  roles?: string[],
-) => {
-  const member = await ctx.db.member.findFirst({
-    where: {
-      userId: ctx.session.user.id,
-      ...(typeof orgId === "string"
-        ? { organizationId: orgId }
-        : {
-            organization: {
-              slug: orgId.slug,
-            },
-          }),
-    },
-    select: {
-      id: true,
-      role: true,
-      organizationId: true,
-    },
-  });
-
-  if (!member) {
-    throw new TRPCError({ code: "UNAUTHORIZED" });
-  }
-
-  if (roles && !roles.includes(member.role)) {
-    throw new TRPCError({ code: "UNAUTHORIZED" });
-  }
-
-  return member;
-};
 
 export const namespaceRouter = createTRPCRouter({
   getOrgNamespaces: protectedProcedure
@@ -132,6 +98,8 @@ export const namespaceRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      await validateIsMember(ctx, input.orgId);
+
       const namespace = await ctx.db.namespace.findUnique({
         where: {
           organizationId_slug: {

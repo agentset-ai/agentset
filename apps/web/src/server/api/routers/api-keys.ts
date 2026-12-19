@@ -1,4 +1,5 @@
 import { revalidateTag } from "next/cache";
+import { ADMIN_ROLES, validateIsMember } from "@/server/api/auth";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { createApiKey, createApiKeySchema } from "@/services/api-key/create";
 import { TRPCError } from "@trpc/server";
@@ -42,16 +43,11 @@ export const apiKeysRouter = createTRPCRouter({
   getDefaultApiKey: protectedProcedure
     .input(z.object({ orgId: z.string() }))
     .query(async ({ ctx, input }) => {
-      const member = await ctx.db.member.findFirst({
-        where: {
-          userId: ctx.session.user.id,
-          organizationId: input.orgId,
-        },
-        select: { id: true },
-      });
+      const member = await validateIsMember(ctx, input.orgId);
 
-      if (!member) {
-        throw new TRPCError({ code: "UNAUTHORIZED" });
+      // only admins can read the raw key
+      if (!ADMIN_ROLES.includes(member.role)) {
+        return null;
       }
 
       const apiKey = await ctx.db.organizationApiKey.findFirst({
@@ -85,20 +81,26 @@ export const apiKeysRouter = createTRPCRouter({
   deleteApiKey: protectedProcedure
     .input(z.object({ orgId: z.string(), id: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      const member = await ctx.db.member.findFirst({
-        where: {
-          userId: ctx.session.user.id,
-          organizationId: input.orgId,
-        },
-      });
+      await validateIsMember(ctx, input.orgId, ADMIN_ROLES);
 
-      if (!member || (member.role !== "admin" && member.role !== "owner")) {
-        throw new TRPCError({ code: "UNAUTHORIZED" });
-      }
-
-      const apiKey = await ctx.db.organizationApiKey.delete({
+      const apiKey = await ctx.db.organizationApiKey.findFirst({
         where: {
           id: input.id,
+          organizationId: input.orgId,
+        },
+        select: { id: true, key: true },
+      });
+
+      if (!apiKey) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "API key not found",
+        });
+      }
+
+      await ctx.db.organizationApiKey.delete({
+        where: {
+          id: apiKey.id,
         },
       });
 
