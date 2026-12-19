@@ -1,14 +1,8 @@
 "use client";
 
-import { Inter } from "next/font/google";
+import "@/styles/fonts.css";
 
 import { Button } from "@agentset/ui/button";
-import { cn } from "@agentset/ui/cn";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-});
 
 // Error boundaries must be Client Components
 export default function GlobalError({
@@ -21,12 +15,7 @@ export default function GlobalError({
   // global-error must include html and body tags
   return (
     <html>
-      <body
-        className={cn(
-          "flex min-h-screen w-full bg-background font-sans text-foreground antialiased",
-          inter.variable,
-        )}
-      >
+      <body className="font-inter-variable flex min-h-screen w-full bg-background font-sans text-foreground antialiased">
         <main className="grid min-h-screen w-full place-items-center px-6 py-24 sm:py-32 lg:px-8">
           <div className="text-center">
             <p className="text-base font-semibold text-destructive">ERROR</p>

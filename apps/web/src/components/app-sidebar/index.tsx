@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
 import { RegionBadge } from "@/components/region-badge";
 import { authClient } from "@/lib/auth-client";
+import { Link, useParams, usePathname } from "@/lib/navigation";
 import { ChevronLeftIcon } from "lucide-react";
 
 import { Button } from "@agentset/ui/button";

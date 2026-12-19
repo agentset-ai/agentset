@@ -66,3 +66,33 @@ test("paying org: plan and invoices from Stripe @billing", async ({
   ).toHaveAttribute("href", `https://pay.e2e.invalid/${tenant.id}.pdf`);
   expect(pageErrors).toEqual([]);
 });
+
+test("paying org: Manage payment methods leaves for the Stripe portal @billing", async ({
+  page,
+  tenant,
+  loginAs,
+  pageErrors,
+}) => {
+  await getPool().query(
+    `update organization set "stripeId" = $1 where id = $2`,
+    [`cus_e2e_${tenant.id}`, tenant.organizationId],
+  );
+  const portal = "https://billing.stripe.e2e.invalid/session";
+  await page.route(`${portal}**`, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<h1>Stripe portal</h1>" }),
+  );
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+
+  await page.goto(`/${tenant.organizationSlug}/billing`);
+  await expect(
+    page.getByRole("heading", { name: "Payment methods" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Manage", exact: true }).click();
+  await page.waitForURL(portal);
+  await expect(
+    page.getByRole("heading", { name: "Stripe portal" }),
+  ).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});

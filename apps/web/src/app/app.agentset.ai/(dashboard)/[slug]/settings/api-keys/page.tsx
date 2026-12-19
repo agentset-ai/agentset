@@ -1,6 +1,5 @@
+import ApiKeysPage from "@/features/api-keys/components/api-keys-page";
 import { constructMetadata } from "@/lib/metadata";
-
-import ApiKeysPage from "./page.client";
 
 export const metadata = constructMetadata({ title: "API Keys" });
 

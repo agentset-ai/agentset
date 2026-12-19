@@ -1,6 +1,5 @@
 import DashboardPageWrapper from "@/components/dashboard-page-wrapper";
-
-import HostingPageClient from "./page.client";
+import HostingPageClient from "@/features/hosting/components/hosting-page";
 
 export default function HostingPage() {
   return (

@@ -1,8 +1,7 @@
 import DashboardPageWrapper from "@/components/dashboard-page-wrapper";
-
-import { ApiIngestModal } from "./api-ingest-modal";
-import { IngestModal } from "./ingest-modal";
-import JobsPageClient from "./page.client";
+import { ApiIngestModal } from "@/features/documents/components/api-ingest-modal";
+import JobsPageClient from "@/features/documents/components/documents-page";
+import { IngestModal } from "@/features/documents/components/ingest-modal";
 
 export default function DocumentsPage() {
   return (

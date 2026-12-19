@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Suspense, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/navigation";
 
 import { useWelcomeModal } from "./welcome-modal";
 

@@ -1,7 +1,6 @@
 import DashboardPageWrapper from "@/components/dashboard-page-wrapper";
+import { DeleteNamespaceButton } from "@/features/namespaces/components/delete-namespace-button";
 import { constructMetadata } from "@/lib/metadata";
-
-import { DeleteNamespaceButton } from "./delete-namespace-button";
 
 export const metadata = constructMetadata({ title: "Danger" });
 

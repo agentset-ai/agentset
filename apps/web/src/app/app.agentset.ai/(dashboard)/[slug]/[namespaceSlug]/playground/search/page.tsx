@@ -1,6 +1,5 @@
 import DashboardPageWrapper from "@/components/dashboard-page-wrapper";
-
-import ChunkExplorerPageClient from "./page.client";
+import ChunkExplorerPageClient from "@/features/playground/components/search-page";
 
 export default function SearchPage() {
   return (

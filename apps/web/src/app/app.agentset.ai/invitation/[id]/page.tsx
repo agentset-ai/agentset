@@ -1,10 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { InvitationCard } from "@/features/invitations/components/invitation-card";
+import { InvitationStatus } from "@/features/invitations/components/invitation-status";
 import { auth, getAppSession } from "@/lib/auth";
 import { AlertCircleIcon } from "lucide-react";
-
-import { InvitationCard } from "./invitation-card";
-import { InvitationStatus } from "./invitation-status";
 
 export default async function InvitationPage({
   params,

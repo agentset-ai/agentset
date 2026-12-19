@@ -14,6 +14,7 @@
     "./data-wrapper": "./src/components/data-wrapper.tsx",
     "./empty-state": "./src/components/empty-state.tsx",
     "./file-uploader": "./src/components/file-uploader.tsx",
+    "./image": "./src/components/image.tsx",
     "./logo": "./src/components/logo.tsx",
     "./orbiting-circles": "./src/components/orbiting-circles.tsx",
     "./radio-button": "./src/components/radio-button.tsx",
@@ -89,7 +90,6 @@
   },
   "peerDependencies": {
     "ai": "catalog:",
-    "next": "^16.5.3",
     "react": "catalog:react19"
   },
   "devDependencies": {

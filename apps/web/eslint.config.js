@@ -2,6 +2,48 @@ import baseConfig, { restrictEnvAccess } from "@agentset/eslint-config/base";
 import nextjsConfig from "@agentset/eslint-config/nextjs";
 import reactConfig from "@agentset/eslint-config/react";
 
+// Repeated here: a later no-restricted-imports entry replaces restrictEnvAccess's
+const processEnv = {
+  name: "process",
+  importNames: ["env"],
+  message:
+    "Use `import { env } from '@/env'` instead to ensure validated types.",
+};
+
+const NEXT = ["next", "next/*", "@bprogress/next", "@bprogress/next/*"];
+const NEXT_CLIENT = [
+  "next/dynamic",
+  "next/font",
+  "next/font/*",
+  "next/form",
+  "next/head",
+  "next/image",
+  "next/link",
+  "next/navigation",
+  "next/router",
+  "next/script",
+  "@bprogress/next",
+  "@bprogress/next/*",
+];
+const navigationMessage =
+  "next/* is for src/app route files and src/lib/navigation/index.ts only: use @/lib/navigation (Link, useRouter, ...) or a plain element.";
+
+// Server code that still uses Next server APIs (next/server, next/headers,
+// next/cache, Metadata). It leaves Next with the cache replacement (L2-04),
+// the route handler moves (L2-15, L3-05), the in-process host services
+// (L3-01) and the Start head (L3-07); shrink this list as it does.
+const NEXT_SERVER_CODE = [
+  "src/proxy.ts",
+  "src/lib/analytics-server.ts",
+  "src/lib/auth.ts",
+  "src/lib/metadata.ts",
+  "src/lib/api/**",
+  "src/lib/middleware/**",
+  "src/lib/webhook/**",
+  "src/server/**",
+  "src/services/**",
+];
+
 /** @type {import('typescript-eslint').Config} */
 export default [
   {
@@ -11,4 +53,30 @@ export default [
   ...reactConfig,
   ...nextjsConfig,
   ...restrictEnvAccess,
+  {
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: ["src/app/**", "src/lib/navigation/index.ts", "**/env.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [processEnv],
+          patterns: [{ group: NEXT, message: navigationMessage }],
+        },
+      ],
+    },
+  },
+  {
+    files: NEXT_SERVER_CODE,
+    ignores: ["**/env.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [processEnv],
+          patterns: [{ group: NEXT_CLIENT, message: navigationMessage }],
+        },
+      ],
+    },
+  },
 ];

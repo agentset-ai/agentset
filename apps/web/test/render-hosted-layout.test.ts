@@ -44,14 +44,14 @@ const hostingRow: Hosting = {
 
 afterEach(() => {
   vi.doUnmock("@agentset/db/client");
-  vi.doUnmock("@/app/[hostingId]/(defaultLayout)/header");
+  vi.doUnmock("@/features/hosting-site/components/header");
   vi.doUnmock("@/lib/metadata");
 });
 
 describe("toPublicHosting", () => {
   it("keeps only the fields hosted pages render", async () => {
     const { toPublicHosting } =
-      await import("@/app/[hostingId]/(defaultLayout)/public-hosting");
+      await import("@/features/hosting-site/lib/public-hosting");
     const result = toPublicHosting(hostingRow);
 
     expect(Object.keys(result).sort()).toEqual(PUBLIC_KEYS);
@@ -82,7 +82,7 @@ describe("hosted page layout", () => {
         },
       },
     }));
-    vi.doMock("@/app/[hostingId]/(defaultLayout)/header", () => ({
+    vi.doMock("@/features/hosting-site/components/header", () => ({
       default: () => null,
     }));
     vi.doMock("@/lib/metadata", () => ({ constructMetadata: () => ({}) }));

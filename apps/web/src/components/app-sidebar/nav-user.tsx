@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useSession } from "@/hooks/use-session";
 import { authClient } from "@/lib/auth-client";
-import { useRouter } from "@bprogress/next/app";
+import { Link, useRouter } from "@/lib/navigation";
 import { BadgeCheckIcon, LogOutIcon, MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 

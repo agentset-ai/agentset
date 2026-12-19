@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import {
   PagesUsageTooltipContent,
   useNextCycleResetDate,
 } from "@/components/pages-usage-tooltip";
 import { useCal } from "@/hooks/use-cal";
 import { useOrganization } from "@/hooks/use-organization";
+import { Link } from "@/lib/navigation";
 import { formatNumber } from "@/lib/utils";
 
 import { Button } from "@agentset/ui/button";
