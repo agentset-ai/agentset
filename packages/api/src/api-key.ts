@@ -60,11 +60,16 @@ export const getApiKeyInfo = (apiKey: string) =>
   });
 
 /**
- * K4: deleted keys fail auth from the next request on. Await it before
- * answering.
+ * K4: deleted keys fail auth from the next request on. Await it before the
+ * delete and stop on `false`: nothing changed yet, so the caller can retry.
+ * The tombstones last as long as an entry, so a request that read a key
+ * before its delete can't cache it again.
  */
 export const expireApiKeys = (apiKeys: string[]) =>
-  redisCache.invalidate({ keys: apiKeys.map(cacheKeys.apiKey) });
+  redisCache.invalidate({
+    keys: apiKeys.map(cacheKeys.apiKey),
+    tombstoneTtl: API_KEY_CACHE_TTL,
+  });
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2

@@ -78,14 +78,14 @@ for (const region of ["us", "eu"] as const) {
 
       expect(result).toEqual({ success: true });
       expect(await keyIds()).toEqual(["teambkey"]);
-      // the key's cache entry is a tombstone now (cache-invalidation.test.ts
-      // covers the next request failing auth)
-      expect(
-        await redisCommand([
-          "GET",
-          `apiKey:${sha256("agentset_teamarouterkey")}`,
-        ]),
-      ).toBe("agentset:cache:tombstone");
+      // the key's cache entry is a tombstone now, for as long as an entry
+      // lives (cache-invalidation.test.ts covers the next request failing
+      // auth)
+      const entry = `apiKey:${sha256("agentset_teamarouterkey")}`;
+      expect(await redisCommand(["GET", entry])).toBe(
+        "agentset:cache:tombstone",
+      );
+      expect(await redisCommand<number>(["TTL", entry])).toBeGreaterThan(290);
     });
 
     it("answers NOT_FOUND for a key id that orgId doesn't list", async () => {

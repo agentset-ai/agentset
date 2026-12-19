@@ -10,6 +10,19 @@ export async function deleteOrganization({
 }: {
   organizationId: string;
 }) {
+  // API keys stop working now rather than when the deletion job finishes.
+  // Their cache entries go first: if Redis doesn't take that, nothing has
+  // changed and the deletion can be retried.
+  const apiKeys = (
+    await db.organizationApiKey.findMany({
+      where: { organizationId },
+      select: { key: true },
+    })
+  ).map(({ key }) => key);
+  if (!(await expireOrganizationCache(organizationId, { apiKeys }))) {
+    throw new Error("Failed to expire the organization's cache");
+  }
+
   const org = await db.organization.update({
     where: {
       id: organizationId,
@@ -28,15 +41,9 @@ export async function deleteOrganization({
     },
   });
 
-  // API keys stop working now rather than when the deletion job finishes
-  const apiKeys = await db.organizationApiKey.findMany({
-    where: { organizationId },
-    select: { key: true },
-  });
   await db.organizationApiKey.deleteMany({ where: { organizationId } });
-  await expireOrganizationCache(organizationId, {
-    apiKeys: apiKeys.map(({ key }) => key),
-  });
+  // again for entries stored in between (a failure is logged by the cache)
+  await expireOrganizationCache(organizationId, { apiKeys });
 
   if (org.stripeId) {
     await cancelSubscription(org.stripeId);

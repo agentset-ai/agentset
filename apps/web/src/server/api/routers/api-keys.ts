@@ -99,14 +99,21 @@ export const apiKeysRouter = createTRPCRouter({
         });
       }
 
+      // K4: the next request with this key fails auth. The cache entry goes
+      // first: if Redis doesn't take that, the key is kept and the admin can
+      // retry.
+      if (!(await expireApiKeys([apiKey.key]))) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to delete the API key",
+        });
+      }
+
       await ctx.db.organizationApiKey.delete({
         where: {
           id: apiKey.id,
         },
       });
-
-      // K4: the next request with this key fails auth
-      await expireApiKeys([apiKey.key]);
 
       return { success: true };
     }),

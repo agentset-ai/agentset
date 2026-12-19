@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const load = async () => {
+const load = async ({ expires = true } = {}) => {
   vi.resetModules();
   const calls: string[] = [];
   const keys = [
@@ -36,7 +36,7 @@ const load = async () => {
   const expireOrganizationCache = vi.fn(
     (organizationId: string, options: { apiKeys: string[] }) => {
       calls.push(`expire ${organizationId} ${options.apiKeys.join(",")}`);
-      return Promise.resolve(true);
+      return Promise.resolve(expires);
     },
   );
   const triggerDeleteOrganization = vi.fn(() => {
@@ -57,7 +57,13 @@ const load = async () => {
 
   const { deleteOrganization } =
     await import("@/services/organizations/delete");
-  return { deleteOrganization, db, expireOrganizationCache, calls };
+  return {
+    deleteOrganization,
+    db,
+    expireOrganizationCache,
+    triggerDeleteOrganization,
+    calls,
+  };
 };
 
 afterEach(() => {
@@ -82,15 +88,33 @@ describe("deleteOrganization", () => {
     expect(db.organizationApiKey.deleteMany).toHaveBeenCalledWith({
       where: { organizationId: "org_1" },
     });
-    // by key and by the org tag (namespaces too), awaited after the delete
-    expect(expireOrganizationCache.mock.calls).toEqual([
-      ["org_1", { apiKeys: ["agentset_KeyOne", "agentset_KeyTwo"] }],
-    ]);
+    // by key and by the org tag (namespaces too): before anything changes,
+    // and again after the delete for entries stored in between
+    const expire = [
+      "org_1",
+      { apiKeys: ["agentset_KeyOne", "agentset_KeyTwo"] },
+    ];
+    expect(expireOrganizationCache.mock.calls).toEqual([expire, expire]);
     expect(calls).toEqual([
+      "expire org_1 agentset_KeyOne,agentset_KeyTwo",
       "status",
       "delete keys",
       "expire org_1 agentset_KeyOne,agentset_KeyTwo",
       "job",
     ]);
+  });
+
+  it("changes nothing when the cache can't be expired", async () => {
+    const { deleteOrganization, db, triggerDeleteOrganization } = await load({
+      expires: false,
+    });
+
+    await expect(
+      deleteOrganization({ organizationId: "org_1" }),
+    ).rejects.toThrow();
+
+    expect(db.organization.update).not.toHaveBeenCalled();
+    expect(db.organizationApiKey.deleteMany).not.toHaveBeenCalled();
+    expect(triggerDeleteOrganization).not.toHaveBeenCalled();
   });
 });

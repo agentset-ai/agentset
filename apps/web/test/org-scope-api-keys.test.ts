@@ -8,12 +8,12 @@ const KEYS = [
 ];
 
 // `role` is the user's role in org_a; the user isn't a member of org_b
-const loadRouter = async (role: Role | null) => {
+const loadRouter = async (role: Role | null, { expires = true } = {}) => {
   vi.resetModules();
   const calls: string[] = [];
   const expireApiKeys = vi.fn((keys: string[]) => {
     calls.push(`expire ${keys.join(",")}`);
-    return Promise.resolve(true);
+    return Promise.resolve(expires);
   });
   vi.doMock("@agentset/api/api-key", () => ({ expireApiKeys }));
   vi.doMock("@/lib/auth", () => ({ auth: {} }));
@@ -88,13 +88,24 @@ describe("apiKey.deleteApiKey", () => {
         where: { id: "key_a" },
       });
       expect(keys.map((key) => key.id)).toEqual(["key_b"]);
-      // the cached entry is expired after the row is gone, before answering
+      // the cached entry is expired before the row goes
       expect(expireApiKeys).toHaveBeenCalledExactlyOnceWith([
         "agentset_OrgAKey",
       ]);
-      expect(calls).toEqual(["delete key_a", "expire agentset_OrgAKey"]);
+      expect(calls).toEqual(["expire agentset_OrgAKey", "delete key_a"]);
     },
   );
+
+  it("keeps the key when its cache entry can't be expired", async () => {
+    const { caller, db, keys } = await loadRouter("admin", { expires: false });
+
+    await expect(
+      caller.deleteApiKey({ orgId: "org_a", id: "key_a" }),
+    ).rejects.toMatchObject({ code: "INTERNAL_SERVER_ERROR" });
+
+    expect(db.organizationApiKey.delete).not.toHaveBeenCalled();
+    expect(keys.map((key) => key.id)).toEqual(["key_a", "key_b"]);
+  });
 
   it("returns not found for a key of another organization", async () => {
     const { caller, db, keys, expireApiKeys } = await loadRouter("admin");
