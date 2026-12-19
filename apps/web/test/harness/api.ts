@@ -35,11 +35,8 @@ type CatchAllModule = Record<Method, (req: Request) => Promise<Response>>;
 
 const CATCH_ALL = () => import("@/app/api/(public-api)/v1/[[...rest]]/route");
 
-/** The legacy route files. */
+/** Legacy route files left (L2-06 moved namespaces, warm-up and search). */
 const ROUTE_MODULES = {
-  "/v1/namespace": () => import("@/app/api/(public-api)/v1/namespace/route"),
-  "/v1/namespace/:namespaceId": () =>
-    import("@/app/api/(public-api)/v1/namespace/[namespaceId]/route"),
   "/v1/namespace/:namespaceId/ingest-jobs": () =>
     import("@/app/api/(public-api)/v1/namespace/[namespaceId]/ingest-jobs/route"),
   "/v1/namespace/:namespaceId/ingest-jobs/:jobId": () =>
@@ -54,16 +51,12 @@ const ROUTE_MODULES = {
     import("@/app/api/(public-api)/v1/namespace/[namespaceId]/documents/[documentId]/chunks-download-url/route"),
   "/v1/namespace/:namespaceId/documents/:documentId/file-download-url": () =>
     import("@/app/api/(public-api)/v1/namespace/[namespaceId]/documents/[documentId]/file-download-url/route"),
-  "/v1/namespace/:namespaceId/search": () =>
-    import("@/app/api/(public-api)/v1/namespace/[namespaceId]/search/route"),
   "/v1/namespace/:namespaceId/uploads": () =>
     import("@/app/api/(public-api)/v1/namespace/[namespaceId]/uploads/route"),
   "/v1/namespace/:namespaceId/uploads/batch": () =>
     import("@/app/api/(public-api)/v1/namespace/[namespaceId]/uploads/batch/route"),
   "/v1/namespace/:namespaceId/hosting": () =>
     import("@/app/api/(public-api)/v1/namespace/[namespaceId]/hosting/route"),
-  "/v1/namespace/:namespaceId/warm-up": () =>
-    import("@/app/api/(public-api)/v1/namespace/[namespaceId]/warm-up/route"),
 } satisfies Record<string, () => Promise<RouteModule>>;
 
 type RoutePattern = keyof typeof ROUTE_MODULES;
