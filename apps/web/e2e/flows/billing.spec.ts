@@ -87,7 +87,7 @@ test("paying org: Manage payment methods leaves for the Stripe portal @billing",
 
   await page.goto(`/${tenant.organizationSlug}/billing`);
   await expect(
-    page.getByRole("heading", { name: "Payment methods" }),
+    page.getByRole("heading", { name: "Payment methods", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Manage", exact: true }).click();
   await page.waitForURL(portal);
