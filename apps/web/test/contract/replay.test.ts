@@ -65,17 +65,11 @@ const overrideFor = (region: Region, op: string, name: string) =>
     (o) => o.case === `${region}/${op}/${name}` || o.case === `${op}/${name}`,
   );
 
-const expectedFor = (golden: Golden, target: Target): Recording => {
+const expectedFor = (golden: Golden): Recording => {
   const override = overrideFor(golden.region, golden.op, golden.case);
   return {
-    response:
-      target !== "legacy" && override?.expected.response
-        ? override.expected.response
-        : golden.response,
-    sideEffects:
-      target !== "legacy" && override?.expected.sideEffects
-        ? override.expected.sideEffects
-        : golden.sideEffects,
+    response: override?.expected.response ?? golden.response,
+    sideEffects: override?.expected.sideEffects ?? golden.sideEffects,
   };
 };
 
@@ -176,7 +170,7 @@ for (const region of REGIONS) {
               `no golden for ${region}/${op}/${testCase.name}: run bun run test:contract:record`,
             ).not.toBeNull();
             const target = targets[op] ?? "legacy";
-            const expected = expectedFor(golden!, target);
+            const expected = expectedFor(golden!);
             const implementation = await targetFor(target);
 
             for (const mount of MOUNTS) {
