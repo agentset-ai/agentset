@@ -11,8 +11,8 @@ import { redis } from "../redis";
  * cache (`next/cache`).
  *
  * - Values are stored as JSON and parsed with a zod schema on read: Dates
- *   come back as Dates (B-4), and an entry in another shape (an older
- *   deployment's) is reloaded and overwritten.
+ *   come back as Dates (B-4). An entry in another shape (an older
+ *   deployment's) is a miss that isn't stored over: it expires on its TTL.
  * - `null` is never cached, so a key or namespace created after a miss works
  *   at once.
  * - A tag is a Redis set `tag:<tag>` of the keys written with it.
@@ -106,6 +106,9 @@ export const createRedisCache = (client: CacheRedis) => {
       if (cached !== null && cached !== undefined) {
         const parsed = schema.safeParse(cached);
         if (parsed.success) return parsed.data;
+        // another shape (an older deployment's): not stored over, or a
+        // tombstone written meanwhile would be lost; it expires on its TTL
+        return load();
       }
 
       const value = await load();
@@ -117,13 +120,8 @@ export const createRedisCache = (client: CacheRedis) => {
         for (const tag of tags?.(value) ?? []) {
           batch.sadd(tagKey(tag), key).expire(tagKey(tag), TAG_TTL);
         }
-        // overwrite an entry that failed the schema; otherwise never replace
-        // what's there (a tombstone, or a concurrent request's write)
-        batch.set(
-          key,
-          value,
-          cached == null ? { ex: seconds, nx: true } : { ex: seconds },
-        );
+        // a tombstone or a concurrent request's write wins
+        batch.set(key, value, { ex: seconds, nx: true });
         await batch.exec();
       } catch (error) {
         fail("write", error);
@@ -134,13 +132,19 @@ export const createRedisCache = (client: CacheRedis) => {
     /**
      * Expires `keys` and every key written with one of `tags`. Await it
      * before answering: the next request must not see the old entry.
+     * `tombstoneTtl` (seconds, at most TAG_TTL) keeps the tombstones longer:
+     * pass the entry TTL for what never comes back (a deleted API key), so a
+     * request that read it before the delete can't store it, however late
+     * its write lands.
      */
     async invalidate({
       keys = [],
       tags = [],
+      tombstoneTtl = TOMBSTONE_TTL,
     }: {
       keys?: string[];
       tags?: string[];
+      tombstoneTtl?: number;
     }): Promise<boolean> {
       try {
         const expired = new Set(keys);
@@ -155,7 +159,9 @@ export const createRedisCache = (client: CacheRedis) => {
 
         const batch = client.pipeline();
         for (const key of expired) {
-          batch.set(key, TOMBSTONE, { ex: TOMBSTONE_TTL });
+          batch.set(key, TOMBSTONE, {
+            ex: Math.min(tombstoneTtl, TAG_TTL),
+          });
         }
         if (tags.length > 0) batch.del(...tags.map(tagKey));
         await batch.exec();

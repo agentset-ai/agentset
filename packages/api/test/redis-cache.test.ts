@@ -91,15 +91,20 @@ describe("redis cache", () => {
     expect(redis.ttl("item:long")).toBe(TAG_TTL);
   });
 
-  it("reloads and overwrites an entry in another shape", async () => {
-    const { cache, redis } = await loadCache();
+  it("reloads an entry in another shape and leaves it to expire", async () => {
+    const { cache, redis, tick } = await loadCache();
     await redis.multi().set("item:item_1", { id: 1 }, { ex: 300 }).exec();
     const load = vi.fn(() => Promise.resolve(ITEM));
 
     expect(await cache.getOrSet(options(load))).toEqual(ITEM);
     expect(await cache.getOrSet(options(load))).toEqual(ITEM);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(redis.raw("item:item_1")).toBe('{"id":1}');
 
-    expect(load).toHaveBeenCalledTimes(1);
+    tick(300);
+    await cache.getOrSet(options(load));
+    await cache.getOrSet(options(load));
+    expect(load).toHaveBeenCalledTimes(3);
   });
 
   it("lists keys under their tags", async () => {
@@ -169,6 +174,35 @@ describe("redis cache", () => {
       await cache.getOrSet(options(fresh));
       await cache.getOrSet(options(fresh));
       expect(fresh).toHaveBeenCalledTimes(3);
+    });
+
+    it("keeps the tombstone over an entry in another shape", async () => {
+      const { cache, redis } = await loadCache();
+      await redis.multi().set("item:item_1", { id: 1 }, { ex: 300 }).exec();
+      const stale: Item = { id: "item_1", createdAt: new Date(0) };
+      const load = vi.fn(async () => {
+        expect(await cache.invalidate({ keys: ["item:item_1"] })).toBe(true);
+        return stale;
+      });
+
+      expect(await cache.getOrSet(options(load))).toEqual(stale);
+
+      expect(redis.raw("item:item_1")).toBe("agentset:cache:tombstone");
+    });
+
+    it("keeps tombstones for tombstoneTtl, capped at the tag TTL", async () => {
+      const { cache, redis, tick, TAG_TTL } = await loadCache();
+      const stale: Item = { id: "item_1", createdAt: new Date(0) };
+
+      await cache.invalidate({ keys: ["item:item_1"], tombstoneTtl: 300 });
+      expect(redis.ttl("item:item_1")).toBe(300);
+      tick(299);
+      // a request that read before the change, writing late
+      await cache.getOrSet(options(() => Promise.resolve(stale)));
+      expect(redis.raw("item:item_1")).toBe("agentset:cache:tombstone");
+
+      await cache.invalidate({ keys: ["item:long"], tombstoneTtl: 86_400 });
+      expect(redis.ttl("item:long")).toBe(TAG_TTL);
     });
 
     it("is a no-op without keys or tags", async () => {
