@@ -17,8 +17,9 @@
     "test:contract:record": "CONTRACT_RECORD=1 vitest run --project contract",
     "test:integration": "vitest run --project integration",
     "test:watch": "vitest --project unit",
-    "typecheck": "CI=1 SKIP_ENV_VALIDATION=1 bun --env-file=../../.env.example run next typegen && bun check --no-script",
-    "verify": "bun lint --cwd=../.. apps/web && bun run typecheck"
+    "typecheck": "bun run typegen:ci && bun check --no-script",
+    "typegen:ci": "CI=1 SKIP_ENV_VALIDATION=1 bun --env-file=../../.env.example run next typegen",
+    "verify": "bun run typecheck && bun lint --cwd=../.. apps/web"
   },
   "dependencies": {
     "@agentset/db": "workspace:*",

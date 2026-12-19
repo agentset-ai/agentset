@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "turbo run build",
-    "ci:static": "bun run fmt:check && bun run lint && bun run lint:ws && bun run typecheck",
+    "ci:static": "bun run fmt:check && bun run typegen && bun run lint && bun run lint:ws && bun run typecheck",
     "clean": "git clean -xdf node_modules",
     "clean:workspaces": "turbo run clean",
     "db:deploy": "turbo -F @agentset/db db:deploy",
@@ -37,6 +37,7 @@
     "test:integration": "cd apps/web && bun run test:integration",
     "test:services": "docker compose -f tooling/test-utils/compose.yml up -d --wait",
     "typecheck": "turbo run typecheck",
+    "typegen": "cd apps/web && bun run typegen:ci",
     "ui-add": "turbo run ui-add"
   },
   "devDependencies": {
