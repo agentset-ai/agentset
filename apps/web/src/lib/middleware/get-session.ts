@@ -6,7 +6,11 @@ import {
   getPreviewBypassHeaders,
 } from "./internal-api";
 
-export const getMiddlewareSession = async (req: NextRequest) => {
+// the request's session, null when the cookie resolves to no session, or
+// undefined when the lookup itself failed
+export const getMiddlewareSession = async (
+  req: NextRequest,
+): Promise<Session | null | undefined> => {
   // fixed app origin, never the request host: the signed session cookie validates there
   const response = await fetch(
     getInternalMiddlewareUrl("/api/auth/get-session"),
@@ -20,13 +24,13 @@ export const getMiddlewareSession = async (req: NextRequest) => {
   );
 
   if (!response.ok) {
-    return null;
+    return undefined;
   }
 
   try {
     const data = (await response.json()) as Session | null;
     return data;
   } catch {
-    return null;
+    return undefined;
   }
 };
