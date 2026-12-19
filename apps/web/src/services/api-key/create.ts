@@ -4,12 +4,19 @@ import { z } from "zod/v4";
 
 import { db } from "@agentset/db/client";
 
+const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+// bytes at or above this are skipped so every character is equally likely
+const byteLimit = 256 - (256 % characters.length);
+
 const keyGenerator = (prefix?: string, length = 16) => {
-  const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
   let apiKey = `${prefix || ""}`;
-  for (let i = 0; i < length; i++) {
-    const randomIndex = Math.floor(Math.random() * characters.length);
-    apiKey += characters[randomIndex];
+  let remaining = length;
+  while (remaining > 0) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(remaining * 2))) {
+      if (byte >= byteLimit) continue;
+      apiKey += characters[byte % characters.length];
+      if (--remaining === 0) break;
+    }
   }
 
   return apiKey;

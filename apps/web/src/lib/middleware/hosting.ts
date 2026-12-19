@@ -47,7 +47,7 @@ const getHosting = async (
   });
 
   const response = await fetch(
-    getInternalMiddlewareUrl(req, `/api/middleware/hosting?${searchParams}`),
+    getInternalMiddlewareUrl(`/api/middleware/hosting?${searchParams}`),
     {
       headers: getInternalMiddlewareHeaders(req),
       cache: "no-store",
@@ -77,7 +77,6 @@ const getIsHostingMember = async (
 
   const response = await fetch(
     getInternalMiddlewareUrl(
-      req,
       `/api/middleware/hosting/member?${searchParams.toString()}`,
     ),
     {
@@ -109,7 +108,6 @@ const getHasHostingAccess = async (
 
   const response = await fetch(
     getInternalMiddlewareUrl(
-      req,
       `/api/middleware/hosting/access?${searchParams.toString()}`,
     ),
     {

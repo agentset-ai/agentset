@@ -30,6 +30,10 @@ interface ChunksDrawerProps {
   onOpenChange: (open: boolean) => void;
 }
 
+// match the search input literally when building the highlight pattern
+export const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export function ChunksDrawer({
   documentId,
   documentName,
@@ -83,7 +87,7 @@ export function ChunksDrawer({
       if (chunk.text.toLowerCase().includes(lowerSearch)) {
         // highlight the search term in the chunk text
         const highlightedText = chunk.text.replace(
-          new RegExp(lowerSearch, "gi"),
+          new RegExp(escapeRegExp(lowerSearch), "gi"),
           (match) => `<span class="bg-yellow-200">${match}</span>`,
         );
 

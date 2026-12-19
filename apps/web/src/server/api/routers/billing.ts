@@ -10,41 +10,52 @@ import {
 } from "@agentset/stripe/plans";
 import { DEPLOYMENT_REGION, getFirstAndLastDay } from "@agentset/utils";
 
+import { ADMIN_ROLES, memberFilter } from "../auth";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
-const organizationMiddleware = protectedProcedure
-  .input(
-    z.object({
-      orgId: z.string(),
-    }),
-  )
-  .use(async ({ ctx, next, input }) => {
-    const organization = await ctx.db.organization.findUnique({
-      where: {
-        id: input.orgId,
-        members: { some: { userId: ctx.session.user.id } },
-      },
-      select: {
-        id: true,
-        slug: true,
-        stripeId: true,
-      },
-    });
-
-    if (!organization) {
-      throw new TRPCError({
-        code: "NOT_FOUND",
-        message: "Organization not found",
+const organizationProcedure = (roles?: string[]) =>
+  protectedProcedure
+    .input(
+      z.object({
+        orgId: z.string(),
+      }),
+    )
+    .use(async ({ ctx, next, input }) => {
+      const organization = await ctx.db.organization.findUnique({
+        where: {
+          id: input.orgId,
+          members: { some: memberFilter(ctx, roles) },
+        },
+        select: {
+          id: true,
+          slug: true,
+          stripeId: true,
+        },
       });
-    }
 
-    return next({
-      ctx: {
-        ...ctx,
-        organization,
-      },
+      if (!organization) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Organization not found",
+        });
+      }
+
+      return next({
+        ctx: {
+          ...ctx,
+          organization,
+        },
+      });
     });
-  });
+
+const organizationMiddleware = organizationProcedure();
+const adminOrganizationMiddleware = organizationProcedure(ADMIN_ROLES);
+
+// Stripe return URLs stay on the app; anything else falls back to `fallback`
+const getAppReturnUrl = (url: string, fallback: string) =>
+  URL.canParse(url) && new URL(url).origin === new URL(getBaseUrl()).origin
+    ? url
+    : fallback;
 
 export const billingRouter = createTRPCRouter({
   getCurrentPlan: organizationMiddleware.query(async ({ ctx }) => {
@@ -65,7 +76,7 @@ export const billingRouter = createTRPCRouter({
 
     return org!;
   }),
-  upgrade: organizationMiddleware
+  upgrade: adminOrganizationMiddleware
     .input(
       z.object({
         plan: z.enum(["free", "pro"]),
@@ -74,7 +85,11 @@ export const billingRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const { plan, period, baseUrl } = input;
+      const { plan, period } = input;
+      const baseUrl = getAppReturnUrl(
+        input.baseUrl,
+        `${getBaseUrl()}/${ctx.organization.slug}/billing`,
+      );
 
       const planKey = plan.replace(" ", "+");
       const prices = await stripe.prices.list({
@@ -182,7 +197,7 @@ export const billingRouter = createTRPCRouter({
       return [];
     }
   }),
-  manage: organizationMiddleware.mutation(async ({ ctx }) => {
+  manage: adminOrganizationMiddleware.mutation(async ({ ctx }) => {
     if (!ctx.organization.stripeId) {
       throw new TRPCError({
         code: "BAD_REQUEST",
@@ -230,7 +245,7 @@ export const billingRouter = createTRPCRouter({
       return [];
     }
   }),
-  addPaymentMethod: organizationMiddleware
+  addPaymentMethod: adminOrganizationMiddleware
     .input(
       z.object({
         method: z.enum(["card", "us_bank_account"]).optional(),
@@ -269,7 +284,7 @@ export const billingRouter = createTRPCRouter({
 
       return url;
     }),
-  cancel: organizationMiddleware.mutation(async ({ ctx }) => {
+  cancel: adminOrganizationMiddleware.mutation(async ({ ctx }) => {
     if (!ctx.organization.stripeId) {
       throw new TRPCError({
         code: "BAD_REQUEST",

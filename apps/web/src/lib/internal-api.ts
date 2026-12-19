@@ -4,13 +4,15 @@ import { env } from "@/env";
 import { INTERNAL_MIDDLEWARE_SECRET_HEADER } from "./middleware/internal-api";
 
 export const isInternalMiddlewareRequest = (req: Request) => {
-  const secret = env.BETTER_AUTH_SECRET;
+  const secret = env.INTERNAL_MIDDLEWARE_SECRET;
   const header = req.headers.get(INTERNAL_MIDDLEWARE_SECRET_HEADER);
+  if (!secret || !header) return false;
 
-  // timingSafeEqual will throw an error if the lengths are different
-  // so we need to check the lengths first
-  if (!secret || !header || header.length !== secret.length) return false;
+  const expected = Buffer.from(secret);
+  const received = Buffer.from(header);
 
-  const endcoder = new TextEncoder();
-  return timingSafeEqual(endcoder.encode(secret), endcoder.encode(header));
+  // timingSafeEqual throws if the byte lengths differ
+  return (
+    expected.length === received.length && timingSafeEqual(expected, received)
+  );
 };

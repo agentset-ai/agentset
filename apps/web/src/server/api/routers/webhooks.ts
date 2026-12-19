@@ -5,6 +5,7 @@ import { createWebhookSecret } from "@/lib/webhook/secret";
 import { transformWebhook } from "@/lib/webhook/transform";
 import { toggleWebhooksForOrganization } from "@/lib/webhook/update-webhook";
 import { validateWebhook } from "@/lib/webhook/validate-webhook";
+import { ADMIN_ROLES, validateIsMember } from "@/server/api/auth";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { TRPCError } from "@trpc/server";
 import { nanoid } from "nanoid";
@@ -39,39 +40,24 @@ export const webhooksRouter = createTRPCRouter({
   list: protectedProcedure
     .input(z.object({ organizationId: z.string() }))
     .query(async ({ ctx, input }) => {
-      // Verify user is member of org
-      const member = await ctx.db.member.findFirst({
-        where: {
-          userId: ctx.session.user.id,
-          organizationId: input.organizationId,
-        },
-      });
-
-      if (!member) {
-        throw new TRPCError({ code: "UNAUTHORIZED" });
-      }
+      await validateIsMember(ctx, input.organizationId);
 
       const webhooks = await getWebhooks({
         organizationId: input.organizationId,
       });
 
-      return webhooks.map(transformWebhook);
+      // the signing secret is only returned by `get`, to admins
+      return webhooks.map((webhook) => {
+        const { secret: _secret, ...rest } = transformWebhook(webhook);
+        return rest;
+      });
     }),
 
   // Get a single webhook by ID
   get: protectedProcedure
     .input(z.object({ organizationId: z.string(), webhookId: z.string() }))
     .query(async ({ ctx, input }) => {
-      const member = await ctx.db.member.findFirst({
-        where: {
-          userId: ctx.session.user.id,
-          organizationId: input.organizationId,
-        },
-      });
-
-      if (!member) {
-        throw new TRPCError({ code: "UNAUTHORIZED" });
-      }
+      const member = await validateIsMember(ctx, input.organizationId);
 
       const webhook = await ctx.db.webhook.findUnique({
         where: {
@@ -102,6 +88,7 @@ export const webhooksRouter = createTRPCRouter({
 
       return {
         ...transformWebhook(webhook),
+        secret: ADMIN_ROLES.includes(member.role) ? webhook.secret : null,
         consecutiveFailures: webhook.consecutiveFailures,
         lastFailedAt: webhook.lastFailedAt,
         createdAt: webhook.createdAt,

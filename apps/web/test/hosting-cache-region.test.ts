@@ -30,7 +30,7 @@ const mockEnv = (region: Region) => {
       NEXT_PUBLIC_APP_NAME: "Agentset",
       NEXT_PUBLIC_APP_SHORT_DOMAIN: "agentset.ai",
       NEXT_PUBLIC_VERCEL_ENV: "production",
-      BETTER_AUTH_SECRET: SECRET,
+      INTERNAL_MIDDLEWARE_SECRET: SECRET,
     },
   }));
 };

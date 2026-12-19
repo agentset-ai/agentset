@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { RegionBadge } from "@/components/region-badge";
-import { useLoginError, useMagicAuth, useOtpAuth } from "@/hooks/use-auth";
-import { AlertCircleIcon, ArrowLeftIcon, CheckCircle2Icon } from "lucide-react";
+import { useOtpAuth } from "@/hooks/use-auth";
+import { AlertCircleIcon, ArrowLeftIcon } from "lucide-react";
 
 import { Alert, AlertTitle } from "@agentset/ui/alert";
 import { Button } from "@agentset/ui/button";
@@ -13,64 +13,45 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@agentset/ui/input-otp";
 import { Label } from "@agentset/ui/label";
 import { Logo } from "@agentset/ui/logo";
 
-type LoginMode = "magic" | "otp";
-
+// hosted pages sign in with an email code only
 export function LoginForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {
-  const [mode, setMode] = useState<LoginMode>("magic");
-  const {
-    magicLogin,
-    isSendingMagicLink,
-    sent,
-    email,
-    setEmail,
-    reset: resetMagic,
-  } = useMagicAuth();
+  const [email, setEmail] = useState("");
   const {
     otp,
     setOtp,
     otpSent,
-    error: otpError,
+    error,
     sendOtp,
     isSendingOtp,
     verifyOtp,
     isVerifyingOtp,
-    reset: resetOtp,
+    reset,
   } = useOtpAuth();
-  const error = useLoginError();
 
-  const handleMagicSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const sendCode = () => {
+    // failures are shown through `error`
+    sendOtp(email).catch(() => undefined);
+  };
+
+  const handleSendOtp = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    await magicLogin();
+    sendCode();
   };
 
   const handleOtpVerify = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    verifyOtp(email);
+    verifyOtp({ email, code: otp });
   };
-
-  const switchToOtp = async () => {
-    await sendOtp(email);
-    resetMagic();
-    setMode("otp");
-  };
-
-  const switchToMagic = () => {
-    resetOtp();
-    setMode("magic");
-  };
-
-  const displayError = mode === "otp" ? otpError : error;
-  const showError = displayError && !sent && !otpSent;
 
   return (
     <>
-      {showError && (
+      {error && (
         <Alert className="w-full max-w-md" variant="destructive">
           <AlertCircleIcon />
-          <AlertTitle>{displayError}</AlertTitle>
+          <AlertTitle>{error}</AlertTitle>
         </Alert>
       )}
 
@@ -81,24 +62,16 @@ export function LoginForm({
         )}
         {...props}
       >
-        {sent ? (
-          <div className="flex flex-col items-center justify-center p-7 sm:p-11">
-            <CheckCircle2Icon className="size-8" />
-            <h1 className="mt-4 text-lg font-medium">Check your email</h1>
-            <p className="mt-1 max-w-2xs text-center text-sm text-gray-600">
-              We've sent a magic link to your email. Click the link to login.
-            </p>
-          </div>
-        ) : mode === "otp" ? (
+        {otpSent ? (
           <div className="p-7 sm:p-11">
             <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                onClick={switchToMagic}
+                onClick={reset}
                 type="button"
-                aria-label="Back to magic link"
+                aria-label="Back to email"
               >
                 <ArrowLeftIcon className="size-4" />
               </Button>
@@ -107,62 +80,58 @@ export function LoginForm({
               </a>
             </div>
 
-            {otpSent && (
-              <form onSubmit={handleOtpVerify}>
-                <h1 className="mt-8 text-base/6 font-medium">
-                  Enter your code
-                </h1>
-                <p className="mt-1 text-sm/5 text-gray-600">
-                  We sent a 6-digit code to {email}
-                </p>
+            <form onSubmit={handleOtpVerify}>
+              <h1 className="mt-8 text-base/6 font-medium">Enter your code</h1>
+              <p className="mt-1 text-sm/5 text-gray-600">
+                We sent a 6-digit code to {email}
+              </p>
 
-                <div className="mt-8 flex justify-center">
-                  <InputOTP
-                    maxLength={6}
-                    value={otp}
-                    onChange={setOtp}
-                    onComplete={verifyOtp}
-                    autoFocus
-                  >
-                    <InputOTPGroup>
-                      <InputOTPSlot index={0} />
-                      <InputOTPSlot index={1} />
-                      <InputOTPSlot index={2} />
-                      <InputOTPSlot index={3} />
-                      <InputOTPSlot index={4} />
-                      <InputOTPSlot index={5} />
-                    </InputOTPGroup>
-                  </InputOTP>
-                </div>
+              <div className="mt-8 flex justify-center">
+                <InputOTP
+                  maxLength={6}
+                  value={otp}
+                  onChange={setOtp}
+                  onComplete={(code: string) => verifyOtp({ email, code })}
+                  autoFocus
+                >
+                  <InputOTPGroup>
+                    <InputOTPSlot index={0} />
+                    <InputOTPSlot index={1} />
+                    <InputOTPSlot index={2} />
+                    <InputOTPSlot index={3} />
+                    <InputOTPSlot index={4} />
+                    <InputOTPSlot index={5} />
+                  </InputOTPGroup>
+                </InputOTP>
+              </div>
 
-                <div className="mt-8">
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    isLoading={isVerifyingOtp}
-                    disabled={otp.length !== 6 || isVerifyingOtp}
-                  >
-                    Verify code
-                  </Button>
-                </div>
+              <div className="mt-8">
+                <Button
+                  type="submit"
+                  className="w-full"
+                  isLoading={isVerifyingOtp}
+                  disabled={otp.length !== 6 || isVerifyingOtp}
+                >
+                  Verify code
+                </Button>
+              </div>
 
-                <div className="mt-4 text-center">
-                  <Button
-                    variant="link"
-                    type="button"
-                    onClick={() => sendOtp(email)}
-                    isLoading={isSendingOtp}
-                    className="text-sm text-gray-600"
-                  >
-                    Resend code
-                  </Button>
-                </div>
-              </form>
-            )}
+              <div className="mt-4 text-center">
+                <Button
+                  variant="link"
+                  type="button"
+                  onClick={sendCode}
+                  isLoading={isSendingOtp}
+                  className="text-sm text-gray-600"
+                >
+                  Resend code
+                </Button>
+              </div>
+            </form>
           </div>
         ) : (
           <div className="p-7 sm:p-11">
-            <form onSubmit={handleMagicSubmit}>
+            <form onSubmit={handleSendOtp}>
               <div className="flex items-start">
                 <a href="/" target="_blank" title="Home">
                   <Logo className="h-9 fill-black" />
@@ -192,28 +161,15 @@ export function LoginForm({
                 <Button
                   type="submit"
                   className="w-full"
-                  isLoading={isSendingMagicLink}
+                  isLoading={isSendingOtp}
                 >
-                  Sign in
+                  Send login code
                 </Button>
               </div>
             </form>
           </div>
         )}
       </div>
-
-      {sent && (
-        <p className="mt-4 text-center text-sm text-gray-600">
-          Magic link not working?{" "}
-          <button
-            type="button"
-            onClick={switchToOtp}
-            className="cursor-pointer font-medium text-gray-800 underline underline-offset-4 hover:text-black"
-          >
-            Use a login code instead
-          </button>
-        </p>
-      )}
     </>
   );
 }

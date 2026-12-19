@@ -62,7 +62,7 @@ export function LoginForm({
 
   const handleOtpVerify = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    verifyOtp(email);
+    verifyOtp({ email, code: otp });
   };
 
   const switchToOtp = async () => {
@@ -135,7 +135,7 @@ export function LoginForm({
                     maxLength={6}
                     value={otp}
                     onChange={setOtp}
-                    onComplete={verifyOtp}
+                    onComplete={(code: string) => verifyOtp({ email, code })}
                     autoFocus
                   >
                     <InputOTPGroup>

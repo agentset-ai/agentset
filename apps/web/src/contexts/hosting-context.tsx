@@ -4,14 +4,27 @@ import { createContext, use } from "react";
 
 import type { Hosting } from "@agentset/db/browser";
 
-export const HostingContext = createContext<Hosting | null>(null);
+// the hosting fields read by client components on hosted pages
+export type PublicHosting = Pick<
+  Hosting,
+  | "namespaceId"
+  | "title"
+  | "logo"
+  | "welcomeMessage"
+  | "exampleQuestions"
+  | "exampleSearchQueries"
+  | "searchEnabled"
+  | "citationMetadataPath"
+>;
+
+export const HostingContext = createContext<PublicHosting | null>(null);
 
 export function HostingProvider({
   children,
   hosting,
 }: {
   children: React.ReactNode;
-  hosting: Hosting;
+  hosting: PublicHosting;
 }) {
   return (
     <HostingContext.Provider value={hosting}>

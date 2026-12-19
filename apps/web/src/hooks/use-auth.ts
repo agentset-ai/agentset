@@ -139,16 +139,17 @@ export const useOtpAuth = () => {
     },
   );
 
-  const { mutateAsync: verifyOtp, isPending: isVerifyingOtp } = useMutation({
-    mutationFn: async (email: string) => {
+  // the code is passed in: onComplete fires before `otp` state reaches the mutation
+  const { mutate: verifyOtp, isPending: isVerifyingOtp } = useMutation({
+    mutationFn: async ({ email, code }: { email: string; code: string }) => {
       setError(null);
       return authClient.signIn.emailOtp({
         email: email.trim(),
-        otp: otp.trim(),
+        otp: code.trim(),
         fetchOptions: { throw: true },
       });
     },
-    onSuccess: (_, email) => {
+    onSuccess: (_, { email }) => {
       logEvent("auth_otp_verified", { email: email.trim() });
       window.location.href = redirect;
     },

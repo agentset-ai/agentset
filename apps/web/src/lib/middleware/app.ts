@@ -28,7 +28,6 @@ const getDefaultOrganizationSlug = async (
 
   const response = await fetch(
     getInternalMiddlewareUrl(
-      req,
       `/api/middleware/default-org?${searchParams.toString()}`,
     ),
     {
