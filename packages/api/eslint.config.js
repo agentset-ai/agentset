@@ -8,9 +8,9 @@ const processEnv = {
     "Use `import { env } from './env'` instead to ensure validated types.",
 };
 
-// Moved code that still calls Next APIs (after, NextRequest); shrink this
+// Moved code that still calls Next APIs (after); shrink this
 // list, never grow it.
-const NEXT_SERVER_CODE = ["src/analytics.ts", "src/webhook/create-webhook.ts"];
+const NEXT_SERVER_CODE = ["src/webhook/create-webhook.ts"];
 
 /** @type {import('typescript-eslint').Config} */
 export default [

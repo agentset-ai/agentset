@@ -1,4 +1,3 @@
-import type { NextRequest } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { PostHog } from "posthog-node";
 
@@ -39,7 +38,7 @@ export const logServerEvent = (
   }: {
     organization: Organization;
     routeName: string;
-    request?: NextRequest;
+    request?: Request;
     response?: Response;
   },
   properties?: {
@@ -56,7 +55,7 @@ export const logServerEvent = (
       routeName,
       ...(request
         ? {
-            pathname: request.nextUrl.pathname,
+            pathname: new URL(request.url).pathname,
             method: request.method,
           }
         : {}),
