@@ -1,3 +1,5 @@
+import { revalidateTag } from "next/cache";
+
 import { OrganizationStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { triggerDeleteOrganization } from "@agentset/jobs";
@@ -25,6 +27,16 @@ export async function deleteOrganization({
       },
     },
   });
+
+  // API keys stop working now rather than when the deletion job finishes
+  const apiKeys = await db.organizationApiKey.findMany({
+    where: { organizationId },
+    select: { key: true },
+  });
+  await db.organizationApiKey.deleteMany({ where: { organizationId } });
+  for (const { key } of apiKeys) {
+    revalidateTag(`apiKey:${key}`, { expire: 0 });
+  }
 
   if (org.stripeId) {
     await cancelSubscription(org.stripeId);
