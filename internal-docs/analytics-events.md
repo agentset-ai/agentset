@@ -63,7 +63,7 @@ Triggered when organization settings are updated.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/settings/page.client.tsx`
+**Location:** `apps/web/src/features/organizations/components/org-settings-page.tsx`
 
 ## Namespace Management Events
 
@@ -104,7 +104,7 @@ Triggered when a namespace is successfully deleted.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/settings/danger/delete-namespace-button.tsx`
+**Location:** `apps/web/src/features/namespaces/components/delete-namespace-button.tsx`
 
 ## Document Management Events
 
@@ -127,7 +127,7 @@ Triggered when documents are successfully ingested into a namespace. This event 
 
 **Locations:**
 
-- `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/documents/ingest-modal/text-form.tsx`
+- `apps/web/src/features/documents/components/ingest-modal/text-form.tsx`
 - `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/documents/ingest-modal/upload-form.tsx`
 - `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/documents/ingest-modal/urls-form.tsx`
 
@@ -145,7 +145,7 @@ Triggered when a document is successfully deleted.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/documents/document-actions.tsx`
+**Location:** `apps/web/src/features/documents/components/document-actions.tsx`
 
 ## Chat and Conversation Events
 
@@ -179,8 +179,8 @@ Triggered when a user resets/clears the chat conversation.
 
 **Locations:**
 
-- `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/playground/chat-actions.tsx`
-- `apps/web/src/app/[hostingId]/(defaultLayout)/header.tsx`
+- `apps/web/src/features/playground/components/chat-actions.tsx`
+- `apps/web/src/features/hosting-site/components/header.tsx`
 
 ### `chat_suggested_action_clicked`
 
@@ -211,7 +211,7 @@ Triggered when a new API key is successfully created.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/settings/api-keys/create-api-key.tsx`
+**Location:** `apps/web/src/features/api-keys/components/create-api-key.tsx`
 
 ### `api_request`
 
@@ -253,7 +253,7 @@ Triggered when a user clicks to invite a new member to their organization.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/team/invite-dialog.tsx`
+**Location:** `apps/web/src/features/team/components/invite-dialog.tsx`
 
 ### `team_accept_invitation`
 
@@ -270,7 +270,7 @@ Triggered when a user accepts an organization invitation.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/invitation/[id]/invitation-card.tsx`
+**Location:** `apps/web/src/features/invitations/components/invitation-card.tsx`
 
 ### `team_reject_invitation`
 
@@ -287,7 +287,7 @@ Triggered when a user rejects an organization invitation.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/invitation/[id]/invitation-card.tsx`
+**Location:** `apps/web/src/features/invitations/components/invitation-card.tsx`
 
 ### `team_revoke_invitation`
 
@@ -302,7 +302,7 @@ Triggered when an admin revokes a pending invitation.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/team/revoke-invitation.tsx`
+**Location:** `apps/web/src/features/team/components/revoke-invitation.tsx`
 
 ### `team_remove_member`
 
@@ -318,7 +318,7 @@ Triggered when a member is removed from an organization (or leaves).
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/team/remove-member.tsx`
+**Location:** `apps/web/src/features/team/components/remove-member.tsx`
 
 ### `organization_team_role_updated`
 
@@ -335,7 +335,7 @@ Triggered when a member's role is updated in an organization.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/team/member-card.tsx`
+**Location:** `apps/web/src/features/team/components/member-card.tsx`
 
 ## Domain Management Events
 
@@ -352,7 +352,7 @@ Triggered when a custom domain is added to a hosting configuration.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/hosting/domain-card/index.tsx`
+**Location:** `apps/web/src/features/hosting/components/domain-card/index.tsx`
 
 ### `domain_removed`
 
@@ -367,7 +367,7 @@ Triggered when a custom domain is removed from a hosting configuration.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/hosting/domain-card/index.tsx`
+**Location:** `apps/web/src/features/hosting/components/domain-card/index.tsx`
 
 ## Search and Exploration Events
 
@@ -384,7 +384,7 @@ Triggered when a user performs a search in the playground search interface.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/playground/search/page.client.tsx`
+**Location:** `apps/web/src/features/playground/components/search-page.tsx`
 
 ## Billing Events
 
@@ -402,7 +402,7 @@ Triggered when a user clicks to upgrade their billing plan.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/billing/upgrade/upgrade-button.tsx`
+**Location:** `apps/web/src/features/billing/components/upgrade/upgrade-button.tsx`
 
 ## Feature Access Events
 
@@ -412,7 +412,7 @@ Triggered when a user clicks to get access to the connectors feature.
 
 **Payload:** None (empty object)
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/connectors/empty-state.tsx`
+**Location:** `apps/web/src/features/connectors/components/empty-state.tsx`
 
 ## Hosting Configuration Events
 
@@ -428,7 +428,7 @@ Triggered when hosting is first enabled for a namespace.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/hosting/empty-state.tsx`
+**Location:** `apps/web/src/features/hosting/components/empty-state.tsx`
 
 ### `hosting_search`
 
@@ -442,7 +442,7 @@ Triggered when a user performs a search in hosted chat.
 }
 ```
 
-**Location:** `apps/web/src/app/[hostingId]/(defaultLayout)/search/use-search.ts`
+**Location:** `apps/web/src/features/hosting-site/hooks/use-search.ts`
 
 ### `hosting_search_example`
 
@@ -450,7 +450,7 @@ Triggered when a user clicks on an example search query in hosted chat.
 
 **Payload:** None (empty object)
 
-**Location:** `apps/web/src/app/[hostingId]/(defaultLayout)/search/use-search.ts`
+**Location:** `apps/web/src/features/hosting-site/hooks/use-search.ts`
 
 ### `hosting_updated`
 
@@ -471,7 +471,7 @@ Triggered when hosting configuration for a namespace is updated.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/hosting/page.client.tsx`
+**Location:** `apps/web/src/features/hosting/components/hosting-page.tsx`
 
 ## Event Usage Guidelines
 

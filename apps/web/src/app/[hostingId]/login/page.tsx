@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { GradientBackground } from "@/components/gradient-background";
-
-import { LoginForm } from "./login-form";
+import { LoginForm } from "@/features/hosting-site/components/login-form";
 
 export const metadata: Metadata = {
   title: "Login",

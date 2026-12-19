@@ -264,7 +264,7 @@ describe("namespace page configs", () => {
     }));
 
     const { default: NamespacePage } =
-      await import("@/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/page.client");
+      await import("@/features/namespaces/components/namespace-page");
     return renderToStaticMarkup(React.createElement(NamespacePage));
   };
 

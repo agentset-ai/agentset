@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { HostingProvider } from "@/contexts/hosting-context";
+import Header from "@/features/hosting-site/components/header";
+import { toPublicHosting } from "@/features/hosting-site/lib/public-hosting";
 import { constructMetadata } from "@/lib/metadata";
 
 import { db } from "@agentset/db/client";
-
-import Header from "./header";
-import { toPublicHosting } from "./public-hosting";
 
 const getHosting = cache(async (id: string) => {
   return await db.hosting.findFirst({

@@ -231,7 +231,8 @@ describe("hosted login form", () => {
       }));
       vi.doMock("usehooks-ts", () => ({ useIsClient: () => false }));
 
-      const { LoginForm } = await import("@/app/[hostingId]/login/login-form");
+      const { LoginForm } =
+        await import("@/features/hosting-site/components/login-form");
       const html = renderToStaticMarkup(
         React.createElement(
           QueryClientProvider,

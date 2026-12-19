@@ -1,6 +1,5 @@
 import DashboardPageWrapper from "@/components/dashboard-page-wrapper";
-
-import EmptyState from "./empty-state";
+import EmptyState from "@/features/connectors/components/empty-state";
 
 export default function ConnectorsPage() {
   return (

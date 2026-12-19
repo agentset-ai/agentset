@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-
-import { CreateOrgForm } from "./create-org-form";
+import { CreateOrgForm } from "@/features/organizations/components/create-org-form";
 
 export const metadata: Metadata = {
   title: "Create Organization",
