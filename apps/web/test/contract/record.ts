@@ -253,7 +253,7 @@ export const runCase = async (
     const body = await readBody(response);
     const after = await snapshotDb();
 
-    const normalizer = createNormalizer({ startedAt });
+    const normalizer = createNormalizer({ startedAt, endedAt: Date.now() });
     const recording: Recording = {
       response: {
         status: response.status,

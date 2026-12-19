@@ -8,7 +8,8 @@
  *   prefix), consistently across response and side effects;
  * - cursors: decoded (`cursor(<id>@<ms>)`), then normalized like the rest;
  * - timestamps produced while the case ran become `<now>` (seeded 2025
- *   timestamps stay); presigned URL dates and signatures become tokens;
+ *   timestamps and later ones, e.g. expiries, stay); presigned URL dates and
+ *   signatures become tokens;
  * - PostHog `pathname`: the `/api` prefix of the app-host mount is dropped
  *   (`/api/v1/x` and `/v1/x` are the same endpoint).
  */
@@ -30,11 +31,14 @@ const CUID = /(?<![A-Za-z0-9])c[a-z0-9]{20,31}(?![A-Za-z0-9])/g;
 const ISO =
   /\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:?\d{2})?\b/g;
 
-/** Anything at or after this instant was produced by the case. */
+/** Anything from this long before the case started was produced by it. */
 const RECENT_MS = 10 * 60_000;
+/** Clock slack after the case ended. */
+const SLACK_MS = 60_000;
 
 export interface NormalizeContext {
   startedAt: number;
+  endedAt: number;
 }
 
 const decodeCursor = (value: string) => {
@@ -48,9 +52,11 @@ const decodeCursor = (value: string) => {
   }
 };
 
-export const createNormalizer = ({ startedAt }: NormalizeContext) => {
+export const createNormalizer = ({ startedAt, endedAt }: NormalizeContext) => {
   const cuids = new Map<string, string>();
-  const isRecent = (ms: number) => ms >= startedAt - RECENT_MS;
+  // a later timestamp (an expiry) stays, so changes to it show up
+  const isRecent = (ms: number) =>
+    ms >= startedAt - RECENT_MS && ms <= endedAt + SLACK_MS;
 
   const string = (value: string): string =>
     value
