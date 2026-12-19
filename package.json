@@ -20,6 +20,8 @@
     "dev:emails": "turbo run dev:emails -F @agentset/emails",
     "dev:stripe": "stripe listen --forward-to localhost:3000/api/stripe/webhook --events checkout.session.completed,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_failed",
     "dev:web": "turbo watch dev -F @agentset/web...",
+    "e2e": "cd apps/web && bun run e2e",
+    "e2e:sdk": "cd apps/web && bun run e2e:sdk",
     "fmt": "bun fmt",
     "fmt:check": "bun fmt --check",
     "lint": "bun lint",
