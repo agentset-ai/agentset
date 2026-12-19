@@ -44,7 +44,7 @@ export default function ListInput<
 
   const handleAdd = () => {
     // Check if the last item is empty
-    const items = form.getValues(typedName);
+    const items = form.getValues(typedName) as string[];
     const lastItem = items.at(-1);
     if (lastItem === "") {
       form.setError(`${typedName}.${items.length - 1}`, {
