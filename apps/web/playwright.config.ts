@@ -8,13 +8,14 @@
  *   bun run e2e -- --grep @smoke    # quick
  *   bun run e2e:sdk                 # TS agentset@1.9.1 + Python agentset==0.7.1
  *   E2E_REGION=eu bun run e2e -- --grep @smoke
+ *   E2E_TARGET=start bun run e2e -- --grep @start   # TanStack Start build
  *
  * Tags: @smoke @api @auth @hosting @org @billing @webhooks @namespace @start
  */
 import { defineConfig, devices } from "@playwright/test";
 
 import { APP_URL, FAKES_URL } from "./e2e/support/config";
-import { fakesPort, isCI, port, region } from "./e2e/support/env";
+import { fakesPort, isCI, port, region, target } from "./e2e/support/env";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -31,7 +32,7 @@ export default defineConfig({
     ["list"],
     ["html", { open: "never", outputFolder: "./e2e/.report" }],
   ],
-  metadata: { region, port },
+  metadata: { region, port, target },
   use: {
     baseURL: APP_URL,
     // traces and screenshots only for failures; never for the SDK suites,
@@ -72,7 +73,12 @@ export default defineConfig({
       timeout: 600_000,
       stdout: "pipe",
       gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
-      env: { E2E: "1", E2E_REGION: region, E2E_PORT: String(port) },
+      env: {
+        E2E: "1",
+        E2E_REGION: region,
+        E2E_PORT: String(port),
+        E2E_TARGET: target,
+      },
     },
   ],
 });

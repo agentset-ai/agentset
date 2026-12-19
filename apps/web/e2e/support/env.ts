@@ -20,8 +20,18 @@ export const isCI = !!read("CI");
 /** Deployment region the app under test is built for (`E2E_REGION`). */
 export const region: E2ERegion = read("E2E_REGION") === "eu" ? "eu" : "us";
 
-/** `next` today; `start` is reserved for the TanStack Start target (L3-04). */
-export const target = read("E2E_TARGET") ?? "next";
+export type E2ETarget = "next" | "start";
+
+const readTarget = (): E2ETarget => {
+  const value = read("E2E_TARGET") ?? "next";
+  if (value !== "next" && value !== "start") {
+    throw new Error(`E2E_TARGET=${value}: expected next or start`);
+  }
+  return value;
+};
+
+/** App build under test: `next`, or the TanStack Start build (`start`). */
+export const target = readTarget();
 
 export const port = Number(read("E2E_PORT") ?? 3000);
 export const fakesPort = Number(read("E2E_FAKES_PORT") ?? port + 1000);

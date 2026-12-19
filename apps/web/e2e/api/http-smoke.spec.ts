@@ -3,13 +3,20 @@
  * behaviour of the public API as served today by Next, over all 14 paths ×
  * both mounts (`/api/v1/*` on the app host, `/v1/*` on the API host).
  * Handler behaviour (bodies, errors, side effects) is pinned by the
- * in-process goldens (test/contract). The same table replays on Start from
- * L3-04/L3-05; expected diffs there are M-16 (405 + Allow) and M-17 (API
- * trailing slash) only, listed in `LEGACY` below. M-1 (JSON 404) shipped
- * with the oRPC catch-all (`/api/v1/[[...rest]]`, L2-05).
+ * in-process goldens (test/contract). The same table replays on Start
+ * (E2E_TARGET=start): rows tagged @start need no public procedure and run
+ * there from L3-04, the rest from L3-05; expected diffs are M-16 (405 +
+ * Allow) and M-17 (API trailing slash) only, listed in `LEGACY` below. M-1
+ * (JSON 404) shipped with the oRPC catch-all (`/api/v1/[[...rest]]`, L2-05).
+ * The hand-written routes (health, openapi, robots, sitemap, manifest) close
+ * the file.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { Tenant } from "../support/world";
-import { HOSTS } from "../support/config";
+import { HOSTS, region } from "../support/config";
+import { target, webRoot } from "../support/env";
 import { expect, test } from "../support/fixtures";
 import { bearer, hostRequest } from "../support/http";
 import {
@@ -137,7 +144,7 @@ test.describe("public API over HTTP @api", () => {
       });
 
       for (const path of ["/v1", "/v1/x", "/v1/namespace/ns_x/nope"]) {
-        test(`unknown path ${path}: JSON 404 (M-1) @smoke`, async () => {
+        test(`unknown path ${path}: JSON 404 (M-1) @smoke @start`, async () => {
           const res = await hostRequest(mount.host, `${mount.prefix}${path}`, {
             headers: { accept: "text/html" },
           });
@@ -148,7 +155,7 @@ test.describe("public API over HTTP @api", () => {
       }
 
       for (const method of ["POST", "OPTIONS", "HEAD"] as const) {
-        test(`unknown path, ${method}: 404 (M-1)`, async () => {
+        test(`unknown path, ${method}: 404 (M-1) @start`, async () => {
           const res = await hostRequest(mount.host, `${mount.prefix}/v1/x`, {
             method,
             headers: { "content-type": "application/json" },
@@ -221,7 +228,7 @@ test.describe("public API over HTTP @api", () => {
             });
           }
 
-          test("trailing slash", async () => {
+          test("trailing slash @start", async () => {
             const t = await apiTenant();
             const path = mount.prefix + fill(template, t);
             const res = await hostRequest(mount.host, `${path}/`, {
@@ -286,4 +293,148 @@ test.describe("public API over HTTP @api", () => {
       }
     });
   }
+});
+
+/** Hand-written routes: Next route handlers today, Start server routes (L3-04). */
+const HAND_WRITTEN = [
+  { path: "/api/health", contentType: "application/json", nextStatic: false },
+  { path: "/openapi.json", contentType: "application/json", nextStatic: true },
+  { path: "/robots.txt", contentType: "text/plain", nextStatic: false },
+  { path: "/sitemap.xml", contentType: "application/xml", nextStatic: false },
+  {
+    path: "/manifest.webmanifest",
+    contentType: "application/manifest+json",
+    nextStatic: true,
+  },
+] as const;
+
+const GET_ALLOW = "GET, HEAD, OPTIONS";
+
+interface MethodRule {
+  status: number;
+  body: string;
+  allow: string | undefined;
+}
+
+/** Answers to OPTIONS and to an unsupported method, per target. */
+const methodRules = (
+  nextStatic: boolean,
+): { options: MethodRule; unsupported: MethodRule } => {
+  if (target === "start") {
+    // M-16: every hand-written route answers every method itself
+    return {
+      options: { status: 204, body: "", allow: GET_ALLOW },
+      unsupported: { status: 405, body: "", allow: GET_ALLOW },
+    };
+  }
+  if (nextStatic) {
+    // Next serves these from its static route cache
+    const rule = {
+      status: 405,
+      body: "Method Not Allowed",
+      allow: "GET, HEAD",
+    };
+    return { options: rule, unsupported: rule };
+  }
+  return {
+    options: { status: 204, body: "", allow: GET_ALLOW },
+    unsupported: LEGACY.unsupportedMethod,
+  };
+};
+
+/** The served path on a host: the API host drops the `/api` prefix. */
+const servedPath = (host: string, path: string) =>
+  host === HOSTS.api ? path.replace(/^\/api\//, "/") : path;
+
+test.describe("hand-written routes @api @start", () => {
+  for (const host of [HOSTS.app, HOSTS.api, HOSTS.publicDomain]) {
+    for (const { path, contentType, nextStatic } of HAND_WRITTEN) {
+      // custom domains reach `/api/*` as is; Next has no `/health` there
+      const url = servedPath(host, path);
+
+      test(`${host} GET ${url}: 200 ${contentType}`, async () => {
+        const res = await hostRequest(host, url);
+        expect(res.status).toBe(200);
+        expect(res.headers["content-type"]).toBe(contentType);
+      });
+
+      test(`${host} HEAD ${url}: 200, no body`, async () => {
+        const res = await hostRequest(host, url, { method: "HEAD" });
+        expect(res.status).toBe(200);
+        expect(res.headers["content-type"]).toBe(contentType);
+        expect(res.body).toBe("");
+      });
+
+      const rules = methodRules(nextStatic);
+
+      test(`${host} OPTIONS ${url}`, async () => {
+        const res = await hostRequest(host, url, { method: "OPTIONS" });
+        expect(res.status).toBe(rules.options.status);
+        expect(res.body).toBe(rules.options.body);
+        expect(res.headers.allow).toBe(rules.options.allow);
+      });
+
+      for (const method of ["POST", "DELETE"] as const) {
+        test(`${host} ${method} ${url}: 405`, async () => {
+          const res = await hostRequest(host, url, {
+            method,
+            headers: { "content-type": "application/json" },
+            body: method === "POST" ? "{}" : undefined,
+          });
+          expect(res.status).toBe(rules.unsupported.status);
+          expect(res.body).toBe(rules.unsupported.body);
+          expect(res.headers.allow).toBe(rules.unsupported.allow);
+        });
+      }
+    }
+  }
+
+  test("health: healthy, database reached @smoke", async () => {
+    const res = await hostRequest(HOSTS.api, "/health");
+    expect(res.json()).toMatchObject({ status: "healthy" });
+  });
+
+  test("openapi.json: the committed spec of this region, cached a year", async () => {
+    const res = await hostRequest(HOSTS.api, "/openapi.json");
+    expect(res.headers["cache-control"]).toBe("s-maxage=31536000");
+    expect(res.json()).toEqual(
+      JSON.parse(
+        readFileSync(join(webRoot, "../../openapi", `${region}.json`), "utf8"),
+      ),
+    );
+  });
+
+  test("robots.txt: per host, Next's serialization", async () => {
+    const res = await hostRequest(HOSTS.publicDomain, "/robots.txt");
+    expect(res.headers["cache-control"]).toBe(
+      "public, max-age=0, must-revalidate",
+    );
+    expect(res.body).toBe(
+      `User-Agent: *\nAllow: /\n\nSitemap: https://${HOSTS.publicDomain}/sitemap.xml\n`,
+    );
+  });
+
+  test("sitemap.xml: the host's root", async () => {
+    const res = await hostRequest(HOSTS.publicDomain, "/sitemap.xml");
+    expect(res.headers["cache-control"]).toBe(
+      "public, max-age=0, must-revalidate",
+    );
+    const lastmod = /<lastmod>([^<]+)<\/lastmod>/.exec(res.body)?.[1] ?? "";
+    expect(new Date(lastmod).toISOString()).toBe(lastmod);
+    expect(res.body).toBe(
+      '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+        `<url>\n<loc>https://${HOSTS.publicDomain}</loc>\n<lastmod>${lastmod}</lastmod>\n</url>\n` +
+        "</urlset>\n",
+    );
+  });
+
+  test("manifest.webmanifest: the app manifest", async () => {
+    const res = await hostRequest(HOSTS.app, "/manifest.webmanifest");
+    expect(res.json()).toMatchObject({
+      short_name: "Agentset",
+      display: "standalone",
+      start_url: "/",
+    });
+  });
 });
