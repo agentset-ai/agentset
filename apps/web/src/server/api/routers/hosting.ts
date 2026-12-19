@@ -2,7 +2,6 @@ import type { ProtectedProcedureContext } from "@/server/api/trpc";
 import { updateHostingSchema } from "@/schemas/api/hosting";
 import { ADMIN_ROLES, memberFilter } from "@/server/api/auth";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
-import { deleteHosting } from "@/services/hosting/delete";
 import { enableHosting } from "@/services/hosting/enable";
 import { getHosting } from "@/services/hosting/get";
 import { updateHosting } from "@/services/hosting/update";
@@ -59,14 +58,5 @@ export const hostingRouter = createTRPCRouter({
         namespaceId,
         input,
       });
-    }),
-  delete: protectedProcedure
-    .input(commonInput)
-    .mutation(async ({ ctx, input }) => {
-      await verifyNamespaceAccess(ctx, input.namespaceId, ADMIN_ROLES);
-
-      await deleteHosting({ namespaceId: input.namespaceId });
-
-      return { success: true };
     }),
 });
