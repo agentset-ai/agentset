@@ -7,8 +7,8 @@
 #   scripts/smoke.sh https://<deployment>.vercel.app --region eu
 #
 # Options: --region us|eu (default: eu when the host has an "eu" label, else
-# us), --app-url <url> (login page check; default: the base URL itself, or
-# app.<domain> for an api.<domain> base URL).
+# us), --app-url <url> (login page check; default: the base URL itself,
+# eu.<domain> for api.eu.<domain>, app.<domain> for api.<domain>).
 #
 # Checks: /api/health healthy, in the right region; /openapi.json equals
 # openapi/<region>.json (canonical jq -S hash; OPENAPI_DIR overrides the
@@ -66,6 +66,8 @@ if [[ "$host" == api.* || "$host" == api-* ]]; then is_api_host=true; fi
 if [ -z "$app_url" ]; then
   if ! $is_api_host; then
     app_url="$base"
+  elif [[ "$host" == api.eu.* ]]; then
+    app_url="${base/:\/\/api.eu./://eu.}"
   elif [[ "$host" == api.* ]]; then
     app_url="${base/:\/\/api./://app.}"
   fi
