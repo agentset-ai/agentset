@@ -22,5 +22,7 @@ export type {
   ContractProcedureEntry,
   Envelope,
   LegacyMeta,
+  MemberRole,
+  PreValidationCheck,
 } from "./base";
-export { getLegacy, listProcedures } from "./base";
+export { getLegacy, listProcedures, MEMBER_ROLES } from "./base";

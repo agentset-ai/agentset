@@ -74,6 +74,7 @@ const create = pub
     legacy: {
       envelope: "data",
       routeName: "POST /v1/namespace/[namespaceId]/ingest-jobs",
+      preValidation: ["freePagesQuota"],
       params: [namespaceIdPathSchema, tenantHeaderSchema],
       body: createIngestJobSchema,
       extensions: {
