@@ -14,7 +14,9 @@
     "build": "tsc",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "dev": "tsc",
-    "typecheck": "bun check --no-script"
+    "typecheck": "bun check --no-script",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@agentset/db": "workspace:*",
