@@ -33,14 +33,6 @@ export const env = createEnv({
     BETTER_AUTH_SECRET: z.string(),
     BETTER_AUTH_URL: z.url(),
 
-    // shared by the proxy and the /api/middleware/* routes only
-    INTERNAL_MIDDLEWARE_SECRET: z
-      .string()
-      .min(32)
-      .refine((value) => value !== process.env.BETTER_AUTH_SECRET, {
-        message: "must differ from BETTER_AUTH_SECRET",
-      }),
-
     GITHUB_CLIENT_ID: z.string(),
     GITHUB_CLIENT_SECRET: z.string(),
 
@@ -52,9 +44,6 @@ export const env = createEnv({
     TRIGGER_SECRET_KEY: z.string(),
 
     VERCEL_REGION: z.string().optional(),
-    VERCEL_URL: z.string().optional(),
-    VERCEL_AUTOMATION_BYPASS_SECRET: z.string().optional(),
-    PORT: z.string().optional(),
   },
   runtimeEnvStrict: {
     NODE_ENV: process.env.NODE_ENV,
@@ -62,7 +51,6 @@ export const env = createEnv({
 
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
-    INTERNAL_MIDDLEWARE_SECRET: process.env.INTERNAL_MIDDLEWARE_SECRET,
 
     GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID,
     GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET,
@@ -75,10 +63,6 @@ export const env = createEnv({
     TRIGGER_SECRET_KEY: process.env.TRIGGER_SECRET_KEY,
 
     VERCEL_REGION: process.env.VERCEL_REGION,
-    VERCEL_URL: process.env.VERCEL_URL,
-    VERCEL_AUTOMATION_BYPASS_SECRET:
-      process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
-    PORT: process.env.PORT,
   },
   skipValidation,
   emptyStringAsUndefined: true,

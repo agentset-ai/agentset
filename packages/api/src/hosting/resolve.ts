@@ -1,0 +1,96 @@
+import { z } from "zod/v4";
+
+import { db } from "@agentset/db/client";
+import { isEuRegion, logError } from "@agentset/utils";
+
+import {
+  HOSTING_CACHE_TTL,
+  hostingCacheTag,
+  runtimeCache,
+} from "../cache/runtime-cache";
+import { normalizeHost } from "./normalize-host";
+
+// what the cache holds; a hosting without a slug is served, but not cached
+const hostingRouteSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  protected: z.boolean(),
+  namespaceId: z.string(),
+});
+
+const hostingWithAccessListsSchema = hostingRouteSchema.extend({
+  allowedEmailDomains: z.array(z.string()),
+  allowedEmails: z.array(z.string()),
+});
+
+/** The fields a request is routed by. */
+export interface HostingRoute {
+  id: string;
+  slug: string | null;
+  protected: boolean;
+  namespaceId: string;
+}
+
+export interface HostingWithAccessLists extends HostingRoute {
+  allowedEmailDomains: string[];
+  allowedEmails: string[];
+}
+
+/**
+ * What `resolveHosting` returns. On US it carries the access lists, so the
+ * access check needs no query; on EU the lookup (and the cache) hold routing
+ * fields only, and `canAccessHosting` reads the lists from the database.
+ */
+export type ResolvedHosting = HostingRoute | HostingWithAccessLists;
+
+const cachedHostingSchema: z.ZodType<ResolvedHosting> = isEuRegion
+  ? hostingRouteSchema
+  : hostingWithAccessListsSchema;
+
+/** A custom domain (the request host) or a `/a/<slug>` path. */
+export interface HostingLookup {
+  mode: "domain" | "slug";
+  value: string;
+}
+
+const findHosting = async ({ mode, value }: HostingLookup) => {
+  try {
+    return await db.hosting.findFirst({
+      where: mode === "domain" ? { domain: { slug: value } } : { slug: value },
+      select: {
+        id: true,
+        slug: true,
+        protected: true,
+        allowedEmailDomains: !isEuRegion,
+        allowedEmails: !isEuRegion,
+        namespaceId: true,
+      },
+    });
+  } catch (error) {
+    // a lookup that fails routes like an unknown hosting
+    logError("Failed to resolve the hosting", error, { mode });
+    return null;
+  }
+};
+
+/**
+ * F1: the hosting served for a custom domain or slug, through the runtime
+ * cache (key `domain:<host>` / `slug:<slug>`, tag `hosting:<id>`, TTL 3600;
+ * misses aren't cached). `waitUntil` stores in the background.
+ */
+export const resolveHosting = (
+  lookup: HostingLookup,
+  options: { waitUntil?: (promise: Promise<unknown>) => void } = {},
+) => {
+  const value =
+    lookup.mode === "domain" ? normalizeHost(lookup.value) : lookup.value;
+
+  return runtimeCache.getOrSet<ResolvedHosting>({
+    key: `${lookup.mode}:${value}`,
+    ttl: HOSTING_CACHE_TTL,
+    schema: cachedHostingSchema,
+    tags: (hosting) => [hostingCacheTag(hosting.id)],
+    load: () => findHosting({ mode: lookup.mode, value }),
+    waitUntil: options.waitUntil,
+  });
+};

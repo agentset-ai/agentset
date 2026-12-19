@@ -347,11 +347,6 @@
       "count": 1
     }
   },
-  "apps/web/test/hosting-cache-region.test.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
   "apps/web/test/region-guard.test.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1

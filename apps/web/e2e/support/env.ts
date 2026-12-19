@@ -80,7 +80,6 @@ export const serverEnv = (
 
     BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: appUrl,
-    INTERNAL_MIDDLEWARE_SECRET: "e2e-internal-middleware-secret-000000000000",
     GITHUB_CLIENT_ID: "e2e-github-client-id",
     GITHUB_CLIENT_SECRET: "e2e-github-client-secret",
     GOOGLE_CLIENT_ID: "e2e-google-client-id",

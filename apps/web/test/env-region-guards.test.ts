@@ -53,7 +53,6 @@ const BASE_ENV: EnvValues = {
   NEXT_PUBLIC_POSTHOG_KEY: undefined,
   DATABASE_URL: "postgresql://postgres:password@localhost:5432/agentset",
   BETTER_AUTH_SECRET: "auth-secret",
-  INTERNAL_MIDDLEWARE_SECRET: "internal-middleware-secret-0123456789abcdef",
   BETTER_AUTH_URL: "http://localhost:3000",
   GITHUB_CLIENT_ID: "github-id",
   GITHUB_CLIENT_SECRET: "github-secret",

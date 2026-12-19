@@ -4,7 +4,7 @@
  * a plain TCP connection to the fakes server, which reads the original host
  * from the HTTP `Host` header. That covers global fetch, the `undici` package
  * (Turbopuffer), `https` (Stripe, AWS SDK) alike. DNS resolves `*.localhost`
- * and `*.e2e.test` to loopback (custom-domain self-fetches) and fails for
+ * and `*.e2e.test` to loopback (local test hosts) and fails for
  * every other non-local name, so nothing reaches a real service.
  *
  * Plain Node (type stripping): no imports from the repo, erasable syntax only.

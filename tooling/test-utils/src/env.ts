@@ -23,7 +23,6 @@ export const baseTestEnv = (
 
   BETTER_AUTH_SECRET: "test-better-auth-secret-000000000000000000",
   BETTER_AUTH_URL: "http://localhost:3000",
-  INTERNAL_MIDDLEWARE_SECRET: "test-internal-middleware-secret-0000000000",
   GITHUB_CLIENT_ID: "test-github-client-id",
   GITHUB_CLIENT_SECRET: "test-github-client-secret",
   GOOGLE_CLIENT_ID: "test-google-client-id",
