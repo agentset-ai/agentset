@@ -36,6 +36,10 @@ model Session {
   user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   activeOrganizationId String?
 
+  // host the session was created on (null for sessions created before this
+  // was recorded); sessions from hosting custom domains only work on that host
+  host String?
+
   @@unique([token])
   @@index([userId])
   @@map("session")

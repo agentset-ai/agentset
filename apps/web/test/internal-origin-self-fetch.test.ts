@@ -36,6 +36,7 @@ afterEach(() => {
     "@vercel/functions",
     "better-auth/cookies",
     "@/lib/middleware/get-session",
+    "@/lib/auth",
     "@agentset/db/client",
     "@agentset/emails/env",
     "@agentset/engine/env",
@@ -199,7 +200,7 @@ describe("middleware session fetch", () => {
     async (_label, region, env, origin, bypass) => {
       mockEnv(region, env);
       const fetchMock = vi.fn((_url: string, _init?: RequestInit) =>
-        Promise.resolve(Response.json(null)),
+        Promise.resolve(Response.json({ session: null })),
       );
       vi.stubGlobal("fetch", fetchMock);
 
@@ -209,14 +210,73 @@ describe("middleware session fetch", () => {
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
       const [url, init] = fetchMock.mock.calls[0]!;
-      expect(url).toBe(`${origin}/api/auth/get-session`);
+      expect(url).toBe(
+        `${origin}/api/middleware/session?host=docs.example.com`,
+      );
 
       const headers = init?.headers as Record<string, string>;
       expect(headers.cookie).toBe("a=b");
       expect(headers["x-vercel-protection-bypass"]).toBe(bypass);
-      expect(headers).not.toHaveProperty("x-agentset-middleware-secret");
+      expect(headers["x-agentset-middleware-secret"]).toBe(INTERNAL_SECRET);
+      expect(Object.values(headers)).not.toContain(AUTH_SECRET);
     },
   );
+
+  it("returns the session from the route", async () => {
+    mockEnv("us");
+    const session = { session: { id: "s_1" }, user: { id: "user_1" } };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json({ session }))),
+    );
+
+    const { getMiddlewareSession } =
+      await import("@/lib/middleware/get-session");
+
+    expect(await getMiddlewareSession(customDomainRequest())).toEqual({
+      state: "signed-in",
+      session,
+    });
+  });
+
+  it("is signed out when the route finds no session", async () => {
+    mockEnv("us");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(Response.json({ session: null }))),
+    );
+
+    const { getMiddlewareSession } =
+      await import("@/lib/middleware/get-session");
+
+    expect(await getMiddlewareSession(customDomainRequest())).toEqual({
+      state: "signed-out",
+    });
+  });
+
+  it.each<[string, () => Promise<Response>]>([
+    [
+      "an error status",
+      () => Promise.resolve(Response.json({ message: "x" }, { status: 500 })),
+    ],
+    [
+      "a missing route",
+      () => Promise.resolve(new Response("Not found", { status: 404 })),
+    ],
+    ["a non-json body", () => Promise.resolve(new Response("<html>"))],
+    ["a body without a session", () => Promise.resolve(Response.json({}))],
+    ["a failed fetch", () => Promise.reject(new TypeError("fetch failed"))],
+  ])("knows nothing about the session on %s", async (_label, respond) => {
+    mockEnv("us");
+    vi.stubGlobal("fetch", vi.fn(respond));
+
+    const { getMiddlewareSession } =
+      await import("@/lib/middleware/get-session");
+
+    expect(await getMiddlewareSession(customDomainRequest())).toEqual({
+      state: "unknown",
+    });
+  });
 });
 
 describe("internal middleware request check", () => {
@@ -264,6 +324,7 @@ describe("internal middleware routes", () => {
     "hosting/member?userId=user_1&namespaceId=ns_1",
     "hosting/access?hostingId=hosting_1&userId=user_1",
     "default-org?userId=user_1",
+    "session?host=docs.example.com",
   ])("reject the auth secret on %s", async (route) => {
     mockEnv("us");
     const db = new Proxy(
@@ -273,6 +334,8 @@ describe("internal middleware routes", () => {
       },
     );
     vi.doMock("@agentset/db/client", () => ({ db }));
+    const loadSessionForHost = vi.fn();
+    vi.doMock("@/lib/auth", () => ({ loadSessionForHost }));
 
     const path = route.split("?")[0]!;
     const modules = {
@@ -284,6 +347,8 @@ describe("internal middleware routes", () => {
         import("@/app/api/(internal-api)/middleware/hosting/access/route"),
       "default-org": () =>
         import("@/app/api/(internal-api)/middleware/default-org/route"),
+      session: () =>
+        import("@/app/api/(internal-api)/middleware/session/route"),
     } as const;
     const { GET } = await modules[path as keyof typeof modules]();
 
@@ -294,6 +359,7 @@ describe("internal middleware routes", () => {
     );
 
     expect(res.status).toBe(401);
+    expect(loadSessionForHost).not.toHaveBeenCalled();
   });
 });
 

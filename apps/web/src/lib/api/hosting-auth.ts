@@ -3,7 +3,9 @@ import type { NextRequest } from "next/server";
 import type { Hosting } from "@agentset/db";
 import { db } from "@agentset/db/client";
 
-import { auth } from "../auth";
+import type { SessionAccess } from "../session-host";
+import { getSessionForHost } from "../auth";
+import { canUseSession, isHostingDomainHost } from "../session-host";
 import { AgentsetApiError } from "./errors";
 
 export const hostingAuth = async (
@@ -11,15 +13,20 @@ export const hostingAuth = async (
   hosting: Pick<
     Hosting,
     "protected" | "allowedEmails" | "allowedEmailDomains"
-  > & { namespace: { id: string } },
+  > & { namespace: { id: string }; domain: { slug: string } | null },
 ) => {
   if (!hosting.protected) return true;
 
-  const session = await auth.api.getSession({
-    headers: req.headers,
-  });
+  const host = req.headers.get("host");
+  const session = await getSessionForHost(req.headers, host);
 
-  if (!session) {
+  // a session from a custom domain only opens the hosting served there
+  const access: SessionAccess =
+    host && isHostingDomainHost(hosting.domain?.slug, host)
+      ? { scope: "hosting", host }
+      : { scope: "app" };
+
+  if (!session || !canUseSession(session.session, access)) {
     throw new AgentsetApiError({
       code: "unauthorized",
       message: "Unauthorized",

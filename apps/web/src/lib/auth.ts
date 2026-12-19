@@ -20,12 +20,16 @@ import { toSlug } from "@agentset/utils";
 
 import { env } from "../env";
 import { getSocialProviders, getTrustedProviders } from "./auth-providers";
-import { APP_DOMAIN, APP_HOSTNAMES } from "./constants";
+import { APP_DOMAIN } from "./constants";
+import { canUseSession, isAppHost, normalizeHost } from "./session-host";
+import { sessionHost } from "./session-host-plugin";
 import { getBaseUrl } from "./utils";
 
-// deployment URLs (*.vercel.app) are routed like app hosts, see middleware parse()
-const isAppHost = (host: string) =>
-  APP_HOSTNAMES.has(host) || host.endsWith(".vercel.app");
+export const getAuthBaseUrl = (host: string) => {
+  const isLocalhost =
+    host.startsWith("localhost:") || host.includes(".localhost:");
+  return isLocalhost ? `http://${host}` : `https://${host}`;
+};
 
 export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
   const isUsingDefaultUrl = params?.baseUrl === env.BETTER_AUTH_URL;
@@ -70,6 +74,8 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
       }),
     },
     plugins: [
+      // first, so other plugins' before hooks only see sessions usable here
+      sessionHost({ host: params ? new URL(params.baseUrl).host : null }),
       admin(),
       organization({
         organizationHooks: {
@@ -213,14 +219,51 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
   });
 };
 
+// server-side instance: only sessions usable for app access resolve here
 export const auth = makeAuth();
 
-export const getSession = cache(async (headersObj?: Headers) => {
-  const session = await auth.api
-    .getSession({
-      headers: headersObj ?? (await headers()),
-    })
-    .catch(() => null);
+// the session for app access (dashboard, tRPC, internal routes)
+export const getAppSession = async (headersObj: Headers) => {
+  const session = await auth.api.getSession({ headers: headersObj });
+  return session && canUseSession(session.session, { scope: "app" })
+    ? session
+    : null;
+};
 
-  return session;
-});
+// auth instances for hosts, most recently used last; bounded, since hosts come
+// from request headers
+const hostAuths = new Map<string, ReturnType<typeof makeAuth>>();
+const MAX_HOST_AUTHS = 100;
+
+const getHostAuth = (host: string) => {
+  const key = normalizeHost(host);
+  const instance =
+    hostAuths.get(key) ??
+    makeAuth({ baseUrl: getAuthBaseUrl(key), isHosting: !isAppHost(key) });
+
+  hostAuths.delete(key);
+  hostAuths.set(key, instance);
+  if (hostAuths.size > MAX_HOST_AUTHS) {
+    hostAuths.delete(hostAuths.keys().next().value!);
+  }
+  return instance;
+};
+
+// the session get-session on `host` returns for this request's cookies;
+// rejects when it can't be loaded (e.g. the database is down, or `host` is
+// not a valid host)
+export const loadSessionForHost = async (
+  headersObj: Headers,
+  host: string | null,
+) =>
+  (host ? getHostAuth(host) : auth).api.getSession({
+    headers: new Headers({ cookie: headersObj.get("cookie") ?? "" }),
+  });
+
+// the same, with no session when it can't be loaded
+export const getSessionForHost = (headersObj: Headers, host: string | null) =>
+  loadSessionForHost(headersObj, host).catch(() => null);
+
+export const getSession = cache(async (headersObj?: Headers) =>
+  getAppSession(headersObj ?? (await headers())).catch(() => null),
+);

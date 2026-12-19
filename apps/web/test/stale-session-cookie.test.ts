@@ -66,7 +66,7 @@ const load = async (
         return Promise.resolve(Response.json({ slug: "acme" }));
       }
       // the session lookup
-      return Promise.resolve(Response.json(session));
+      return Promise.resolve(Response.json({ session }));
     }),
   );
 
