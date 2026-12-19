@@ -14,6 +14,7 @@ import {
   getInternalMiddlewareHeaders,
   getInternalMiddlewareUrl,
 } from "./internal-api";
+import { clearSessionCookies } from "./session-cookie";
 
 type Hosting = {
   id: string;
@@ -239,7 +240,11 @@ export default async function HostingMiddleware(
         `/login${mode === "path" ? `?r=${encodeURIComponent(`${HOSTING_PREFIX}${hosting.slug}`)}` : ""}`,
         req.url,
       );
-      return NextResponse.redirect(loginUrl);
+      const response = NextResponse.redirect(loginUrl);
+      // a cookie that no longer resolves would send /login straight back here
+      return sessionCookie && session === null
+        ? clearSessionCookies(response)
+        : response;
     }
 
     // if the user is not allowed to access this domain, rewrite to not-allowed

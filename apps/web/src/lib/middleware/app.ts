@@ -5,11 +5,12 @@ import { getSessionCookie } from "better-auth/cookies";
 
 import { HOSTING_PREFIX } from "../constants";
 import { getMiddlewareSession } from "./get-session";
+import HostingMiddleware from "./hosting";
 import {
   getInternalMiddlewareHeaders,
   getInternalMiddlewareUrl,
 } from "./internal-api";
-import HostingMiddleware from "./hosting";
+import { clearSessionCookies } from "./session-cookie";
 
 const getDefaultOrganizationSlug = async (
   req: NextRequest,
@@ -78,7 +79,10 @@ export default async function AppMiddleware(
     if (path === "/") {
       const session = await getMiddlewareSession(req);
       if (!session) {
-        return NextResponse.redirect(new URL("/login", req.url));
+        const response = NextResponse.redirect(new URL("/login", req.url));
+        // the cookie no longer resolves (expired, signed out elsewhere, or
+        // signed with an old secret): drop it so /login doesn't send us back
+        return session === null ? clearSessionCookies(response) : response;
       }
 
       const orgSlug = await getDefaultOrganizationSlug(req, {
@@ -86,7 +90,8 @@ export default async function AppMiddleware(
         activeOrganizationId: session.session.activeOrganizationId ?? null,
       });
 
-      if (orgSlug) return NextResponse.redirect(new URL(`/${orgSlug}`, req.url));
+      if (orgSlug)
+        return NextResponse.redirect(new URL(`/${orgSlug}`, req.url));
       return NextResponse.redirect(new URL("/create-organization", req.url));
     }
   }
