@@ -2,8 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createSeeder, redisCommand } from "@agentset/test-utils";
 
-import type { LegacyApp } from "../harness/legacy";
-import { loadLegacyApp, readJson, resetState } from "../harness/legacy";
+import type { ApiApp } from "../harness/api";
+import { loadApiApp, readJson, resetState } from "../harness/api";
 
 const KEYS = {
   three: "agentset_ratelimitthree",
@@ -22,7 +22,7 @@ const rateLimitHeaders = (res: Response) =>
 
 /** Sliding window over Upstash REST (SRH → Redis 7), as deployed. */
 describe("API rate limit", () => {
-  let app: LegacyApp;
+  let app: ApiApp;
   const listNamespaces = (key: string | undefined) =>
     app.fetch({
       method: "GET",
@@ -31,7 +31,7 @@ describe("API rate limit", () => {
     });
 
   beforeAll(async () => {
-    app = await loadLegacyApp("us");
+    app = await loadApiApp("us");
   });
   afterAll(() => app.dispose());
 

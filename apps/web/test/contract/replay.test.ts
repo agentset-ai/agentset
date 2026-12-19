@@ -1,12 +1,14 @@
 /**
  * Public API contract: every case in ./cases is replayed against the target
- * named in cutover.json ("legacy" today, "orpc" per operation once L2 cuts it
- * over), via both mounts (`/api/v1/…` on the app host and `/v1/…` on the
- * api host), and compared with its golden (response and side effects).
+ * named in cutover.json ("legacy" route files, or "orpc" once L2 cuts the
+ * operation over), via both mounts (`/api/v1/…` on the app host and `/v1/…`
+ * on the api host), and compared with its golden (response and side
+ * effects).
  *
  * `bun run test:contract:record` (CONTRACT_RECORD=1, Node 24, local only)
- * rewrites the goldens from the legacy route handlers. CONTRACT_OPS=a,b
- * limits a run to some operations.
+ * rewrites the goldens from the legacy route handlers. Cut-over operations
+ * have none left: their goldens stay as recorded and are skipped.
+ * CONTRACT_OPS=a,b limits a run to some operations.
  */
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { Region } from "@agentset/test-utils/region";
 
-import type { Mount } from "../harness/legacy";
+import type { Mount } from "../harness/api";
 import type { ContractTarget } from "./record";
 import type { Golden, Recording, Target } from "./types";
 import { operations } from "./cases";
@@ -49,11 +51,14 @@ if (RECORD) {
   }
 }
 
+/** Goldens come from the legacy route files; cut-over operations have none. */
+const recordable = (op: string) => (targets[op] ?? "legacy") === "legacy";
+
 if (RECORD) {
   // re-recorded operations start empty: no stale goldens survive a rename
   for (const region of REGIONS) {
     for (const { op } of operations) {
-      if (ONLY && !ONLY.includes(op)) continue;
+      if ((ONLY && !ONLY.includes(op)) || !recordable(op)) continue;
       rmSync(join(GOLDEN_DIR, region, op), { recursive: true, force: true });
     }
   }
@@ -61,23 +66,26 @@ if (RECORD) {
 
 if (RECORD) afterAll(formatGoldens, 120_000);
 
-const overrideFor = (region: Region, op: string, name: string) =>
-  overrides.find(
+/** Every override of the case, in list order (each carries its decision). */
+const overridesFor = (region: Region, op: string, name: string) =>
+  overrides.filter(
     (o) => o.case === `${region}/${op}/${name}` || o.case === `${op}/${name}`,
   );
 
-const expectedFor = (golden: Golden): Recording => {
-  const override = overrideFor(golden.region, golden.op, golden.case);
-  const recorded: Recording = structuredClone({
-    response: golden.response,
-    sideEffects: golden.sideEffects,
-  });
-  const patched = override?.patch?.(recorded) ?? recorded;
-  return {
-    response: override?.expected?.response ?? patched.response,
-    sideEffects: override?.expected?.sideEffects ?? patched.sideEffects,
-  };
-};
+const expectedFor = (golden: Golden): Recording =>
+  overridesFor(golden.region, golden.op, golden.case).reduce<Recording>(
+    (recording, override) => {
+      const patched = override.patch?.(recording) ?? recording;
+      return {
+        response: override.expected?.response ?? patched.response,
+        sideEffects: override.expected?.sideEffects ?? patched.sideEffects,
+      };
+    },
+    structuredClone({
+      response: golden.response,
+      sideEffects: golden.sideEffects,
+    }),
+  );
 
 describe("contract definition", () => {
   it("maps every operation to a target", () => {
@@ -175,7 +183,7 @@ for (const region of REGIONS) {
         for (const testCase of cases) {
           if (testCase.regions && !testCase.regions.includes(region)) continue;
 
-          it(testCase.name, async () => {
+          it.skipIf(RECORD && !recordable(op))(testCase.name, async () => {
             if (RECORD) {
               const legacy = await targetFor("legacy");
               const first = await runCase(legacy, testCase, "api");
