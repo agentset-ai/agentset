@@ -35,3 +35,12 @@ export const SDK_BASE_URLS = {
 export const SESSION_COOKIE = "__Secure-better-auth.session_token";
 
 export const API_KEY_PREFIX = region === "eu" ? "agentset_eu_" : "agentset_";
+
+/** Fake object storage the app is configured with (fakes/services.ts). */
+export const S3 = {
+  host: region === "eu" ? "e2e.eu.r2.cloudflarestorage.com" : "s3.e2e.invalid",
+  bucket: "agentset-e2e",
+  /** presigned URLs on either base, path or virtual-host style */
+  urlPattern:
+    /^https:\/\/([^/]+\.)?(s3\.e2e\.invalid|e2e\.eu\.r2\.cloudflarestorage\.com)\//,
+} as const;

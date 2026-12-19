@@ -10,14 +10,11 @@ import { test as base, expect } from "@playwright/test";
 
 import type { Tenant } from "./world";
 import { login } from "./auth";
-import { FAKES_URL } from "./config";
+import { FAKES_URL, S3 } from "./config";
 import { createTenant, getPool } from "./world";
 
-const UPLOAD_HOSTS =
-  /^https:\/\/([^/]+\.)?(s3\.e2e\.invalid|e2e\.eu\.r2\.cloudflarestorage\.com)\//;
-
 const proxyUploads = async (context: BrowserContext) => {
-  await context.route(UPLOAD_HOSTS, async (route) => {
+  await context.route(S3.urlPattern, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const response = await route.fetch({

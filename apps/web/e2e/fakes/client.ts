@@ -6,7 +6,7 @@ import type {
   TriggeredRun,
   VectorRow,
 } from "./state";
-import { FAKES_URL } from "../support/config";
+import { FAKES_URL, S3 } from "../support/config";
 
 const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
   const res = await fetch(`${FAKES_URL}/__fakes${path}`, {
@@ -40,6 +40,19 @@ export const fakes = {
       `/provider-calls${provider ? `?provider=${provider}` : ""}`,
     ),
   unexpected: () => call<string[]>("/unexpected"),
+  /** Stores an object in the fake bucket the app reads from. */
+  putObject: async (
+    key: string,
+    body: string,
+    contentType = "application/json",
+  ) => {
+    const res = await fetch(`${FAKES_URL}/${S3.bucket}/${key}`, {
+      method: "PUT",
+      headers: { "x-e2e-host": S3.host, "content-type": contentType },
+      body,
+    });
+    if (!res.ok) throw new Error(`fakes put ${key}: ${res.status}`);
+  },
 };
 
 /** Polls until `read` returns a non-empty array (emails, runs arrive async). */

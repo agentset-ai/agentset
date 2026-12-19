@@ -1,0 +1,15 @@
+{
+  "$comment": "SDK cases that fail against today's API, by case id. Shrink-only: a listed case that passes fails the run (Playwright test.fail / pytest strict xfail), and CI rejects new entries. Remove an entry in the change that fixes it.",
+  "ts": {
+    "namespaces.delete": "B-1: DELETE namespace answers 500 after deleting",
+    "hosting.delete": "B-1: DELETE hosting answers 500 after deleting"
+  },
+  "py": {
+    "namespaces.delete": "B-1: DELETE namespace answers 500 after deleting",
+    "hosting.delete": "B-1: DELETE hosting answers 500 after deleting",
+    "documents.delete": "B-2: runtime 200, SDK 0.7.1 only accepts 204",
+    "ingest_jobs.delete": "B-2: runtime 200, SDK 0.7.1 only accepts 204",
+    "ingest_jobs.list_statuses": "B-10: repeated statuses keys, the last one wins",
+    "search.keyword": "B-12: keyword results carry no score, SDK 0.7.1 requires it"
+  }
+}
