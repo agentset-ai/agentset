@@ -1,4 +1,5 @@
 import type { PostHog } from "posthog-js";
+import { env } from "@/env.client";
 
 import { REGION_FEATURES } from "@agentset/utils";
 
@@ -9,8 +10,8 @@ type LogEventOptions = {
 let posthogPromise: Promise<PostHog> | undefined;
 
 // posthog-js is only loaded in regions with product analytics. All callers
-// share one promise, so calls run in order (init first, from
-// instrumentation-client).
+// share one promise, so calls run in order (init first, from the client
+// entry: instrumentation-client on Next, src/client.tsx on Start).
 export const loadPosthog = () => {
   if (!REGION_FEATURES.productAnalytics) return;
 
@@ -25,5 +26,19 @@ export const logEvent = (
 ) => {
   void loadPosthog()?.then((posthog) => {
     posthog.capture(event, properties, { send_instantly: sendInstantly });
+  });
+};
+
+/** Called once by the client entry, before anything captures. */
+export const initPosthog = () => {
+  const posthogKey = env.NEXT_PUBLIC_POSTHOG_KEY;
+  if (!posthogKey) return;
+
+  void loadPosthog()?.then((posthog) => {
+    posthog.init(posthogKey, {
+      defaults: "2025-05-24",
+      api_host: "/_proxy/posthog/ingest",
+      ui_host: "https://us.posthog.com",
+    });
   });
 };
