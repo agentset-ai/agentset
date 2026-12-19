@@ -25,7 +25,13 @@ import { updateNamespace } from "./updateNamespace";
 import { updateNamespacePut } from "./updateNamespacePut";
 import { warmUp } from "./warmUp";
 
-/** The 23 documented operations plus the 2 hidden PUT aliases. */
+/**
+ * The 23 documented operations plus the 2 hidden PUT aliases.
+ *
+ * Not reachable, so no case: the P2025 fallback message "The requested
+ * resource was not found." (lib/api/errors.ts); Prisma errors always carry a
+ * message. P2025 itself only comes from races between a read and a write.
+ */
 export const operations: OperationCases[] = [
   listNamespaces,
   createNamespace,

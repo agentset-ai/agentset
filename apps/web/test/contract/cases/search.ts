@@ -14,6 +14,10 @@ const base = {
 } as const;
 const query = "what is agentset";
 
+// Not reachable, so no case: "Failed to parse vector store results" (500).
+// queryVectorStore always returns a results array (Turbopuffer rows default
+// to [], Pinecone matches are filtered), never null.
+
 export const search: OperationCases = {
   op: "search",
   cases: [

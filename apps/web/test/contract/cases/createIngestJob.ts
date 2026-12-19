@@ -7,6 +7,9 @@ import {
   NS,
 } from "./helpers";
 
+// Not reachable, so no case: "Invalid payload" (INVALID_PAYLOAD from
+// services/ingest-jobs/create.ts). The request schema admits only payload
+// types the service handles.
 const path = `${NS}/ingest-jobs`;
 const base = { method: "POST", path, headers: JSON_HEADERS } as const;
 const textJob = {
