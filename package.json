@@ -27,16 +27,20 @@
     "lint:ratchet": "bun scripts/lint-ratchet.ts",
     "lint:ws": "sherif",
     "test": "turbo run test",
+    "test:coverage": "vitest run --coverage",
     "typecheck": "turbo run typecheck",
     "ui-add": "turbo run ui-add"
   },
   "devDependencies": {
     "@agentset/prettier-config": "workspace:*",
     "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "prettier": "catalog:",
     "sherif": "1.13.0",
     "turbo": "2.11.17",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   },
   "prettier": "@agentset/prettier-config",
   "workspaces": {
@@ -59,8 +63,10 @@
       "@trpc/client": "^11.7.2",
       "@trpc/tanstack-react-query": "^11.7.2",
       "@trpc/server": "^11.7.2",
-      "vitest": "^3.2.4",
-      "@types/node": "^22.19.7"
+      "vitest": "^5.1.2",
+      "@types/node": "^22.19.7",
+      "@vitest/coverage-v8": "^5.1.2",
+      "vite": "8.4.4"
     },
     "catalogs": {
       "react19": {
