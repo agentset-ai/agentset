@@ -1,0 +1,52 @@
+{
+  "op": "updateNamespace",
+  "case": "json-array",
+  "title": "JSON array -> 422 with root path",
+  "region": "eu",
+  "request": {
+    "method": "PATCH",
+    "path": "/v1/namespace/nsdocs",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "[1]",
+      "$json": [1]
+    }
+  },
+  "response": {
+    "status": 422,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "unprocessable_entity",
+        "message": "invalid_type: : Invalid input: expected object, received array",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#unprocessable-entity"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

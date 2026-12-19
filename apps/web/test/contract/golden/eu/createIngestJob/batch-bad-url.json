@@ -1,0 +1,62 @@
+{
+  "op": "createIngestJob",
+  "case": "batch-bad-url",
+  "title": "nested path payload.items[0].fileUrl -> 422",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/ingest-jobs",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"payload\":{\"type\":\"BATCH\",\"items\":[{\"type\":\"FILE\",\"fileUrl\":\"not a url\"}]}}",
+      "$json": {
+        "payload": {
+          "type": "BATCH",
+          "items": [
+            {
+              "type": "FILE",
+              "fileUrl": "not a url"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 422,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "unprocessable_entity",
+        "message": "invalid_format: payload.items[0].fileUrl: Invalid URL",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#unprocessable-entity"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "op": "listDocuments",
+  "case": "ingest-job-filter-raw",
+  "title": "ingestJobId (raw) filter",
+  "region": "eu",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nsdocs/documents?ingestJobId=jobdone",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "doc_docdeleting",
+          "ingestJobId": "job_jobdone",
+          "name": null,
+          "tenantId": null,
+          "status": "DELETING",
+          "error": null,
+          "source": {
+            "type": "TEXT",
+            "text": "Text of docdeleting"
+          },
+          "properties": null,
+          "config": null,
+          "totalChunks": 0,
+          "totalTokens": 0,
+          "totalCharacters": 0,
+          "totalPages": 0,
+          "createdAt": "2025-01-01T04:04:00.000Z",
+          "queuedAt": "2025-01-01T04:04:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        },
+        {
+          "id": "doc_docnochunks",
+          "ingestJobId": "job_jobdone",
+          "name": null,
+          "tenantId": null,
+          "status": "COMPLETED",
+          "error": null,
+          "source": {
+            "type": "TEXT",
+            "text": "Text of docnochunks"
+          },
+          "properties": null,
+          "config": null,
+          "totalChunks": 0,
+          "totalTokens": 0,
+          "totalCharacters": 0,
+          "totalPages": 0,
+          "createdAt": "2025-01-01T04:02:00.000Z",
+          "queuedAt": "2025-01-01T04:02:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        },
+        {
+          "id": "doc_docdone",
+          "ingestJobId": "job_jobdone",
+          "name": "handbook.txt",
+          "tenantId": null,
+          "status": "COMPLETED",
+          "error": null,
+          "source": {
+            "type": "TEXT",
+            "text": "Agentset handbook"
+          },
+          "properties": null,
+          "config": null,
+          "totalChunks": 3,
+          "totalTokens": 120,
+          "totalCharacters": 480,
+          "totalPages": 1,
+          "createdAt": "2025-01-01T04:00:00.000Z",
+          "queuedAt": "2025-01-01T04:00:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": "2025-01-01T04:10:00.000Z",
+          "failedAt": null
+        }
+      ],
+      "pagination": {
+        "nextCursor": null,
+        "prevCursor": "cursor(doc_docdeleting@1735704240000)",
+        "hasMore": false
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

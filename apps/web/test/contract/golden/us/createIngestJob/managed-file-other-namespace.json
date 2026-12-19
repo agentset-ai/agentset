@@ -1,0 +1,57 @@
+{
+  "op": "createIngestJob",
+  "case": "managed-file-other-namespace",
+  "title": "MANAGED_FILE outside the namespace's folder -> 400",
+  "region": "us",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/ingest-jobs",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"payload\":{\"type\":\"MANAGED_FILE\",\"key\":\"namespaces/nsother/report.pdf\"}}",
+      "$json": {
+        "payload": {
+          "type": "MANAGED_FILE",
+          "key": "namespaces/nsother/report.pdf"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "bad_request",
+        "message": "File not found",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#bad-request"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

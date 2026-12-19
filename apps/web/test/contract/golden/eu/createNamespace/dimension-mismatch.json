@@ -1,0 +1,66 @@
+{
+  "op": "createNamespace",
+  "case": "dimension-mismatch",
+  "title": "Pinecone index dimension differs from the model -> 400",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"name\":\"Guides\",\"slug\":\"guides\",\"vectorStoreConfig\":{\"provider\":\"PINECONE\",\"apiKey\":\"pc-new-key\",\"indexHost\":\"https://world-index.pinecone.agentset.invalid\"}}",
+      "$json": {
+        "name": "Guides",
+        "slug": "guides",
+        "vectorStoreConfig": {
+          "provider": "PINECONE",
+          "apiKey": "pc-new-key",
+          "indexHost": "https://world-index.pinecone.agentset.invalid"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "bad_request",
+        "message": "Embedding dimensions mismatch: 1536 !== 3072",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#bad-request"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": [
+      {
+        "provider": "pinecone",
+        "op": "describeIndexStats",
+        "host": "https://world-index.pinecone.agentset.invalid"
+      }
+    ]
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "op": "deleteIngestJob",
+  "case": "sdk-options-body-ignored",
+  "title": "JSON body (TS SDK sends its options) is ignored",
+  "region": "us",
+  "request": {
+    "method": "DELETE",
+    "path": "/v1/namespace/nsdocs/ingest-jobs/job_jobdone",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"timeoutMs\":1000,\"retries\":{\"strategy\":\"none\"}}",
+      "$json": {
+        "timeoutMs": 1000,
+        "retries": {
+          "strategy": "none"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "job_jobdone",
+        "name": "Handbook",
+        "namespaceId": "ns_nsdocs",
+        "tenantId": null,
+        "externalId": "ext-handbook",
+        "status": "QUEUED_FOR_DELETE",
+        "error": null,
+        "payload": {
+          "type": "TEXT",
+          "fileName": "handbook.txt",
+          "text": "Agentset handbook"
+        },
+        "config": {
+          "chunkSize": 512,
+          "metadata": {
+            "team": "docs"
+          }
+        },
+        "createdAt": "2025-01-01T02:00:00.000Z",
+        "queuedAt": "2025-01-01T02:00:00.000Z",
+        "preProcessingAt": null,
+        "processingAt": null,
+        "completedAt": "2025-01-01T02:10:00.000Z",
+        "failedAt": null
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [
+      {
+        "taskId": "delete-ingest-job",
+        "payload": {
+          "jobId": "jobdone"
+        },
+        "options": {
+          "tags": ["job_jobdone"]
+        }
+      },
+      {
+        "taskId": "send-webhook",
+        "payload": {
+          "webhookId": "webhookpro",
+          "eventId": "evt_m9Ik2BvXHepfdMj3DcPGsVbTY",
+          "event": "ingest_job.queued_for_deletion",
+          "url": "https://hooks.example.test/agentset",
+          "secret": "whsec_world_placeholder",
+          "payload": {
+            "id": "evt_m9Ik2BvXHepfdMj3DcPGsVbTY",
+            "event": "ingest_job.queued_for_deletion",
+            "createdAt": "<now>",
+            "data": {
+              "id": "job_jobdone",
+              "name": "Handbook",
+              "namespaceId": "ns_nsdocs",
+              "organizationId": "org_orgpro",
+              "status": "QUEUED_FOR_DELETE",
+              "error": null,
+              "createdAt": "2025-01-01T02:00:00.000Z",
+              "updatedAt": "<now>"
+            }
+          }
+        },
+        "options": {
+          "tags": ["webhook_webhookpro", "event_evt_m9Ik2BvXHepfdMj3DcPGsVbTY"],
+          "idempotencyKey": "evt_m9Ik2BvXHepfdMj3DcPGsVbTY"
+        }
+      }
+    ],
+    "webhooks": [
+      {
+        "event": "ingest_job.queued_for_deletion"
+      }
+    ],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "ingest_job",
+          "id": "jobdone",
+          "changes": {
+            "status": ["COMPLETED", "QUEUED_FOR_DELETE"],
+            "updatedAt": ["2025-01-01T02:00:00", "<now>"],
+            "workflowRunsIds": [[], ["run_test_1"]]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgpro",
+        "properties": {
+          "name": "Pro Org",
+          "plan": "pro"
+        },
+        "distinctId": "api:org_orgpro"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgpro",
+        "event": "api_request",
+        "properties": {
+          "namespaceId": "nsdocs",
+          "routeName": "DELETE /v1/namespace/[namespaceId]/ingest-jobs/[jobId]",
+          "pathname": "/v1/namespace/nsdocs/ingest-jobs/job_jobdone",
+          "method": "DELETE",
+          "statusCode": 200
+        },
+        "groups": {
+          "organization": "orgpro"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "op": "listNamespaces",
+  "case": "free-org",
+  "title": "another org sees its own",
+  "region": "us",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace",
+    "headers": {
+      "authorization": "Bearer agentset_freeworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "60",
+      "x-ratelimit-remaining": "59",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "ns_nsfree",
+          "name": "Free",
+          "slug": "free",
+          "organizationId": "org_orgfree",
+          "createdAt": "2025-01-01T00:12:00.000Z",
+          "embeddingConfig": null,
+          "vectorStoreConfig": null
+        }
+      ]
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgfree",
+        "properties": {
+          "name": "Free Org",
+          "plan": "free"
+        },
+        "distinctId": "api:org_orgfree"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgfree",
+        "event": "api_request",
+        "properties": {
+          "routeName": "GET /v1/namespace",
+          "pathname": "/v1/namespace",
+          "method": "GET",
+          "statusCode": 200
+        },
+        "groups": {
+          "organization": "orgfree"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

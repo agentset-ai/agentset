@@ -1,0 +1,169 @@
+{
+  "op": "listDocuments",
+  "case": "statuses-csv",
+  "title": "statuses as CSV",
+  "region": "eu",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nsdocs/documents?statuses=COMPLETED,FAILED&order=asc",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "doc_docdone",
+          "ingestJobId": "job_jobdone",
+          "name": "handbook.txt",
+          "tenantId": null,
+          "status": "COMPLETED",
+          "error": null,
+          "source": {
+            "type": "TEXT",
+            "text": "Agentset handbook"
+          },
+          "properties": null,
+          "config": null,
+          "totalChunks": 3,
+          "totalTokens": 120,
+          "totalCharacters": 480,
+          "totalPages": 1,
+          "createdAt": "2025-01-01T04:00:00.000Z",
+          "queuedAt": "2025-01-01T04:00:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": "2025-01-01T04:10:00.000Z",
+          "failedAt": null
+        },
+        {
+          "id": "doc_docfile",
+          "ingestJobId": "job_jobfile",
+          "name": "Q3 \"final\" report.pdf",
+          "tenantId": null,
+          "status": "COMPLETED",
+          "error": null,
+          "source": {
+            "type": "MANAGED_FILE",
+            "key": "namespaces/nsdocs/report.pdf"
+          },
+          "properties": null,
+          "config": null,
+          "totalChunks": 0,
+          "totalTokens": 0,
+          "totalCharacters": 0,
+          "totalPages": 12,
+          "createdAt": "2025-01-01T04:01:00.000Z",
+          "queuedAt": "2025-01-01T04:01:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": "2025-01-01T04:11:00.000Z",
+          "failedAt": null
+        },
+        {
+          "id": "doc_docnochunks",
+          "ingestJobId": "job_jobdone",
+          "name": null,
+          "tenantId": null,
+          "status": "COMPLETED",
+          "error": null,
+          "source": {
+            "type": "TEXT",
+            "text": "Text of docnochunks"
+          },
+          "properties": null,
+          "config": null,
+          "totalChunks": 0,
+          "totalTokens": 0,
+          "totalCharacters": 0,
+          "totalPages": 0,
+          "createdAt": "2025-01-01T04:02:00.000Z",
+          "queuedAt": "2025-01-01T04:02:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        },
+        {
+          "id": "doc_doctenant",
+          "ingestJobId": "job_jobtenant",
+          "name": null,
+          "tenantId": "t1",
+          "status": "COMPLETED",
+          "error": null,
+          "source": {
+            "type": "TEXT",
+            "text": "Text of doctenant"
+          },
+          "properties": null,
+          "config": null,
+          "totalChunks": 0,
+          "totalTokens": 0,
+          "totalCharacters": 0,
+          "totalPages": 0,
+          "createdAt": "2025-01-01T04:05:00.000Z",
+          "queuedAt": "2025-01-01T04:05:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        },
+        {
+          "id": "doc_docfailed",
+          "ingestJobId": "job_jobfailed",
+          "name": null,
+          "tenantId": null,
+          "status": "FAILED",
+          "error": "Parsing failed",
+          "source": {
+            "type": "TEXT",
+            "text": "Text of docfailed"
+          },
+          "properties": null,
+          "config": null,
+          "totalChunks": 0,
+          "totalTokens": 0,
+          "totalCharacters": 0,
+          "totalPages": 0,
+          "createdAt": "2025-01-01T04:06:00.000Z",
+          "queuedAt": "2025-01-01T04:06:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": "2025-01-01T04:12:00.000Z"
+        }
+      ],
+      "pagination": {
+        "nextCursor": null,
+        "prevCursor": "cursor(doc_docdone@1735704000000)",
+        "hasMore": false
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

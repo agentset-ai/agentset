@@ -1,0 +1,43 @@
+{
+  "op": "listNamespaces",
+  "case": "unknown-key",
+  "title": "unknown key -> 401",
+  "region": "us",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace",
+    "headers": {
+      "authorization": "Bearer agentset_unknownkey"
+    }
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "unauthorized",
+        "message": "Unauthorized: Invalid API key.",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#unauthorized"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

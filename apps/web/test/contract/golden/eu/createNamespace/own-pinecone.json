@@ -1,0 +1,112 @@
+{
+  "op": "createNamespace",
+  "case": "own-pinecone",
+  "title": "own Pinecone with matching dimensions -> 201",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"name\":\"Guides\",\"slug\":\"guides\",\"vectorStoreConfig\":{\"provider\":\"PINECONE\",\"apiKey\":\"pc-new-key\",\"indexHost\":\"https://world-index.pinecone.agentset.invalid\"}}",
+      "$json": {
+        "name": "Guides",
+        "slug": "guides",
+        "vectorStoreConfig": {
+          "provider": "PINECONE",
+          "apiKey": "pc-new-key",
+          "indexHost": "https://world-index.pinecone.agentset.invalid"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "ns_<cuid:1>",
+        "name": "Guides",
+        "slug": "guides",
+        "organizationId": "org_orgpro",
+        "createdAt": "<now>",
+        "embeddingConfig": {
+          "provider": "MANAGED_OPENAI",
+          "model": "text-embedding-3-large"
+        },
+        "vectorStoreConfig": {
+          "provider": "PINECONE",
+          "apiKey": "pc-new-key",
+          "indexHost": "https://world-index.pinecone.agentset.invalid"
+        }
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [
+        {
+          "table": "namespace",
+          "row": {
+            "id": "<cuid:1>",
+            "name": "Guides",
+            "slug": "guides",
+            "demoId": null,
+            "status": "ACTIVE",
+            "createdAt": "<now>",
+            "updatedAt": "<now>",
+            "totalPages": 0,
+            "keywordEnabled": false,
+            "organizationId": "orgpro",
+            "totalDocuments": 0,
+            "embeddingConfig": {
+              "model": "text-embedding-3-large",
+              "provider": "MANAGED_OPENAI"
+            },
+            "fileStoreConfig": null,
+            "totalIngestJobs": 0,
+            "vectorStoreConfig": {
+              "apiKey": "pc-new-key",
+              "provider": "PINECONE",
+              "indexHost": "https://world-index.pinecone.agentset.invalid"
+            },
+            "totalPlaygroundUsage": 0
+          }
+        }
+      ],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": [
+      {
+        "provider": "pinecone",
+        "op": "describeIndexStats",
+        "host": "https://world-index.pinecone.agentset.invalid"
+      },
+      {
+        "provider": "azure.embedding",
+        "op": "embed",
+        "model": "text-embedding-3-large",
+        "values": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "op": "getDocument",
+  "case": "managed-file",
+  "title": "managed file source",
+  "region": "eu",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nsdocs/documents/doc_docfile",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "doc_docfile",
+        "ingestJobId": "job_jobfile",
+        "name": "Q3 \"final\" report.pdf",
+        "tenantId": null,
+        "status": "COMPLETED",
+        "error": null,
+        "source": {
+          "type": "MANAGED_FILE",
+          "key": "namespaces/nsdocs/report.pdf"
+        },
+        "properties": null,
+        "config": null,
+        "totalChunks": 0,
+        "totalTokens": 0,
+        "totalCharacters": 0,
+        "totalPages": 12,
+        "createdAt": "2025-01-01T04:01:00.000Z",
+        "queuedAt": "2025-01-01T04:01:00.000Z",
+        "preProcessingAt": null,
+        "processingAt": null,
+        "completedAt": "2025-01-01T04:11:00.000Z",
+        "failedAt": null
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

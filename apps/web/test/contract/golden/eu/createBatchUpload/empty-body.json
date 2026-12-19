@@ -1,0 +1,51 @@
+{
+  "op": "createBatchUpload",
+  "case": "empty-body",
+  "title": "empty body -> 400 invalid JSON",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/uploads/batch",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": ""
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "bad_request",
+        "message": "Invalid JSON format in request body. Please ensure the request body is a valid JSON object.",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#bad-request"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

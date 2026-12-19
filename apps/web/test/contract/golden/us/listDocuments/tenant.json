@@ -1,0 +1,101 @@
+{
+  "op": "listDocuments",
+  "case": "tenant",
+  "title": "x-tenant-id filters to the tenant",
+  "region": "us",
+  "request": {
+    "method": "GET",
+    "path": "/v1/namespace/nsdocs/documents",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey",
+      "x-tenant-id": "t1"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "doc_doctenant",
+          "ingestJobId": "job_jobtenant",
+          "name": null,
+          "tenantId": "t1",
+          "status": "COMPLETED",
+          "error": null,
+          "source": {
+            "type": "TEXT",
+            "text": "Text of doctenant"
+          },
+          "properties": null,
+          "config": null,
+          "totalChunks": 0,
+          "totalTokens": 0,
+          "totalCharacters": 0,
+          "totalPages": 0,
+          "createdAt": "2025-01-01T04:05:00.000Z",
+          "queuedAt": "2025-01-01T04:05:00.000Z",
+          "preProcessingAt": null,
+          "processingAt": null,
+          "completedAt": null,
+          "failedAt": null
+        }
+      ],
+      "pagination": {
+        "nextCursor": null,
+        "prevCursor": "cursor(doc_doctenant@1735704300000)",
+        "hasMore": false
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgpro",
+        "properties": {
+          "name": "Pro Org",
+          "plan": "pro"
+        },
+        "distinctId": "api:org_orgpro"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgpro",
+        "event": "api_request",
+        "properties": {
+          "namespaceId": "nsdocs",
+          "tenantId": "t1",
+          "routeName": "GET /v1/namespace/[namespaceId]/documents",
+          "pathname": "/v1/namespace/nsdocs/documents",
+          "method": "GET",
+          "statusCode": 200
+        },
+        "groups": {
+          "organization": "orgpro"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

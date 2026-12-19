@@ -1,0 +1,115 @@
+{
+  "op": "search",
+  "case": "keyword",
+  "title": "keyword mode: raw BM25 scores (B-12)",
+  "region": "us",
+  "ref": "B-12",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/search",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"query\":\"chunks\",\"mode\":\"keyword\",\"rerank\":false}",
+      "$json": {
+        "query": "chunks",
+        "mode": "keyword",
+        "rerank": false
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "chunk-handbook-3",
+          "score": 0.375,
+          "text": "Ingest jobs turn files and text into searchable chunks",
+          "metadata": {
+            "documentId": "doc_docdone",
+            "page": 3,
+            "category": "concepts"
+          }
+        }
+      ]
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "organization",
+          "id": "orgpro",
+          "changes": {
+            "searchUsage": [42, 43]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgpro",
+        "properties": {
+          "name": "Pro Org",
+          "plan": "pro"
+        },
+        "distinctId": "api:org_orgpro"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgpro",
+        "event": "api_request",
+        "properties": {
+          "namespaceId": "nsdocs",
+          "routeName": "POST /v1/namespace/[namespaceId]/search",
+          "pathname": "/v1/namespace/nsdocs/search",
+          "method": "POST",
+          "statusCode": 200
+        },
+        "groups": {
+          "organization": "orgpro"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": [
+      {
+        "provider": "azure.embedding",
+        "op": "embed",
+        "model": "text-embedding-3-large",
+        "values": 1
+      },
+      {
+        "provider": "turbopuffer",
+        "op": "query",
+        "namespace": "as_nsdocs",
+        "rankBy": "text:BM25",
+        "topK": 10,
+        "filters": null,
+        "includeAttributes": null,
+        "excludeAttributes": ["vector"]
+      }
+    ]
+  }
+}

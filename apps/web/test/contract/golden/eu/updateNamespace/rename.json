@@ -1,0 +1,74 @@
+{
+  "op": "updateNamespace",
+  "case": "rename",
+  "title": "new name -> 200",
+  "region": "eu",
+  "request": {
+    "method": "PATCH",
+    "path": "/v1/namespace/nsdocs",
+    "headers": {
+      "authorization": "Bearer agentset_eu_proworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"name\":\"Docs v2\"}",
+      "$json": {
+        "name": "Docs v2"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": {
+        "id": "ns_nsdocs",
+        "name": "Docs v2",
+        "slug": "docs",
+        "organizationId": "org_orgpro",
+        "createdAt": "2025-01-01T00:08:00.000Z",
+        "embeddingConfig": {
+          "provider": "MANAGED_OPENAI",
+          "model": "text-embedding-3-large"
+        },
+        "vectorStoreConfig": {
+          "provider": "TURBOPUFFER",
+          "apiKey": "tpuf-world-key",
+          "region": "aws-eu-central-1"
+        }
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "namespace",
+          "id": "nsdocs",
+          "changes": {
+            "name": ["Docs", "Docs v2"],
+            "updatedAt": ["2025-01-01T00:08:00", "<now>"]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}

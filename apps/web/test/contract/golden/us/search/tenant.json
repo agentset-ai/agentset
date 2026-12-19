@@ -1,0 +1,115 @@
+{
+  "op": "search",
+  "case": "tenant",
+  "title": "x-tenant-id searches the tenant's rows",
+  "region": "us",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsdocs/search",
+    "headers": {
+      "authorization": "Bearer agentset_proworldkey",
+      "content-type": "application/json",
+      "x-tenant-id": "t1"
+    },
+    "body": {
+      "$raw": "{\"query\":\"onboarding\",\"rerank\":false}",
+      "$json": {
+        "query": "onboarding",
+        "rerank": false
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "600",
+      "x-ratelimit-remaining": "599",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "chunk-tenant-1",
+          "score": 0.688982,
+          "text": "Tenant onboarding notes for agentset",
+          "metadata": {
+            "documentId": "doc_doctenant",
+            "page": 1,
+            "category": "tenant"
+          }
+        }
+      ]
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [
+        {
+          "table": "organization",
+          "id": "orgpro",
+          "changes": {
+            "searchUsage": [42, 43]
+          }
+        }
+      ],
+      "deleted": []
+    },
+    "posthog": [
+      {
+        "type": "groupIdentify",
+        "groupType": "organization",
+        "groupKey": "orgpro",
+        "properties": {
+          "name": "Pro Org",
+          "plan": "pro"
+        },
+        "distinctId": "api:org_orgpro"
+      },
+      {
+        "type": "capture",
+        "distinctId": "api:org_orgpro",
+        "event": "api_request",
+        "properties": {
+          "namespaceId": "nsdocs",
+          "tenantId": "t1",
+          "routeName": "POST /v1/namespace/[namespaceId]/search",
+          "pathname": "/v1/namespace/nsdocs/search",
+          "method": "POST",
+          "statusCode": 200
+        },
+        "groups": {
+          "organization": "orgpro"
+        }
+      }
+    ],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": [
+      {
+        "provider": "azure.embedding",
+        "op": "embed",
+        "model": "text-embedding-3-large",
+        "values": 1
+      },
+      {
+        "provider": "turbopuffer",
+        "op": "query",
+        "namespace": "as_nsdocs_t1",
+        "rankBy": "vector:ANN",
+        "topK": 10,
+        "filters": null,
+        "includeAttributes": null,
+        "excludeAttributes": ["vector"]
+      }
+    ]
+  }
+}

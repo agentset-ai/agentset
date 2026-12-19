@@ -1,0 +1,65 @@
+{
+  "op": "createBatchUpload",
+  "case": "free-one-too-large",
+  "title": "free plan: one oversized file -> 429 naming it",
+  "region": "eu",
+  "request": {
+    "method": "POST",
+    "path": "/v1/namespace/nsfree/uploads/batch",
+    "headers": {
+      "authorization": "Bearer agentset_eu_freeworldkey",
+      "content-type": "application/json"
+    },
+    "body": {
+      "$raw": "{\"files\":[{\"fileName\":\"small.pdf\",\"contentType\":\"application/pdf\",\"fileSize\":1024},{\"fileName\":\"big.pdf\",\"contentType\":\"application/pdf\",\"fileSize\":6291456}]}",
+      "$json": {
+        "files": [
+          {
+            "fileName": "small.pdf",
+            "contentType": "application/pdf",
+            "fileSize": 1024
+          },
+          {
+            "fileName": "big.pdf",
+            "contentType": "application/pdf",
+            "fileSize": 6291456
+          }
+        ]
+      }
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "<reset>",
+      "x-ratelimit-limit": "60",
+      "x-ratelimit-remaining": "59",
+      "x-ratelimit-reset": "<reset>"
+    },
+    "body": {
+      "success": false,
+      "error": {
+        "code": "rate_limit_exceeded",
+        "message": "\"big.pdf\" exceeds the 5 MB file size limit on the Free plan. Upgrade to Pro to upload files up to 200 MB.",
+        "doc_url": "https://docs.agentset.ai/api-reference/errors#rate-limit_exceeded"
+      }
+    }
+  },
+  "sideEffects": {
+    "trigger": [],
+    "webhooks": [],
+    "db": {
+      "created": [],
+      "updated": [],
+      "deleted": []
+    },
+    "posthog": [],
+    "s3": [],
+    "cache": {
+      "revalidatedTags": [],
+      "expiredTags": []
+    },
+    "providers": []
+  }
+}
