@@ -4,10 +4,11 @@ import { APP_DOMAIN, HOSTING_PREFIX } from "@/lib/constants";
 import { Form } from "@agentset/ui/form";
 import { ScrollArea } from "@agentset/ui/scroll-area";
 
+import type { TabValue } from "./tabs/types";
 import { HostingData, useHostingForm } from "../use-hosting-form";
 import { DeploymentStatusBar } from "./deployment-status-bar";
 import { HostingPreview, MobilePreviewButton } from "./hosting-preview";
-import { HostingTabs, TabValue } from "./hosting-tabs";
+import { HostingTabs } from "./hosting-tabs";
 import { PreviewActionButtons } from "./preview-action-buttons";
 import { SocialShareCard } from "./social-share-card";
 

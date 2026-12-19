@@ -1,7 +1,7 @@
 import {
   isContentTypeSupported,
   isFileExtensionSupported,
-} from "@/services/uploads";
+} from "@/lib/file-support";
 import { z } from "zod/v4";
 
 import {
