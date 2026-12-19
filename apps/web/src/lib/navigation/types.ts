@@ -65,6 +65,11 @@ export interface NavigationAdapter {
   useSearchParams: () => ReadonlySearchParams;
   useParams: <T extends Params = Params>() => T;
   useSelectedLayoutSegment: () => string | null;
+  /**
+   * On Next, index.ts is a "use client" module: through `@/lib/navigation`
+   * these two work in client components only. Server code (src/app route
+   * files) imports them from next/navigation.
+   */
   redirect: (href: string) => never;
   notFound: () => never;
 }
