@@ -21,6 +21,9 @@ env:
   DO_NOT_TRACK: "1"
   NEXT_TELEMETRY_DISABLED: "1"
   E2E: "1"
+  # prisma generate runs on install and needs a URL; the e2e servers get
+  # their own (apps/web/e2e/support/env.ts)
+  DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
   # harness slot a: PG 55132, Redis 56179, SRH 57180 (tooling/test-utils)
   AGENTSET_TEST_SLOT: a
   E2E_PORT: "3100"
@@ -44,23 +47,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          package-manager-cache: false
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-
-      - name: bun install
-        run: bun install --frozen-lockfile
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
 
       - name: Test services (Postgres, Redis, SRH)
         run: docker compose -f tooling/test-utils/compose.yml up -d --wait
@@ -105,27 +92,11 @@ jobs:
           # the shrink-only check reads expected-failures.json at the PR base
           fetch-depth: 0
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          package-manager-cache: false
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.14"
 
-      - name: bun install
-        run: bun install --frozen-lockfile
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
 
       - name: Expected SDK failures only shrink
         if: github.event_name == 'pull_request'
