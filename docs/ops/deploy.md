@@ -99,6 +99,24 @@ Checks `/api/health` (healthy, function in the right region via
 that file exists), `/v1/namespace` and `/api/v1/namespace` without a key → 401
 error envelope with `Content-Type: application/json`, and the app login page.
 
+## TanStack Start preview
+
+Until the Next → Start switch, production and Git deployments build Next.
+The Start build (`apps/web`: `bun run build:start`, Nitro `vercel` preset:
+one function, `nodejs24.x`, `maxDuration` 300, regions from
+`FUNCTION_REGIONS`, default `iad1` US / `fra1` EU) deploys as a preview only,
+by hand:
+
+```bash
+VERCEL_ORG_ID=<team id> VERCEL_PROJECT_ID_US=<project id> scripts/preview-start.sh us
+VERCEL_ORG_ID=<team id> VERCEL_PROJECT_ID_EU=<project id> scripts/preview-start.sh eu
+```
+
+It pulls the project's Preview env, builds locally with only that env plus
+`VERCEL=1 VERCEL_ENV=preview NITRO_PRESET=vercel` (env validation on), and
+runs `vercel deploy --prebuilt` (never `--prod`). It refuses a project whose
+Preview env is the other region.
+
 ## Rollback
 
 **Web (per Vercel project, US and EU separately)**
