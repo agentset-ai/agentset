@@ -193,10 +193,10 @@ export function InvitationCard({
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="bg-card rounded-lg border p-4">
+        <div className="rounded-lg border bg-card p-4">
           <div className="mb-4 space-y-2">
             <h3 className="font-medium">{invitation.organizationName}</h3>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-muted-foreground">
               {invitation.inviterEmail} has invited you to join{" "}
               {invitation.organizationName} as a team member.
             </p>

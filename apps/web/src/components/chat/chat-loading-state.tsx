@@ -18,9 +18,9 @@ export function ChatLoadingState() {
   if (!visible) return null;
 
   return (
-    <div className="animate-in fade-in mx-auto w-full max-w-3xl px-4 duration-200">
+    <div className="mx-auto w-full max-w-3xl animate-in px-4 duration-200 fade-in">
       <div className="flex w-full flex-col gap-2">
-        <div className="ring-border bg-background flex size-8 shrink-0 items-center justify-center rounded-full ring-1">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background ring-1 ring-border">
           <div className="translate-y-px">
             <Logo className="size-3.5" />
           </div>

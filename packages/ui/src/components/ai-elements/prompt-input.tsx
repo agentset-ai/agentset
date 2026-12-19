@@ -794,7 +794,7 @@ export const PromptInput = ({
         ref={formRef}
         {...props}
       >
-        <InputGroup className="dark:has-disabled:bg-input/30 overflow-hidden has-disabled:bg-transparent has-disabled:opacity-100">
+        <InputGroup className="overflow-hidden has-disabled:bg-transparent has-disabled:opacity-100 dark:has-disabled:bg-input/30">
           {children}
         </InputGroup>
       </form>
@@ -1034,7 +1034,7 @@ export const PromptInputButton = ({
       <TooltipContent side={side}>
         {tooltipContent}
         {shortcut && (
-          <span className="text-muted-foreground ml-2">{shortcut}</span>
+          <span className="ml-2 text-muted-foreground">{shortcut}</span>
         )}
       </TooltipContent>
     </Tooltip>
@@ -1153,7 +1153,7 @@ export const PromptInputSelectTrigger = ({
 }: PromptInputSelectTriggerProps) => (
   <SelectTrigger
     className={cn(
-      "text-muted-foreground border-none bg-transparent font-medium shadow-none transition-colors",
+      "border-none bg-transparent font-medium text-muted-foreground shadow-none transition-colors",
       "hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
       className,
     )}
@@ -1243,7 +1243,7 @@ export const PromptInputTabLabel = ({
   // oxlint-disable-next-line eslint-plugin-jsx-a11y(heading-has-content)
   <h3
     className={cn(
-      "text-muted-foreground mb-2 px-3 text-xs font-medium",
+      "mb-2 px-3 text-xs font-medium text-muted-foreground",
       className,
     )}
     {...props}
@@ -1267,7 +1267,7 @@ export const PromptInputTabItem = ({
 }: PromptInputTabItemProps) => (
   <div
     className={cn(
-      "hover:bg-accent flex items-center gap-2 px-3 py-2 text-xs",
+      "flex items-center gap-2 px-3 py-2 text-xs hover:bg-accent",
       className,
     )}
     {...props}

@@ -23,9 +23,7 @@ type TurbopufferLogicalOperatorValueMap = Omit<
 >;
 
 type TurbopufferBlacklistedRootOperators =
-  | BlacklistedRootOperators
-  | "$nor"
-  | "$not";
+  BlacklistedRootOperators | "$nor" | "$not";
 
 export type TurbopufferVectorFilter = VectorFilter<
   keyof TurbopufferOperatorValueMap,

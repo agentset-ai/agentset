@@ -23,7 +23,7 @@ const ConfigInfo = ({ config }: { config: object }) => {
     <div className="flex flex-col gap-2">
       <pre>{JSON.stringify(config, null, 2)}</pre>
       {hasMaskedSecret ? (
-        <p className="text-muted-foreground text-sm">Credentials are masked.</p>
+        <p className="text-sm text-muted-foreground">Credentials are masked.</p>
       ) : null}
     </div>
   );

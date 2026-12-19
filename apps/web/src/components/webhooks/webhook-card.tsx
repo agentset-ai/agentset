@@ -1,7 +1,8 @@
-import type { WebhookProps } from "@agentset/webhooks";
 import Link from "next/link";
 import { useOrganization } from "@/hooks/use-organization";
 import { WebhookIcon } from "lucide-react";
+
+import type { WebhookProps } from "@agentset/webhooks";
 
 import WebhookStatus from "./webhook-status";
 
@@ -15,20 +16,20 @@ export default function WebhookCard({ webhook }: WebhookCardProps) {
   return (
     <Link
       href={`/${organization.slug}/webhooks/${webhook.id}`}
-      className="hover:bg-accent/40 relative flex items-center gap-3 rounded-xl border bg-white px-5 py-4 transition-colors"
+      className="relative flex items-center gap-3 rounded-xl border bg-white px-5 py-4 transition-colors hover:bg-accent/40"
     >
-      <div className="bg-muted shrink-0 rounded-md border p-2">
-        <WebhookIcon className="text-muted-foreground size-5" />
+      <div className="shrink-0 rounded-md border bg-muted p-2">
+        <WebhookIcon className="size-5 text-muted-foreground" />
       </div>
 
       <div>
         <div className="flex items-center gap-2">
-          <span className="text-foreground font-semibold">{webhook.name}</span>
+          <span className="font-semibold text-foreground">{webhook.name}</span>
 
           <WebhookStatus disabledAt={webhook.disabledAt} />
         </div>
 
-        <p className="text-muted-foreground truncate text-sm">{webhook.url}</p>
+        <p className="truncate text-sm text-muted-foreground">{webhook.url}</p>
       </div>
     </Link>
   );

@@ -259,7 +259,7 @@ export function AvatarUploader({
         {/* Drop area - uses finalImageUrl */}
         <button
           className={cn(
-            "border-input hover:bg-accent/50 data-[dragging=true]:bg-accent/50 focus-visible:border-ring focus-visible:ring-ring/50 relative flex items-center justify-center overflow-hidden rounded-full border-[1.5px] border-dashed transition-colors outline-none focus-visible:ring-[3px] has-disabled:pointer-events-none has-disabled:opacity-50 has-[img]:border-none",
+            "relative flex items-center justify-center overflow-hidden rounded-full border-[1.5px] border-dashed border-input transition-colors outline-none hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-disabled:pointer-events-none has-disabled:opacity-50 has-[img]:border-none data-[dragging=true]:bg-accent/50",
           )}
           type="button"
           onClick={openFileDialog}
@@ -296,7 +296,7 @@ export function AvatarUploader({
           <Button
             onClick={handleRemoveFinalImage}
             size="icon"
-            className="border-background focus-visible:border-background absolute -top-1 -right-1 size-6 rounded-full border-2 shadow-none"
+            className="absolute -top-1 -right-1 size-6 rounded-full border-2 border-background shadow-none focus-visible:border-background"
             aria-label="Remove image"
             type="button"
           >
@@ -312,7 +312,7 @@ export function AvatarUploader({
       </div>
       <div>
         {errors.length > 0 && (
-          <div className="text-destructive flex items-center gap-1 text-xs">
+          <div className="flex items-center gap-1 text-xs text-destructive">
             <AlertCircleIcon className="size-3 shrink-0" />
             <span>{errors[0]}</span>
           </div>

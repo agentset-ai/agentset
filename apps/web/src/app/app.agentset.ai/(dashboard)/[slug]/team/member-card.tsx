@@ -89,7 +89,7 @@ export const MemberCard = ({
           {name ? (
             <>
               <p className="text-sm leading-none font-medium">{name}</p>
-              <p className="text-muted-foreground text-sm">{email}</p>
+              <p className="text-sm text-muted-foreground">{email}</p>
             </>
           ) : (
             <p className="text-sm leading-none font-medium">{email}</p>

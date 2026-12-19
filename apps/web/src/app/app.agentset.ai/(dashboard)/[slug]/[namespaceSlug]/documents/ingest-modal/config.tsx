@@ -83,7 +83,7 @@ export default function IngestConfig({
   return (
     <Accordion type="single" collapsible>
       <AccordionItem value="chunking-settings">
-        <AccordionTrigger className="hover:bg-muted/70 items-center justify-start rounded-none px-2 duration-75 hover:no-underline">
+        <AccordionTrigger className="items-center justify-start rounded-none px-2 duration-75 hover:bg-muted/70 hover:no-underline">
           Additional Settings
         </AccordionTrigger>
 

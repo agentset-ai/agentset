@@ -52,14 +52,14 @@ export function Usage() {
     <div className="mt-4">
       <div className="w-full px-2">
         <div>
-          <p className="text-muted-foreground text-sm font-medium">Usage</p>
+          <p className="text-sm font-medium text-muted-foreground">Usage</p>
 
           <div className="mt-4 flex flex-col gap-4">
             <Tooltip>
               <TooltipTrigger asChild>
                 <div
                   tabIndex={0}
-                  className="text-foreground text-xs font-medium"
+                  className="text-xs font-medium text-foreground"
                 >
                   <div className="mb-2 flex justify-between">
                     <p>Pages</p>
@@ -78,7 +78,7 @@ export function Usage() {
                         { value: activePercent },
                         { value: deletedPercent, className: "bg-red-400" },
                       ]}
-                      className="bg-primary/20 h-[2.5px]"
+                      className="h-[2.5px] bg-primary/20"
                     />
                   )}
                 </div>
@@ -93,7 +93,7 @@ export function Usage() {
               )}
             </Tooltip>
 
-            <div className="text-foreground text-xs font-medium">
+            <div className="text-xs font-medium text-foreground">
               <div className="mb-2 flex justify-between">
                 <p>Retrievals</p>
                 {activeOrganization.isLoading ? (
@@ -120,7 +120,7 @@ export function Usage() {
                         100
                       : 0
                   }
-                  className="bg-primary/20 h-[2.5px]"
+                  className="h-[2.5px] bg-primary/20"
                 />
               )}
             </div>

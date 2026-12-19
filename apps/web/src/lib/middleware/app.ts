@@ -5,11 +5,11 @@ import { getSessionCookie } from "better-auth/cookies";
 
 import { HOSTING_PREFIX } from "../constants";
 import { getMiddlewareSession } from "./get-session";
+import HostingMiddleware from "./hosting";
 import {
   getInternalMiddlewareHeaders,
   getInternalMiddlewareUrl,
 } from "./internal-api";
-import HostingMiddleware from "./hosting";
 
 const getDefaultOrganizationSlug = async (
   req: NextRequest,
@@ -86,7 +86,8 @@ export default async function AppMiddleware(
         activeOrganizationId: session.session.activeOrganizationId ?? null,
       });
 
-      if (orgSlug) return NextResponse.redirect(new URL(`/${orgSlug}`, req.url));
+      if (orgSlug)
+        return NextResponse.redirect(new URL(`/${orgSlug}`, req.url));
       return NextResponse.redirect(new URL("/create-organization", req.url));
     }
   }

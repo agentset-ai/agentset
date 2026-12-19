@@ -17,7 +17,9 @@ export const RERANKER_MODELS = {
 } as const;
 
 type _RerankerMap = {
-  [T in keyof typeof RERANKER_MODELS]: `${T}:${(typeof RERANKER_MODELS)[T][number]["model"]}`;
+  [
+    T in keyof typeof RERANKER_MODELS
+  ]: `${T}:${(typeof RERANKER_MODELS)[T][number]["model"]}`;
 };
 
 export type RerankingModel = _RerankerMap[keyof _RerankerMap];

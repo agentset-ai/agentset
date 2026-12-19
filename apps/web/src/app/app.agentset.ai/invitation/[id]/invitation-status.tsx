@@ -31,7 +31,7 @@ export const InvitationStatus = ({
           </div>
 
           <h3 className="mt-6 text-xl font-medium">{title}</h3>
-          <p className="text-muted-foreground mt-2">{description}</p>
+          <p className="mt-2 text-muted-foreground">{description}</p>
         </div>
       </CardContent>
 

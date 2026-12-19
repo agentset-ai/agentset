@@ -123,7 +123,7 @@ export default function JobsPage() {
           {hasPendingJobs && (
             <div className="mb-5">
               <Alert>
-                <InfoIcon className="text-muted-foreground size-4" />
+                <InfoIcon className="size-4 text-muted-foreground" />
                 <AlertDescription>
                   Documents may take a moment to appear. Check the jobs tab for
                   status.

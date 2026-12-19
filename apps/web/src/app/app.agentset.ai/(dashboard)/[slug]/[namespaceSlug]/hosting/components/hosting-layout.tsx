@@ -91,13 +91,13 @@ function SocialSharePreview({
 }) {
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-lg border">
-      <div className="bg-muted/30 border-b px-4 py-2">
-        <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+      <div className="border-b bg-muted/30 px-4 py-2">
+        <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           Social Preview
         </span>
       </div>
 
-      <div className="bg-background flex flex-1 items-center justify-center p-6">
+      <div className="flex flex-1 items-center justify-center bg-background p-6">
         <SocialShareCard form={form} />
       </div>
     </div>

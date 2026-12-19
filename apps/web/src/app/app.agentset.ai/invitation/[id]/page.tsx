@@ -39,7 +39,7 @@ export default async function InvitationPage({
 
   if (!invitation) {
     return (
-      <div className="dark:bg-background flex min-h-screen flex-col items-center justify-center bg-slate-50">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 dark:bg-background">
         <InvitationStatus
           icon={AlertCircleIcon}
           iconContainerClassName="bg-red-100"
@@ -52,7 +52,7 @@ export default async function InvitationPage({
   }
 
   return (
-    <div className="dark:bg-background flex min-h-screen flex-col items-center justify-center bg-slate-50">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 dark:bg-background">
       <InvitationCard invitation={invitation} />
     </div>
   );

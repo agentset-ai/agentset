@@ -22,9 +22,9 @@ const PlanCard = ({
   const planKey = plan.name.toLowerCase();
 
   return (
-    <div className="border-border bg-card flex flex-col justify-between rounded-3xl border p-8 shadow-sm">
+    <div className="flex flex-col justify-between rounded-3xl border border-border bg-card p-8 shadow-sm">
       <div>
-        <h3 className="text-primary text-base/7 font-semibold">{plan.name}</h3>
+        <h3 className="text-base/7 font-semibold text-primary">{plan.name}</h3>
 
         <div className="mt-4 flex items-baseline gap-x-2">
           {typeof plan.price === "string" ? (
@@ -43,7 +43,7 @@ const PlanCard = ({
                 }}
               />
 
-              <span className="text-muted-foreground text-base/7 font-semibold">
+              <span className="text-base/7 font-semibold text-muted-foreground">
                 /{period === "monthly" ? "month" : "year"}
               </span>
             </>

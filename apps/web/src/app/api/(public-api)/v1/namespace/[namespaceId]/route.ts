@@ -1,6 +1,5 @@
 import { AgentsetApiError } from "@/lib/api/errors";
 import { withNamespaceApiHandler } from "@/lib/api/handler";
-import { prefixId } from "@agentset/utils";
 import { makeApiSuccessResponse } from "@/lib/api/response";
 import { parseRequestBody } from "@/lib/api/utils";
 import {
@@ -11,6 +10,7 @@ import { deleteNamespace } from "@/services/namespaces/delete";
 
 import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
+import { prefixId } from "@agentset/utils";
 
 export const GET = withNamespaceApiHandler(
   async ({ namespace, headers }) => {

@@ -29,7 +29,7 @@ export default function PageClient() {
     <div>
       <div>
         <h2 className="text-xl font-medium">Sessions</h2>
-        <p className="text-muted-foreground mt-1 text-sm text-balance">
+        <p className="mt-1 text-sm text-balance text-muted-foreground">
           Manage your active sessions and revoke access.
         </p>
       </div>
@@ -110,7 +110,7 @@ const SessionItem = ({ session }: { session: Session["session"] }) => {
               {isCurrentSession ? "Current" : session.ipAddress}
             </p>
 
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-muted-foreground">
               {parsedAgent.getOS().name}, {parsedAgent.getBrowser().name}
             </p>
           </div>

@@ -26,7 +26,7 @@ export function OpenGraphTab({ form, data }: OpenGraphTabProps) {
       <section>
         <div>
           <h2 className="text-lg font-medium">Social Media / Open Graph</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="mt-1 text-sm text-muted-foreground">
             Customize how your hosting appears when shared on social media
           </p>
         </div>

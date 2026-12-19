@@ -196,7 +196,7 @@ export default function ChunkExplorerPageClient() {
                     <p className="text-muted-foreground">
                       No chunks found matching your criteria
                     </p>
-                    <p className="text-muted-foreground mt-1 text-sm">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       Try adjusting your query
                     </p>
                   </div>

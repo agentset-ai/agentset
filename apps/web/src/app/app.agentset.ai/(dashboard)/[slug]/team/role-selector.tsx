@@ -59,7 +59,7 @@ export default function RoleSelector({
             <button
               key={role.value}
               data-selected={role.value === activeRole}
-              className="data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground hover:bg-accent hover:text-accent-foreground relative w-full cursor-default flex-col items-start justify-start gap-2 rounded-sm px-4 py-2 text-left text-sm outline-hidden select-none disabled:pointer-events-none disabled:opacity-50"
+              className="relative w-full cursor-default flex-col items-start justify-start gap-2 rounded-sm px-4 py-2 text-left text-sm outline-hidden select-none hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
               onClick={() => {
                 const newRole = role.value as Role;
                 if (newRole === "owner") {
@@ -71,7 +71,7 @@ export default function RoleSelector({
               disabled={!isOwner && role.value === "owner"}
             >
               <p>{role.label}</p>
-              <p className="text-muted-foreground text-xs">
+              <p className="text-xs text-muted-foreground">
                 {role.description}
               </p>
             </button>

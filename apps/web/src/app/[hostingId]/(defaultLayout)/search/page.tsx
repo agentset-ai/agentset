@@ -32,9 +32,9 @@ export default function SearchPage() {
   }
 
   return (
-    <div className="bg-background flex h-[calc(100dvh-calc(var(--spacing)*20))] min-w-0 flex-col pt-4">
+    <div className="flex h-[calc(100dvh-calc(var(--spacing)*20))] min-w-0 flex-col bg-background pt-4">
       <form
-        className="bg-background mx-auto flex w-full gap-2 px-4 pb-4 md:max-w-3xl md:pb-6"
+        className="mx-auto flex w-full gap-2 bg-background px-4 pb-4 md:max-w-3xl md:pb-6"
         onSubmit={handleSubmit}
       >
         <Input
@@ -49,7 +49,7 @@ export default function SearchPage() {
         </Button>
       </form>
 
-      <div className="bg-background mx-auto flex w-full gap-2 px-4 pb-4 md:max-w-3xl md:pb-6">
+      <div className="mx-auto flex w-full gap-2 bg-background px-4 pb-4 md:max-w-3xl md:pb-6">
         {isFetching ? (
           <SearchSkeleton />
         ) : !data ? (
@@ -99,7 +99,7 @@ export default function SearchPage() {
               exit={{ opacity: 0, y: 20 }}
             >
               <p className="text-sm font-medium">Queries performed:</p>
-              <p className="text-muted-foreground mt-1 text-xs">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {data.queries.map((q, idx) => (
                   <i key={idx}>
                     {q.query}

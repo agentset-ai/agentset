@@ -97,10 +97,10 @@ export default function DashboardPage() {
                 <Link
                   key={namespace.id}
                   href={`/${organization.slug}/${namespace.slug}${didNotFinishOnboarding ? "/quick-start" : ""}`}
-                  className="border-border hover:bg-muted min-h-30 rounded-md border p-6 transition-colors"
+                  className="min-h-30 rounded-md border border-border p-6 transition-colors hover:bg-muted"
                 >
                   <p className="font-medium">{namespace.name}</p>
-                  <div className="text-muted-foreground mt-5 flex flex-wrap items-center gap-2 text-sm">
+                  <div className="mt-5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                     <p>{formatNumber(namespace.totalPages, "compact")} pages</p>
                     <Separator
                       orientation="vertical"

@@ -9,7 +9,7 @@ const CollapsibleMetadata = ({ metadata }: { metadata: unknown }) => {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="border-border mt-3 flex flex-col gap-2 border-t pt-3">
+    <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
       <div className="flex items-center gap-2">
         <h3 className="text-xs font-medium">Metadata</h3>
         <Button
@@ -78,22 +78,22 @@ const SearchChunk = ({
   // }, [displayText, query]);
 
   return (
-    <div className="bg-secondary rounded-md p-4">
+    <div className="rounded-md bg-secondary p-4">
       <div className="flex justify-between">
         <div>
-          <p className="text-muted-foreground text-xs">Score: {chunk.score}</p>
+          <p className="text-xs text-muted-foreground">Score: {chunk.score}</p>
           {chunk.rerankScore && (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-xs text-muted-foreground">
               Re-rank score: {chunk.rerankScore}
             </p>
           )}
         </div>
         {originalIndex !== undefined && index !== undefined ? (
           <div>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-xs text-muted-foreground">
               Original order: {originalIndex + 1}
             </p>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-xs text-muted-foreground">
               Current order: {index + 1}
             </p>
           </div>

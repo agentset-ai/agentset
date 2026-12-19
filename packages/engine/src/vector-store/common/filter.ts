@@ -36,13 +36,7 @@ type QueryOperator =
 type EmptyObject = Record<string, never>;
 
 type FilterValue =
-  | string
-  | number
-  | boolean
-  | Date
-  | null
-  | undefined
-  | EmptyObject;
+  string | number | boolean | Date | null | undefined | EmptyObject;
 
 // Logical operators are handled at the top level as objects, not as values here
 // $and, $or, $nor, $not are handled in LogicalCondition

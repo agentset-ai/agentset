@@ -48,11 +48,11 @@ export function EmptyState() {
   };
 
   return (
-    <div className="border-border w-full rounded-md border px-12 pt-24 pb-12">
+    <div className="w-full rounded-md border border-border px-12 pt-24 pb-12">
       <div className="relative">
         <div className="flex flex-col items-center justify-center">
           <h1 className="text-4xl font-semibold"> Host Your AI Assistant</h1>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <p className="mt-2 text-sm text-muted-foreground">
             Deploy your AI assistant to a custom domain and share it with your
             users
           </p>
@@ -67,7 +67,7 @@ export function EmptyState() {
         <div className="mt-24 grid grid-cols-1 gap-6 sm:grid-cols-3">
           <Card>
             <CardHeader>
-              <GlobeIcon className="text-muted-foreground size-6" />
+              <GlobeIcon className="size-6 text-muted-foreground" />
               <CardTitle className="mt-3">Custom Domain</CardTitle>
               <CardDescription>
                 Deploy your AI assistant to your own domain
@@ -77,7 +77,7 @@ export function EmptyState() {
 
           <Card>
             <CardHeader>
-              <LockIcon className="text-muted-foreground size-6" />
+              <LockIcon className="size-6 text-muted-foreground" />
               <CardTitle className="mt-3">Authentication</CardTitle>
               <CardDescription>
                 Optional user authentication and access control
@@ -87,7 +87,7 @@ export function EmptyState() {
 
           <Card>
             <CardHeader>
-              <PaintbrushIcon className="text-muted-foreground size-6" />
+              <PaintbrushIcon className="size-6 text-muted-foreground" />
               <CardTitle className="mt-3">Custom Branding</CardTitle>
               <CardDescription>
                 Maintain your brand identity with custom styling

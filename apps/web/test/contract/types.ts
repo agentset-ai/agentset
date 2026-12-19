@@ -4,13 +4,7 @@ import type { ApiRequest } from "../harness/legacy";
 
 /** API keys of the contract world (see world.ts), one per seeded org. */
 export type KeyAlias =
-  | "pro"
-  | "free"
-  | "full"
-  | "one"
-  | "limited"
-  | "enterprise"
-  | "other";
+  "pro" | "free" | "full" | "one" | "limited" | "enterprise" | "other";
 
 /**
  * Who calls: a world key, no Authorization header (`null`), a well-formed key
@@ -18,11 +12,7 @@ export type KeyAlias =
  * raw header value (`{key:<alias>}` in it becomes that region's key).
  */
 export type CaseAuth =
-  | KeyAlias
-  | null
-  | "unknownKey"
-  | "otherRegion"
-  | { header: string };
+  KeyAlias | null | "unknownKey" | "otherRegion" | { header: string };
 
 export interface CaseRequest extends Omit<ApiRequest, "headers"> {
   /** Defaults to "pro". */

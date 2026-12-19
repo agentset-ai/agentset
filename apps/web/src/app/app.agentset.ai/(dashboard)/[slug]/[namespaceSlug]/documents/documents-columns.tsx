@@ -70,7 +70,7 @@ const MimeType = ({
   return (
     <Tooltip>
       <TooltipTrigger>
-        <Icon className="text-muted-foreground size-5" />
+        <Icon className="size-5 text-muted-foreground" />
       </TooltipTrigger>
       <TooltipContent>{mimeType}</TooltipContent>
     </Tooltip>

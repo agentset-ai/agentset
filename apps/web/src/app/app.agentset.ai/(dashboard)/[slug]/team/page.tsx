@@ -14,7 +14,7 @@ export default function TeamSettingsPageServer() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-medium">Team Members</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="mt-1 text-sm text-muted-foreground">
             Invite your team members to collaborate.
           </p>
         </div>

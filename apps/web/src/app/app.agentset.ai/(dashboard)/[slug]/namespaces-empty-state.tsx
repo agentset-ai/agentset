@@ -35,14 +35,14 @@ function TemplateCard({
   return (
     <Button
       variant="ghost"
-      className="border-muted hover:bg-accent hover:text-accent-foreground h-full min-h-32 w-full flex-col flex-wrap items-start rounded-md border-2 px-4 py-4 text-left whitespace-normal text-black md:min-h-40"
+      className="h-full min-h-32 w-full flex-col flex-wrap items-start rounded-md border-2 border-muted px-4 py-4 text-left whitespace-normal text-black hover:bg-accent hover:text-accent-foreground md:min-h-40"
       onClick={() => onSelect(template.id)}
       disabled={isPending}
     >
       <Icon className="size-6" />
 
       <p className="mt-4">{template.name}</p>
-      <p className="text-muted-foreground mt-2 mb-4 text-xs">
+      <p className="mt-2 mb-4 text-xs text-muted-foreground">
         {template.description}
       </p>
 
@@ -104,11 +104,11 @@ export function NamespacesEmptyState({
 
   return (
     <div className="flex flex-col items-center justify-center rounded-md border border-dashed px-4 py-10 md:px-6 md:py-16">
-      <FoldersIcon className="text-muted-foreground mb-4 size-10" />
+      <FoldersIcon className="mb-4 size-10 text-muted-foreground" />
       <h3 className="text-center text-lg font-medium text-balance">
         Create your first namespace
       </h3>
-      <p className="text-muted-foreground mt-0.5 text-center text-sm text-pretty">
+      <p className="mt-0.5 text-center text-sm text-pretty text-muted-foreground">
         Create a new namespace to start uploading your data
       </p>
       <Button variant="outline" className="mt-4" onClick={onCreateClick}>

@@ -64,7 +64,7 @@ export default function DashboardPageWrapper({
                 </BreadcrumbItem>
                 <BreadcrumbSeparator>/</BreadcrumbSeparator>
                 <BreadcrumbItem>
-                  <h1 className="text-foreground text-sm font-medium">
+                  <h1 className="text-sm font-medium text-foreground">
                     {title}
                   </h1>
                 </BreadcrumbItem>

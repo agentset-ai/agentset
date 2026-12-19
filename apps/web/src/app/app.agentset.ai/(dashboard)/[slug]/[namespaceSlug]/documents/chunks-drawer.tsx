@@ -111,7 +111,7 @@ export function ChunksDrawer({
             <Skeleton className="h-10 w-full" />
           ) : data ? (
             <>
-              <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder={`Search ${data?.chunks.length} chunks...`}
                 value={search}
@@ -125,24 +125,24 @@ export function ChunksDrawer({
         <div className="mt-6 flex h-full">
           {isLoading ? (
             <div className="flex flex-1 items-center justify-center">
-              <Spinner className="text-muted-foreground size-8" />
+              <Spinner className="size-8 text-muted-foreground" />
             </div>
           ) : error ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-4">
-              <p className="text-muted-foreground text-sm">{errorMessage}</p>
+              <p className="text-sm text-muted-foreground">{errorMessage}</p>
               <Button variant="outline" size="sm" onClick={() => refetch()}>
                 Retry
               </Button>
             </div>
           ) : !data || data.chunks.length === 0 ? (
             <div className="flex flex-1 items-center justify-center">
-              <p className="text-muted-foreground text-sm">No chunks found</p>
+              <p className="text-sm text-muted-foreground">No chunks found</p>
             </div>
           ) : (
             <div className="flex w-full flex-1 flex-col gap-4">
               {filteredChunks.length === 0 ? (
                 <div className="flex flex-1 items-center justify-center">
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-sm text-muted-foreground">
                     No chunks match your search
                   </p>
                 </div>
@@ -183,7 +183,7 @@ function DocumentMetadata({
   return (
     <div className="mt-1 px-4">
       <button
-        className="text-muted-foreground flex items-center gap-1 text-sm"
+        className="flex items-center gap-1 text-sm text-muted-foreground"
         onClick={() => setExpanded(!expanded)}
         disabled={isLoading}
       >
@@ -221,9 +221,9 @@ function ChunkItem({
 
   return (
     <>
-      <div className="border-border bg-accent sticky top-0 z-10 rounded-t-md border-b-[1.5px] px-4 py-3">
+      <div className="sticky top-0 z-10 rounded-t-md border-b-[1.5px] border-border bg-accent px-4 py-3">
         <div className="flex w-full items-center justify-between">
-          <span className="text-muted-foreground text-sm font-medium">
+          <span className="text-sm font-medium text-muted-foreground">
             #{index + 1}
             {"page_number" in chunk.metadata && (
               <span className="ml-2">
@@ -267,7 +267,7 @@ function ChunkItem({
         )}
       </div>
 
-      <div className="bg-secondary rounded-md rounded-t-none px-4 py-4">
+      <div className="rounded-md rounded-t-none bg-secondary px-4 py-4">
         <MessageResponse mode="static">{chunk.text}</MessageResponse>
       </div>
       <div className="h-4" />

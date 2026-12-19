@@ -72,7 +72,7 @@ const PlaygroundChat = () => {
   const template = namespace.demoId ? getDemoTemplate(namespace.demoId) : null;
 
   return (
-    <div className="bg-background flex h-[calc(100dvh-calc(var(--spacing)*20))] min-w-0 flex-col">
+    <div className="flex h-[calc(100dvh-calc(var(--spacing)*20))] min-w-0 flex-col bg-background">
       {isEmpty ? (
         <div className="flex flex-1 items-center justify-center">
           <Overview
@@ -102,7 +102,7 @@ const HostingChat = () => {
   return (
     <div
       className={cn(
-        "bg-background flex h-[calc(100dvh-64px)] min-w-0 flex-col",
+        "flex h-[calc(100dvh-64px)] min-w-0 flex-col bg-background",
         isEmpty && "items-center justify-center",
       )}
     >

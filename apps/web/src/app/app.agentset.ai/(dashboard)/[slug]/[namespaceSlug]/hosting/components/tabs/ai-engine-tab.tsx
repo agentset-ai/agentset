@@ -32,7 +32,7 @@ export function AIEngineTab({ form }: AIEngineTabProps) {
       <section>
         <div>
           <h2 className="text-lg font-medium">AI Configuration</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="mt-1 text-sm text-muted-foreground">
             Configure the AI model and behavior for your assistant
           </p>
         </div>
@@ -86,7 +86,7 @@ export function AIEngineTab({ form }: AIEngineTabProps) {
       <section>
         <div>
           <h2 className="text-lg font-medium">Retrieval</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="mt-1 text-sm text-muted-foreground">
             Reranking, retrieval limits, and citation settings
           </p>
         </div>

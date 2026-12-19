@@ -1,10 +1,10 @@
 import { withNamespaceApiHandler } from "@/lib/api/handler";
-import { normalizeId, prefixId } from "@agentset/utils";
 import { makeApiSuccessResponse } from "@/lib/api/response";
 import { DocumentSchema, getDocumentsSchema } from "@/schemas/api/document";
 import { getPaginationArgs, paginateResults } from "@/services/pagination";
 
 import { db } from "@agentset/db/client";
+import { normalizeId, prefixId } from "@agentset/utils";
 
 export const GET = withNamespaceApiHandler(
   async ({ searchParams, namespace, tenantId, headers }) => {

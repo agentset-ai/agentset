@@ -8,6 +8,7 @@ import { InfoIcon, RefreshCwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod/v4";
 
+import type { WebhookProps } from "@agentset/webhooks";
 import { Button } from "@agentset/ui/button";
 import { Checkbox } from "@agentset/ui/checkbox";
 import { CopyButton } from "@agentset/ui/copy-button";
@@ -20,17 +21,12 @@ import {
   FormMessage,
 } from "@agentset/ui/form";
 import { Input } from "@agentset/ui/input";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@agentset/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@agentset/ui/tooltip";
 import {
   DOCUMENT_LEVEL_WEBHOOK_TRIGGERS,
   INGEST_JOB_LEVEL_WEBHOOK_TRIGGERS,
   WEBHOOK_TRIGGER_DESCRIPTIONS,
   WEBHOOK_TRIGGERS,
-  type WebhookProps,
 } from "@agentset/webhooks";
 
 const webhookFormSchema = z.object({
@@ -229,7 +225,7 @@ export default function AddEditWebhookForm({
               </Tooltip>
             </div>
             <div className="flex items-center justify-between rounded-md border border-neutral-200 bg-white px-3 py-1.5 dark:border-neutral-700 dark:bg-neutral-900">
-              <code className="text-nowrap font-mono text-sm text-neutral-500">
+              <code className="font-mono text-sm text-nowrap text-neutral-500">
                 {webhook.secret}
               </code>
               <div className="flex items-center gap-1">

@@ -6,6 +6,7 @@ import { useTRPC } from "@/trpc/react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import type { WebhookProps } from "@agentset/webhooks";
 import { Button } from "@agentset/ui/button";
 import {
   Dialog,
@@ -25,7 +26,6 @@ import {
 import {
   WEBHOOK_TRIGGER_DESCRIPTIONS,
   WEBHOOK_TRIGGERS,
-  type WebhookProps,
 } from "@agentset/webhooks";
 
 interface SendTestWebhookModalProps {

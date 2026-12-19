@@ -101,8 +101,7 @@ export const meterOrgDocuments = schemaTask({
         const hasMore = documents.length > BATCH_SIZE;
         const items = hasMore ? documents.slice(0, BATCH_SIZE) : documents;
         const last = items.at(-1) as
-          | { id: string; createdAt: Date }
-          | undefined;
+          { id: string; createdAt: Date } | undefined;
 
         if (hasMore && last) {
           cursor = { id: last.id, createdAt: last.createdAt };

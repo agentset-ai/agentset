@@ -1,11 +1,11 @@
 import type { Webhook } from "@agentset/db";
-import { WebhookSchema, type WebhookTrigger } from "@agentset/webhooks";
+import type { WebhookTrigger } from "@agentset/webhooks";
+import { WebhookSchema } from "@agentset/webhooks";
 
-interface TransformWebhookProps
-  extends Pick<
-    Webhook,
-    "id" | "name" | "url" | "secret" | "triggers" | "disabledAt"
-  > {
+interface TransformWebhookProps extends Pick<
+  Webhook,
+  "id" | "name" | "url" | "secret" | "triggers" | "disabledAt"
+> {
   namespaces: { namespaceId: string }[];
 }
 

@@ -1,6 +1,2 @@
 export type TabValue =
-  | "branding"
-  | "opengraph"
-  | "ai-behavior"
-  | "access"
-  | "other";
+  "branding" | "opengraph" | "ai-behavior" | "access" | "other";

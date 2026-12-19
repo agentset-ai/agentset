@@ -161,7 +161,7 @@ export function ImageUploader({
       <div className="relative">
         {/* Drop area */}
         <div
-          className="border-input hover:bg-accent/50 has-[input:focus]:border-ring has-[input:focus]:ring-ring/50 data-[dragging=true]:bg-accent/50 relative flex min-h-52 flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed p-4 transition-colors has-disabled:pointer-events-none has-disabled:opacity-50 has-[img]:border-none has-[input:focus]:ring-[3px]"
+          className="relative flex min-h-52 flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-input p-4 transition-colors hover:bg-accent/50 has-disabled:pointer-events-none has-disabled:opacity-50 has-[img]:border-none has-[input:focus]:border-ring has-[input:focus]:ring-[3px] has-[input:focus]:ring-ring/50 data-[dragging=true]:bg-accent/50"
           data-dragging={isDragging || undefined}
           onClick={openFileDialog}
           onDragEnter={handleDragEnter}
@@ -188,14 +188,14 @@ export function ImageUploader({
             <div className="flex flex-col items-center justify-center px-4 py-3 text-center">
               <div
                 aria-hidden="true"
-                className="bg-background mb-2 flex size-11 shrink-0 items-center justify-center rounded-full border"
+                className="mb-2 flex size-11 shrink-0 items-center justify-center rounded-full border bg-background"
               >
                 <Icon className="size-4 opacity-60" />
               </div>
               <p className="mb-1.5 text-sm font-medium">
                 {description || "Drop your image here or click to browse"}
               </p>
-              <p className="text-muted-foreground text-xs">
+              <p className="text-xs text-muted-foreground">
                 Max size: {maxSizeMB}MB
               </p>
             </div>
@@ -205,7 +205,7 @@ export function ImageUploader({
           <div className="absolute top-4 right-4">
             <button
               aria-label="Remove image"
-              className="focus-visible:border-ring focus-visible:ring-ring/50 z-50 flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white transition-[color,box-shadow] outline-none hover:bg-black/80 focus-visible:ring-[3px]"
+              className="z-50 flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white transition-[color,box-shadow] outline-none hover:bg-black/80 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
               onClick={(e) => {
                 e.stopPropagation();
                 handleRemoveImage();
@@ -220,7 +220,7 @@ export function ImageUploader({
 
       {errors.length > 0 && (
         <div
-          className="text-destructive flex items-center gap-1 text-xs"
+          className="flex items-center gap-1 text-xs text-destructive"
           role="alert"
         >
           <AlertCircleIcon className="size-3 shrink-0" />

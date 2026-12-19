@@ -39,7 +39,7 @@ const PurePreviewMessage = ({
         {message.role === "assistant" && (
           <div className="mb-2 flex flex-col">
             {!isHosting && (
-              <div className="ring-border bg-background flex size-8 shrink-0 items-center justify-center rounded-full ring-1">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background ring-1 ring-border">
                 <div className="translate-y-px">
                   <Logo className="size-3.5" />
                 </div>
@@ -86,7 +86,7 @@ const PurePreviewMessage = ({
                       className={cn(
                         "flex flex-col gap-4",
                         message.role === "user" &&
-                          "bg-primary text-primary-foreground rounded-xl px-3 py-2",
+                          "rounded-xl bg-primary px-3 py-2 text-primary-foreground",
                       )}
                     >
                       <Markdown message={message} isLoading={isLoading}>

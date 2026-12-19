@@ -13,7 +13,7 @@ import { Skeleton } from "@agentset/ui/skeleton";
 
 export default function InvitationLoading() {
   return (
-    <div className="dark:bg-background flex min-h-screen flex-col items-center justify-center bg-slate-50">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 dark:bg-background">
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="space-y-1">
           <div className="flex items-center gap-2">
@@ -33,7 +33,7 @@ export default function InvitationLoading() {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          <div className="bg-card rounded-lg border p-4">
+          <div className="rounded-lg border bg-card p-4">
             <div className="mb-4 space-y-2">
               <Skeleton className="h-4 w-1/2" />
 

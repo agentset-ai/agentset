@@ -73,7 +73,7 @@ function DocumentSizeTooltipContent({
             <tr key={idx}>
               <td className="relative py-0.5">
                 <span
-                  className="text-primary-foreground/70 truncate"
+                  className="truncate text-primary-foreground/70"
                   title={row.label}
                 >
                   {row.label}

@@ -338,7 +338,7 @@ export default function FilesForm({ onSuccess }: BaseIngestFormProps) {
                       }}
                       message={
                         sizeError && (
-                          <p className="text-destructive-foreground text-sm">
+                          <p className="text-sm text-destructive-foreground">
                             {sizeError}{" "}
                             {isFree && (
                               <>

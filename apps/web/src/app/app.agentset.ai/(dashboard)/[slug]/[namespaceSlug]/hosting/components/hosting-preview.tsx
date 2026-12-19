@@ -29,13 +29,13 @@ export function HostingPreview({ form }: HostingPreviewProps) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-lg border">
-      <div className="bg-muted/30 border-b px-4 py-2">
-        <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+      <div className="border-b bg-muted/30 px-4 py-2">
+        <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           Preview
         </span>
       </div>
 
-      <div className="bg-background flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col bg-background">
         <div className="flex flex-1 flex-col items-center justify-center p-6">
           <div className="flex w-full max-w-md flex-col gap-4">
             {canLoadImage(logo) ? (
@@ -67,11 +67,11 @@ export function HostingPreview({ form }: HostingPreviewProps) {
           )}
 
           <div className="border-t p-4">
-            <div className="bg-muted/50 flex items-center gap-2 rounded-lg border px-4 py-3">
-              <span className="text-muted-foreground flex-1 text-sm">
+            <div className="flex items-center gap-2 rounded-lg border bg-muted/50 px-4 py-3">
+              <span className="flex-1 text-sm text-muted-foreground">
                 Ask a question...
               </span>
-              <SendIcon className="text-muted-foreground size-4" />
+              <SendIcon className="size-4 text-muted-foreground" />
             </div>
           </div>
         </div>

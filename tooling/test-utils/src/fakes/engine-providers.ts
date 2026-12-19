@@ -102,9 +102,7 @@ const rejectInvalidKey = (provider: string, apiKey: unknown) => {
 // ---------------------------------------------------------------- Turbopuffer
 
 type TpufFilter =
-  | [string, string, unknown]
-  | [string, TpufFilter[]]
-  | ["Not", TpufFilter];
+  [string, string, unknown] | [string, TpufFilter[]] | ["Not", TpufFilter];
 
 const matchesFilter = (row: VectorRow, filter: unknown): boolean => {
   if (!filter) return true;

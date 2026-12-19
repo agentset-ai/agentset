@@ -53,8 +53,7 @@ const lookup = function (
   callback?: LookupCallback,
 ) {
   const cb = (typeof options === "function" ? options : callback) as
-    | LookupCallback
-    | undefined;
+    LookupCallback | undefined;
   const all =
     typeof options === "object" &&
     options !== null &&
@@ -106,8 +105,7 @@ const connect = function (this: unknown, ...args: unknown[]) {
   }
 
   const callback = args.find((arg) => typeof arg === "function") as
-    | (() => void)
-    | undefined;
+    (() => void) | undefined;
   const socket = net.connect({
     host: FAKES.hostname,
     port: Number(FAKES.port),

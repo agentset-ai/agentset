@@ -51,7 +51,7 @@ export function NavUser() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="border-border overflow-hidden rounded-full border-2 data-[state=open]:border-black">
+        <button className="overflow-hidden rounded-full border-2 border-border data-[state=open]:border-black">
           <EntityAvatar
             entity={user}
             fallbackClassName="bg-muted text-foreground "

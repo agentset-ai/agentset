@@ -25,8 +25,7 @@ export const useLoginError = () => {
   if (!isClient) return null;
 
   const errorCode = params.get("error") as
-    | keyof typeof authClient.$ERROR_CODES
-    | null;
+    keyof typeof authClient.$ERROR_CODES | null;
   if (!errorCode) return null;
 
   if (errorCode === "INVALID_TOKEN")

@@ -1,11 +1,11 @@
 import { AgentsetApiError } from "@/lib/api/errors";
 import { withNamespaceApiHandler } from "@/lib/api/handler";
-import { normalizeId, prefixId } from "@agentset/utils";
 import { makeApiSuccessResponse } from "@/lib/api/response";
 
 import { IngestJobStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { triggerReIngestJob } from "@agentset/jobs";
+import { normalizeId, prefixId } from "@agentset/utils";
 
 export const POST = withNamespaceApiHandler(
   async ({ params, namespace, headers, organization }) => {

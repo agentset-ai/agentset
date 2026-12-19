@@ -244,14 +244,14 @@ export default function CreateNamespaceVectorStoreStep({
           )}
 
           {isEuRegion && currentVectorProvider === "PINECONE" && (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-muted-foreground">
               You control the index region; we recommend an EU index.
             </p>
           )}
         </div>
 
         <DialogFooter className="flex-row items-center justify-between sm:justify-between">
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             Can't find the vector store you need?{" "}
             <a
               href="mailto:support@agentset.ai"

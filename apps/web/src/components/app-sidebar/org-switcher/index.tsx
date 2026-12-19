@@ -112,7 +112,7 @@ export function OrganizationSwitcher() {
             <DropdownMenuTrigger disabled={isPending} asChild>
               <SidebarMenuButton
                 size="lg"
-                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground w-fit"
+                className="w-fit data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
               >
                 <ChevronsUpDownIcon className="size-4" />
               </SidebarMenuButton>
@@ -125,7 +125,7 @@ export function OrganizationSwitcher() {
             side={isMobile ? "bottom" : "right"}
             sideOffset={4}
           >
-            <DropdownMenuLabel className="text-muted-foreground text-xs">
+            <DropdownMenuLabel className="text-xs text-muted-foreground">
               Organizations
             </DropdownMenuLabel>
 
@@ -137,13 +137,13 @@ export function OrganizationSwitcher() {
               >
                 <EntityAvatar
                   entity={organization}
-                  className="border-border size-8 shrink-0 rounded-sm border"
+                  className="size-8 shrink-0 rounded-sm border border-border"
                   fallbackClassName="bg-transparent rounded-none text-foreground"
                 />
 
                 <div>
                   <p>{organization.name}</p>
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-xs text-muted-foreground">
                     {organization.plan.toUpperCase()}
                   </p>
                 </div>
@@ -156,7 +156,7 @@ export function OrganizationSwitcher() {
               <Link href={`/${activeOrganization.slug}/settings`}>
                 <SettingsIcon className="size-4" />
 
-                <div className="text-muted-foreground font-medium">
+                <div className="font-medium text-muted-foreground">
                   Settings
                 </div>
               </Link>
@@ -168,7 +168,7 @@ export function OrganizationSwitcher() {
             >
               <PlusIcon className="size-4" />
 
-              <div className="text-muted-foreground font-medium">
+              <div className="font-medium text-muted-foreground">
                 New Organization
               </div>
             </DropdownMenuItem>

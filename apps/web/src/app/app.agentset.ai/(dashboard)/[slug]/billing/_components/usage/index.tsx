@@ -57,7 +57,7 @@ export default function PlanUsage() {
             {capitalize(organization.plan)} Plan
           </h2>
           {billingStart && billingEnd && (
-            <p className="text-muted-foreground mt-1 text-sm font-medium text-balance">
+            <p className="mt-1 text-sm font-medium text-balance text-muted-foreground">
               Current billing cycle:{" "}
               <span className="font-normal">
                 {billingStart} - {billingEnd}
@@ -98,10 +98,10 @@ export default function PlanUsage() {
           />
 
           <Card className="gap-0 px-4 py-3 lg:px-5 lg:py-5">
-            <PlugIcon className="text-muted-foreground size-4" />
+            <PlugIcon className="size-4 text-muted-foreground" />
             <CardDescription className="mt-1.5">API Ratelimit</CardDescription>
 
-            <div className="text-card-foreground mt-2 text-xl leading-8">
+            <div className="mt-2 text-xl leading-8 text-card-foreground">
               {organization.apiRatelimit} requests per min
             </div>
           </Card>
@@ -136,13 +136,13 @@ function PagesCard() {
 
   return (
     <Card className="gap-0 px-4 py-3 lg:px-5 lg:py-5">
-      <BookIcon className="text-muted-foreground size-4" />
+      <BookIcon className="size-4 text-muted-foreground" />
       <CardDescription className="mt-1.5">Pages</CardDescription>
 
       <div className="mt-2">
         <NumberFlow
           value={currentPages}
-          className="text-card-foreground text-xl leading-none"
+          className="text-xl leading-none text-card-foreground"
           format={{ notation: "standard" }}
         />
       </div>
@@ -150,7 +150,7 @@ function PagesCard() {
       <Tooltip>
         <TooltipTrigger asChild>
           <div tabIndex={0} className="mt-3">
-            <div className="bg-primary/10 h-1 w-full overflow-hidden rounded-full">
+            <div className="h-1 w-full overflow-hidden rounded-full bg-primary/10">
               <Progress
                 segments={[
                   { value: activePercent },
@@ -169,13 +169,13 @@ function PagesCard() {
       </Tooltip>
 
       <div className="mt-2 leading-none">
-        <span className="text-muted-foreground text-xs">
+        <span className="text-xs text-muted-foreground">
           {`${formatNumber(remaining, "decimal")} remaining of ${formatNumber(limit, "decimal")}`}
         </span>
       </div>
 
       {deletedPages > 0 && (
-        <div className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs leading-none">
+        <div className="mt-2 flex items-center gap-1.5 text-xs leading-none text-muted-foreground">
           <span className="size-1.5 shrink-0 rounded-full bg-red-400" />
           <span>
             {formatNumber(deletedPages, "decimal")} deleted · frees up{" "}
@@ -208,13 +208,13 @@ function UsageTabCard({
 
   return (
     <Card className="gap-0 px-4 py-3 lg:px-5 lg:py-5">
-      <Icon className="text-muted-foreground size-4" />
+      <Icon className="size-4 text-muted-foreground" />
       <CardDescription className="mt-1.5">{title}</CardDescription>
 
       <div className="mt-2">
         <NumberFlow
           value={usage}
-          className="text-card-foreground text-xl leading-none"
+          className="text-xl leading-none text-card-foreground"
           format={
             unit === "$"
               ? {
@@ -231,7 +231,7 @@ function UsageTabCard({
       </div>
 
       <div className="mt-3">
-        <div className="bg-primary/10 h-1 w-full overflow-hidden rounded-full transition-colors">
+        <div className="h-1 w-full overflow-hidden rounded-full bg-primary/10 transition-colors">
           {!unlimited && (
             <Progress
               value={Math.max(
@@ -244,7 +244,7 @@ function UsageTabCard({
       </div>
 
       <div className="mt-2 leading-none">
-        <span className="text-muted-foreground text-xs">
+        <span className="text-xs text-muted-foreground">
           {unlimited
             ? "Unlimited"
             : `${prefix}${formatNumber(remaining, "decimal")} remaining of ${prefix}${formatNumber(limit, "decimal")}`}

@@ -25,7 +25,7 @@ export function SecurityTab({ form }: SecurityTabProps) {
       <section>
         <div>
           <h2 className="text-lg font-medium">Access Protection</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="mt-1 text-sm text-muted-foreground">
             Control who can access your hosted AI assistant
           </p>
         </div>
@@ -60,7 +60,7 @@ export function SecurityTab({ form }: SecurityTabProps) {
             <div className="flex flex-col gap-6 rounded-lg border p-4">
               <div className="mb-2">
                 <h3 className="font-medium">Access Rules</h3>
-                <p className="text-muted-foreground text-sm">
+                <p className="text-sm text-muted-foreground">
                   Specify who can access your protected deployment
                 </p>
               </div>

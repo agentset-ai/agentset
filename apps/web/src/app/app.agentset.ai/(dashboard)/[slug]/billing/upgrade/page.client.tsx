@@ -34,7 +34,7 @@ export default function OrganizationBillingUpgradePageClient() {
           className="group flex items-center gap-2"
         >
           <ChevronLeftIcon
-            className="text-muted-foreground mt-px size-5 transition-transform duration-100 group-hover:-translate-x-0.5"
+            className="mt-px size-5 text-muted-foreground transition-transform duration-100 group-hover:-translate-x-0.5"
             strokeWidth={2}
           />
           <h1 className="text-xl font-semibold">Plans</h1>
@@ -51,10 +51,10 @@ export default function OrganizationBillingUpgradePageClient() {
         </Tabs>
       </div>
 
-      <p className="text-muted-foreground mt-6">
+      <p className="mt-6 text-muted-foreground">
         Unsure what plan is right for?{" "}
         <button
-          className="text-primary cursor-pointer underline"
+          className="cursor-pointer text-primary underline"
           {...buttonProps}
         >
           Book a call

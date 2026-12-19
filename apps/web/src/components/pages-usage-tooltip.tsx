@@ -89,7 +89,7 @@ export function PagesUsageTooltipContent({
       <div className="flex flex-col gap-1.5 py-1">
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5">
-            <span className="bg-background size-2 shrink-0 rounded-full" />
+            <span className="size-2 shrink-0 rounded-full bg-background" />
             Active pages
           </span>
           <span className="tabular-nums">
@@ -107,14 +107,14 @@ export function PagesUsageTooltipContent({
           </span>
         </div>
 
-        <div className="border-background/20 flex items-center justify-between gap-4 border-t pt-1.5">
+        <div className="flex items-center justify-between gap-4 border-t border-background/20 pt-1.5">
           <span>Total counted</span>
           <span className="tabular-nums">
             {formatNumber(totalPages, "decimal")}
           </span>
         </div>
 
-        <p className="text-background/70 mt-0.5 text-pretty">
+        <p className="mt-0.5 text-pretty text-background/70">
           Deleted pages free up {formatResetDate(nextResetDate)}.
         </p>
       </div>
