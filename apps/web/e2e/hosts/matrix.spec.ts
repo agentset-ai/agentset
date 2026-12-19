@@ -49,6 +49,13 @@ const PAGE = {
 
 const { app, api, publicDomain, protectedDomain, plainDomain, unknownDomain } =
   HOSTS;
+
+/** the response deletes the session cookie (a cookie with no session) */
+const deletesSessionCookie = (r: RawResponse) =>
+  expect(r.headers["set-cookie"] ?? []).toContainEqual(
+    expect.stringMatching(/^__Secure-better-auth\.session_token=;.*Max-Age=0/i),
+  );
+
 const pub = WORLD.hosting.public.slug;
 const sec = WORLD.hosting.protected.slug;
 
@@ -228,23 +235,25 @@ const ROWS: Row[] = [
   },
   {
     id: "A3",
-    desc: "/ with an invalid session",
+    desc: "/ with an invalid session deletes the cookie",
     host: app,
     path: "/",
     as: "bad",
     headers: HTML,
     status: 307,
     location: "/login",
+    check: deletesSessionCookie,
   },
   {
     id: "A3",
-    desc: "/login with an invalid session (loop quirk)",
+    desc: "/login with an invalid session renders login, deletes the cookie",
     host: app,
     path: "/login",
     as: "bad",
     headers: HTML,
-    status: 307,
-    location: "/",
+    status: 200,
+    contains: PAGE.dashboardLogin,
+    check: deletesSessionCookie,
   },
   {
     id: "A4",
@@ -419,6 +428,17 @@ const ROWS: Row[] = [
   },
   {
     id: "X3",
+    desc: "protected /login with an invalid session deletes the cookie",
+    host: protectedDomain,
+    path: "/login",
+    as: "bad",
+    headers: HTML,
+    status: 200,
+    contains: PAGE.hostingLogin,
+    check: deletesSessionCookie,
+  },
+  {
+    id: "X3",
     desc: "protected path-mode /login without cookie",
     host: app,
     path: `/a/${sec}/login`,
@@ -437,13 +457,14 @@ const ROWS: Row[] = [
   },
   {
     id: "X4",
-    desc: "protected with an invalid session",
+    desc: "protected with an invalid session deletes the cookie",
     host: protectedDomain,
     path: "/",
     as: "bad",
     headers: HTML,
     status: 307,
     location: "/login",
+    check: deletesSessionCookie,
   },
   {
     id: "X4",
