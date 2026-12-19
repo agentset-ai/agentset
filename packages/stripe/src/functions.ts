@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 
-import { Prisma } from "@agentset/db";
+import type { Prisma } from "@agentset/db";
 import { INFINITY_NUMBER } from "@agentset/utils";
 
 import { stripe } from "./instance";

@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@eslint/compat": "^1.4.1",
+    "@eslint/js": "^9.39.2",
     "@next/eslint-plugin-next": "^15.5.9",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-react": "^7.37.5",
@@ -26,6 +27,7 @@
   "devDependencies": {
     "@agentset/prettier-config": "workspace:*",
     "@agentset/tsconfig": "workspace:*",
+    "@types/node": "^22.10.10",
     "eslint": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:"

@@ -84,12 +84,14 @@
     "radix-ui": "^1.4.3",
     "react-dropzone": "^14.3.8",
     "react-hook-form": "^7.62.0",
+    "shiki": "^3.21.0",
     "sonner": "^2.0.7",
     "streamdown": "^2.5.0",
     "tailwind-merge": "^3.4.0"
   },
   "peerDependencies": {
     "ai": "catalog:",
+    "next": "^16.1.6",
     "react": "catalog:react19"
   },
   "devDependencies": {
@@ -99,7 +101,8 @@
     "@types/react": "catalog:react19",
     "eslint": "catalog:",
     "prettier": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.53.0"
   },
   "prettier": "@agentset/prettier-config"
 }
