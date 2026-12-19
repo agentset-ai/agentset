@@ -47,7 +47,7 @@
     "@vercel/functions": "^3.3.6",
     "ai": "catalog:",
     "ai-sdk-zustand": "^0.1.0",
-    "better-auth": "^1.7.14",
+    "better-auth": "^1.7.31",
     "bottleneck": "^2.19.5",
     "date-fns": "^4.1.0",
     "file-type": "^21.3.0",

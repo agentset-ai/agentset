@@ -29,11 +29,18 @@ const relevantEvents = new Set([
 // POST /api/stripe/webhook – listen to Stripe webhooks
 export const POST = async (req: Request) => {
   const buf = await req.text();
-  const sig = req.headers.get("Stripe-Signature") as string;
+  const sig = req.headers.get("Stripe-Signature");
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET;
+  if (!sig || !webhookSecret) {
+    if (!webhookSecret) console.error("STRIPE_WEBHOOK_SECRET is not set");
+
+    return new Response("Webhook Error: Unable to verify the request", {
+      status: 400,
+    });
+  }
+
   let event: Stripe.Event;
   try {
-    if (!sig || !webhookSecret) return;
     event = stripe.webhooks.constructEvent(buf, sig, webhookSecret);
   } catch (err: any) {
     console.log(`❌ Error message: ${err.message}`);

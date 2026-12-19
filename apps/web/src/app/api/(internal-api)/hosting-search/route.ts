@@ -2,6 +2,10 @@ import { agenticSearch } from "@/lib/agentic/search";
 import { AgentsetApiError } from "@/lib/api/errors";
 import { withPublicApiHandler } from "@/lib/api/handler/public";
 import { hostingAuth } from "@/lib/api/hosting-auth";
+import {
+  checkHostingSearchQuota,
+  limitHostingVisitor,
+} from "@/lib/api/hosting-limits";
 import { makeApiSuccessResponse } from "@/lib/api/response";
 import { incrementSearchUsage } from "@/lib/api/usage";
 import { parseRequestBody } from "@/lib/api/utils";
@@ -49,6 +53,13 @@ export const POST = withPublicApiHandler(
             id: true,
             vectorStoreConfig: true,
             embeddingConfig: true,
+            organization: {
+              select: {
+                plan: true,
+                searchUsage: true,
+                searchLimit: true,
+              },
+            },
           },
         },
       },
@@ -69,6 +80,9 @@ export const POST = withPublicApiHandler(
         message: "Search is disabled for this hosting",
       });
     }
+
+    await limitHostingVisitor(req, "hosting-search", hosting.id);
+    checkHostingSearchQuota(hosting.namespace.organization);
 
     const languageModel = getNamespaceLanguageModel(hosting.llmConfig?.model);
     const [vectorStore, embeddingModel] = await Promise.all([

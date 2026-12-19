@@ -172,7 +172,7 @@ const loadWebhookRoute = async (
     }),
   );
 
-  return { res: res!, handlers, log };
+  return { res, handlers, log };
 };
 
 describe("stripe webhook route", () => {
