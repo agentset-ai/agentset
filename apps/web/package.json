@@ -74,6 +74,7 @@
   "devDependencies": {
     "@agentset/eslint-config": "workspace:*",
     "@agentset/prettier-config": "workspace:*",
+    "@agentset/test-utils": "workspace:*",
     "@agentset/tsconfig": "workspace:*",
     "@tailwindcss/postcss": "^4.1.18",
     "@types/node": "^22.10.10",
