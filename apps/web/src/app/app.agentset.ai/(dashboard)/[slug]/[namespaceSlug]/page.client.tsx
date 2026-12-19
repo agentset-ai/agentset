@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { useNamespace } from "@/hooks/use-namespace";
 import { formatNumber } from "@/lib/utils";
+import { isMaskedSecret } from "@/services/namespaces/mask";
 
 import { CodeSnippet } from "@agentset/ui/ai/snippet";
-import { Button } from "@agentset/ui/button";
 import {
   Card,
   CardContent,
@@ -16,32 +15,18 @@ import { Separator } from "@agentset/ui/separator";
 import { Skeleton } from "@agentset/ui/skeleton";
 import { prefixId } from "@agentset/utils";
 
-const SensitiveInfo = ({ info }: { info: unknown }) => {
-  const [show, setShow] = useState(false);
+// Credentials in namespace configs come masked from the server
+const ConfigInfo = ({ config }: { config: object }) => {
+  const hasMaskedSecret = Object.values(config).some(isMaskedSecret);
 
-  if (!show) {
-    return (
-      <div className="relative min-h-40 overflow-hidden">
-        <pre>
-          {JSON.stringify(
-            {
-              type: "sensitive",
-              info: "Click to show",
-            },
-            null,
-            2,
-          )}
-        </pre>
-
-        <div className="absolute inset-0 isolate flex items-center justify-center">
-          <div className="absolute inset-0 -z-1 scale-200 bg-white/10 backdrop-blur-sm" />
-          <Button onClick={() => setShow(true)}>Show</Button>
-        </div>
-      </div>
-    );
-  }
-
-  return <pre>{JSON.stringify(info, null, 2)}</pre>;
+  return (
+    <div className="flex flex-col gap-2">
+      <pre>{JSON.stringify(config, null, 2)}</pre>
+      {hasMaskedSecret ? (
+        <p className="text-muted-foreground text-sm">Credentials are masked.</p>
+      ) : null}
+    </div>
+  );
 };
 
 export default function NamespacePage() {
@@ -132,7 +117,7 @@ export default function NamespacePage() {
           <Separator className="my-2" />
 
           {namespace.vectorStoreConfig ? (
-            <SensitiveInfo info={namespace.vectorStoreConfig} />
+            <ConfigInfo config={namespace.vectorStoreConfig} />
           ) : (
             <p className="text-muted-foreground">
               No vector store configured for this namespace. Using default
@@ -145,7 +130,7 @@ export default function NamespacePage() {
           <h2 className="text-lg font-medium">Embedding</h2>
           <Separator className="my-2" />
           {namespace.embeddingConfig ? (
-            <SensitiveInfo info={namespace.embeddingConfig} />
+            <ConfigInfo config={namespace.embeddingConfig} />
           ) : (
             <p className="text-muted-foreground">
               No embedding configured for this namespace. Using default
@@ -158,7 +143,7 @@ export default function NamespacePage() {
                 <h2 className="text-lg font-medium">File Store</h2>
                 <Separator className="my-2" />
                 {activeNamespace.fileStoreConfig ? (
-                  <SensitiveInfo info={activeNamespace.fileStoreConfig} />
+                  <ConfigInfo config={activeNamespace.fileStoreConfig} />
                 ) : (
                   <p className="text-muted-foreground">
                     No file store configured for this namespace. Using default file

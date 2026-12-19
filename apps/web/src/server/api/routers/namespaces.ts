@@ -2,6 +2,7 @@ import { createNamespaceSchema } from "@/schemas/api/namespace";
 import { validateIsMember } from "@/server/api/auth";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { deleteNamespace } from "@/services/namespaces/delete";
+import { maskNamespaceSecrets } from "@/services/namespaces/mask";
 import {
   validateEmbeddingModel,
   validateVectorStoreConfig,
@@ -34,7 +35,7 @@ export const namespaceRouter = createTRPCRouter({
         },
       });
 
-      return namespaces;
+      return namespaces.map(maskNamespaceSecrets);
     }),
   getNamespaceBySlug: protectedProcedure
     .input(z.object({ orgSlug: z.string(), slug: z.string() }))
@@ -50,7 +51,7 @@ export const namespaceRouter = createTRPCRouter({
         },
       });
 
-      return namespace;
+      return namespace ? maskNamespaceSecrets(namespace) : null;
     }),
   getOnboardingStatus: protectedProcedure
     .input(z.object({ orgSlug: z.string(), slug: z.string() }))
@@ -159,7 +160,7 @@ export const namespaceRouter = createTRPCRouter({
         }),
       ]);
 
-      return namespace;
+      return maskNamespaceSecrets(namespace);
     }),
   createDemoNamespace: protectedProcedure
     .input(
@@ -246,7 +247,7 @@ export const namespaceRouter = createTRPCRouter({
         organization.plan,
       );
 
-      return namespace;
+      return maskNamespaceSecrets(namespace);
     }),
   deleteNamespace: protectedProcedure
     .input(
