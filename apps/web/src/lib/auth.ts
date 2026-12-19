@@ -27,6 +27,12 @@ import { getBaseUrl } from "./utils";
 const isAppHost = (host: string) =>
   APP_HOSTNAMES.has(host) || host.endsWith(".vercel.app");
 
+export const getAuthBaseUrl = (host: string) => {
+  const isLocalhost =
+    host.startsWith("localhost:") || host.includes(".localhost:");
+  return isLocalhost ? `http://${host}` : `https://${host}`;
+};
+
 export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
   const isUsingDefaultUrl = params?.baseUrl === env.BETTER_AUTH_URL;
   const socialProviders = getSocialProviders(env);
