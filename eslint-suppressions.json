@@ -22,14 +22,6 @@
       "count": 2
     }
   },
-  "apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/connectors/add-connector.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
-    "react-compiler/react-compiler": {
-      "count": 1
-    }
-  },
   "apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/documents/chunks-drawer.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 3
@@ -119,11 +111,6 @@
   "apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/page.client.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 3
-    }
-  },
-  "apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/billing/_components/usage/index.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
     }
   },
   "apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/billing/upgrade/upgrade-button.tsx": {
@@ -263,9 +250,6 @@
     }
   },
   "apps/web/src/components/modals/index.tsx": {
-    "@typescript-eslint/no-empty-object-type": {
-      "count": 1
-    },
     "react-compiler/react-compiler": {
       "count": 1
     }
@@ -289,14 +273,6 @@
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
-    },
-    "import/consistent-type-specifier-style": {
-      "count": 1
-    }
-  },
-  "apps/web/src/components/webhooks/send-test-webhook-modal.tsx": {
-    "import/consistent-type-specifier-style": {
-      "count": 1
     }
   },
   "apps/web/src/components/webhooks/webhook-events.tsx": {
@@ -324,21 +300,11 @@
       "count": 1
     }
   },
-  "apps/web/src/hooks/use-resize-observer.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "apps/web/src/hooks/use-router-stuff.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
     },
     "@typescript-eslint/no-unsafe-argument": {
-      "count": 1
-    }
-  },
-  "apps/web/src/hooks/use-scroll-progress.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     }
   },
@@ -386,11 +352,6 @@
   "apps/web/src/lib/utils.ts": {
     "no-restricted-properties": {
       "count": 3
-    }
-  },
-  "apps/web/src/lib/webhook/transform.ts": {
-    "import/consistent-type-specifier-style": {
-      "count": 1
     }
   },
   "apps/web/src/schemas/api/misc.ts": {
@@ -449,11 +410,6 @@
   },
   "packages/engine/src/chunk.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "packages/engine/src/env.ts": {
-    "turbo/no-undeclared-env-vars": {
       "count": 1
     }
   },
@@ -574,11 +530,6 @@
       "count": 1
     }
   },
-  "packages/storage/src/env.ts": {
-    "turbo/no-undeclared-env-vars": {
-      "count": 1
-    }
-  },
   "packages/storage/src/s3/assets.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -612,14 +563,6 @@
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 9
-    }
-  },
-  "packages/ui/src/components/ai-elements/reasoning.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
     }
   },
   "packages/ui/src/components/ai-elements/shimmer.tsx": {
