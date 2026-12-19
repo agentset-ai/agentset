@@ -12,7 +12,6 @@ import {
   zeroEntropyMock,
 } from "./engine-providers";
 import { fetchFake, installFetchFake } from "./fetch";
-import { nextCacheFake, nextCacheMock } from "./next-cache";
 import { posthogMock, posthogSink } from "./posthog";
 import { nanoidFake, nanoidMock } from "./random";
 import { resendMock, resendSink } from "./resend";
@@ -25,7 +24,6 @@ import { vercelFunctionsFake, vercelFunctionsMock } from "./vercel-functions";
 
 export * from "./engine-providers";
 export * from "./fetch";
-export * from "./next-cache";
 export * from "./posthog";
 export * from "./random";
 export * from "./resend";
@@ -46,7 +44,6 @@ type Factory = (
 export const fakeModules: Record<string, Factory> = {
   "@trigger.dev/sdk": triggerSdkMock,
   "@vercel/functions": vercelFunctionsMock,
-  "next/cache": nextCacheMock,
   "posthog-node": posthogMock,
   "@turbopuffer/turbopuffer": turbopufferMock,
   "@pinecone-database/pinecone": pineconeMock,
@@ -81,7 +78,6 @@ export const uninstallFakeModules = () => {
 export const resetFakes = () => {
   triggerRecorder.reset();
   vercelFunctionsFake.reset();
-  nextCacheFake.reset();
   posthogSink.reset();
   engineProviders.reset();
   s3Fake.reset();

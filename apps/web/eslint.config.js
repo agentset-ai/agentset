@@ -28,10 +28,17 @@ const NEXT_CLIENT = [
 const navigationMessage =
   "next/* is for src/app route files and src/lib/navigation/index.ts only: use @/lib/navigation (Link, useRouter, ...) or a plain element.";
 
+// L2-04 replaced Next's data cache
+const nextCache = {
+  name: "next/cache",
+  message:
+    "Use the Redis cache (@agentset/api/cache/redis-cache) or the runtime cache (@agentset/api/cache/runtime-cache).",
+};
+
 // Server code that still uses Next server APIs (next/server, next/headers,
-// next/cache, Metadata). It leaves Next with the cache replacement (L2-04),
-// the route handler moves (L2-15, L3-05), the in-process host services
-// (L3-01) and the Start head (L3-07); shrink this list as it does.
+// Metadata). It leaves Next with the route handler moves (L2-15, L3-05), the
+// in-process host services (L3-01) and the Start head (L3-07); shrink this
+// list as it does.
 const NEXT_SERVER_CODE = [
   "src/proxy.ts",
   "src/lib/auth.ts",
@@ -51,13 +58,20 @@ export default [
   ...nextjsConfig,
   ...restrictEnvAccess,
   {
+    files: ["src/app/**/*.ts", "src/app/**/*.tsx"],
+    ignores: ["**/env.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [processEnv, nextCache] }],
+    },
+  },
+  {
     files: ["src/**/*.ts", "src/**/*.tsx"],
     ignores: ["src/app/**", "src/lib/navigation/index.ts", "**/env.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
-          paths: [processEnv],
+          paths: [processEnv, nextCache],
           patterns: [{ group: NEXT, message: navigationMessage }],
         },
       ],
@@ -70,7 +84,7 @@ export default [
       "no-restricted-imports": [
         "error",
         {
-          paths: [processEnv],
+          paths: [processEnv, nextCache],
           patterns: [{ group: NEXT_CLIENT, message: navigationMessage }],
         },
       ],
