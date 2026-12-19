@@ -27,6 +27,7 @@ import {
   loadTarget,
   readGolden,
   runCase,
+  toApiRequest,
   toGolden,
   writeGolden,
 } from "./record";
@@ -169,6 +170,18 @@ for (const region of REGIONS) {
               golden,
               `no golden for ${region}/${op}/${testCase.name}: run bun run test:contract:record`,
             ).not.toBeNull();
+            // the golden documents the request it was recorded with
+            const { request } = toGolden(
+              op,
+              testCase,
+              region,
+              toApiRequest(testCase, region),
+              { response: golden!.response, sideEffects: {} },
+            );
+            expect(stableJson(request), "case request vs golden").toBe(
+              stableJson(golden!.request),
+            );
+
             const target = targets[op] ?? "legacy";
             const expected = expectedFor(golden!);
             const implementation = await targetFor(target);
