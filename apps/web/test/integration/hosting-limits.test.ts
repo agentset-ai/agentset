@@ -1,18 +1,17 @@
 import { Redis } from "@upstash/redis";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// Runs the real rate limiter against Redis behind an Upstash REST proxy
-// (serverless-redis-http). Skipped unless these test-only settings are given:
-// TEST_SRH_URL=http://localhost:8079 TEST_SRH_TOKEN=<token> bunx vitest run hosting-limits-redis
-/* eslint-disable no-restricted-properties, turbo/no-undeclared-env-vars */
-const url = process.env.TEST_SRH_URL;
-const token = process.env.TEST_SRH_TOKEN;
-/* eslint-enable no-restricted-properties, turbo/no-undeclared-env-vars */
+import { getHarnessConfig, workerRedisToken } from "@agentset/test-utils";
 
+// Runs the real rate limiter against Redis behind the harness's Upstash REST
+// proxy (serverless-redis-http), on this worker's logical DB.
 const loadLimits = async () => {
   vi.resetModules();
   vi.doMock("@/lib/redis", () => ({
-    redis: new Redis({ url: url!, token: token! }),
+    redis: new Redis({
+      url: getHarnessConfig().srhUrl,
+      token: workerRedisToken(),
+    }),
   }));
 
   return import("@/lib/api/hosting-limits");
@@ -27,7 +26,7 @@ afterEach(() => {
   vi.doUnmock("@/lib/redis");
 });
 
-describe.skipIf(!url || !token)("hosting visitor limits on redis", () => {
+describe("hosting visitor limits on redis", () => {
   it("allows 30 requests a minute per visitor, route and hosting", async () => {
     const { limitHostingVisitor } = await loadLimits();
     // unique per run so reruns start from an empty window
