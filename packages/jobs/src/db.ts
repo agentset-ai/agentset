@@ -1,23 +1,18 @@
 import { locals, tasks } from "@trigger.dev/sdk";
 
-import type { TriggerClients } from "@agentset/db/trigger";
+import type { TriggerRunDb } from "@agentset/db/trigger";
 import { checkRuntimeTimezone } from "@agentset/db/timezone";
-import { createTriggerClients } from "@agentset/db/trigger";
+import { createTriggerRunDb } from "@agentset/db/trigger";
 
 import { assertJobsEuConfig, assertJobsRunRegion } from "./region-guard";
 
-// One pg.Pool per run for both ORMs, ended while the run waits; the clients
-// follow the current pool, so tasks may keep them across waits
-const ClientsLocal = locals.create<TriggerClients>("db");
-
-/** Prisma, for tasks not yet ported (L4-06). */
-export function getDb(): TriggerClients["prisma"] {
-  return locals.getOrThrow(ClientsLocal).prisma;
-}
+// One pg.Pool per run, ended while the run waits; `db` follows the current
+// pool, so tasks may keep it across waits
+const DbLocal = locals.create<TriggerRunDb>("db");
 
 /** Drizzle on the run's pool. */
-export function getDrizzle(): TriggerClients["drizzle"] {
-  return locals.getOrThrow(ClientsLocal).drizzle;
+export function getDrizzle(): TriggerRunDb["db"] {
+  return locals.getOrThrow(DbLocal).db;
 }
 
 tasks.middleware("db", async ({ ctx, next }) => {
@@ -28,26 +23,21 @@ tasks.middleware("db", async ({ ctx, next }) => {
     environmentType: ctx.environment.type,
   });
   assertJobsEuConfig();
-  // GR11: log-only until L4-06 makes it throw
+  // GR11: log-only until prod logs show UTC in both regions
   checkRuntimeTimezone("jobs");
 
-  const clients = locals.set(ClientsLocal, createTriggerClients());
+  const run = locals.set(DbLocal, createTriggerRunDb());
 
   try {
-    await clients.connect();
     await next();
   } finally {
     // also after a failed run; a failed close must not fail (and retry) it
-    await clients.close().catch(() => undefined);
+    await run.close().catch(() => undefined);
   }
 });
 
-// End the pool while the run is paused
+// End the pool while the run is paused; the first query after the resume
+// opens a new one
 tasks.onWait("db", async () => {
-  await locals.getOrThrow(ClientsLocal).suspend();
-});
-
-// A new pool on resume
-tasks.onResume("db", async () => {
-  await locals.getOrThrow(ClientsLocal).resume();
+  await locals.getOrThrow(DbLocal).suspend();
 });

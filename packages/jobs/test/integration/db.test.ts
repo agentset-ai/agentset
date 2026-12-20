@@ -1,9 +1,8 @@
 /**
- * The run's database clients (src/db.ts) on the harness Postgres, driven
- * through the Trigger.dev lifecycle the SDK calls: middleware around the
- * run, onWait/onResume around each wait. A task caches `getDb()` and
- * `getDrizzle()`, waits (the pool ends), and queries again with the same
- * references (a new pool).
+ * The run's database (src/db.ts) on the harness Postgres, driven through
+ * the Trigger.dev lifecycle the SDK calls: middleware around the run,
+ * onWait/onResume around each wait. A task caches `getDrizzle()`, waits
+ * (the pool ends), and queries again with the same reference (a new pool).
  */
 import type pg from "pg";
 import { eq } from "drizzle-orm";
@@ -53,7 +52,7 @@ vi.mock("@trigger.dev/sdk", () => {
   };
 });
 
-const { getDb, getDrizzle } = await import("../../src/db");
+const { getDrizzle } = await import("../../src/db");
 
 const ctx = {
   run: { region: "us-east-1" },
@@ -67,13 +66,14 @@ const run = (task: () => Promise<void>) =>
 /** A wait inside the task: the SDK calls onWait, then onResume. */
 const wait = async () => {
   await lifecycle.onWait!();
-  await lifecycle.onResume!();
+  await lifecycle.onResume?.();
 };
 
 beforeAll(() => {
   expect(lifecycle.middleware).toBeTypeOf("function");
   expect(lifecycle.onWait).toBeTypeOf("function");
-  expect(lifecycle.onResume).toBeTypeOf("function");
+  // the first query after a resume opens the new pool: no hook needed
+  expect(lifecycle.onResume).toBeUndefined();
 });
 
 afterEach(async () => {
@@ -81,45 +81,43 @@ afterEach(async () => {
 });
 
 describe("jobs db lifecycle", () => {
-  it("keeps the task's cached clients working across waits", async () => {
+  it("keeps the task's cached db working across waits", async () => {
     const pools: pg.Pool[] = [];
 
     await run(async () => {
-      const db = getDb();
-      const drizzle = getDrizzle();
+      const db = getDrizzle();
 
-      await drizzle
+      await db
         .insert(organization)
         .values({ id: "org_task", name: "queued", slug: "task" });
-      pools.push(drizzle.$client);
+      pools.push(db.$client);
 
       await wait();
       expect(pools[0]!.ended).toBe(true);
 
-      // same references after the wait
-      await db.organization.update({
-        where: { id: "org_task" },
-        data: { name: "processing" },
-      });
-      pools.push(drizzle.$client);
+      // same reference after the wait
+      await db
+        .update(organization)
+        .set({ name: "processing" })
+        .where(eq(organization.id, "org_task"));
+      pools.push(db.$client);
 
       await wait();
 
-      const [row] = await drizzle
-        .update(organization)
-        .set({ name: "done" })
-        .where(eq(organization.id, "org_task"))
-        .returning({ name: organization.name });
-      expect(row).toEqual({ name: "done" });
-      expect(
-        await db.organization.findUnique({
+      const row = await db.transaction(async (tx) => {
+        await tx
+          .update(organization)
+          .set({ name: "done" })
+          .where(eq(organization.id, "org_task"));
+        return tx.query.organization.findFirst({
           where: { id: "org_task" },
-          select: { name: true },
-        }),
-      ).toEqual({ name: "done" });
-      pools.push(drizzle.$client);
-      // one pool per wait segment, for both ORMs
-      expect(drizzle.$client.totalCount).toBe(1);
+          columns: { name: true },
+        });
+      });
+      expect(row).toEqual({ name: "done" });
+      pools.push(db.$client);
+      // one pool per wait segment
+      expect(db.$client.totalCount).toBe(1);
     });
 
     expect(new Set(pools).size).toBe(3);
@@ -150,11 +148,20 @@ describe("jobs db lifecycle", () => {
     const pools: pg.Pool[] = [];
     for (let i = 0; i < 2; i++) {
       await run(async () => {
-        await getDb().organization.count();
+        await getDrizzle().$count(organization);
         pools.push(getDrizzle().$client);
       });
     }
     expect(pools[0]).not.toBe(pools[1]);
     expect(pools.every((pool) => pool.ended)).toBe(true);
+  });
+
+  it("opens no connection before the run's first query", async () => {
+    await run(async () => {
+      const pool = getDrizzle().$client;
+      expect(pool.totalCount).toBe(0);
+      await getDrizzle().$count(organization);
+      expect(pool.totalCount).toBe(1);
+    });
   });
 });

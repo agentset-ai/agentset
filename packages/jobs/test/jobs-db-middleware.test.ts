@@ -38,15 +38,11 @@ vi.mock("@trigger.dev/sdk", () => ({
   },
 }));
 vi.mock("@agentset/db/trigger", () => ({
-  createTriggerClients: () => {
-    const record = (call: string) => () =>
-      Promise.resolve(void mocks.calls.push(call));
+  createTriggerRunDb: () => {
+    mocks.calls.push("create");
     return {
-      prisma: "prisma",
-      drizzle: "drizzle",
-      connect: record("connect"),
-      suspend: record("suspend"),
-      resume: record("resume"),
+      db: "drizzle",
+      suspend: () => Promise.resolve(void mocks.calls.push("suspend")),
       close: () => {
         mocks.calls.push("close");
         return mocks.failClose
@@ -76,13 +72,13 @@ beforeEach(() => {
 
 describe('tasks.middleware("db")', () => {
   it("logs the runtime zone per run, after the region guards, never at import (GR11)", async () => {
-    const { getDb, getDrizzle } = await import("../src/db");
+    const { getDrizzle } = await import("../src/db");
     expect(mocks.calls).toEqual([]);
 
     await mocks.middleware!({
       ctx,
       next: () => {
-        mocks.seen = [getDb(), getDrizzle()];
+        mocks.seen = [getDrizzle()];
         mocks.calls.push("run");
         return Promise.resolve();
       },
@@ -91,11 +87,11 @@ describe('tasks.middleware("db")', () => {
       "region",
       "eu-config",
       "tz:jobs",
-      "connect",
+      "create",
       "run",
       "close",
     ]);
-    expect(mocks.seen).toEqual(["prisma", "drizzle"]);
+    expect(mocks.seen).toEqual(["drizzle"]);
   });
 
   it("closes the run's pool when the run fails, and keeps the run's error", async () => {
@@ -119,20 +115,16 @@ describe('tasks.middleware("db")', () => {
     expect(mocks.calls.at(-1)).toBe("close");
   });
 
-  it("ends the pool on wait and rebuilds on resume", async () => {
+  it("ends the pool on wait; the next query opens a new one", async () => {
     await import("../src/db");
     await mocks.middleware!({
       ctx,
       next: async () => {
         await mocks.onWait!();
-        await mocks.onResume!();
+        await mocks.onResume?.();
       },
     });
-    expect(mocks.calls.slice(3)).toEqual([
-      "connect",
-      "suspend",
-      "resume",
-      "close",
-    ]);
+    expect(mocks.calls.slice(3)).toEqual(["create", "suspend", "close"]);
+    expect(mocks.onResume).toBeUndefined();
   });
 });

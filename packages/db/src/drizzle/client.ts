@@ -2,8 +2,8 @@
  * `@agentset/db/drizzle`: the Drizzle client (drizzle-orm 1.0.0-rc.6, RQBv2)
  * beside the Prisma client until L4-10. Importing it has no side effects:
  * the caller injects the pg.Pool. Instances: `drizzleDb` from
- * `@agentset/db/client` (web, on the pool Prisma uses) and the run's
- * `drizzle` from `@agentset/db/trigger` (Trigger.dev).
+ * `@agentset/db/client` (web, on the pool Prisma uses) and the run's `db`
+ * from `@agentset/db/trigger` (Trigger.dev, Drizzle only since L4-06).
  *
  * Port rules R1–R10 (docs/ops/drizzle.md): use `opt()` / `EmptyFilter` for optional
  * filters, `{ eq: v }` for Date/array/JSON equality, `{ isNull: true }` for
