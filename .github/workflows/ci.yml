@@ -241,9 +241,9 @@ jobs:
       - name: G-db
         run: bun run db:check
 
-  # Trigger.dev tasks run on node-22 until L5-11; everything else here runs
-  # on Node 24. Unit suites (web, engine, jobs) and the goldens on Node 22;
-  # G-authz has its own job.
+  # Production runs Node 24 (Vercel, Trigger.dev node-24), like every other
+  # job here. `engines` still admits Node 22, so the unit suites (web,
+  # engine, jobs) and the goldens run on Node 22 too; G-authz has its own job.
   node22:
     name: node22 (unit + contract)
     runs-on: ubuntu-latest
