@@ -1,11 +1,12 @@
 /**
- * Playwright webServer for the app under test (E2E_TARGET=next):
+ * Playwright webServer for the app under test (E2E_TARGET=next|start):
  *   1. e2e database from the slot's template (drizzle migrations), base world
  *      seeded, the e2e Redis logical DB flushed;
- *   2. `next build` with the synthetic e2e env (skipped with E2E_SKIP_BUILD=1
- *      when the last e2e build used the same config);
- *   3. `next start` on E2E_PORT, outbound calls routed to the fakes server
- *      (fakes/preload.ts).
+ *   2. the production build with the synthetic e2e env (skipped with
+ *      E2E_SKIP_BUILD=1 when the last e2e build used the same config):
+ *      `next build`, or for Start `vite build` (Nitro node-server preset);
+ *   3. the server on E2E_PORT (`next start` / `node .output/server/index.mjs`),
+ *      outbound calls routed to the fakes server (fakes/preload.ts).
  *
  *   bun e2e/scripts/serve.ts
  */
@@ -13,7 +14,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import pg from "pg";
 
 import { databaseUrl, ensureTemplateDatabase } from "@agentset/test-utils/pg";
@@ -34,10 +35,6 @@ import {
   webRoot,
 } from "../support/env";
 import { closePool, getPool, seedWorld } from "../support/world";
-
-if (target !== "next") {
-  throw new Error(`E2E_TARGET=${target} is not wired yet (L3-04)`);
-}
 
 const log = (message: string) => console.log(`[e2e serve] ${message}`);
 
@@ -62,10 +59,30 @@ const prepareDatabase = async () => {
 };
 
 const env = serverEnv(region);
-const next = createRequire(join(webRoot, "package.json")).resolve(
-  "next/dist/bin/next",
-);
-const stampPath = join(webRoot, ".next", "e2e-build.json");
+const resolveBin = createRequire(join(webRoot, "package.json")).resolve;
+
+/** How each target builds and serves; the build outputs never overlap. */
+const TARGETS = {
+  next: {
+    outDir: ".next",
+    build: [resolveBin("next/dist/bin/next"), "build"],
+    start: [resolveBin("next/dist/bin/next"), "start", "-p", String(port)],
+  },
+  start: {
+    outDir: ".output",
+    // the node-server preset (NITRO_PRESET cleared in buildEnv); vite
+    // exports no bin path, hence its package.json
+    build: [
+      join(dirname(resolveBin("vite/package.json")), "bin/vite.js"),
+      "build",
+    ],
+    start: [join(webRoot, ".output/server/index.mjs")],
+  },
+} as const;
+const app = TARGETS[target];
+const buildEnv = { ...env, NITRO_PRESET: undefined };
+
+const stampPath = join(webRoot, app.outDir, "e2e-build.json");
 const buildStamp = createHash("sha256")
   .update(
     JSON.stringify(
@@ -85,10 +102,10 @@ const build = () => {
     log("reusing the last e2e build (E2E_SKIP_BUILD=1)");
     return;
   }
-  log(`next build (${region})`);
-  const result = spawnSync("node", [next, "build"], {
+  log(`${target} build (${region})`);
+  const result = spawnSync("node", [...app.build], {
     cwd: webRoot,
-    env: childEnv(env),
+    env: childEnv(buildEnv),
     stdio: "inherit",
   });
   if (result.status !== 0) process.exit(result.status ?? 1);
@@ -96,9 +113,9 @@ const build = () => {
 };
 
 const start = () => {
-  log(`next start on :${port} (${region}), fakes at ${FAKES_URL}`);
+  log(`${target} server on :${port} (${region}), fakes at ${FAKES_URL}`);
   const preload = join(webRoot, "e2e/fakes/preload.ts");
-  const child = spawn("node", [next, "start", "-p", String(port)], {
+  const child = spawn("node", [...app.start], {
     cwd: webRoot,
     env: childEnv({
       ...env,

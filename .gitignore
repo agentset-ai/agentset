@@ -22,6 +22,9 @@ next-env.d.ts
 .nitro/
 .output/
 
+# tanstack start (router generator / plugin scratch)
+.tanstack/
+
 # tinybird
 .tinyb
 .venv
