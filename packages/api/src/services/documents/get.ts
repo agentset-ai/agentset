@@ -1,4 +1,4 @@
-import type { Document } from "@agentset/db";
+import type { Document } from "@agentset/db/types";
 import { db } from "@agentset/db/client";
 
 interface DocumentRef {

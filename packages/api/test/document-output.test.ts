@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { Document } from "@agentset/db";
+import type { Document } from "@agentset/db/types";
 import { DocumentSchema } from "@agentset/api-contract/schemas/document";
 
 import { toDocumentOutput } from "../src/orpc/mappers/document";

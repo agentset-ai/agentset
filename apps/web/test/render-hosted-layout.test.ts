@@ -1,7 +1,7 @@
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Hosting } from "@agentset/db/browser";
+import type { Hosting } from "@agentset/db/types";
 
 // The package sources are compiled with the classic JSX runtime here
 vi.stubGlobal("React", React);

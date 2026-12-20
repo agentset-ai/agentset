@@ -1,8 +1,8 @@
 import { z } from "zod/v4";
 
-import type { Namespace } from "@agentset/db";
-import { NamespaceStatus } from "@agentset/db";
+import type { Namespace } from "@agentset/db/types";
 import { db } from "@agentset/db/client";
+import { NamespaceStatus } from "@agentset/db/enums";
 
 import { cacheKeys, cacheTags, redisCache } from "../../cache/redis-cache";
 

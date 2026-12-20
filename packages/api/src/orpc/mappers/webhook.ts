@@ -1,11 +1,12 @@
-import type { Webhook } from "@agentset/db";
+import type { Webhook } from "@agentset/db/types";
 import type { WebhookTrigger } from "@agentset/webhooks";
 import { prefixId } from "@agentset/utils";
 
+// `triggers: unknown`: Prisma rows type the JSON column as JsonValue
 type WebhookRow = Pick<
   Webhook,
-  "id" | "name" | "url" | "secret" | "triggers" | "disabledAt"
-> & { namespaces: { namespaceId: string }[] };
+  "id" | "name" | "url" | "secret" | "disabledAt"
+> & { triggers: unknown; namespaces: { namespaceId: string }[] };
 
 /**
  * A webhook as the dashboard lists it: its namespace filter as prefixed

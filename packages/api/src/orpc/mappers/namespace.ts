@@ -1,4 +1,4 @@
-import type { Namespace } from "@agentset/db";
+import type { Namespace } from "@agentset/db/types";
 import { prefixId } from "@agentset/utils";
 
 import { maskNamespaceSecrets } from "../../services/namespaces/mask";

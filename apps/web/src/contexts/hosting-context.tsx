@@ -2,7 +2,7 @@
 
 import { createContext, use } from "react";
 
-import type { Hosting } from "@agentset/db/browser";
+import type { Hosting } from "@agentset/db/types";
 
 // the hosting fields read by client components on hosted pages
 export type PublicHosting = Pick<
@@ -11,11 +11,9 @@ export type PublicHosting = Pick<
   | "title"
   | "logo"
   | "welcomeMessage"
-  | "exampleQuestions"
-  | "exampleSearchQueries"
   | "searchEnabled"
   | "citationMetadataPath"
->;
+> & { exampleQuestions: string[]; exampleSearchQueries: string[] };
 
 export const HostingContext = createContext<PublicHosting | null>(null);
 

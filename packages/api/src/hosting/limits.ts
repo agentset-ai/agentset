@@ -1,4 +1,4 @@
-import type { Organization } from "@agentset/db";
+import type { Organization } from "@agentset/db/types";
 import { INFINITY_NUMBER } from "@agentset/utils";
 
 import { AgentsetApiError, exceededLimitError } from "../errors";

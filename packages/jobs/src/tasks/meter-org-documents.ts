@@ -1,6 +1,7 @@
 import { schemaTask } from "@trigger.dev/sdk";
 
-import { DocumentStatus, Prisma } from "@agentset/db";
+import { Prisma } from "@agentset/db";
+import { DocumentStatus } from "@agentset/db/enums";
 import {
   createMeterEventSessionToken,
   meterDocumentsPages,

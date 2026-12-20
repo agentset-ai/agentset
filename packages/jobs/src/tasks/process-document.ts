@@ -3,6 +3,7 @@ import { logger, schemaTask, wait } from "@trigger.dev/sdk";
 import { Ratelimit } from "@upstash/ratelimit";
 import { embedMany } from "ai";
 
+import type { DocumentSource } from "@agentset/db/types";
 import type {
   CrawlPartitionResultDocument,
   PartitionBatch,
@@ -10,7 +11,8 @@ import type {
   PartitionResult,
   YoutubePartitionResultDocument,
 } from "@agentset/engine";
-import { DocumentStatus, Prisma } from "@agentset/db";
+import { Prisma } from "@agentset/db";
+import { DocumentStatus } from "@agentset/db/enums";
 import {
   deletePartitionTextSource,
   getNamespaceEmbeddingModel,
@@ -297,14 +299,14 @@ export const processDocument = schemaTask({
         newDocumentFields.source = {
           ...document.source,
           duration: documentJson.metadata.youtube_duration,
-        } as Extract<PrismaJson.DocumentSource, { type: "YOUTUBE_VIDEO" }>;
+        } as Extract<DocumentSource, { type: "YOUTUBE_VIDEO" }>;
       } else if ("page_url" in documentJson.metadata) {
         newDocumentFields.source = {
           ...document.source,
           title: documentJson.metadata.page_title,
           description: documentJson.metadata.page_description,
           language: documentJson.metadata.page_language,
-        } as Extract<PrismaJson.DocumentSource, { type: "CRAWLED_PAGE" }>;
+        } as Extract<DocumentSource, { type: "CRAWLED_PAGE" }>;
       }
 
       await db.document.update({
