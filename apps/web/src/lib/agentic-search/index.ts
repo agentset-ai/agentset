@@ -1,6 +1,5 @@
 import type { MyUIMessage } from "@/types/ai";
 import type { ModelMessage } from "ai";
-import { logRequestError } from "@/lib/log";
 import {
   createUIMessageStream,
   createUIMessageStreamResponse,
@@ -10,9 +9,10 @@ import {
 } from "ai";
 
 import type { NamespaceLanguageModel } from "@agentset/engine";
+import { resolveSystemPrompt } from "@agentset/api/agentic-search/prompts";
+import { logRequestError } from "@agentset/api/log";
 
 import type { AgenticToolContext } from "./tools";
-import { resolveSystemPrompt } from "./prompts";
 import { agenticTools } from "./tools";
 
 // stop after 20 steps

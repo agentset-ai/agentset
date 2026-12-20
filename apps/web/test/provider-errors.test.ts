@@ -9,7 +9,7 @@ afterEach(() => {
 describe("handleApiError", () => {
   it("returns unavailable providers as a bad request", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const { handleApiError } = await import("@/lib/api/errors");
+    const { handleApiError } = await import("@agentset/api/errors");
 
     expect(
       handleApiError(
@@ -29,7 +29,7 @@ describe("handleApiError", () => {
 
   it("keeps other errors as internal server errors", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const { handleApiError } = await import("@/lib/api/errors");
+    const { handleApiError } = await import("@agentset/api/errors");
 
     expect(handleApiError(new Error("boom"))).toMatchObject({
       error: { code: "internal_server_error" },

@@ -1,12 +1,12 @@
 import type { nextCookies } from "better-auth/next-js";
 import type { tanstackStartCookies } from "better-auth/tanstack-start";
-import { createApiKey } from "@/services/api-key/create";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, emailOTP, magicLink, organization } from "better-auth/plugins";
 import { nanoid } from "nanoid";
 
+import { createApiKey } from "@agentset/api/services/api-key/create";
 import { db } from "@agentset/db/client";
 import {
   InviteUserEmail,

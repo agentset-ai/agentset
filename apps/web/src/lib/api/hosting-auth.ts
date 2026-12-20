@@ -1,10 +1,10 @@
 import type { Hosting } from "@agentset/db";
+import { AgentsetApiError } from "@agentset/api/errors";
 import { db } from "@agentset/db/client";
 
 import type { Session } from "../auth-types";
 import type { SessionAccess } from "../session-host";
 import { canUseSession, isHostingDomainHost } from "../session-host";
-import { AgentsetApiError } from "./errors";
 
 /** The session of request headers on a host (Next or Start auth module). */
 export type GetSessionForHost = (

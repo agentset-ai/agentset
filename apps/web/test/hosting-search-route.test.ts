@@ -197,7 +197,7 @@ describe("hosting visitor limits", () => {
       ratelimit: () => ({ limit }),
     }));
 
-    return { limits: await import("@/lib/api/hosting-limits"), limit };
+    return { limits: await import("@agentset/api/hosting/limits"), limit };
   };
 
   it.each([

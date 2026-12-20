@@ -1,9 +1,9 @@
-import { isKnownDefaultPrompt } from "@/lib/agentic-search/prompts";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 
 import type { LLM, RerankingModel } from "@agentset/validation";
+import { isKnownDefaultPrompt } from "@agentset/api/agentic-search/prompts";
 import { normalizeId } from "@agentset/utils";
 import { DEFAULT_LLM, DEFAULT_RERANKER } from "@agentset/validation";
 

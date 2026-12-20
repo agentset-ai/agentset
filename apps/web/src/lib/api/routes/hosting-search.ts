@@ -1,14 +1,14 @@
 import { agenticSearch } from "@/lib/agentic/search";
-import { AgentsetApiError } from "@/lib/api/errors";
 import { hostingAuth } from "@/lib/api/hosting-auth";
+import { makeApiSuccessResponse } from "@/lib/api/response";
+import { parseRequestBody } from "@/lib/api/utils";
+
+import { AgentsetApiError } from "@agentset/api/errors";
 import {
   checkHostingSearchQuota,
   limitHostingVisitor,
-} from "@/lib/api/hosting-limits";
-import { makeApiSuccessResponse } from "@/lib/api/response";
-import { incrementSearchUsage } from "@/lib/api/usage";
-import { parseRequestBody } from "@/lib/api/utils";
-
+} from "@agentset/api/hosting/limits";
+import { incrementSearchUsage } from "@agentset/api/usage";
 import { db } from "@agentset/db/client";
 import {
   getNamespaceEmbeddingModel,

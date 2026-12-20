@@ -5,9 +5,9 @@ import {
 } from "@/components/chat/chat-settings.store";
 import { RerankerSelector } from "@/components/reranker-selector";
 import { useNamespace } from "@/hooks/use-namespace";
-import { AGENTIC_SYSTEM_PROMPT } from "@/lib/agentic-search/prompts";
 import { toast } from "sonner";
 
+import { AGENTIC_SYSTEM_PROMPT } from "@agentset/api/agentic-search/prompts";
 import { Button } from "@agentset/ui/button";
 import {
   Dialog,

@@ -1,16 +1,16 @@
 import type { SearchToolConfig } from "@/lib/agentic-search/tools";
 import { agenticSearchPipeline } from "@/lib/agentic-search";
 import { agenticTools } from "@/lib/agentic-search/tools";
-import { AgentsetApiError } from "@/lib/api/errors";
 import { hostingAuth } from "@/lib/api/hosting-auth";
-import {
-  checkHostingSearchQuota,
-  limitHostingVisitor,
-} from "@/lib/api/hosting-limits";
 import { parseRequestBody } from "@/lib/api/utils";
 import { waitUntil } from "@vercel/functions";
 import { convertToModelMessages, pruneMessages } from "ai";
 
+import { AgentsetApiError } from "@agentset/api/errors";
+import {
+  checkHostingSearchQuota,
+  limitHostingVisitor,
+} from "@agentset/api/hosting/limits";
 import { db } from "@agentset/db/client";
 import {
   getNamespaceEmbeddingModel,

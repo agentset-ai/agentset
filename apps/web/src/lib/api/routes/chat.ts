@@ -1,11 +1,11 @@
 import type { SearchToolConfig } from "@/lib/agentic-search/tools";
 import { agenticSearchPipeline } from "@/lib/agentic-search";
 import { agenticTools } from "@/lib/agentic-search/tools";
-import { AgentsetApiError } from "@/lib/api/errors";
 import { parseRequestBody } from "@/lib/api/utils";
 import { waitUntil } from "@vercel/functions";
 import { convertToModelMessages, pruneMessages } from "ai";
 
+import { AgentsetApiError } from "@agentset/api/errors";
 import { NamespaceStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import {

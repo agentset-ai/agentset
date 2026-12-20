@@ -7,7 +7,7 @@ import { ratelimit } from "@agentset/api/rate-limit";
 import { getTenantFromRequest } from "@agentset/api/tenant";
 
 import type { GetAppSession } from "../session";
-import { handleAndReturnErrorResponse } from "../errors";
+import { handleAndReturnErrorResponse } from "../response";
 import { authenticateRequestSession } from "../session";
 import { getSearchParams } from "../utils";
 

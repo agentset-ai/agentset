@@ -2,8 +2,8 @@
 
 import { useNamespace } from "@/hooks/use-namespace";
 import { formatNumber } from "@/lib/utils";
-import { isMaskedSecret } from "@/services/namespaces/mask";
 
+import { isMaskedSecret } from "@agentset/api/services/namespaces/mask";
 import { CodeSnippet } from "@agentset/ui/ai/snippet";
 import {
   Card,

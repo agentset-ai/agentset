@@ -1,9 +1,9 @@
 import type { Namespace } from "@agentset/db";
+import { AgentsetApiError } from "@agentset/api/errors";
 import { db } from "@agentset/db/client";
 import { normalizeId } from "@agentset/utils";
 
 import type { Session } from "../auth-types";
-import { AgentsetApiError } from "../api/errors";
 
 /** The app session of request headers (Next or Start auth module). */
 export type GetAppSession = (headers: Headers) => Promise<Session | null>;

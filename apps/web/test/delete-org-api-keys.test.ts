@@ -56,7 +56,7 @@ const load = async ({ expires = true } = {}) => {
   }));
 
   const { deleteOrganization } =
-    await import("@/services/organizations/delete");
+    await import("@agentset/api/services/organizations/delete");
   return {
     deleteOrganization,
     db,

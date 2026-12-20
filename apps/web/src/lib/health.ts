@@ -1,7 +1,7 @@
 import { env } from "@/env.server";
-import { log } from "@/lib/log";
 import { waitUntil } from "@vercel/functions";
 
+import { log } from "@agentset/api/log";
 import { db } from "@agentset/db/client";
 import { EU_VERCEL_REGIONS, isEuRegion } from "@agentset/utils";
 

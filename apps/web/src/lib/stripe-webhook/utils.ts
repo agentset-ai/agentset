@@ -1,7 +1,6 @@
-import { log } from "@/lib/log";
-
 import type { Organization, Prisma } from "@agentset/db";
 import type { Stripe } from "@agentset/stripe";
+import { log } from "@agentset/api/log";
 import { expireOrganizationCache } from "@agentset/api/services/organizations/cache";
 import { db } from "@agentset/db/client";
 import { sendEmail } from "@agentset/emails";

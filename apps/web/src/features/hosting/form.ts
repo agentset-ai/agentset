@@ -1,14 +1,14 @@
 import { useNamespace } from "@/hooks/use-namespace";
-import {
-  AGENTIC_SYSTEM_PROMPT,
-  isKnownDefaultPrompt,
-} from "@/lib/agentic-search/prompts";
 import { logEvent } from "@/lib/analytics";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod/v4";
 
+import {
+  AGENTIC_SYSTEM_PROMPT,
+  isKnownDefaultPrompt,
+} from "@agentset/api/agentic-search/prompts";
 import { llmSchema, rerankerSchema } from "@agentset/validation";
 
 import type { HostingData } from "./hooks";
