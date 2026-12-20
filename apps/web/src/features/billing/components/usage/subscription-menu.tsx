@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import {
+  useCancelSubscription,
+  useManageSubscription,
+} from "@/features/billing/hooks";
 import { useOrganization } from "@/hooks/use-organization";
-import { useTRPC } from "@/trpc/react";
-import { useMutation } from "@tanstack/react-query";
 import { CalendarSyncIcon, MoreVerticalIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -18,35 +20,31 @@ import {
 export default function SubscriptionMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const { id } = useOrganization();
-  const trpc = useTRPC();
 
-  const { mutateAsync: cancelSubscription, isPending: isCancelling } =
-    useMutation(
-      trpc.billing.cancel.mutationOptions({
-        onError: (error) => {
-          toast.error(error.message);
-        },
-      }),
-    );
-
-  const { mutateAsync: manageSubscription, isPending: isManaging } =
-    useMutation(
-      trpc.billing.manage.mutationOptions({
-        onError: (error) => {
-          toast.error(error.message);
-        },
-      }),
-    );
+  const portal = {
+    onSuccess: (portalUrl: string) => {
+      window.location.assign(portalUrl);
+    },
+    onError: (error: { message: string }) => {
+      toast.error(error.message);
+    },
+  };
+  const { cancelSubscription, isPending: isCancelling } = useCancelSubscription(
+    id,
+    portal,
+  );
+  const { manageSubscription, isPending: isManaging } = useManageSubscription(
+    id,
+    portal,
+  );
 
   const isLoading = isCancelling || isManaging;
 
-  const openBillingPortal = async (cancel: boolean) => {
+  const openBillingPortal = (cancel: boolean) => {
     setIsOpen(false);
 
-    const method = cancel ? cancelSubscription : manageSubscription;
-    const portalUrl = await method({ orgId: id });
-
-    window.location.assign(portalUrl);
+    if (cancel) cancelSubscription();
+    else manageSubscription();
   };
 
   return (

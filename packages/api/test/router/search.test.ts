@@ -72,7 +72,10 @@ const loadModules = async () => {
   ]);
 
   const router = { public: { search } };
-  const handleRpc = createRpcHandler(router, { isAppHost: fake.isAppHost });
+  const handleRpc = createRpcHandler(router, {
+    isAppHost: fake.isAppHost,
+    appBaseUrl: fake.appBaseUrl,
+  });
   const rpcClient = (headers: Record<string, string>) =>
     createORPCClient<RouterClient<typeof router>>(
       new RPCLink({

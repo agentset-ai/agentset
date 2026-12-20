@@ -48,6 +48,13 @@ export interface S3Object {
   body: Buffer;
 }
 
+/** A request the app made to the Stripe API (form-encoded params, flattened). */
+export interface StripeCall {
+  method: string;
+  path: string;
+  params: Record<string, string>;
+}
+
 export interface ProviderCall {
   provider: string;
   operation: string;
@@ -68,6 +75,13 @@ export const createState = () => {
     domains: new Map<string, { name: string; verified: boolean }>(),
     /** stripe customer id → invoices */
     invoices: new Map<string, Record<string, unknown>[]>(),
+    /** stripe customer id → payment methods */
+    paymentMethods: new Map<string, Record<string, unknown>[]>(),
+    /** stripe customer id → active subscriptions */
+    subscriptions: new Map<string, Record<string, unknown>[]>(),
+    stripeCalls: [] as StripeCall[],
+    /** webhook id → Tinybird delivery log rows */
+    webhookEvents: new Map<string, Record<string, unknown>[]>(),
     providerCalls: [] as ProviderCall[],
     /** chat replies, consumed in order; default reply when empty */
     chatReplies: [] as string[],

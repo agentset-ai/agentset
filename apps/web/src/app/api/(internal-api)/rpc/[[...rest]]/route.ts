@@ -1,5 +1,6 @@
 import { getAppSession } from "@/lib/auth";
 import { isAppHost } from "@/lib/session-host";
+import { getBaseUrl } from "@/lib/utils";
 
 import { normalizeHost } from "@agentset/api/hosting/normalize-host";
 import { createRpcHandler } from "@agentset/api/orpc/handlers/rpc";
@@ -12,10 +13,12 @@ import { router } from "@agentset/api/router/index";
  * hosts the proxy routes to the dashboard (lowercased, `www.` stripped,
  * `*.vercel.app` included: F-3); the API host (`/rpc/*` is rewritten to
  * `/api/rpc/*`) and custom domains get a JSON 404 (M-2). POST and
- * same-origin requests only. Start mounts the same handler in L3-05.
+ * same-origin requests only. Billing's Stripe return URLs stay on the
+ * deployment's app URL. Start mounts the same handler in L3-05.
  */
 const handleRpc = createRpcHandler(router, {
   isAppHost: (host) => isAppHost(normalizeHost(host)),
+  appBaseUrl: getBaseUrl,
 });
 
 const handler = (request: Request) =>

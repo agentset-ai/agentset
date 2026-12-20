@@ -1,7 +1,9 @@
 import { apiKeys } from "./api-keys";
+import { billing } from "./billing";
 import { domains } from "./domains";
 import { namespaces } from "./namespaces";
 import { organizations } from "./organizations";
+import { webhooks } from "./webhooks";
 
 /**
  * The internal (dashboard-only) procedures, built with `internal`
@@ -16,4 +18,6 @@ export const internalRouter = {
   namespaces,
   apiKeys,
   domains,
+  billing,
+  webhooks,
 };
