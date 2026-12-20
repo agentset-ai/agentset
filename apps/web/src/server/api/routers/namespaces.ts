@@ -1,4 +1,5 @@
 import { validateIsMember } from "@/server/api/auth";
+import { namespaceIdInput } from "@/server/api/ids";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { deleteNamespace } from "@/services/namespaces/delete";
 import { maskNamespaceSecrets } from "@/services/namespaces/mask";
@@ -252,7 +253,7 @@ export const namespaceRouter = createTRPCRouter({
   deleteNamespace: protectedProcedure
     .input(
       z.object({
-        namespaceId: z.string(),
+        namespaceId: namespaceIdInput,
       }),
     )
     .mutation(async ({ ctx, input }) => {

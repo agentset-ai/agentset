@@ -6,6 +6,7 @@ import { transformWebhook } from "@/lib/webhook/transform";
 import { toggleWebhooksForOrganization } from "@/lib/webhook/update-webhook";
 import { validateWebhook } from "@/lib/webhook/validate-webhook";
 import { ADMIN_ROLES, validateIsMember } from "@/server/api/auth";
+import { namespaceIdInput } from "@/server/api/ids";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { TRPCError } from "@trpc/server";
 import { nanoid } from "nanoid";
@@ -23,6 +24,9 @@ import {
   webhookPayloadSchema,
 } from "@agentset/webhooks";
 import { webhookCache } from "@agentset/webhooks/server";
+
+/** Prefixed or raw namespace ids in, raw ids validated and stored (L2-11). */
+const namespaceIdsInput = z.array(namespaceIdInput).optional();
 
 // Helper to check if organization has webhooks access (pro plan required)
 const requireProPlan = (plan: string) => {
@@ -132,7 +136,12 @@ export const webhooksRouter = createTRPCRouter({
 
   // Create a new webhook
   create: protectedProcedure
-    .input(createWebhookSchema.extend({ organizationId: z.string() }))
+    .input(
+      createWebhookSchema.extend({
+        organizationId: z.string(),
+        namespaceIds: namespaceIdsInput,
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const member = await ctx.db.member.findFirst({
         where: {
@@ -176,6 +185,7 @@ export const webhooksRouter = createTRPCRouter({
       updateWebhookSchema.extend({
         organizationId: z.string(),
         webhookId: z.string(),
+        namespaceIds: namespaceIdsInput,
       }),
     )
     .mutation(async ({ ctx, input }) => {

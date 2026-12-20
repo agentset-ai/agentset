@@ -71,15 +71,30 @@ export function fromZodError(error: ZodError): Pick<ErrorResponse, "error"> {
   };
 }
 
-export function handleApiError(
-  error: any,
-): Pick<ErrorResponse, "error"> & { status: number } {
+/** The "API error occurred" line handleApiError writes (EU: redacted). */
+export function logApiError(error: unknown) {
   if (isEuRegion) {
     logError("API error occurred", error);
   } else {
-    console.error("API error occurred", error.message);
+    console.error(
+      "API error occurred",
+      (error as { message?: unknown } | null | undefined)?.message,
+    );
   }
+}
 
+/** Logs the error (logApiError), then maps it as toApiError does. */
+export function handleApiError(
+  error: unknown,
+): Pick<ErrorResponse, "error"> & { status: number } {
+  logApiError(error);
+  return toApiError(error);
+}
+
+/** The error response (code, message, doc_url) and status of an error. */
+export function toApiError(
+  error: any,
+): Pick<ErrorResponse, "error"> & { status: number } {
   // Zod errors
   if (error instanceof ZodError) {
     return {

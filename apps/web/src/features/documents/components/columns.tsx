@@ -11,7 +11,7 @@ import { Badge } from "@agentset/ui/badge";
 import { Button } from "@agentset/ui/button";
 import { TimestampTooltip } from "@agentset/ui/timestamp-tooltip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@agentset/ui/tooltip";
-import { capitalize } from "@agentset/utils";
+import { capitalize, sameId } from "@agentset/utils";
 
 import { JobActions } from "./actions";
 import { ConfigModal } from "./config-modal";
@@ -58,7 +58,7 @@ export const columns: ColumnDef<JobCol>[] = [
       const meta = table.options.meta as JobsTableMeta | undefined;
       const expandedJobId = meta?.expandedJobId;
       const onExpand = meta?.onExpand;
-      const isExpanded = expandedJobId === row.original.id;
+      const isExpanded = sameId(expandedJobId, row.original.id);
       return (
         <Tooltip>
           <TooltipTrigger asChild>

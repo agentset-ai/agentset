@@ -72,12 +72,12 @@ const loadModules = async () => {
   ]);
 
   const router = { public: { search } };
-  const handleRpc = createRpcHandler(router);
+  const handleRpc = createRpcHandler(router, { isAppHost: fake.isAppHost });
   const rpcClient = (headers: Record<string, string>) =>
     createORPCClient<RouterClient<typeof router>>(
       new RPCLink({
         url: "http://localhost:3000/api/rpc",
-        headers,
+        headers: { ...fake.SAME_ORIGIN, ...headers },
         fetch: (request) =>
           handleRpc(request, {
             getSession: () => fake.sessionFromHeaders(request.headers),
