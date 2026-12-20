@@ -18,6 +18,7 @@ export type {
   NamespaceWebhook,
   Organization,
   OrganizationApiKey,
+  OrganizationUpdate,
   Session,
   User,
   Verification,
