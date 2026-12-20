@@ -1,7 +1,10 @@
 "use client";
 
-import type { orpcClient } from "@/lib/orpc";
+import type { orpcClient, ORPCUtils } from "@/lib/orpc";
 import type { InferClientOutputs } from "@orpc/client";
+import type { QueryClient } from "@tanstack/react-query";
+// route loaders run outside React, without useORPC()
+import { orpc as loaderOrpc } from "@/lib/orpc";
 import { useORPC } from "@/lib/orpc-provider";
 import { organizationQuery } from "@/lib/orpc-query";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -27,29 +30,59 @@ interface Callbacks<T> {
   onError: (error: { message: string }) => void;
 }
 
+const invoicesOptions = (
+  orpc: ORPCUtils,
+  organization: BillingOrganization,
+) => {
+  const invoices = orpc.internal.billing.invoices;
+  return invoices.queryOptions({
+    ...organizationQuery(invoices, organization.id),
+    enabled: !!organization.stripeId,
+  });
+};
+
 /** The organization's paid invoices; none without a Stripe customer. */
 export function useInvoices(organization: BillingOrganization) {
   const orpc = useORPC();
-  const invoices = orpc.internal.billing.invoices;
-  return useQuery(
-    invoices.queryOptions({
-      ...organizationQuery(invoices, organization.id),
-      enabled: !!organization.stripeId,
-    }),
-  );
+  return useQuery(invoicesOptions(orpc, organization));
 }
+
+/** Route loaders: starts `useInvoices()`'s query, if it runs. */
+export const prefetchInvoices = async (
+  queryClient: QueryClient,
+  organization: BillingOrganization,
+) => {
+  if (!organization.stripeId) return;
+  await queryClient.prefetchQuery(invoicesOptions(loaderOrpc, organization));
+};
+
+const paymentMethodsOptions = (
+  orpc: ORPCUtils,
+  organization: BillingOrganization,
+) => {
+  const paymentMethods = orpc.internal.billing.paymentMethods;
+  return paymentMethods.queryOptions({
+    ...organizationQuery(paymentMethods, organization.id),
+    enabled: !!organization.stripeId,
+  });
+};
 
 /** The Stripe customer's payment methods, bank accounts first. */
 export function usePaymentMethods(organization: BillingOrganization) {
   const orpc = useORPC();
-  const paymentMethods = orpc.internal.billing.paymentMethods;
-  return useQuery(
-    paymentMethods.queryOptions({
-      ...organizationQuery(paymentMethods, organization.id),
-      enabled: !!organization.stripeId,
-    }),
-  );
+  return useQuery(paymentMethodsOptions(orpc, organization));
 }
+
+/** Route loaders: starts `usePaymentMethods()`'s query, if it runs. */
+export const prefetchPaymentMethods = async (
+  queryClient: QueryClient,
+  organization: BillingOrganization,
+) => {
+  if (!organization.stripeId) return;
+  await queryClient.prefetchQuery(
+    paymentMethodsOptions(loaderOrpc, organization),
+  );
+};
 
 /** Admins: changes the plan (portal with a subscription, else Checkout). */
 export function useUpgradePlan(
