@@ -10,6 +10,7 @@ export default defineConfig({
       "apps/web",
       "packages/api",
       "packages/api-contract",
+      "packages/db",
       "packages/engine",
       "packages/jobs",
     ],

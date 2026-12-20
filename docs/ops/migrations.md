@@ -9,9 +9,9 @@ production through [`deploy.yml`](../../.github/workflows/deploy.yml) (see
 - **Expand/contract only.** Prisma (and Drizzle `select()` / RQB) select every
   column in the schema file, so a schema-file change is itself code that
   depends on its migration.
-- **Migration-first hold** for any PR touching `packages/db/prisma/**` or
-  `packages/db/drizzle/**` (the `migration-lint` check fails without the
-  `migration` label): auto-assign off on **both** Vercel projects → merge →
+- **Migration-first hold** for any PR touching `packages/db/prisma/**` (the
+  `migration-lint` check fails without the `migration` label; `packages/db/drizzle/**`
+  joins once `deploy.yml` applies Drizzle migrations, L4-02): auto-assign off on **both** Vercel projects → merge →
   `scripts/ops/pg-dump.sh` per region → approve migrate US, EU in `deploy.yml`
   → migrated (the Trigger.dev deploy follows in the same run) →
   `vercel promote` both → auto-assign on. Steps below.
@@ -30,6 +30,9 @@ production through [`deploy.yml`](../../.github/workflows/deploy.yml) (see
 
 1. Change `packages/db/prisma/schema/*` and run `bun run db:migrate` against
    your local database.
+   Until L4-02 the same change also goes into the Drizzle schema and a
+   regenerated Drizzle baseline, checked by `bun run db:check`
+   ([drizzle.md](./drizzle.md#schema-changes-until-l4-02)).
 2. Put the timeouts first (the pooler drops per-connection timeouts and
    `deploy.yml` refuses a pending migration without them):
 

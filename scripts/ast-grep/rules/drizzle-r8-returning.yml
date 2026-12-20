@@ -1,0 +1,45 @@
+id: drizzle-r8-returning
+language: TypeScript
+severity: error
+message: "R8: a Drizzle update/delete resolves even when no row matched; add `.returning()` and throw NotFoundError on []"
+note: |
+  Prisma `update`/`delete` threw P2025 for a missing row; Drizzle does not.
+  Write `updateOrThrow(db.update(t).set(v).where(w).returning({ id: t.id }))`
+  (or check the returned rows). Ports of `updateMany`/`deleteMany`, where
+  no match is fine: `// ast-grep-ignore: drizzle-r8-returning` plus the
+  reason.
+# tests seed and clean up with plain updates/deletes
+ignores:
+  - "**/test/**"
+  - "**/e2e/**"
+  - "**/*.test.ts"
+rule:
+  kind: call_expression
+  any:
+    - pattern: $DB.update($TABLE).set($VALUES).where($WHERE)
+    - pattern: $DB.delete($TABLE).where($WHERE)
+  not:
+    inside:
+      kind: member_expression
+      has: { field: property, regex: "^returning$" }
+---
+# same rule for .tsx (server components); keep in sync
+id: drizzle-r8-returning-tsx
+language: Tsx
+severity: error
+message: "R8: a Drizzle update/delete resolves even when no row matched; add `.returning()` and throw NotFoundError on []"
+note: same as the TypeScript rule above
+# tests seed and clean up with plain updates/deletes
+ignores:
+  - "**/test/**"
+  - "**/e2e/**"
+  - "**/*.test.tsx"
+rule:
+  kind: call_expression
+  any:
+    - pattern: $DB.update($TABLE).set($VALUES).where($WHERE)
+    - pattern: $DB.delete($TABLE).where($WHERE)
+  not:
+    inside:
+      kind: member_expression
+      has: { field: property, regex: "^returning$" }
