@@ -9,6 +9,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  createFakeRedis,
   vercelFunctionsFake,
   vercelFunctionsMock,
 } from "@agentset/test-utils/fakes";
@@ -94,6 +95,7 @@ const load = ({
     },
   }));
   vi.doMock("@vercel/functions", vercelFunctionsMock);
+  vi.doMock("@agentset/api/redis", () => ({ redis: createFakeRedis() }));
 
   const loadSessionForHost = vi.fn((_headers: Headers, _host: string | null) =>
     session(),
@@ -214,6 +216,7 @@ afterEach(() => {
     "@/env.client",
     "@/env.server",
     "@vercel/functions",
+    "@agentset/api/redis",
     "@/lib/auth",
     "@agentset/db/client",
   ]) {
