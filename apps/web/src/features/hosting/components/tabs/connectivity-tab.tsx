@@ -11,10 +11,7 @@ import {
 import { Separator } from "@agentset/ui/separator";
 import { Switch } from "@agentset/ui/switch";
 
-import type {
-  HostingData,
-  HostingFormValues,
-} from "../../hooks/use-hosting-form";
+import type { HostingData, HostingFormValues } from "../../form";
 import { CustomDomainConfigurator } from "../domain-card";
 
 interface ConnectivityTabProps {

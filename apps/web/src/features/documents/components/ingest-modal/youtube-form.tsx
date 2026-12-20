@@ -19,7 +19,7 @@ import { Label } from "@agentset/ui/label";
 import { configSchema, languageCode } from "@agentset/validation";
 
 import type { BaseIngestFormProps } from "./shared";
-import { useIngest } from "../../hooks/use-ingest";
+import { useIngest } from "../../hooks";
 import IngestConfig from "./config";
 import { DynamicArrayField, extractConfig } from "./shared";
 

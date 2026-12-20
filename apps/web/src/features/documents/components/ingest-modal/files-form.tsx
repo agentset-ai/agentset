@@ -1,7 +1,6 @@
 import type { UseFormReturn } from "react-hook-form";
 import { useEffect, useState } from "react";
 import { useOrganization } from "@/hooks/use-organization";
-import { useUploadFiles } from "@/hooks/use-upload";
 import { useZodForm } from "@/hooks/use-zod-form";
 import { Link } from "@/lib/navigation";
 import { getMaxUploadSize, uploadSizeLimitMessage } from "@/lib/upload-limits";
@@ -38,7 +37,7 @@ import { formatBytes } from "@agentset/utils";
 import { configSchema } from "@agentset/validation";
 
 import type { BaseIngestFormProps } from "./shared";
-import { useIngest } from "../../hooks/use-ingest";
+import { useIngest, useUploadFiles } from "../../hooks";
 import IngestConfig from "./config";
 import { DynamicArrayField, extractConfig } from "./shared";
 

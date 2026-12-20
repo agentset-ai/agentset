@@ -20,7 +20,7 @@ import { Input } from "@agentset/ui/input";
 import { Separator } from "@agentset/ui/separator";
 import { Textarea } from "@agentset/ui/textarea";
 
-import type { HostingFormValues } from "../../hooks/use-hosting-form";
+import type { HostingFormValues } from "../../form";
 
 interface AIEngineTabProps {
   form: UseFormReturn<HostingFormValues>;

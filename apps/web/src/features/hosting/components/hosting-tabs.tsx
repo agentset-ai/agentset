@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@agentset/ui/tabs";
 
-import type { HostingData, HostingFormValues } from "../hooks/use-hosting-form";
+import type { HostingData, HostingFormValues } from "../form";
 import type { TabValue } from "./tabs/types";
 import { AIEngineTab } from "./tabs/ai-engine-tab";
 import { ConnectivityTab } from "./tabs/connectivity-tab";

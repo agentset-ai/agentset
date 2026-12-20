@@ -2,8 +2,6 @@ import { useState } from "react";
 import { useNamespace } from "@/hooks/use-namespace";
 import { logEvent } from "@/lib/analytics";
 import { HOSTING_CNAME } from "@/lib/constants";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircleIcon,
   CheckCircle2Icon,
@@ -20,31 +18,11 @@ import { Input } from "@agentset/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@agentset/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@agentset/ui/tooltip";
 
+import { useAddDomain, useDomainStatus, useRemoveDomain } from "../../hooks";
 import { DnsRecord } from "./dns-record";
 
 const CNAME_VALUE = HOSTING_CNAME;
 const A_VALUE = "76.76.21.21";
-
-export function useDomainStatus() {
-  const trpc = useTRPC();
-  const namespace = useNamespace();
-  const { data, isFetching, refetch } = useQuery(
-    trpc.domain.checkStatus.queryOptions(
-      { namespaceId: namespace.id },
-      {
-        refetchInterval: 20000,
-      },
-    ),
-  );
-
-  return {
-    status: data?.status,
-    domainJson: data?.response.domainJson,
-    configJson: data?.response.configJson,
-    loading: isFetching,
-    refetch,
-  };
-}
 
 const getSubdomain = (name: string, apexName: string) => {
   if (name === apexName) return null;
@@ -231,25 +209,16 @@ const DomainControls = ({
 }) => {
   const { refetch, loading } = useDomainStatus();
   const namespace = useNamespace();
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
-  const { mutate: removeDomain, isPending: isRemovingDomain } = useMutation(
-    trpc.domain.remove.mutationOptions({
-      onSuccess: () => {
-        logEvent("domain_removed", {
-          domain,
-          namespaceId: namespace.id,
-        });
-        toast.success("Domain removed successfully");
-        void queryClient.invalidateQueries(
-          trpc.hosting.get.queryOptions({
-            namespaceId: namespace.id,
-          }),
-        );
-        onRemove();
-      },
-    }),
-  );
+  const { removeDomain, isPending: isRemovingDomain } = useRemoveDomain({
+    onSuccess: () => {
+      logEvent("domain_removed", {
+        domain,
+        namespaceId: namespace.id,
+      });
+      toast.success("Domain removed successfully");
+      onRemove();
+    },
+  });
 
   return (
     <>
@@ -268,7 +237,7 @@ const DomainControls = ({
         size="icon"
         isLoading={isRemovingDomain}
         type="button"
-        onClick={() => removeDomain({ namespaceId: namespace.id })}
+        onClick={() => removeDomain()}
       >
         <TrashIcon className="h-4 w-4" />
       </Button>
@@ -285,27 +254,24 @@ export function CustomDomainConfigurator(props: { defaultDomain?: string }) {
     props.defaultDomain ?? "",
   );
 
-  const trpc = useTRPC();
   const namespace = useNamespace();
 
-  const { mutate: addDomain, isPending } = useMutation(
-    trpc.domain.add.mutationOptions({
-      onSuccess: (data) => {
-        logEvent("domain_added", {
-          domain: data.slug,
-          namespaceId: namespace.id,
-        });
-        setDomain(data.slug);
-      },
-      onError: (error) => {
-        toast.error(error.message || "Failed to add domain");
-      },
-    }),
-  );
+  const { addDomain, isPending } = useAddDomain({
+    onSuccess: (data) => {
+      logEvent("domain_added", {
+        domain: data.slug,
+        namespaceId: namespace.id,
+      });
+      setDomain(data.slug);
+    },
+    onError: (error) => {
+      toast.error(error.message || "Failed to add domain");
+    },
+  });
 
   function handleSave() {
     if (!domainInput) return;
-    addDomain({ domain: domainInput, namespaceId: namespace.id });
+    addDomain(domainInput);
   }
 
   return (

@@ -1,9 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useNamespace } from "@/hooks/use-namespace";
-import { trpcClient } from "@/trpc/react";
-import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, CopyIcon, SearchIcon } from "lucide-react";
 import { toast } from "sonner";
 import { VList } from "virtua";
@@ -23,6 +20,8 @@ import {
 import { Skeleton } from "@agentset/ui/skeleton";
 import { Spinner } from "@agentset/ui/spinner";
 
+import { useDocumentChunks } from "../hooks";
+
 interface ChunksDrawerProps {
   documentId: string;
   documentName?: string;
@@ -40,39 +39,12 @@ export function ChunksDrawer({
   open,
   onOpenChange,
 }: ChunksDrawerProps) {
-  const namespace = useNamespace();
   const [search, setSearch] = useState("");
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["document-chunks", namespace.id, documentId],
-    queryFn: async () => {
-      // First fetch the presigned URL
-      const urlResponse = await trpcClient.document.getChunksDownloadUrl.mutate(
-        {
-          documentId,
-          namespaceId: namespace.id,
-        },
-      );
-
-      if (!urlResponse?.url) {
-        throw new Error("Could not get chunks URL");
-      }
-
-      // Then fetch the chunks JSON
-      const response = await fetch(urlResponse.url);
-      if (!response.ok) {
-        throw new Error("Failed to fetch chunks");
-      }
-
-      const data = (await response.json()) as ChunksFile;
-      return data;
-    },
-    enabled: open,
-    staleTime: Infinity,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    retry: false,
-  });
+  const { data, isLoading, error, refetch } = useDocumentChunks(
+    documentId,
+    open,
+  );
 
   const errorMessage =
     error instanceof Error ? error.message : "Failed to load chunks";

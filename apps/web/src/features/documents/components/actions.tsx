@@ -1,9 +1,6 @@
 import type { Row } from "@tanstack/react-table";
 import { useState } from "react";
 import { DeleteConfirmationDialog } from "@/components/delete-confirmation";
-import { useNamespace } from "@/hooks/use-namespace";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   CopyIcon,
   EllipsisVerticalIcon,
@@ -23,45 +20,29 @@ import {
 import { prefixId } from "@agentset/utils";
 
 import type { JobCol } from "./columns";
+import { useDeleteJob, useReIngestJob } from "../hooks";
 
 export function JobActions({ row }: { row: Row<JobCol> }) {
-  const queryClient = useQueryClient();
-  const namespace = useNamespace();
-  const trpc = useTRPC();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const { mutate: deleteJob, isPending: isDeletePending } = useMutation(
-    trpc.ingestJob.delete.mutationOptions({
-      onSuccess: () => {
-        toast.success("Job queued for deletion");
-        setDeleteDialogOpen(false);
-        void queryClient.invalidateQueries(
-          trpc.ingestJob.all.queryFilter({
-            namespaceId: namespace.id,
-          }),
-        );
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const { deleteJob, isPending: isDeletePending } = useDeleteJob({
+    onSuccess: () => {
+      toast.success("Job queued for deletion");
+      setDeleteDialogOpen(false);
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
 
-  const { mutate: reIngestJob, isPending: isReIngestPending } = useMutation(
-    trpc.ingestJob.reIngest.mutationOptions({
-      onSuccess: () => {
-        toast.success("Job re-ingestion started");
-        void queryClient.invalidateQueries(
-          trpc.ingestJob.all.queryFilter({
-            namespaceId: namespace.id,
-          }),
-        );
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const { reIngestJob, isPending: isReIngestPending } = useReIngestJob({
+    onSuccess: () => {
+      toast.success("Job re-ingestion started");
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(prefixId(row.original.id, "job_"));
@@ -69,17 +50,11 @@ export function JobActions({ row }: { row: Row<JobCol> }) {
   };
 
   const handleDelete = () => {
-    deleteJob({
-      namespaceId: namespace.id,
-      jobId: row.original.id,
-    });
+    deleteJob(row.original.id);
   };
 
   const handleReIngest = () => {
-    reIngestJob({
-      namespaceId: namespace.id,
-      jobId: row.original.id,
-    });
+    reIngestJob(row.original.id);
   };
 
   const jobName = row.original.name ?? row.original.id;
