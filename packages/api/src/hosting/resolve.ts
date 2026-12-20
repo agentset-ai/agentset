@@ -3,17 +3,14 @@ import { z } from "zod/v4";
 import { db } from "@agentset/db/client";
 import { isEuRegion, logError } from "@agentset/utils";
 
-import {
-  HOSTING_CACHE_TTL,
-  hostingCacheTag,
-  runtimeCache,
-} from "../cache/runtime-cache";
+import { cacheKeys, cacheTags, redisCache } from "../cache/redis-cache";
+import { HOSTING_CACHE_TTL } from "./cache";
 import { normalizeHost } from "./normalize-host";
 
-// what the cache holds; a hosting without a slug is served, but not cached
+// what the cache holds
 const hostingRouteSchema = z.object({
   id: z.string(),
-  slug: z.string(),
+  slug: z.string().nullable(),
   protected: z.boolean(),
   namespaceId: z.string(),
 });
@@ -53,9 +50,12 @@ export interface HostingLookup {
   value: string;
 }
 
-const findHosting = async ({ mode, value }: HostingLookup) => {
+const findHosting = async ({
+  mode,
+  value,
+}: HostingLookup): Promise<ResolvedHosting | null> => {
   try {
-    return await db.hosting.findFirst({
+    const row = await db.hosting.findFirst({
       where: mode === "domain" ? { domain: { slug: value } } : { slug: value },
       select: {
         id: true,
@@ -66,6 +66,8 @@ const findHosting = async ({ mode, value }: HostingLookup) => {
         namespaceId: true,
       },
     });
+    // exactly the cached fields: on EU, never the access lists
+    return row && cachedHostingSchema.parse(row);
   } catch (error) {
     // a lookup that fails routes like an unknown hosting
     logError("Failed to resolve the hosting", error, { mode });
@@ -74,25 +76,24 @@ const findHosting = async ({ mode, value }: HostingLookup) => {
 };
 
 /**
- * F1: the hosting served for a custom domain or slug, through the runtime
- * cache (key `domain:<host>` / `slug:<slug>`, tag `hosting:<id>`, TTL 3600;
- * misses aren't cached). `waitUntil` stores in the background. An empty host
- * or slug (no Host header, a bare `/a/`) matches no hosting.
+ * F1: the hosting served for a custom domain or slug, through the Redis
+ * cache (key `hosting:domain:<host>` / `hosting:slug:<slug>`, tag
+ * `hosting:<id>`, TTL 3600; misses aren't cached; `expireHostingCache`
+ * tombstones a changed hosting's routes). An empty host or slug (no Host
+ * header, a bare `/a/`) matches no hosting.
  */
 export const resolveHosting = (
   lookup: HostingLookup,
-  options: { waitUntil?: (promise: Promise<unknown>) => void } = {},
 ): Promise<ResolvedHosting | null> => {
   const value =
     lookup.mode === "domain" ? normalizeHost(lookup.value) : lookup.value;
   if (!value) return Promise.resolve(null);
 
-  return runtimeCache.getOrSet<ResolvedHosting>({
-    key: `${lookup.mode}:${value}`,
+  return redisCache.getOrSet<ResolvedHosting>({
+    key: cacheKeys.hostingRoute(lookup.mode, value),
     ttl: HOSTING_CACHE_TTL,
     schema: cachedHostingSchema,
-    tags: (hosting) => [hostingCacheTag(hosting.id)],
+    tags: (hosting) => [cacheTags.hosting(hosting.id)],
     load: () => findHosting({ mode: lookup.mode, value }),
-    waitUntil: options.waitUntil,
   });
 };

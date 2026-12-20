@@ -1,4 +1,4 @@
-import type { NextFetchEvent, NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { parse } from "@/lib/middleware/utils";
 import { getSessionCookie } from "better-auth/cookies";
@@ -13,7 +13,6 @@ import { deleteSessionCookie, getMiddlewareSession } from "./get-session";
 
 export default async function HostingMiddleware(
   req: NextRequest,
-  event: NextFetchEvent,
   mode: "domain" | "path" = "domain",
 ) {
   const { path, fullPath: _fullPath } = parse(req);
@@ -33,10 +32,8 @@ export default async function HostingMiddleware(
     lookup = { mode: "slug", value: slug };
   }
 
-  // K8: misses aren't cached; stored in the background
-  const hosting = await resolveHosting(lookup, {
-    waitUntil: (promise) => event.waitUntil(promise),
-  });
+  // K8: misses aren't cached
+  const hosting = await resolveHosting(lookup);
 
   // 404
   if (!hosting)

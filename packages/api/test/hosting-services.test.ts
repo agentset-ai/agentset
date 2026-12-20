@@ -1,11 +1,13 @@
 /**
  * The host services the proxy calls in process (L3-01): F1 resolveHosting
- * (runtime cache), F2 canAccessHosting, F3 getDefaultOrganizationSlug. The
- * database is a fake; the runtime cache is the shared @vercel/functions fake.
+ * (Redis cache), expireHostingCache, F2 canAccessHosting, F3
+ * getDefaultOrganizationSlug. The database and Redis are fakes.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { FakeRedis } from "@agentset/test-utils/fakes";
 import {
+  createFakeRedis,
   vercelFunctionsFake,
   vercelFunctionsMock,
 } from "@agentset/test-utils/fakes";
@@ -29,19 +31,31 @@ const ROUTING_FIELDS = {
   namespaceId: "ns_1",
 };
 
-const CACHED = { ttl: 3600, tags: ["hosting:hosting_1"] };
+const TAG_SET = "tag:hosting:hosting_1";
+const TOMBSTONE = "agentset:cache:tombstone";
 
 type Db = Record<string, Record<string, ReturnType<typeof vi.fn>>>;
 
-const load = (region: Region, db: Db) =>
+let redis: FakeRedis;
+
+const load = (
+  region: Region,
+  db: Db,
+  functions: (
+    importOriginal: () => Promise<Record<string, unknown>>,
+  ) => object = vercelFunctionsMock,
+) =>
   importForRegion(region, async () => {
     vercelFunctionsFake.reset();
-    vi.doMock("@vercel/functions", vercelFunctionsMock);
+    redis = createFakeRedis({ now: () => 1_000 });
+    vi.doMock("@vercel/functions", functions);
+    vi.doMock("../src/redis", () => ({ redis }));
     vi.doMock("@agentset/db/client", () => ({ db }));
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     return {
       ...(await import("../src/hosting/resolve")),
+      ...(await import("../src/hosting/cache")),
       ...(await import("../src/hosting/access")),
       ...(await import("../src/hosting/default-org")),
     };
@@ -51,12 +65,19 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.doUnmock("@vercel/functions");
+  vi.doUnmock("../src/redis");
   vi.doUnmock("@agentset/db/client");
 });
 
 const hostingDb = (row: object | null) => ({
   hosting: { findFirst: vi.fn(() => Promise.resolve(row)) },
 });
+
+/** Parsed cached value of a key (the fake stores Upstash's JSON). */
+const cached = (key: string) => {
+  const raw = redis.raw(key);
+  return typeof raw === "string" ? (JSON.parse(raw) as unknown) : raw;
+};
 
 describe("resolveHosting", () => {
   it.each<[Region, boolean]>([
@@ -94,8 +115,9 @@ describe("resolveHosting", () => {
           where: { domain: { slug: "docs.example.com" } },
         }),
       );
-      expect([...vercelFunctionsFake.cache.keys()]).toEqual([
-        "domain:docs.example.com",
+      expect(redis.keys().sort()).toEqual([
+        "hosting:domain:docs.example.com",
+        TAG_SET,
       ]);
     },
   );
@@ -107,10 +129,9 @@ describe("resolveHosting", () => {
     expect(
       await resolveHosting({ mode: "domain", value: "docs.example.com" }),
     ).toEqual(FULL_HOSTING);
-    expect(vercelFunctionsFake.cache.get("domain:docs.example.com")).toEqual({
-      value: FULL_HOSTING,
-      tags: CACHED.tags,
-    });
+    expect(cached("hosting:domain:docs.example.com")).toEqual(FULL_HOSTING);
+    expect(redis.ttl("hosting:domain:docs.example.com")).toBe(3600);
+    expect(redis.raw(TAG_SET)).toEqual(["hosting:domain:docs.example.com"]);
 
     // served from the cache after
     expect(
@@ -126,10 +147,8 @@ describe("resolveHosting", () => {
 
     await resolveHosting({ mode: "slug", value: "docs" });
 
-    expect(vercelFunctionsFake.cache.get("slug:docs")).toEqual({
-      value: ROUTING_FIELDS,
-      tags: CACHED.tags,
-    });
+    expect(cached("hosting:slug:docs")).toEqual(ROUTING_FIELDS);
+    expect(redis.raw(TAG_SET)).toEqual(["hosting:slug:docs"]);
     expect(await resolveHosting({ mode: "slug", value: "docs" })).toEqual(
       ROUTING_FIELDS,
     );
@@ -139,27 +158,58 @@ describe("resolveHosting", () => {
   it("looks up again on us when the cached entry lacks the access lists", async () => {
     const db = hostingDb(FULL_HOSTING);
     const { resolveHosting } = await load("us", db);
-    vercelFunctionsFake.cache.set("slug:docs", {
-      value: ROUTING_FIELDS,
-      tags: CACHED.tags,
-    });
+    await redis
+      .pipeline()
+      .set("hosting:slug:docs", ROUTING_FIELDS, { ex: 60 })
+      .exec();
 
     expect(await resolveHosting({ mode: "slug", value: "docs" })).toEqual(
       FULL_HOSTING,
     );
     expect(db.hosting.findFirst).toHaveBeenCalledTimes(1);
-    expect(vercelFunctionsFake.cache.get("slug:docs")?.value).toEqual(
-      FULL_HOSTING,
-    );
+    // another shape is a miss that isn't stored over (it expires on its TTL)
+    expect(cached("hosting:slug:docs")).toEqual(ROUTING_FIELDS);
   });
 
-  it("stores in the background with waitUntil", async () => {
-    const { resolveHosting } = await load("us", hostingDb(FULL_HOSTING));
-    const waitUntil = vi.fn();
+  it("caches only the routing fields it selects", async () => {
+    const { resolveHosting } = await load(
+      "us",
+      hostingDb({ ...FULL_HOSTING, systemPrompt: "internal" }),
+    );
 
-    await resolveHosting({ mode: "slug", value: "docs" }, { waitUntil });
+    expect(await resolveHosting({ mode: "slug", value: "docs" })).toEqual(
+      FULL_HOSTING,
+    );
+    expect(cached("hosting:slug:docs")).toEqual(FULL_HOSTING);
+  });
 
-    expect(waitUntil).toHaveBeenCalledTimes(1);
+  it("loads again while a tombstone holds the key, without storing", async () => {
+    const db = hostingDb(FULL_HOSTING);
+    const { resolveHosting } = await load("us", db);
+    await redis
+      .pipeline()
+      .set("hosting:slug:docs", TOMBSTONE, { ex: 10 })
+      .exec();
+
+    expect(await resolveHosting({ mode: "slug", value: "docs" })).toEqual(
+      FULL_HOSTING,
+    );
+    expect(await resolveHosting({ mode: "slug", value: "docs" })).toEqual(
+      FULL_HOSTING,
+    );
+    expect(db.hosting.findFirst).toHaveBeenCalledTimes(2);
+    expect(redis.raw("hosting:slug:docs")).toBe(TOMBSTONE);
+  });
+
+  it("falls back to the database when Redis fails", async () => {
+    const db = hostingDb(FULL_HOSTING);
+    const { resolveHosting } = await load("us", db);
+    redis.failWith(new Error("redis down"));
+
+    expect(await resolveHosting({ mode: "slug", value: "docs" })).toEqual(
+      FULL_HOSTING,
+    );
+    expect(db.hosting.findFirst).toHaveBeenCalledTimes(1);
   });
 
   it.each(["us", "eu"] as const)(
@@ -175,7 +225,7 @@ describe("resolveHosting", () => {
         await resolveHosting({ mode: "domain", value: "unknown.example.com" }),
       ).toBeNull();
       expect(db.hosting.findFirst).toHaveBeenCalledTimes(2);
-      expect(vercelFunctionsFake.cache.size).toBe(0);
+      expect(redis.keys()).toEqual([]);
     },
   );
 
@@ -191,18 +241,18 @@ describe("resolveHosting", () => {
 
       expect(await resolveHosting({ mode, value })).toBeNull();
       expect(db.hosting.findFirst).not.toHaveBeenCalled();
-      expect(vercelFunctionsFake.cache.size).toBe(0);
+      expect(redis.keys()).toEqual([]);
     },
   );
 
-  it("serves a hosting without a slug, uncached", async () => {
+  it("serves and caches a hosting without a slug", async () => {
     const row = { ...FULL_HOSTING, slug: null };
     const { resolveHosting } = await load("us", hostingDb(row));
 
     expect(
       await resolveHosting({ mode: "domain", value: "docs.example.com" }),
     ).toEqual(row);
-    expect(vercelFunctionsFake.cache.size).toBe(0);
+    expect(cached("hosting:domain:docs.example.com")).toEqual(row);
   });
 
   it.each(["us", "eu"] as const)(
@@ -216,9 +266,69 @@ describe("resolveHosting", () => {
       const { resolveHosting } = await load(region, db);
 
       expect(await resolveHosting({ mode: "slug", value: "docs" })).toBeNull();
-      expect(vercelFunctionsFake.cache.size).toBe(0);
+      expect(redis.keys()).toEqual([]);
     },
   );
+});
+
+describe("expireHostingCache", () => {
+  it("tombstones every cached route of the hosting and the routes given", async () => {
+    const { resolveHosting, expireHostingCache } = await load(
+      "us",
+      hostingDb(FULL_HOSTING),
+    );
+    await resolveHosting({ mode: "slug", value: "docs" });
+    await resolveHosting({ mode: "domain", value: "docs.example.com" });
+
+    await expireHostingCache("hosting_1", {
+      slugs: ["old-docs", null],
+      domains: ["WWW.Old.Example.com", undefined],
+    });
+
+    for (const key of [
+      "hosting:slug:docs",
+      "hosting:domain:docs.example.com",
+      "hosting:slug:old-docs",
+      "hosting:domain:old.example.com",
+    ]) {
+      expect(redis.raw(key), key).toBe(TOMBSTONE);
+      expect(redis.ttl(key), key).toBe(10);
+    }
+    expect(redis.raw(TAG_SET)).toBeNull();
+  });
+
+  it("doesn't let a read that raced the change store its copy", async () => {
+    const db = hostingDb(FULL_HOSTING);
+    const { resolveHosting, expireHostingCache } = await load("us", db);
+    db.hosting.findFirst.mockImplementationOnce(async () => {
+      // the hosting changes after this request read it
+      await expireHostingCache("hosting_1", { slugs: ["docs"] });
+      return FULL_HOSTING;
+    });
+
+    await resolveHosting({ mode: "slug", value: "docs" });
+
+    expect(redis.raw("hosting:slug:docs")).toBe(TOMBSTONE);
+  });
+
+  it("expires the runtime cache tag older deployments read", async () => {
+    const { expireHostingCache } = await load("us", hostingDb(null));
+
+    await expireHostingCache("hosting_1");
+
+    expect(vercelFunctionsFake.expiredTags).toEqual(["hosting:hosting_1"]);
+  });
+
+  it("resolves when Redis and the runtime cache fail", async () => {
+    const { expireHostingCache } = await load("us", hostingDb(null), () => ({
+      getCache: () => ({
+        expireTag: () => Promise.reject(new Error("cache down")),
+      }),
+    }));
+    redis.failWith(new Error("redis down"));
+
+    await expect(expireHostingCache("hosting_1")).resolves.toBeUndefined();
+  });
 });
 
 const accessDb = ({

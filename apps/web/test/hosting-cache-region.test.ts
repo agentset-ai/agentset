@@ -1,6 +1,7 @@
-import type { NextFetchEvent } from "next/server";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createFakeRedis } from "@agentset/test-utils/fakes";
 
 import { mockWebEnv } from "./helpers/env";
 
@@ -14,6 +15,9 @@ const FULL_HOSTING = {
   allowedEmails: ["someone@example.com"],
   namespaceId: "ns_1",
 };
+
+const KEY = "hosting:domain:docs.example.com";
+const TAG_SET = "tag:hosting:hosting_1";
 
 const ROUTING_FIELDS = {
   id: "hosting_1",
@@ -54,11 +58,21 @@ const loadMiddleware = async ({
 }) => {
   mockEnv(region);
 
-  const cache = {
-    get: vi.fn(() => Promise.resolve(cached)),
-    set: vi.fn(() => Promise.resolve()),
+  const redis = createFakeRedis();
+  if (cached) {
+    await redis.pipeline().set(KEY, cached, { ex: 3600 }).exec();
+  }
+  vi.doMock("@agentset/api/redis", () => ({ redis }));
+  /** The value written to the route key, and whether it went in the tag set. */
+  const stored = () => {
+    const raw = redis.raw(KEY);
+    return {
+      value: typeof raw === "string" ? (JSON.parse(raw) as unknown) : raw,
+      tagged: (redis.raw(TAG_SET) ?? []).includes(KEY),
+    };
   };
-  vi.doMock("@vercel/functions", () => ({ getCache: () => cache }));
+  const writes = () =>
+    redis.commands.filter(([command]) => command === "set").length;
   vi.doMock("better-auth/cookies", () => ({
     getSessionCookie: () => "session-cookie",
   }));
@@ -102,19 +116,16 @@ const loadMiddleware = async ({
     await import("@/lib/middleware/hosting");
 
   const run = async () => {
-    const waitUntil = vi.fn();
     const res = await HostingMiddleware(
       new NextRequest("https://docs.example.com/chat", {
         headers: { host: "docs.example.com" },
       }),
-      { waitUntil } as unknown as NextFetchEvent,
     );
-    await Promise.all(waitUntil.mock.calls.map(([p]) => p as Promise<unknown>));
     expect(fetchMock).not.toHaveBeenCalled();
     return res;
   };
 
-  return { run, cache, db, queries };
+  return { run, stored, writes, db, queries };
 };
 
 const rewriteOf = (res: Response) => res.headers.get("x-middleware-rewrite");
@@ -126,7 +137,7 @@ afterEach(() => {
   for (const path of [
     "@/env.client",
     "@/env.server",
-    "@vercel/functions",
+    "@agentset/api/redis",
     "better-auth/cookies",
     "@/lib/auth",
     "@agentset/db/client",
@@ -137,7 +148,7 @@ afterEach(() => {
 
 describe("hosting middleware on us", () => {
   it("keeps the us lookup and access checks", async () => {
-    const { run, cache, queries } = await loadMiddleware({
+    const { run, stored, queries } = await loadMiddleware({
       region: "us",
       lookup: FULL_HOSTING,
       email: "someone@example.com",
@@ -145,20 +156,13 @@ describe("hosting middleware on us", () => {
 
     const res = await run();
 
-    expect(cache.set).toHaveBeenCalledWith(
-      "domain:docs.example.com",
-      FULL_HOSTING,
-      {
-        ttl: 3600,
-        tags: ["hosting:hosting_1"],
-      },
-    );
+    expect(stored()).toEqual({ value: FULL_HOSTING, tagged: true });
     expect(rewriteOf(res)).toBe("https://docs.example.com/hosting_1/chat");
     expect(queries).toEqual(["hosting.findFirst"]);
   });
 
   it("serves a cached hosting without the lookup", async () => {
-    const { run, cache, queries } = await loadMiddleware({
+    const { run, writes, queries } = await loadMiddleware({
       region: "us",
       lookup: FULL_HOSTING,
       cached: FULL_HOSTING,
@@ -169,11 +173,12 @@ describe("hosting middleware on us", () => {
 
     expect(rewriteOf(res)).toBe("https://docs.example.com/hosting_1/chat");
     expect(queries).toEqual([]);
-    expect(cache.set).not.toHaveBeenCalled();
+    // only the seeding write
+    expect(writes()).toBe(1);
   });
 
   it("looks up again when the cached entry lacks the access lists", async () => {
-    const { run, cache, queries } = await loadMiddleware({
+    const { run, stored, queries } = await loadMiddleware({
       region: "us",
       lookup: FULL_HOSTING,
       cached: ROUTING_FIELDS,
@@ -184,15 +189,12 @@ describe("hosting middleware on us", () => {
 
     expect(rewriteOf(res)).toBe("https://docs.example.com/hosting_1/chat");
     expect(queries).toEqual(["hosting.findFirst"]);
-    expect(cache.set).toHaveBeenCalledWith(
-      "domain:docs.example.com",
-      FULL_HOSTING,
-      { ttl: 3600, tags: ["hosting:hosting_1"] },
-    );
+    // an entry in another shape isn't stored over: it expires on its TTL
+    expect(stored().value).toEqual(ROUTING_FIELDS);
   });
 
   it("doesn't cache an unknown domain", async () => {
-    const { run, cache } = await loadMiddleware({
+    const { run, writes } = await loadMiddleware({
       region: "us",
       lookup: null,
       email: "someone@example.com",
@@ -201,7 +203,7 @@ describe("hosting middleware on us", () => {
     const res = await run();
 
     expect(rewriteOf(res)).toBe("https://docs.example.com/hosting-not-found");
-    expect(cache.set).not.toHaveBeenCalled();
+    expect(writes()).toBe(0);
   });
 
   it.each<[string, string, boolean, string]>([
@@ -231,7 +233,7 @@ describe("hosting middleware on us", () => {
 describe("hosting middleware on eu", () => {
   it("caches routing fields only", async () => {
     // even if the lookup returned the allowed emails, they aren't cached
-    const { run, cache } = await loadMiddleware({
+    const { run, stored } = await loadMiddleware({
       region: "eu",
       lookup: FULL_HOSTING,
       email: "someone@example.com",
@@ -240,11 +242,7 @@ describe("hosting middleware on eu", () => {
 
     await run();
 
-    expect(cache.set).toHaveBeenCalledWith(
-      "domain:docs.example.com",
-      ROUTING_FIELDS,
-      { ttl: 3600, tags: ["hosting:hosting_1"] },
-    );
+    expect(stored()).toEqual({ value: ROUTING_FIELDS, tagged: true });
   });
 
   it.each<[boolean, string]>([

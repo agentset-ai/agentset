@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createFakeRedis } from "@agentset/test-utils/fakes";
+
 import { mockWebEnv } from "./helpers/env";
 
 type Role = "owner" | "admin" | "member";
@@ -137,6 +139,7 @@ const mockModules = () => {
   mockWebEnv(() => ({ env: { NODE_ENV: "development" } }));
   vi.doMock("@/lib/auth", () => ({ auth: {} }));
   vi.doMock("@agentset/db/client", () => ({ db: {} }));
+  vi.doMock("@agentset/api/redis", () => ({ redis: createFakeRedis() }));
   vi.doMock("@/lib/utils", () => ({ getBaseUrl: () => "https://app.test" }));
 
   const stripe = {
@@ -240,6 +243,7 @@ const MOCKED_MODULES = [
   "@/env.server",
   "@/lib/auth",
   "@agentset/db/client",
+  "@agentset/api/redis",
   "@/lib/utils",
   "@agentset/stripe",
   "@agentset/stripe/plans",

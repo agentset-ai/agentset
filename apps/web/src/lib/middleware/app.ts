@@ -1,4 +1,4 @@
-import type { NextFetchEvent, NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { parse } from "@/lib/middleware/utils";
 import { getSessionCookie } from "better-auth/cookies";
@@ -9,14 +9,11 @@ import { HOSTING_PREFIX } from "../constants";
 import { deleteSessionCookie, getMiddlewareSession } from "./get-session";
 import HostingMiddleware from "./hosting";
 
-export default async function AppMiddleware(
-  req: NextRequest,
-  event: NextFetchEvent,
-) {
+export default async function AppMiddleware(req: NextRequest) {
   const { path, fullPath } = parse(req);
 
   if (path.startsWith(HOSTING_PREFIX)) {
-    return HostingMiddleware(req, event, "path");
+    return HostingMiddleware(req, "path");
   }
 
   const sessionCookie = getSessionCookie(req);

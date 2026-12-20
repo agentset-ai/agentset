@@ -6,9 +6,11 @@ import { logError } from "@agentset/utils";
 import { redis } from "../redis";
 
 /**
- * Redis (Upstash) cache for what API-key requests look up on every call: the
- * key's organization and the namespace (decision X-6). Replaces Next's data
- * cache (`next/cache`).
+ * Redis (Upstash) cache for what requests look up on every call: an API
+ * key's organization and the namespace (decision X-6), and the hosting a
+ * custom domain or `/a/<slug>` serves. Replaces Next's data cache
+ * (`next/cache`) and, for hostings, the Vercel Runtime Cache, whose
+ * in-memory fallback off Vercel no invalidation reaches.
  *
  * - Values are stored as JSON and parsed with a zod schema on read: Dates
  *   come back as Dates (B-4). An entry in another shape (an older
@@ -64,11 +66,15 @@ export const cacheKeys = {
   apiKey: (apiKey: string) => `apiKey:${sha256(apiKey)}`,
   namespace: (namespaceId: string, organizationId: string) =>
     `ns:${namespaceId}:${organizationId}`,
+  /** A normalized custom domain or a hosting slug. */
+  hostingRoute: (mode: "domain" | "slug", value: string) =>
+    `hosting:${mode}:${value}`,
 };
 
 export const cacheTags = {
   organization: (organizationId: string) => `org:${organizationId}`,
   namespace: (namespaceId: string) => `ns:${namespaceId}`,
+  hosting: (hostingId: string) => `hosting:${hostingId}`,
 };
 
 export interface GetOrSetOptions<T> {
