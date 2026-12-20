@@ -14,8 +14,9 @@
 //  - Every constraint / index name is spelled out to match Prisma's names.
 //  - Unique = UNIQUE INDEX (uniqueIndex), never UNIQUE CONSTRAINT (.unique()).
 //  - FKs: ON UPDATE CASCADE ON DELETE CASCADE everywhere (Prisma defaults).
-//  - cuid ids and @updatedAt are client-side only (no DB default) exactly as
-//    with Prisma: $defaultFn / $onUpdate (onUpdate also fires on insert).
+//  - ids and @updatedAt are client-side only (no DB default) as with Prisma:
+//    $defaultFn / $onUpdate (onUpdate also fires on insert). New ids are
+//    cuid2 since L4-11 (./id.ts); older rows keep Prisma's cuid v1 ids.
 //  - Defaults use sql`CURRENT_TIMESTAMP` (not defaultNow()) to avoid a
 //    drizzle-kit default-text diff.
 //  - text[] columns are NULLABLE in the DB (Prisma never emitted NOT NULL for
@@ -105,7 +106,7 @@ const updatedAt = () =>
   ts()
     .notNull()
     .$onUpdate(() => new Date());
-// Prisma @default(cuid()): client-side, no DB default
+// Prisma @default(cuid()): client-side, no DB default; cuid2 since L4-11
 const cuidId = () =>
   text()
     .primaryKey()

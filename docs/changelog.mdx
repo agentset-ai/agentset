@@ -22,6 +22,7 @@ rss: true
 ### Changed
 
 - `POST /v1/namespace/{namespaceId}/ingest-jobs/{jobId}/re-ingest` sends the `ingest_job.queued_for_resync` webhook event, as re-ingests from the dashboard already did, so webhooks subscribed to it also hear about re-ingests made through the API
+- New namespaces, ingest jobs and documents get ids in a new format: 24 lowercase letters and digits after the prefix (`ns_`, `job_`, `doc_`) instead of 25 characters starting with `c`. Existing ids stay as they are. Treat ids as opaque strings
 
 ### Improved
 

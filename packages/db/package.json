@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@agentset/utils": "workspace:*",
+    "@paralleldrive/cuid2": "3.3.0",
     "@vercel/functions": "^3.3.6",
     "drizzle-orm": "1.0.0-rc.6",
     "pg": "^8.23.1",

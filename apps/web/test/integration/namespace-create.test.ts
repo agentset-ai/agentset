@@ -78,7 +78,7 @@ for (const region of ["us", "eu"] as const) {
 
       expect(res.status).toBe(201);
       expect(json.data).toMatchObject({
-        id: expect.stringMatching(/^ns_c[a-z0-9]{20,}$/),
+        id: expect.stringMatching(/^ns_[a-z][a-z0-9]{23}$/),
         name: "Docs",
         slug: "docs",
         organizationId: "org_orgcreate",

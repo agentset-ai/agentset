@@ -5,8 +5,9 @@
  *   become a shared token (`<reset>`, a second distinct value `<reset:2>`);
  *   location and any other header (bar transport ones) only record presence,
  *   so an added or dropped header fails;
- * - ids: only the generated cuid part is replaced (`ns_<cuid:1>` keeps its
- *   prefix), consistently across response and side effects;
+ * - ids: only the generated id part is replaced (`ns_<cuid:1>` keeps its
+ *   prefix), consistently across response and side effects: cuid2 (new ids
+ *   since L4-11, 24 chars, a letter first) and cuid v1 ("c" + 24, older rows);
  * - cursors: decoded (`cursor(<id>@<ms>)`), then normalized like the rest;
  * - timestamps produced while the case ran become `<now>` (seeded 2025
  *   timestamps and later ones, e.g. expiries, stay); presigned URL dates and
@@ -39,7 +40,8 @@ const TRANSPORT_HEADERS = new Set([
 ]);
 const KEPT = new Set<string>(KEPT_HEADERS);
 
-const CUID = /(?<![A-Za-z0-9])c[a-z0-9]{20,31}(?![A-Za-z0-9])/g;
+const CUID =
+  /(?<![A-Za-z0-9])(?:c[a-z0-9]{20,31}|[a-z][a-z0-9]{23})(?![A-Za-z0-9])/g;
 const ISO =
   /\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:?\d{2})?\b/g;
 
