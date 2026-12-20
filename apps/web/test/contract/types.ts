@@ -43,8 +43,6 @@ export interface OperationCases {
   cases: ContractCase[];
 }
 
-export type Target = "legacy" | "orpc";
-
 /** What a case produced, after normalize(). */
 export interface Recording {
   response: {

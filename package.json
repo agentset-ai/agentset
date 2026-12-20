@@ -35,7 +35,6 @@
     "test": "turbo run test",
     "test:authz": "cd packages/api && bun run test:authz",
     "test:contract": "cd apps/web && bun run test:contract",
-    "test:contract:record": "cd apps/web && bun run test:contract:record",
     "test:coverage": "vitest run --coverage --project '!*(integration)' --project '!*(contract)' --project '!*(authz)'",
     "test:integration": "cd apps/web && bun run test:integration && cd ../../packages/db && bun run test:integration",
     "test:services": "docker compose -f tooling/test-utils/compose.yml up -d --wait",

@@ -232,10 +232,9 @@ Triggered on the server when API requests are made to the public API endpoints. 
 
 **Locations:**
 
-- `apps/web/src/lib/api/handler/base.ts` (via `withApiHandler`)
-- `apps/web/src/lib/api/handler/namespace.ts` (via `withNamespaceApiHandler`)
+- `packages/api/src/orpc/handlers/rest.ts` (`trackApiRequest`, after each successful API-key request)
 
-**Coverage:** All public API endpoints under `/api/(public-api)/v1/`
+**Coverage:** All public API endpoints under `/v1/` (oRPC REST mount)
 
 ## Team Management Events
 
@@ -534,8 +533,8 @@ Events follow a `{object}_{action}` pattern:
 #### Server-Side Events
 
 1. Import the server analytics functions: `import { logServerEvent, identifyOrganization, flushServerEvents } from "@/lib/analytics-server";`
-2. Use `withApiHandler` or `withNamespaceApiHandler` with logging enabled
-3. Events are automatically logged for API requests when logging is configured
+2. Public API procedures get `api_request` automatically from the REST handler (`packages/api/src/orpc/handlers/rest.ts`)
+3. The route name comes from the procedure's contract metadata
 4. Custom server events can be logged using `logServerEvent()` directly
 
 ### Analytics Platform

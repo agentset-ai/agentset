@@ -4,10 +4,10 @@
  * both mounts (`/api/v1/*` on the app host, `/v1/*` on the API host).
  * Handler behaviour (bodies, errors, side effects) is pinned by the
  * in-process goldens (test/contract). The same table replays on Start from
- * L3-04/L3-05; expected diffs there are M-16 (405 + Allow) and M-17 (API
- * trailing slash) only, listed in `LEGACY` below. M-1 (JSON 404) shipped
- * with the oRPC catch-all (`/api/v1/[[...rest]]`, L2-05); M-16 applies on
- * the paths the catch-all serves (`ORPC_PATHS`).
+ * L3-04/L3-05; the expected diff there is M-17 (API trailing slash) only,
+ * listed in `LEGACY` below. M-1 (JSON 404) shipped with the oRPC catch-all
+ * (`/api/v1/[[...rest]]`, L2-05); M-16 (405 + Allow) holds on every path
+ * since the catch-all serves them all (L2-06, L2-07).
  */
 import type { Tenant } from "../support/world";
 import { HOSTS } from "../support/config";
@@ -41,23 +41,13 @@ const PATHS: [string, Method[]][] = [
   ["/v1/namespace/{ns}/warm-up", ["POST"]],
 ];
 
-/** Served by the oRPC catch-all since their route files went (L2-06); L2-07 moves the rest. */
-const ORPC_PATHS = new Set([
-  "/v1/namespace",
-  "/v1/namespace/{ns}",
-  "/v1/namespace/{ns}/search",
-  "/v1/namespace/{ns}/warm-up",
-]);
-
 const MOUNTS = [
   { name: "app host /api/v1", host: HOSTS.app, prefix: "/api" },
   { name: "api host /v1", host: HOSTS.api, prefix: "" },
 ] as const;
 
-/** Next behaviour on legacy route files that later targets change (by decision id). */
+/** Next behaviour that later targets change (by decision id). */
 const LEGACY = {
-  /** M-16: 405 has an empty body and no Allow header on legacy route files */
-  unsupportedMethod: { status: 405, body: "", allow: undefined },
   /** M-17: trailing slash → 308 to the slashless path on both mounts */
   trailingSlash: { status: 308 },
   /**
@@ -245,10 +235,6 @@ test.describe("public API over HTTP @api", () => {
           });
 
           const unsupported = ORDER.find((m) => !methods.includes(m));
-          // M-16 on the oRPC catch-all: 405, empty body, Allow
-          const expected = ORPC_PATHS.has(template)
-            ? { status: 405, body: "", allow: allowFor(methods) }
-            : LEGACY.unsupportedMethod;
           if (unsupported) {
             test(`unsupported method ${unsupported}`, async () => {
               const t = await apiTenant();
@@ -264,9 +250,10 @@ test.describe("public API over HTTP @api", () => {
                   body: "{}",
                 },
               );
-              expect(res.status).toBe(expected.status);
-              expect(res.body).toBe(expected.body);
-              expect(res.headers.allow).toBe(expected.allow);
+              // M-16: 405, empty body, Allow
+              expect(res.status).toBe(405);
+              expect(res.body).toBe("");
+              expect(res.headers.allow).toBe(allowFor(methods));
             });
           }
 
