@@ -40,8 +40,11 @@ const SUPABASE_HOST_SUFFIXES = [".supabase.com", ".supabase.co"];
 export const getSupabaseSslConfig = (
   connectionString: string,
 ): ConnectionOptions | undefined => {
-  const { hostname } = new URL(connectionString);
-  if (SUPABASE_HOST_SUFFIXES.some((suffix) => hostname.endsWith(suffix))) {
+  // postgresql: is not a special scheme, so URL keeps the host's case
+  const host = new URL(connectionString).hostname
+    .toLowerCase()
+    .replace(/\.$/, "");
+  if (SUPABASE_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix))) {
     return { ca: SUPABASE_ROOT_2021_CA };
   }
 
