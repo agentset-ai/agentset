@@ -17,8 +17,7 @@ import { loadApiApp, readJson, resetState } from "../harness/api";
 const loadModules = async () => {
   const { createCallerFactory } = await import("@/server/api/trpc");
   const { domainsRouter } = await import("@/server/api/routers/domains");
-  const { updateOrganizationPlan } =
-    await import("@/app/api/(internal-api)/stripe/webhook/utils");
+  const { updateOrganizationPlan } = await import("@/lib/stripe-webhook/utils");
   const { deleteOrganization } =
     await import("@agentset/api/services/organizations/delete");
   const { deleteApiKey } =

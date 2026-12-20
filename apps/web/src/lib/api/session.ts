@@ -1,12 +1,12 @@
-import type { NextRequest } from "next/server";
-
 import type { Namespace } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { normalizeId } from "@agentset/utils";
 
 import type { Session } from "../auth-types";
 import { AgentsetApiError } from "../api/errors";
-import { getAppSession } from "../auth";
+
+/** The app session of request headers (Next or Start auth module). */
+export type GetAppSession = (headers: Headers) => Promise<Session | null>;
 
 type AuthenticateSessionResult<T extends string | undefined> = T extends string
   ? {
@@ -16,8 +16,9 @@ type AuthenticateSessionResult<T extends string | undefined> = T extends string
   : { session: Session };
 
 export const authenticateRequestSession = async <T extends string | undefined>(
-  request: NextRequest,
-  namespaceId?: T,
+  request: Request,
+  namespaceId: T | undefined,
+  getAppSession: GetAppSession,
 ): Promise<AuthenticateSessionResult<T>> => {
   const session = await getAppSession(request.headers);
 
@@ -29,14 +30,7 @@ export const authenticateRequestSession = async <T extends string | undefined>(
   }
 
   if (!namespaceId) {
-    return { session } as T extends string
-      ? {
-          namespace: NonNullable<
-            Awaited<ReturnType<typeof db.namespace.findUnique>>
-          >;
-          session: Session;
-        }
-      : { session: Session };
+    return { session } as AuthenticateSessionResult<T>;
   }
 
   const namespace = await db.namespace.findUnique({

@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { log } from "@/lib/log";
 
 import type { Stripe } from "@agentset/stripe";
@@ -50,7 +49,7 @@ export async function customerSubscriptionDeleted(event: Stripe.Event) {
         stripeId +
         "`* not found in Stripe webhook `customer.subscription.deleted` callback",
     );
-    return NextResponse.json({ received: true });
+    return Response.json({ received: true });
   }
 
   // Check if the customer has another active subscription
@@ -68,7 +67,7 @@ export async function customerSubscriptionDeleted(event: Stripe.Event) {
       items: activeSubscription.items.data,
     });
 
-    return NextResponse.json({ received: true });
+    return Response.json({ received: true });
   }
 
   await Promise.allSettled([
