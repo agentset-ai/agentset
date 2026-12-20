@@ -1,15 +1,23 @@
 import { locals, tasks } from "@trigger.dev/sdk";
 
+import type { TriggerClients } from "@agentset/db/trigger";
 import { checkRuntimeTimezone } from "@agentset/db/timezone";
-import { createTriggerPrisma } from "@agentset/db/trigger";
+import { createTriggerClients } from "@agentset/db/trigger";
 
 import { assertJobsEuConfig, assertJobsRunRegion } from "./region-guard";
 
-type Db = ReturnType<typeof createTriggerPrisma>;
-const DbLocal = locals.create<Db>("db");
+// One pg.Pool per run for both ORMs, ended while the run waits; the clients
+// follow the current pool, so tasks may keep them across waits
+const ClientsLocal = locals.create<TriggerClients>("db");
 
-export function getDb(): Db {
-  return locals.getOrThrow(DbLocal);
+/** Prisma, for tasks not yet ported (L4-05, L4-06). */
+export function getDb(): TriggerClients["prisma"] {
+  return locals.getOrThrow(ClientsLocal).prisma;
+}
+
+/** Drizzle on the run's pool. */
+export function getDrizzle(): TriggerClients["drizzle"] {
+  return locals.getOrThrow(ClientsLocal).drizzle;
 }
 
 tasks.middleware("db", async ({ ctx, next }) => {
@@ -23,21 +31,23 @@ tasks.middleware("db", async ({ ctx, next }) => {
   // GR11: log-only until L4-06 makes it throw
   checkRuntimeTimezone("jobs");
 
-  const db = locals.set(DbLocal, createTriggerPrisma());
+  const clients = locals.set(ClientsLocal, createTriggerClients());
 
-  await db.$connect();
-  await next();
-  await db.$disconnect();
+  try {
+    await clients.connect();
+    await next();
+  } finally {
+    // also after a failed run; a failed close must not fail (and retry) it
+    await clients.close().catch(() => undefined);
+  }
 });
 
-// Disconnect when the run is paused
+// End the pool while the run is paused
 tasks.onWait("db", async () => {
-  const db = getDb();
-  await db.$disconnect();
+  await locals.getOrThrow(ClientsLocal).suspend();
 });
 
-// Reconnect when the run is resumed
+// A new pool on resume
 tasks.onResume("db", async () => {
-  const db = getDb();
-  await db.$connect();
+  await locals.getOrThrow(ClientsLocal).resume();
 });

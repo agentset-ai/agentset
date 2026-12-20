@@ -9,8 +9,9 @@
     "deploy": "trigger deploy --skip-update-check",
     "typecheck": "bun check --no-script",
     "clean": "git clean -xdf .cache .turbo .trigger node_modules",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "vitest run --project jobs",
+    "test:integration": "vitest run --project integration",
+    "test:watch": "vitest --project jobs"
   },
   "exports": {
     ".": "./src/index.ts"

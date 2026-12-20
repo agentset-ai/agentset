@@ -1,8 +1,9 @@
 /**
  * `@agentset/db/drizzle-trigger`: Drizzle for Trigger.dev runs.
  *
- * A pg.Pool cannot be reused after `end()`, so the run's pool owner (L4-04:
- * src/trigger.ts) ends it on wait and builds a new one on resume. Tasks keep
+ * A pg.Pool cannot be reused after `end()`, so the run's pool owner
+ * (src/trigger.ts, `createTriggerClients`) ends it on wait and builds a new
+ * one on resume. Tasks keep
  * `const db = getDb()` across waits, so this returns a stable proxy that
  * builds the Drizzle instance lazily for whatever pool `getPool()` returns
  * at call time. Never await a wait inside a transaction: the transaction

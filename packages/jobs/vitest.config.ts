@@ -1,11 +1,39 @@
+import type { TestProjectInlineConfiguration } from "vitest/config";
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({
-  // tsconfig sets jsx: preserve; tasks import the email templates
-  oxc: { jsx: { runtime: "automatic" } },
+const unit = {
+  extends: true,
   test: {
     name: "jobs",
     environment: "node",
     include: ["test/**/*.test.ts"],
+    exclude: ["test/integration/**", "**/node_modules/**"],
+  },
+} satisfies TestProjectInlineConfiguration;
+
+/** The run's database clients on the slot's harness Postgres. */
+const integration = {
+  extends: true,
+  test: {
+    name: "integration",
+    environment: "node",
+    include: ["test/integration/**/*.test.ts"],
+    globalSetup: ["@agentset/test-utils/vitest/global-setup"],
+    setupFiles: ["@agentset/test-utils/vitest/setup"],
+    pool: "forks",
+    testTimeout: 30_000,
+    hookTimeout: 120_000,
+  },
+} satisfies TestProjectInlineConfiguration;
+
+/**
+ * `vitest run --project jobs` (bun run test) needs nothing running;
+ * integration needs the slot's services, see tooling/test-utils/README.md.
+ */
+export default defineConfig({
+  // tsconfig sets jsx: preserve; tasks import the email templates
+  oxc: { jsx: { runtime: "automatic" } },
+  test: {
+    projects: [unit, integration],
   },
 });
