@@ -13,7 +13,7 @@ import type { Tenant } from "../support/world";
 import { login } from "../support/auth";
 import { HOSTS, port } from "../support/config";
 import { region, target } from "../support/env";
-import { expect, test } from "../support/fixtures";
+import { expect, settle, test } from "../support/fixtures";
 import { bearer, hostRequest, HTML, JSON_ACCEPT } from "../support/http";
 import { createHosting, getPool, WORLD } from "../support/world";
 
@@ -352,6 +352,11 @@ const ROWS: Row[] = [
     status: 200,
     contains: PAGE.hostingChat,
     tags: ["@smoke", ...HOSTING],
+    // the hosting's metadata
+    check: (r) => {
+      expect(r.body).toContain("<title>E2E Docs | Agentset</title>");
+      expect(r.body).toMatch(/<meta property="og:title" content="E2E Docs"/);
+    },
   },
   {
     id: "D1",
@@ -479,6 +484,7 @@ const ROWS: Row[] = [
     headers: HTML,
     status: 200,
     contains: PAGE.hostingLogin,
+    check: (r) => expect(r.body).toContain("<title>Login</title>"),
   },
   {
     id: "X3",
@@ -744,6 +750,8 @@ test.describe("client navigation @hosting", () => {
         await expect(
           page.getByRole("button", { name: "New Chat" }),
         ).toBeVisible();
+        // hydrated: a click before that is a document navigation
+        await settle(page);
         await page.evaluate(() => {
           (window as unknown as { __e2eMark: number }).__e2eMark = 42;
         });
