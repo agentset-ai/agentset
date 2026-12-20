@@ -3,6 +3,7 @@ import type {
   ProviderCall,
   S3Object,
   SentEmail,
+  StripeCall,
   TriggeredRun,
   VectorRow,
 } from "./state";
@@ -34,6 +35,23 @@ export const fakes = {
     call<VectorRow[]>(`/vectors?namespace=${encodeURIComponent(namespace)}`),
   seedInvoices: (customer: string, invoices: Record<string, unknown>[]) =>
     post("/stripe/invoices", { customer, invoices }),
+  seedPaymentMethods: (
+    customer: string,
+    paymentMethods: Record<string, unknown>[],
+  ) => post("/stripe/payment-methods", { customer, paymentMethods }),
+  /** The customer's active subscriptions. */
+  seedSubscriptions: (
+    customer: string,
+    subscriptions: Record<string, unknown>[],
+  ) => post("/stripe/subscriptions", { customer, subscriptions }),
+  /** Stripe API calls made for a customer (or with it as client_reference_id). */
+  stripeCalls: (customer: string) =>
+    call<StripeCall[]>(
+      `/stripe/calls?customer=${encodeURIComponent(customer)}`,
+    ),
+  /** Delivery log rows Tinybird returns for a webhook. */
+  seedWebhookEvents: (webhookId: string, events: Record<string, unknown>[]) =>
+    post("/tinybird/webhook-events", { webhookId, events }),
   queueChatReply: (reply: string) => post("/chat", { reply }),
   providerCalls: (provider?: string) =>
     call<ProviderCall[]>(

@@ -4,7 +4,7 @@
  * moved to oRPC hand out prefixed ids while the rest of the dashboard
  * still calls tRPC. Every id input is checked from the router itself, and
  * each router resolves the same rows from either form (real Postgres and
- * Redis, external services faked). Webhook namespace ids are stored raw.
+ * Redis, external services faked).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -25,7 +25,7 @@ type Modules = Awaited<ReturnType<typeof loadRouter>>;
 type Caller = ReturnType<Modules["createCaller"]>;
 
 const ORG = "idnormorg";
-/** An admin, and no owner: createWebhook only emails an owner, with `after()`. */
+/** An admin of the organization. */
 const ADMIN = "idnormadmin";
 const RAW = { ns: "idnormns", job: "idnormjob", doc: "idnormdoc" };
 /** S3_BUCKET of the harness env. */
@@ -95,13 +95,6 @@ const rowStatus = async (table: string, id: string) =>
       [id],
     )
   ).rows[0]?.status;
-
-const webhookNamespaceIds = async () =>
-  (
-    await getTestPool().query<{ namespaceId: string }>(
-      `SELECT "namespaceId" FROM "NamespaceWebhook" ORDER BY "namespaceId"`,
-    )
-  ).rows.map((row) => row.namespaceId);
 
 interface Case {
   name: string;
@@ -221,21 +214,6 @@ const CASES: Case[] = [
         `namespaces/${RAW.ns}/`,
       ),
   },
-  {
-    name: "webhook.create",
-    call: (c, { namespaceId }) =>
-      c.webhook.create({
-        organizationId: ORG,
-        name: "Idnorm",
-        url: "https://hooks.example.test/idnorm",
-        triggers: ["document.ready"],
-        namespaceIds: [namespaceId],
-      }),
-    check: async (result) => {
-      expect(result).toMatchObject({ namespaceIds: [RAW.ns] });
-      expect(await webhookNamespaceIds()).toEqual([RAW.ns]);
-    },
-  },
 ];
 
 /** Input keys that hold a prefixed-id kind, and the prefix each takes. */
@@ -284,14 +262,6 @@ for (const region of ["us", "eu"] as const) {
       for (const [path, procedure] of Object.entries(procedures)) {
         for (const input of procedure._def.inputs) {
           for (const [key, field] of Object.entries(input.shape ?? {})) {
-            if (key === "namespaceIds") {
-              checked.push(`${path}.${key}`);
-              const parsed = field.parse([`ns_${RAW.ns}`, RAW.ns]);
-              if (JSON.stringify(parsed) !== JSON.stringify([RAW.ns, RAW.ns])) {
-                failures.push(`${path}.${key}: ${JSON.stringify(parsed)}`);
-              }
-              continue;
-            }
             const prefix = (ID_KEYS as Record<string, string | undefined>)[key];
             if (!prefix) continue;
             checked.push(`${path}.${key}`);
@@ -308,16 +278,9 @@ for (const region of ["us", "eu"] as const) {
       expect(failures).toEqual([]);
       // every router with these ids (the list grows with a new procedure)
       expect(new Set(checked.map((p) => p.split(".")[0]))).toEqual(
-        new Set([
-          "document",
-          "domain",
-          "hosting",
-          "ingestJob",
-          "upload",
-          "webhook",
-        ]),
+        new Set(["document", "domain", "hosting", "ingestJob", "upload"]),
       );
-      expect(checked.length).toBeGreaterThanOrEqual(25);
+      expect(checked.length).toBeGreaterThanOrEqual(23);
     });
 
     for (const form of ["raw", "prefixed"] as const) {
@@ -326,19 +289,6 @@ for (const region of ["us", "eu"] as const) {
         await check?.(result);
       });
     }
-
-    it("stores raw namespace ids when a webhook is updated", async () => {
-      const seed = createSeeder();
-      await seed.webhook({ id: "idnormhook", organizationId: ORG });
-      const updated = await caller().webhook.update({
-        organizationId: ORG,
-        webhookId: "idnormhook",
-        namespaceIds: [`ns_${RAW.ns}`],
-      });
-
-      expect(updated).toMatchObject({ namespaceIds: [RAW.ns] });
-      expect(await webhookNamespaceIds()).toEqual([RAW.ns]);
-    });
 
     it("still answers NOT_FOUND for another namespace in either form", async () => {
       for (const namespaceId of ["ns_missing", "missing"]) {

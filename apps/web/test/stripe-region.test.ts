@@ -55,8 +55,6 @@ const MOCKED = [
   "@/lib/stripe-webhook/invoice-payment-succeeded",
   "@/lib/stripe-webhook/utils",
   "@agentset/api/services/organizations/cache",
-  "@/lib/auth",
-  "@/lib/utils",
 ];
 
 afterEach(() => {
@@ -445,66 +443,4 @@ describe("checkout.session.completed", () => {
       type: "subscribers",
     });
   });
-});
-
-describe("billing.upgrade checkout session", () => {
-  const loadBilling = async (region: Region) => {
-    vi.resetModules();
-    vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-
-    const createSession = vi.fn(() => Promise.resolve({ id: "cs_1" }));
-    vi.doMock("@/lib/auth", () => ({ auth: {} }));
-    vi.doMock("@/lib/utils", () => ({ getBaseUrl: () => "https://app.test" }));
-    vi.doMock("@agentset/db/client", () => ({ db: {} }));
-    vi.doMock("@agentset/stripe", () => ({
-      stripe: {
-        prices: {
-          list: vi.fn(() => Promise.resolve({ data: [{ id: "price_pro" }] })),
-        },
-        checkout: { sessions: { create: createSession } },
-      },
-    }));
-    vi.doMock("@agentset/stripe/plans", () => ({
-      getStripeEnvironment: () => "test",
-      isProPlan: () => false,
-      PRO_PLAN_METERED: {},
-    }));
-
-    const { billingRouter } = await import("@/server/api/routers/billing");
-    const { createCallerFactory } = await import("@/server/api/trpc");
-    const caller = createCallerFactory(billingRouter)({
-      db: {
-        organization: {
-          findUnique: () =>
-            Promise.resolve({ id: "org_1", slug: "acme", stripeId: null }),
-        },
-      },
-      session: { user: { id: "user_1", email: "owner@example.com" } },
-      headers: new Headers(),
-    } as never);
-
-    return { caller, createSession };
-  };
-
-  it.each<Region>(["us", "eu"])(
-    "tags %s checkout sessions and subscriptions with the region",
-    async (region) => {
-      const { caller, createSession } = await loadBilling(region);
-
-      await caller.upgrade({
-        orgId: "org_1",
-        plan: "free",
-        period: "monthly",
-        baseUrl: "https://app.test/acme/billing",
-      });
-
-      expect(createSession).toHaveBeenCalledWith(
-        expect.objectContaining({
-          client_reference_id: "org_1",
-          metadata: { agentsetCustomerId: "user_1", region },
-          subscription_data: { metadata: { region } },
-        }),
-      );
-    },
-  );
 });

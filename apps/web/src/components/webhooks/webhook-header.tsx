@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import { DeleteConfirmationDialog } from "@/components/delete-confirmation";
+import {
+  useDeleteWebhook,
+  useToggleWebhook,
+  useWebhook,
+} from "@/features/webhooks/hooks";
 import { useOrganization } from "@/hooks/use-organization";
 import { Link, useRouter, useSelectedLayoutSegment } from "@/lib/navigation";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftIcon,
   CheckCircle2Icon,
@@ -39,63 +42,36 @@ interface WebhookHeaderProps {
 export default function WebhookHeader({ webhookId }: WebhookHeaderProps) {
   const router = useRouter();
   const organization = useOrganization();
-  const queryClient = useQueryClient();
-  const trpc = useTRPC();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const selectedLayoutSegment = useSelectedLayoutSegment();
   const page = selectedLayoutSegment === null ? "" : selectedLayoutSegment;
 
-  const { data: webhook, isLoading } = useQuery(
-    trpc.webhook.get.queryOptions({
-      organizationId: organization.id,
-      webhookId,
-    }),
-  );
+  const { data: webhook, isLoading } = useWebhook(organization.id, webhookId);
 
   const { setShowModal: setShowTestModal, SendTestWebhookModal } =
     useSendTestWebhookModal({ webhook });
 
-  const deleteMutation = useMutation(
-    trpc.webhook.delete.mutationOptions({
-      onSuccess: () => {
-        toast.success("Webhook deleted");
-        queryClient.invalidateQueries({
-          queryKey: trpc.webhook.list.queryKey({
-            organizationId: organization.id,
-          }),
-        });
-        router.push(`/${organization.slug}/webhooks`);
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const onError = (error: { message: string }) => {
+    toast.error(error.message);
+  };
 
-  const toggleMutation = useMutation(
-    trpc.webhook.toggle.mutationOptions({
-      onSuccess: () => {
-        toast.success(
-          webhook?.disabledAt ? "Webhook enabled" : "Webhook disabled",
-        );
-        queryClient.invalidateQueries({
-          queryKey: trpc.webhook.get.queryKey({
-            organizationId: organization.id,
-            webhookId,
-          }),
-        });
-        queryClient.invalidateQueries({
-          queryKey: trpc.webhook.list.queryKey({
-            organizationId: organization.id,
-          }),
-        });
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const deleteMutation = useDeleteWebhook(organization.id, webhookId, {
+    onSuccess: () => {
+      toast.success("Webhook deleted");
+      router.push(`/${organization.slug}/webhooks`);
+    },
+    onError,
+  });
+
+  const toggleMutation = useToggleWebhook(organization.id, webhookId, {
+    onSuccess: () => {
+      toast.success(
+        webhook?.disabledAt ? "Webhook enabled" : "Webhook disabled",
+      );
+    },
+    onError,
+  });
 
   const copyWebhookId = () => {
     navigator.clipboard.writeText(webhookId);
@@ -124,12 +100,7 @@ export default function WebhookHeader({ webhookId }: WebhookHeaderProps) {
         title="Delete webhook"
         description="This will permanently delete this webhook and stop all event deliveries."
         itemName={webhook?.name ?? ""}
-        onConfirm={() =>
-          deleteMutation.mutate({
-            organizationId: organization.id,
-            webhookId,
-          })
-        }
+        onConfirm={() => deleteMutation.deleteWebhook()}
         isLoading={deleteMutation.isPending}
       />
 
@@ -192,12 +163,7 @@ export default function WebhookHeader({ webhookId }: WebhookHeaderProps) {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() =>
-                  toggleMutation.mutate({
-                    organizationId: organization.id,
-                    webhookId,
-                  })
-                }
+                onClick={() => toggleMutation.toggleWebhook()}
                 disabled={toggleMutation.isPending}
               >
                 {webhook?.disabledAt ? (

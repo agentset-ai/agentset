@@ -17,6 +17,8 @@ const loadRoute = async () => {
   vi.stubEnv("SKIP_ENV_VALIDATION", "1");
   // the Stripe client is made on import (organization deletion)
   vi.stubEnv("STRIPE_API_KEY", "sk_test_rpc_route");
+  // and the Resend client (webhook creation emails the owner)
+  vi.stubEnv("RESEND_API_KEY", "re_test_rpc_route");
   mockWebEnv(() => ({
     env: {
       NEXT_PUBLIC_APP_NAME: "Agentset",

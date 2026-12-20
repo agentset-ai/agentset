@@ -92,9 +92,6 @@
     }
   },
   "apps/web/src/components/webhooks/add-edit-webhook-form.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     }
@@ -106,7 +103,7 @@
   },
   "apps/web/src/components/webhooks/webhook-header.tsx": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 4
+      "count": 1
     }
   },
   "apps/web/src/features/auth/components/login-form.tsx": {
@@ -114,11 +111,6 @@
       "count": 1
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "apps/web/src/features/billing/components/upgrade/upgrade-button.tsx": {
-    "@typescript-eslint/no-explicit-any": {
       "count": 1
     }
   },
@@ -311,22 +303,6 @@
   "apps/web/src/lib/utils.ts": {
     "no-restricted-properties": {
       "count": 3
-    }
-  },
-  "apps/web/src/server/api/routers/billing.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "apps/web/src/server/api/routers/webhooks.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
     }
   },
   "apps/web/test/region-guard.test.ts": {

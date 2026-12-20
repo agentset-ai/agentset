@@ -54,6 +54,11 @@ export interface BaseContext
   getSession: () => Promise<AppSessionInfo | null>;
   /** REST: the request as received, for the legacy body decoder. */
   rawRequest?: Request;
+  /**
+   * RPC: the dashboard's origin, as the mount knows it (`https://app.…`).
+   * Billing builds Stripe return URLs on it and accepts no other (S-7).
+   */
+  appBaseUrl?: string;
   requestLog: RequestLog;
 }
 

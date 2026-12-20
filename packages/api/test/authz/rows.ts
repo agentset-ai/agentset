@@ -4,9 +4,11 @@
  * without a row, a row without a procedure, and a row whose minRole or
  * scope differs from the procedure's.
  *
- * P1–P8 (L2-06), P9–P25 (L2-07), I1–I13 (L2-12).
+ * P1–P8 (L2-06), P9–P25 (L2-07), I1–I13 (L2-12), I14–I19 and I24–I32
+ * (L2-14).
  */
-import { s3Fake } from "@agentset/test-utils/fakes";
+import { getTestPool } from "@agentset/test-utils";
+import { s3Fake, stripeFake } from "@agentset/test-utils/fakes";
 
 import type { Rows } from "./matrix";
 import type { Seeder } from "./world";
@@ -80,6 +82,50 @@ const UPLOAD = {
   contentType: "text/markdown",
   fileSize: 16,
 };
+
+/**
+ * The organization as a Stripe customer with an active subscription, a
+ * card and an invoice (the Stripe fake answers; nothing leaves the test).
+ */
+const seedStripeCustomer = async () => {
+  await getTestPool().query(
+    `UPDATE "organization" SET "stripeId" = $1 WHERE id = $2`,
+    ["cus_authz", WORLD.org],
+  );
+  Object.assign(stripeFake.responses, {
+    "prices.list": { data: [{ id: "price_authz" }] },
+    "subscriptions.list": { data: [{ id: "sub_authz" }] },
+    "billingPortal.sessions.create": {
+      url: "https://billing.stripe.test/session",
+    },
+    "checkout.sessions.create": {
+      id: "cs_authz",
+      url: "https://checkout.stripe.test/session",
+    },
+    "invoices.list": {
+      data: [
+        {
+          id: "in_authz",
+          amount_paid: 100,
+          created: 1735689600,
+          invoice_pdf: null,
+        },
+      ],
+    },
+    "paymentMethods.list": {
+      data: [
+        {
+          id: "pm_authz",
+          type: "card",
+          card: { brand: "visa", last4: "4242" },
+          billing_details: { email: "billing@authz.example.test" },
+        },
+      ],
+    },
+  });
+};
+
+const webhookInput = () => ({ webhookId: WORLD.webhook });
 
 export const rows: Rows = {
   // P1
@@ -332,5 +378,104 @@ export const rows: Rows = {
     minRole: "admin",
     input: () => ({ id: DELETED_API_KEY }),
     seed: seedDeletableApiKey,
+  },
+  // I14
+  "internal.billing.upgrade": {
+    scope: "organization",
+    minRole: "admin",
+    input: () => ({
+      plan: "pro",
+      period: "monthly",
+      baseUrl: "http://localhost:3000/authzorg/billing/upgrade",
+    }),
+    seed: seedStripeCustomer,
+  },
+  // I15
+  "internal.billing.invoices": {
+    scope: "organization",
+    minRole: "member",
+    seed: seedStripeCustomer,
+  },
+  // I16
+  "internal.billing.manage": {
+    scope: "organization",
+    minRole: "admin",
+    seed: seedStripeCustomer,
+  },
+  // I17
+  "internal.billing.paymentMethods": {
+    scope: "organization",
+    minRole: "member",
+    seed: seedStripeCustomer,
+  },
+  // I18
+  "internal.billing.addPaymentMethod": {
+    scope: "organization",
+    minRole: "admin",
+    input: () => ({ method: "card" }),
+    seed: seedStripeCustomer,
+  },
+  // I19
+  "internal.billing.cancel": {
+    scope: "organization",
+    minRole: "admin",
+    seed: seedStripeCustomer,
+  },
+  // I24: never a secret (RT-S3)
+  "internal.webhooks.list": { scope: "organization", minRole: "member" },
+  // I25: the secret for admins, null for members (RT-S3)
+  "internal.webhooks.get": {
+    scope: "organization",
+    minRole: "member",
+    input: webhookInput,
+    revealsToAdmins: ["webhookSecret"],
+  },
+  // I26: [] where delivery logs are off (EU)
+  "internal.webhooks.events": {
+    scope: "organization",
+    minRole: "member",
+    input: webhookInput,
+  },
+  // I27: returns the new webhook's own secret, never the world's
+  "internal.webhooks.create": {
+    scope: "organization",
+    minRole: "admin",
+    input: ({ namespaceId }) => ({
+      name: "Authz created hook",
+      url: "https://hooks.example.test/authz-created",
+      triggers: ["document.ready"],
+      namespaceIds: [namespaceId],
+    }),
+  },
+  // I28
+  "internal.webhooks.update": {
+    scope: "organization",
+    minRole: "admin",
+    input: () => ({ ...webhookInput(), name: "Authz renamed hook" }),
+    revealsToAdmins: ["webhookSecret"],
+  },
+  // I29
+  "internal.webhooks.delete": {
+    scope: "organization",
+    minRole: "admin",
+    input: webhookInput,
+  },
+  // I30
+  "internal.webhooks.toggle": {
+    scope: "organization",
+    minRole: "admin",
+    input: webhookInput,
+  },
+  // I31
+  "internal.webhooks.sendTest": {
+    scope: "organization",
+    minRole: "admin",
+    input: () => ({ ...webhookInput(), trigger: "document.ready" }),
+  },
+  // I32: a new secret, never the world's
+  "internal.webhooks.regenerateSecret": {
+    scope: "organization",
+    minRole: "admin",
+    input: webhookInput,
   },
 };

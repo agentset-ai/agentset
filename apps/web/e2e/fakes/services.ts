@@ -78,6 +78,47 @@ const control: Handler = (state, call, res) => {
       send(res, 200, { ok: true });
       return true;
     }
+    case "POST /stripe/payment-methods": {
+      const { customer, paymentMethods } = call.json<{
+        customer: string;
+        paymentMethods: Record<string, unknown>[];
+      }>();
+      state.paymentMethods.set(customer, paymentMethods);
+      send(res, 200, { ok: true });
+      return true;
+    }
+    case "POST /stripe/subscriptions": {
+      const { customer, subscriptions } = call.json<{
+        customer: string;
+        subscriptions: Record<string, unknown>[];
+      }>();
+      state.subscriptions.set(customer, subscriptions);
+      send(res, 200, { ok: true });
+      return true;
+    }
+    case "GET /stripe/calls": {
+      const customer = searchParams.get("customer");
+      send(
+        res,
+        200,
+        state.stripeCalls.filter(
+          (entry) =>
+            !customer ||
+            entry.params.customer === customer ||
+            entry.params.client_reference_id === customer,
+        ),
+      );
+      return true;
+    }
+    case "POST /tinybird/webhook-events": {
+      const { webhookId, events } = call.json<{
+        webhookId: string;
+        events: Record<string, unknown>[];
+      }>();
+      state.webhookEvents.set(webhookId, events);
+      send(res, 200, { ok: true });
+      return true;
+    }
     case "POST /chat": {
       const { reply } = call.json<{ reply: string }>();
       state.chatReplies.push(reply);
@@ -308,6 +349,13 @@ const stripe: Handler = (state, call, res) => {
   if (call.host !== "api.stripe.com") return false;
   const { pathname, searchParams } = call.url;
   const form = new URLSearchParams(call.body.toString());
+  state.stripeCalls.push({
+    method: call.method,
+    path: pathname,
+    params: Object.fromEntries(
+      call.method === "GET" ? searchParams.entries() : form.entries(),
+    ),
+  });
   if (call.method === "GET" && pathname === "/v1/prices") {
     const lookup =
       searchParams.get("lookup_keys[]") ??
@@ -336,11 +384,22 @@ const stripe: Handler = (state, call, res) => {
     send(res, 200, stripeList(state.invoices.get(customer) ?? [], pathname));
     return true;
   }
-  if (
-    call.method === "GET" &&
-    ["/v1/subscriptions", "/v1/payment_methods"].includes(pathname)
-  ) {
-    send(res, 200, stripeList([], pathname));
+  if (call.method === "GET" && pathname === "/v1/subscriptions") {
+    const customer = searchParams.get("customer") ?? "";
+    send(
+      res,
+      200,
+      stripeList(state.subscriptions.get(customer) ?? [], pathname),
+    );
+    return true;
+  }
+  if (call.method === "GET" && pathname === "/v1/payment_methods") {
+    const customer = searchParams.get("customer") ?? "";
+    send(
+      res,
+      200,
+      stripeList(state.paymentMethods.get(customer) ?? [], pathname),
+    );
     return true;
   }
   if (call.method === "POST" && pathname === "/v1/checkout/sessions") {
@@ -408,11 +467,18 @@ const vercel: Handler = (state, call, res) => {
 };
 
 // ---------- Tinybird, PostHog ----------
-const analytics: Handler = (_state, call, res) => {
+const analytics: Handler = (state, call, res) => {
   if (call.host === "tinybird.e2e.invalid") {
     if (call.method === "POST") {
       send(res, 202, { successful_rows: 1, quarantined_rows: 0 });
-    } else send(res, 200, { data: [], meta: [], rows: 0 });
+      return true;
+    }
+    const webhookId = call.url.searchParams.get("webhookId");
+    const data =
+      call.url.pathname === "/v0/pipes/get_webhook_events.json" && webhookId
+        ? (state.webhookEvents.get(webhookId) ?? [])
+        : [];
+    send(res, 200, { data, meta: [], rows: data.length });
     return true;
   }
   if (call.host.endsWith(".posthog.com")) {

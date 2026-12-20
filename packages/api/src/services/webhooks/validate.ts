@@ -4,8 +4,12 @@ import type { Webhook } from "@agentset/db";
 import type { createWebhookSchema } from "@agentset/webhooks";
 import { db } from "@agentset/db/client";
 
-import { AgentsetApiError } from "../errors";
+import { AgentsetApiError } from "../../errors";
 
+/**
+ * Rejects a URL another of the organization's webhooks has (409) and
+ * namespaces outside the organization (400). `namespaceIds` are raw.
+ */
 export async function validateWebhook({
   input,
   organizationId,

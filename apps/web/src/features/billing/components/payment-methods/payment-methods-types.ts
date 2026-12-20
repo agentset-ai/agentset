@@ -10,7 +10,14 @@ import { CardVisa } from "@agentset/ui/icons/card-visa";
 import { StripeLink } from "@agentset/ui/icons/stripe-link";
 import { capitalize } from "@agentset/utils";
 
-export const PaymentMethodTypesList = (paymentMethod?: Stripe.PaymentMethod) =>
+/** What the payment method cards show of a method. */
+interface PaymentMethodDetails {
+  card?: { brand: string; last4: string } | null;
+  us_bank_account?: { last4: string | null } | null;
+  link?: { email: string | null } | null;
+}
+
+export const PaymentMethodTypesList = (paymentMethod?: PaymentMethodDetails) =>
   [
     {
       type: "card",

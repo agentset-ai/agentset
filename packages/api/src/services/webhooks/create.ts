@@ -1,14 +1,21 @@
 import type { z } from "zod/v4";
-import { after } from "next/server";
+import { waitUntil } from "@vercel/functions";
 import { nanoid } from "nanoid";
 
+import type { createWebhookSchema } from "@agentset/webhooks";
 import { db } from "@agentset/db/client";
 import { sendEmail, WebhookAddedEmail } from "@agentset/emails";
-import { createWebhookSchema, WEBHOOK_ID_PREFIX } from "@agentset/webhooks";
+import { logError } from "@agentset/utils";
+import { WEBHOOK_ID_PREFIX } from "@agentset/webhooks";
 import { webhookCache } from "@agentset/webhooks/server";
 
-import { createWebhookSecret } from "./secret";
+import { createWebhookSecret } from "../../webhook/secret";
+import { webhookSelect } from "./list";
 
+/**
+ * Creates the webhook (`namespaceIds` raw, validated by the caller), turns
+ * the organization's webhooks on and emails its owner in the background.
+ */
 export async function createWebhook({
   name,
   url,
@@ -36,19 +43,7 @@ export async function createWebhook({
           }),
       },
     },
-    select: {
-      id: true,
-      name: true,
-      url: true,
-      secret: true,
-      triggers: true,
-      disabledAt: true,
-      namespaces: {
-        select: {
-          namespaceId: true,
-        },
-      },
-    },
+    select: webhookSelect,
   });
 
   // Update organization webhookEnabled flag and get org details
@@ -77,8 +72,8 @@ export async function createWebhook({
   // Send webhook added email to organization owner
   const ownerEmail = organization.members[0]?.user.email;
   if (ownerEmail) {
-    after(async () => {
-      await sendEmail({
+    waitUntil(
+      sendEmail({
         subject: "New webhook added",
         email: ownerEmail,
         react: WebhookAddedEmail({
@@ -91,8 +86,10 @@ export async function createWebhook({
             name: webhook.name,
           },
         }),
-      });
-    });
+      }).catch((error: unknown) => {
+        logError("Failed to send the webhook added email", error);
+      }),
+    );
   }
 
   // Invalidate webhook cache for organization

@@ -1,14 +1,18 @@
 "use client";
 
+import type { WebhookDetails } from "@/features/webhooks/hooks";
+import {
+  useCreateWebhook,
+  useRegenerateWebhookSecret,
+  useUpdateWebhook,
+  useWebhookNamespaces,
+} from "@/features/webhooks/hooks";
 import { useZodForm } from "@/hooks/use-zod-form";
 import { useRouter } from "@/lib/navigation";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { InfoIcon, RefreshCwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod/v4";
 
-import type { WebhookProps } from "@agentset/webhooks";
 import { Button } from "@agentset/ui/button";
 import { Checkbox } from "@agentset/ui/checkbox";
 import { CopyButton } from "@agentset/ui/copy-button";
@@ -44,13 +48,8 @@ type WebhookFormValues = z.infer<typeof webhookFormSchema>;
 interface AddEditWebhookFormProps {
   organizationId: string;
   organizationSlug: string;
-  webhook?: Omit<WebhookProps, "secret"> & {
-    // only returned to admins
-    secret?: string | null;
-    consecutiveFailures?: number;
-    lastFailedAt?: Date | null;
-    createdAt?: Date;
-  };
+  /** Editing this webhook (its secret only for admins); else a new one. */
+  webhook?: WebhookDetails;
 }
 
 export default function AddEditWebhookForm({
@@ -59,8 +58,6 @@ export default function AddEditWebhookForm({
   webhook,
 }: AddEditWebhookFormProps) {
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const trpc = useTRPC();
   const isEditing = !!webhook;
 
   const form = useZodForm(webhookFormSchema, {
@@ -72,61 +69,38 @@ export default function AddEditWebhookForm({
     },
   });
 
-  const { data: namespaces } = useQuery(
-    trpc.webhook.getNamespaces.queryOptions({ organizationId }),
-  );
+  const { data: namespaces } = useWebhookNamespaces(organizationId);
 
-  const createMutation = useMutation(
-    trpc.webhook.create.mutationOptions({
-      onSuccess: () => {
-        toast.success("Webhook created");
-        queryClient.invalidateQueries({
-          queryKey: trpc.webhook.list.queryKey({ organizationId }),
-        });
-        router.push(`/${organizationSlug}/webhooks`);
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const onError = (error: { message: string }) => {
+    toast.error(error.message);
+  };
 
-  const updateMutation = useMutation(
-    trpc.webhook.update.mutationOptions({
-      onSuccess: () => {
-        toast.success("Webhook updated");
-        queryClient.invalidateQueries({
-          queryKey: trpc.webhook.list.queryKey({ organizationId }),
-        });
-        queryClient.invalidateQueries({
-          queryKey: trpc.webhook.get.queryKey({
-            organizationId,
-            webhookId: webhook!.id,
-          }),
-        });
-        router.push(`/${organizationSlug}/webhooks/${webhook!.id}`);
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const createMutation = useCreateWebhook(organizationId, {
+    onSuccess: () => {
+      toast.success("Webhook created");
+      router.push(`/${organizationSlug}/webhooks`);
+    },
+    onError,
+  });
 
-  const regenerateSecretMutation = useMutation(
-    trpc.webhook.regenerateSecret.mutationOptions({
+  const webhookId = webhook?.id ?? "";
+  const updateMutation = useUpdateWebhook(organizationId, webhookId, {
+    onSuccess: () => {
+      toast.success("Webhook updated");
+      router.push(`/${organizationSlug}/webhooks/${webhookId}`);
+    },
+    onError,
+  });
+
+  const regenerateSecretMutation = useRegenerateWebhookSecret(
+    organizationId,
+    webhookId,
+    {
       onSuccess: () => {
         toast.success("Secret regenerated");
-        queryClient.invalidateQueries({
-          queryKey: trpc.webhook.get.queryKey({
-            organizationId,
-            webhookId: webhook!.id,
-          }),
-        });
       },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
+      onError,
+    },
   );
 
   const onSubmit = (data: WebhookFormValues) => {
@@ -136,16 +110,9 @@ export default function AddEditWebhookForm({
     };
 
     if (isEditing) {
-      updateMutation.mutate({
-        ...payload,
-        organizationId,
-        webhookId: webhook.id,
-      });
+      updateMutation.updateWebhook(payload);
     } else {
-      createMutation.mutate({
-        ...payload,
-        organizationId,
-      });
+      createMutation.createWebhook(payload);
     }
   };
 
@@ -236,12 +203,7 @@ export default function AddEditWebhookForm({
                   variant="ghost"
                   size="icon"
                   className="size-8"
-                  onClick={() =>
-                    regenerateSecretMutation.mutate({
-                      organizationId,
-                      webhookId: webhook.id,
-                    })
-                  }
+                  onClick={() => regenerateSecretMutation.regenerateSecret()}
                   disabled={regenerateSecretMutation.isPending}
                 >
                   <RefreshCwIcon className="size-4" />
