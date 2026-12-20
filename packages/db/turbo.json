@@ -23,6 +23,10 @@
     "db:check": {
       "cache": false,
       "passThroughEnv": ["PSQL"]
+    },
+    "test:integration": {
+      "cache": false,
+      "passThroughEnv": ["PATH", "HOME", "PSQL"]
     }
   }
 }
