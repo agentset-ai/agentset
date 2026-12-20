@@ -1,0 +1,18 @@
+id: drizzle-r2-date-shorthand-tsx
+valid:
+  - "db.query.document.findMany({ where: { createdAt: { eq: cursor.createdAt } } })"
+  - "db.query.document.findMany({ where: { createdAt: { lt: new Date(ms) } } })"
+  - "db.query.document.findFirst({ where: { id, deletedAt: { isNull: true } } })"
+  - "db.query.document.findMany({ where: { createdAt: since ? { gte: since } : { isNotNull: true } } })"
+  - "db.query.document.findMany({ where: { createdAt: EmptyFilter } })"
+  - "db.query.document.findMany({ where: { OR: [{ createdAt: { gt: d } }, { AND: [{ createdAt: { eq: d } }, { id: { gt: id } }] }] } })"
+  - "db.select().from(document).where(eq(document.createdAt, d))"
+  - "prisma.document.findMany({ where: { createdAt: d } })"
+invalid:
+  - "db.query.document.findMany({ where: { createdAt: cursor.createdAt } })"
+  - "db.query.document.findMany({ where: { processingAt: new Date(ms) } })"
+  - "db.query.document.findMany({ where: { OR: [{ AND: [{ createdAt: d }, { id: { gt: id } }] }] } })"
+  - "db.query.document.findFirst({ where: { id, expiresAt } })"
+  - "db.query.document.findMany({ where: { createdAt: opt(since) } })"
+  - "db.query.namespace.findMany({ with: { documents: { where: { updatedAt: d } } } })"
+  - "tx.query.session.findFirst({ where: { token: new Date() } })"

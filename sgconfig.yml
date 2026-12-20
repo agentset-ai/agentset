@@ -1,0 +1,6 @@
+# ast-grep (`bun run lint:ast`, part of ci:static): Drizzle hazard rules
+# R2 and R8 (docs/ops/drizzle.md). Rule tests: `bunx ast-grep test`.
+ruleDirs:
+  - scripts/ast-grep/rules
+testConfigs:
+  - testDir: scripts/ast-grep/rule-tests

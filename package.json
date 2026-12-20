@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "turbo run build",
-    "ci:static": "bun run fmt:check && bun run typegen && bun run lint && bun run lint:ws && bun run typecheck",
+    "ci:static": "bun run fmt:check && bun run typegen && bun run lint && bun run lint:ws && bun run lint:ast && bun run typecheck",
     "clean": "git clean -xdf node_modules",
     "clean:workspaces": "turbo run clean",
     "db:check": "cd packages/db && bun run db:check",
@@ -26,6 +26,7 @@
     "fmt": "bun fmt",
     "fmt:check": "bun fmt --check",
     "lint": "SKIP_ENV_VALIDATION=1 bun lint",
+    "lint:ast": "ast-grep scan && ast-grep test --skip-snapshot-tests",
     "lint:fix": "SKIP_ENV_VALIDATION=1 bun lint --fix",
     "lint:ratchet": "bun scripts/lint-ratchet.ts",
     "lint:ws": "sherif",
@@ -44,6 +45,7 @@
   },
   "devDependencies": {
     "@agentset/prettier-config": "workspace:*",
+    "@ast-grep/cli": "0.51.4",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "prettier": "catalog:",
