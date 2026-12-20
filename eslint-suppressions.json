@@ -440,14 +440,6 @@
   "packages/jobs/src/tasks/process-document.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "packages/jobs/test/text-source-cleanup-region.test.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
     }
   },
   "packages/storage/src/s3/assets.ts": {
