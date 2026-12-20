@@ -1,0 +1,59 @@
+# L2-11: grep check for `.id ===` (ns/job/doc ids) in the web app
+id: same-id
+language: TypeScript
+severity: error
+message: "Compare namespace, job and document ids with `sameId(a, b)`; the dashboard mixes prefixed (oRPC) and raw (tRPC) ids"
+note: |
+  Until L2-15 deletes tRPC, oRPC outputs carry prefixed ids (`ns_…`,
+  `job_…`, `doc_…`) and tRPC outputs raw ones, so `===` between the two
+  is false for the same row. Use `sameId` from `@agentset/utils` (and
+  `list.some((id) => sameId(id, x))` instead of `includes`). Flags `===`,
+  `!==`, `==`, `!=` and `.includes(...)` where an operand reads like one of
+  these ids (`ns.id`, `namespace.id`, `job.id`, `namespaceId`,
+  `expandedJobId`, ...). Ids that are not ns/job/doc ids but match the
+  name: `// ast-grep-ignore: same-id` plus the reason.
+files:
+  - "apps/web/src/**"
+ignores:
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+utils:
+  id-like:
+    regex: '(?:^|[.?])(?:ns|namespace|[a-zA-Z]*Namespace|job|ingestJob|[a-zA-Z]*Job|doc|document|[a-zA-Z]*Document)\??\.id$|(?:^|[.?])(?:[a-zA-Z]*[nN]amespace|[a-zA-Z]*[jJ]ob|[a-zA-Z]*[dD]ocument)Id$'
+rule:
+  any:
+    - kind: binary_expression
+      has: { field: operator, regex: "^[!=]==?$" }
+      any:
+        - has: { field: left, matches: id-like }
+        - has: { field: right, matches: id-like }
+    - kind: call_expression
+      all:
+        - has: { field: function, regex: '\.includes$' }
+        - has: { field: arguments, has: { matches: id-like } }
+---
+# same rule for .tsx; keep in sync
+id: same-id-tsx
+language: Tsx
+severity: error
+message: "Compare namespace, job and document ids with `sameId(a, b)`; the dashboard mixes prefixed (oRPC) and raw (tRPC) ids"
+note: same as the TypeScript rule above
+files:
+  - "apps/web/src/**"
+ignores:
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+utils:
+  id-like:
+    regex: '(?:^|[.?])(?:ns|namespace|[a-zA-Z]*Namespace|job|ingestJob|[a-zA-Z]*Job|doc|document|[a-zA-Z]*Document)\??\.id$|(?:^|[.?])(?:[a-zA-Z]*[nN]amespace|[a-zA-Z]*[jJ]ob|[a-zA-Z]*[dD]ocument)Id$'
+rule:
+  any:
+    - kind: binary_expression
+      has: { field: operator, regex: "^[!=]==?$" }
+      any:
+        - has: { field: left, matches: id-like }
+        - has: { field: right, matches: id-like }
+    - kind: call_expression
+      all:
+        - has: { field: function, regex: '\.includes$' }
+        - has: { field: arguments, has: { matches: id-like } }
