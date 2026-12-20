@@ -3,8 +3,6 @@ import { useState } from "react";
 import { DeleteConfirmationDialog } from "@/components/delete-confirmation";
 import { useNamespace } from "@/hooks/use-namespace";
 import { logEvent } from "@/lib/analytics";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   CopyIcon,
   DownloadIcon,
@@ -25,45 +23,35 @@ import {
 import { prefixId } from "@agentset/utils";
 
 import type { DocumentCol } from "./documents-columns";
+import { useDeleteDocument, useFileDownloadUrl } from "../hooks";
 
 export default function DocumentActions({ row }: { row: Row<DocumentCol> }) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const { isPending, mutate: deleteDocument } = useMutation(
-    trpc.document.delete.mutationOptions({
-      onSuccess: () => {
-        logEvent("document_deleted", {
-          documentId: row.original.id,
-          namespaceId: namespace.id,
-          status: row.original.status,
-        });
-        toast.success("Document queued for deletion");
-        setDeleteDialogOpen(false);
-        void queryClient.invalidateQueries(
-          trpc.document.all.queryFilter({
-            namespaceId: namespace.id,
-          }),
-        );
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const { isPending, deleteDocument } = useDeleteDocument({
+    onSuccess: () => {
+      logEvent("document_deleted", {
+        documentId: row.original.id,
+        namespaceId: namespace.id,
+        status: row.original.status,
+      });
+      toast.success("Document queued for deletion");
+      setDeleteDialogOpen(false);
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
 
-  const { isPending: isDownloading, mutate: getDownloadUrl } = useMutation(
-    trpc.document.getFileDownloadUrl.mutationOptions({
-      onSuccess: ({ url }) => {
-        window.open(url, "_blank");
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const { isPending: isDownloading, getDownloadUrl } = useFileDownloadUrl({
+    onSuccess: ({ url }) => {
+      window.open(url, "_blank");
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(prefixId(row.original.id, "doc_"));
@@ -71,17 +59,11 @@ export default function DocumentActions({ row }: { row: Row<DocumentCol> }) {
   };
 
   const handleDownload = () => {
-    getDownloadUrl({
-      documentId: row.original.id,
-      namespaceId: namespace.id,
-    });
+    getDownloadUrl(row.original.id);
   };
 
   const handleDelete = () => {
-    deleteDocument({
-      documentId: row.original.id,
-      namespaceId: namespace.id,
-    });
+    deleteDocument(row.original.id);
   };
 
   const documentName = row.original.name ?? row.original.id;

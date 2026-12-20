@@ -4,11 +4,11 @@
  * without a row, a row without a procedure, and a row whose minRole or
  * scope differs from the procedure's.
  *
- * P1–P8 (L2-06), P9–P25 (L2-07), I1–I13 (L2-12), I14–I19 and I24–I32
- * (L2-14).
+ * P1–P8 (L2-06), P9–P25 (L2-07), I1–I13 (L2-12), I20–I23 (L2-13),
+ * I14–I19 and I24–I32 (L2-14).
  */
 import { getTestPool } from "@agentset/test-utils";
-import { s3Fake, stripeFake } from "@agentset/test-utils/fakes";
+import { s3Fake, stripeFake, vercelApiFake } from "@agentset/test-utils/fakes";
 
 import type { Rows } from "./matrix";
 import type { Seeder } from "./world";
@@ -55,6 +55,15 @@ const seedDocument = async (seed: Seeder) => {
 
 const seedHosting = (seed: Seeder) =>
   seed.hosting({ namespaceId: WORLD.namespace, title: "Authz hosting" });
+
+const DOMAIN = "docs.authz.example.test";
+
+/** The hosting with a custom domain, verified on the Vercel project. */
+const seedDomain = async (seed: Seeder) => {
+  const hosting = await seedHosting(seed);
+  await seed.domain({ hostingId: hosting.id, slug: DOMAIN });
+  vercelApiFake.domains.set(DOMAIN, { verified: true });
+};
 
 /** The organization's default key, which only admins may read. */
 const seedDefaultApiKey = (seed: Seeder) =>
@@ -378,6 +387,34 @@ export const rows: Rows = {
     minRole: "admin",
     input: () => ({ id: DELETED_API_KEY }),
     seed: seedDeletableApiKey,
+  },
+  // I20
+  "internal.domains.add": {
+    scope: "namespace",
+    minRole: "admin",
+    input: (ids) => ({ ...namespaceInput(ids), domain: DOMAIN }),
+    seed: seedHosting,
+  },
+  // I21: verifies and records the domain's status on the way
+  "internal.domains.checkStatus": {
+    scope: "namespace",
+    minRole: "member",
+    input: namespaceInput,
+    seed: seedDomain,
+  },
+  // I22
+  "internal.domains.get": {
+    scope: "namespace",
+    minRole: "member",
+    input: namespaceInput,
+    seed: seedDomain,
+  },
+  // I23
+  "internal.domains.remove": {
+    scope: "namespace",
+    minRole: "admin",
+    input: namespaceInput,
+    seed: seedDomain,
   },
   // I14
   "internal.billing.upgrade": {

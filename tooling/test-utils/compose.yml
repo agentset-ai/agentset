@@ -23,7 +23,7 @@ services:
         "max_connections=400",
       ]
     ports:
-      - "127.0.0.1:${PG_PORT:-55132}:5432"
+      - "127.0.0.1:${PG_PORT:-25132}:5432"
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
@@ -38,7 +38,7 @@ services:
     command:
       ["redis-server", "--databases", "32", "--save", "", "--appendonly", "no"]
     ports:
-      - "127.0.0.1:${REDIS_PORT:-56179}:6379"
+      - "127.0.0.1:${REDIS_PORT:-26179}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 1s
@@ -56,7 +56,7 @@ services:
     volumes:
       - ./srh/tokens.json:/app/srh-config/tokens.json:ro
     ports:
-      - "127.0.0.1:${SRH_PORT:-57180}:80"
+      - "127.0.0.1:${SRH_PORT:-27180}:80"
     depends_on:
       redis:
         condition: service_healthy

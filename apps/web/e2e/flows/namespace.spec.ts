@@ -3,9 +3,9 @@
  * (presigned PUT to the fake bucket), see the job and documents, search in
  * the playground, chat with the mock model; switch and delete namespaces,
  * taken slugs, onboarding progress, sample namespaces; the not-found page
- * of a missing namespace and the playground's search limit. The namespace
- * pages run on oRPC and hand prefixed ids (`ns_…`) to the pages still on
- * tRPC (documents, jobs, uploads) and to the chat route.
+ * of a missing namespace and the playground's search limit. The namespace,
+ * document, job and upload calls run on oRPC with prefixed ids (`ns_…`,
+ * `job_…`, `doc_…`); the chat route gets the prefixed namespace id too.
  */
 import { eventually, fakes } from "../fakes/client";
 import { DEFAULT_CHAT_REPLY } from "../fakes/providers";

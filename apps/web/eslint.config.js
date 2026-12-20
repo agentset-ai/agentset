@@ -55,20 +55,6 @@ const apiClients = {
     "Call the API through the feature's hooks (src/features/<feature>/hooks.ts).",
 };
 
-// Components of the dashboard features still on tRPC (L2-13: documents,
-// uploads, hosting, domains). Each of those PRs moves its calls into hooks
-// and drops its files from this list.
-const LEGACY_API_CALLERS = [
-  "src/features/documents/components/actions.tsx",
-  "src/features/documents/components/chunks-drawer.tsx",
-  "src/features/documents/components/config-modal.tsx",
-  "src/features/documents/components/document-actions.tsx",
-  "src/features/documents/components/ingest-modal/index.tsx",
-  "src/features/hosting/components/domain-card/index.tsx",
-  "src/features/hosting/components/empty-state.tsx",
-  "src/features/hosting/components/hosting-page.tsx",
-];
-
 /** @type {import('typescript-eslint').Config} */
 export default [
   {
@@ -124,7 +110,6 @@ export default [
       "src/server/**",
       "src/app/providers.tsx",
       "src/app/api/**",
-      ...LEGACY_API_CALLERS,
     ],
     rules: {
       "@typescript-eslint/no-restricted-imports": [

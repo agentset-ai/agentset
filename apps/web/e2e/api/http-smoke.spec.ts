@@ -55,10 +55,7 @@ const MOUNTS = [
 
 /** Next behaviour that later targets change (by decision id). */
 const LEGACY = {
-  /**
-   * M-16: a Next route handler's 405 has an empty body and no Allow header
-   * (the hand-written routes below; the API paths are on the catch-all)
-   */
+  /** M-16: Next's hand-written routes answer 405 with an empty body, no Allow */
   unsupportedMethod: { status: 405, body: "", allow: undefined },
   /** M-17: trailing slash → 308 to the slashless path on both mounts */
   trailingSlash: { status: 308 },

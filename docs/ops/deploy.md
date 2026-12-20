@@ -99,7 +99,10 @@ Checks `/api/health` (healthy, function in the right region via
 that file exists), `/v1/namespace` and `/api/v1/namespace` without a key → 401
 error envelope with `Content-Type: application/json`, and the app login page.
 `--no-login` skips the login page (the Start build has no pages yet);
-`--function-region <id>` also requires the health check to run in that region.
+`--function-region <id>` also requires the health check to run in that region;
+`--api-not-found` makes the namespace checks expect the JSON 404 `not_found`
+envelope of unmatched API paths (M-1) instead of the 401 (a Start build whose
+REST handler does not serve the namespace list yet).
 
 ## TanStack Start preview
 
@@ -128,9 +131,11 @@ only the region differs, rerun with `FUNCTION_REGIONS=<region>` and set that
 variable on the project (Preview and Production) or change
 `DEFAULT_FUNCTION_REGIONS` in `apps/web/start-build.ts` before the switch.
 After the upload it runs `scripts/smoke.sh <preview-url> --no-login
---function-region <region>` (set `VERCEL_AUTOMATION_BYPASS_SECRET` for a
-protected preview). The output summary, the preview URL and the smoke result go
-in the PR body. The output check also runs on its own:
+--function-region <region>`, plus `--api-not-found` while the `listNamespaces`
+row of `apps/web/test/contract/cutover.json` is not `orpc` (set
+`VERCEL_AUTOMATION_BYPASS_SECRET` for a protected preview). The output summary,
+the preview URL and the smoke result go in the PR body. The output check also
+runs on its own:
 
 ```bash
 scripts/vercel-output-check.sh apps/web/.vercel/output us [iad1]
@@ -196,3 +201,23 @@ migrations; no other window open; low-traffic time.
    deleted. Rolling back that switch also restores the Framework Preset,
    Build Command and Node version recorded in the switch PR, plus an Instant
    Rollback to the last Next deployment.
+
+## Pending cleanup: /api/middleware/\*
+
+The proxy calls the host services in process (L3-01). The five
+`/api/middleware/*` routes (`apps/web/src/app/api/(internal-api)/middleware/`)
+and `INTERNAL_MIDDLEWARE_SECRET` stay one more release as a compat layer: the
+EU project's Skew Protection (max age 12 h) keeps the previous deployment's
+proxy serving pinned visitors, and that proxy fetches these routes on the app
+host. Without them, those visitors are sent to login and custom domains show
+"hosting not found". Nothing in the current code calls them.
+
+- Keep `INTERNAL_MIDDLEWARE_SECRET` set in both Vercel projects until the
+  follow-up is live; it is optional in the env schema, so builds don't need it.
+- Follow-up, once both regions have run the compat release for more than
+  12 h: delete the five routes, `apps/web/src/lib/internal-api.ts`, the
+  schema entry in `apps/web/src/env.server.ts`,
+  `apps/web/test/internal-middleware-compat.test.ts` and the `.env.example`
+  entry; make `findHosting` (`packages/api/src/hosting/resolve.ts`) private
+  again; tighten `apps/web/test/host-services-in-process.test.ts` back to
+  "routes gone". Then delete the variable from both Vercel projects.

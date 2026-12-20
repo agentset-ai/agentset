@@ -1,6 +1,5 @@
 import { useNamespace } from "@/hooks/use-namespace";
 import { logEvent } from "@/lib/analytics";
-import { useTRPC } from "@/trpc/react";
 
 import { Button } from "@agentset/ui/button";
 import {
@@ -12,39 +11,28 @@ import {
 
 import "@dnd-kit/core";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { GlobeIcon, LockIcon, PaintbrushIcon } from "lucide-react";
 import { toast } from "sonner";
+
+import { useEnableHosting } from "../hooks";
 
 export function EmptyState() {
   const namespace = useNamespace();
 
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
-  const { mutate: enableHosting, isPending } = useMutation(
-    trpc.hosting.enable.mutationOptions({
-      onSuccess: (hosting) => {
-        logEvent("hosting_enabled", {
-          namespaceId: namespace.id,
-        });
-        toast.success("Hosting enabled successfully");
-        queryClient.setQueryData(
-          trpc.hosting.get.queryKey({ namespaceId: namespace.id }),
-          () => {
-            return { ...hosting, domain: null };
-          },
-        );
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const { enableHosting, isPending } = useEnableHosting({
+    onSuccess: () => {
+      logEvent("hosting_enabled", {
+        namespaceId: namespace.id,
+      });
+      toast.success("Hosting enabled successfully");
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
 
   const handleSubmit = () => {
-    enableHosting({
-      namespaceId: namespace.id,
-    });
+    enableHosting();
   };
 
   return (

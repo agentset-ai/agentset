@@ -15,7 +15,7 @@ import {
 } from "@agentset/ui/sheet";
 import { canLoadImage } from "@agentset/utils";
 
-import type { HostingFormValues } from "../hooks/use-hosting-form";
+import type { HostingFormValues } from "../form";
 
 interface HostingPreviewProps {
   form: UseFormReturn<HostingFormValues>;

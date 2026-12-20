@@ -4,7 +4,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { formatDuration } from "@/lib/utils";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 
-import type { IngestJob } from "@agentset/db/browser";
 import type { BadgeProps } from "@agentset/ui/badge";
 import { IngestJobStatus } from "@agentset/db/browser";
 import { Badge } from "@agentset/ui/badge";
@@ -13,22 +12,12 @@ import { TimestampTooltip } from "@agentset/ui/timestamp-tooltip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@agentset/ui/tooltip";
 import { capitalize, sameId } from "@agentset/utils";
 
+import type { IngestJobRow } from "../hooks";
 import { JobActions } from "./actions";
 import { ConfigModal } from "./config-modal";
 
-// This type is used to define the shape of our data.
-// You can use a Zod schema here if you want.
-export interface JobCol {
-  id: string;
-  status: IngestJobStatus;
-  name?: IngestJob["name"];
-  tenantId?: IngestJob["tenantId"];
-  completedAt?: IngestJob["completedAt"];
-  failedAt?: IngestJob["failedAt"];
-  error?: IngestJob["error"];
-  queuedAt?: IngestJob["queuedAt"];
-  createdAt: IngestJob["createdAt"];
-}
+/** A row of the jobs table: its id is `job_`-prefixed. */
+export type JobCol = IngestJobRow;
 
 const statusToBadgeVariant = (
   status: IngestJobStatus,

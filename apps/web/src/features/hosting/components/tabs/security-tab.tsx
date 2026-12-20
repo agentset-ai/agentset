@@ -11,7 +11,7 @@ import {
 import { Separator } from "@agentset/ui/separator";
 import { Switch } from "@agentset/ui/switch";
 
-import type { HostingFormValues } from "../../hooks/use-hosting-form";
+import type { HostingFormValues } from "../../form";
 
 interface SecurityTabProps {
   form: UseFormReturn<HostingFormValues>;

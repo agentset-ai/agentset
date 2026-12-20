@@ -19,7 +19,7 @@ import { Label } from "@agentset/ui/label";
 import { configSchema, languageCode } from "@agentset/validation";
 
 import type { BaseIngestFormProps } from "./shared";
-import { useIngest } from "../../hooks/use-ingest";
+import { useIngest } from "../../hooks";
 import IngestConfig from "./config";
 import { DynamicArrayField, extractConfig } from "./shared";
 
@@ -40,7 +40,7 @@ const schema = z
   .extend(configSchema.shape);
 
 export default function YoutubeForm({ onSuccess }: BaseIngestFormProps) {
-  const { mutateAsync, isPending, namespace } = useIngest({
+  const { ingest, isPending, namespace } = useIngest({
     type: "YOUTUBE",
     onSuccess,
   });
@@ -54,7 +54,7 @@ export default function YoutubeForm({ onSuccess }: BaseIngestFormProps) {
     const transcriptLanguages = data.transcriptLanguages?.filter(Boolean);
     const includeMetadata = data.includeMetadata;
 
-    await mutateAsync({
+    await ingest({
       namespaceId: namespace.id,
       name: data.name,
       payload: {

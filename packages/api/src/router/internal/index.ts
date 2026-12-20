@@ -1,5 +1,6 @@
 import { apiKeys } from "./api-keys";
 import { billing } from "./billing";
+import { domains } from "./domains";
 import { namespaces } from "./namespaces";
 import { organizations } from "./organizations";
 import { webhooks } from "./webhooks";
@@ -16,6 +17,7 @@ export const internalRouter = {
   organizations,
   namespaces,
   apiKeys,
+  domains,
   billing,
   webhooks,
 };
