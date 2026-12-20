@@ -191,6 +191,24 @@ describe("logError", () => {
       { message: "chunk text", status: "bad", code: 7 },
       { name: "Object", code: 7 },
     ],
+    [
+      "a Drizzle query error (the SQLSTATE on its cause)",
+      Object.assign(new Error("Failed query: insert ... params: chunk text"), {
+        name: "DrizzleQueryError",
+        cause: Object.assign(new Error("duplicate key: chunk text"), {
+          code: "23505",
+          detail: "Key (email)=(chunk text) already exists.",
+        }),
+      }),
+      { name: "DrizzleQueryError", code: "23505" },
+    ],
+    [
+      "a cause chain without a code",
+      Object.assign(new Error("chunk text"), {
+        cause: new Error("chunk text", { cause: { status: 500 } }),
+      }),
+      { name: "Error" },
+    ],
   ])(
     "summarizes %s without its content on eu",
     async (_label, thrown, expected) => {

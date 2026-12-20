@@ -5,11 +5,12 @@
  * subscribed) get their search usage reset and the pages deleted during the
  * cycle released; the others only get checked. Recently checked
  * organizations are not touched. The loop ends once every organization is
- * checked (a dropped `lt` filter would never end it).
+ * checked (a dropped `lt` filter would never end it). Overlapping runs
+ * release a cycle's deleted pages once.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { truncateAll } from "@agentset/test-utils/pg";
+import { getTestPool, truncateAll } from "@agentset/test-utils/pg";
 import { createSeeder, seedDate } from "@agentset/test-utils/seed";
 
 import type { Jobs } from "./harness";
@@ -45,6 +46,19 @@ const usage = async () =>
       )
     ).map(({ id, ...row }) => [id, row]),
   );
+
+/** Resolves once a query on the worker database waits for a row lock. */
+const waitForLockWait = async () => {
+  for (let i = 0; i < 200; i++) {
+    const [row] = await sql<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+    );
+    if (row && row.n > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error("no query waited for the row lock");
+};
 
 for (const region of ["us", "eu"] as const) {
   describe(`reset-usage cron (${region})`, () => {
@@ -146,6 +160,49 @@ for (const region of ["us", "eu"] as const) {
           `SELECT "usageLastChecked" FROM organization WHERE id = 'h-recent'`,
         ),
       ).toEqual(recentBefore);
+    });
+
+    it("releases deleted pages once when another run releases them first", async () => {
+      await createSeeder().organization({
+        id: "overlap",
+        slug: "overlap",
+        billingCycleStart: new Date().getDate(),
+        usageLastChecked: seedDate(0),
+        totalPages: 100,
+        deletedPages: 5,
+        searchUsage: 42,
+      });
+
+      // another run holds the row: this run reads deletedPages = 5, then its
+      // release waits; the other run releases the 5 pages and commits
+      const other = await getTestPool().connect();
+      try {
+        await other.query("BEGIN");
+        await other.query(
+          `SELECT 1 FROM organization WHERE id = 'overlap' FOR UPDATE`,
+        );
+        const run = runTask(jobs.tasks.usageCron, SCHEDULE);
+        await waitForLockWait();
+        await other.query(
+          `UPDATE organization
+              SET "totalPages" = "totalPages" - 5, "deletedPages" = 0
+            WHERE id = 'overlap'`,
+        );
+        await other.query("COMMIT");
+        expect((await run).error).toBeUndefined();
+      } finally {
+        other.release();
+      }
+
+      // deletedPages no longer holds the observed 5: not released twice
+      expect(await usage()).toEqual({
+        overlap: {
+          totalPages: 95,
+          deletedPages: 0,
+          searchUsage: 0,
+          checkedNow: true,
+        },
+      });
     });
 
     it("works through more organizations than one page, then stops", async () => {

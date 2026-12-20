@@ -301,6 +301,7 @@
         "@upstash/ratelimit": "^2.2.4",
         "@upstash/redis": "^1.41.1",
         "ai": "catalog:",
+        "drizzle-orm": "1.0.0-rc.6",
         "zod": "catalog:",
       },
       "devDependencies": {

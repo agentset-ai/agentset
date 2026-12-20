@@ -1,5 +1,5 @@
 /** Smoke: email-code login (new user → auto org) and the dashboard. */
-import { expect, test } from "../support/fixtures";
+import { expect, settle, test } from "../support/fixtures";
 import { loginCode } from "../support/mail";
 import { uid, WORLD } from "../support/world";
 
@@ -8,6 +8,8 @@ test("login with an email code lands on the new org dashboard @smoke @auth", asy
 }) => {
   const email = `otp-${uid()}@e2e.test`;
   await page.goto("/login");
+  // hydrated: a submit before that sends the form as a page load
+  await settle(page);
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(

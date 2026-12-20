@@ -2,7 +2,9 @@
  * The dashboard route loaders' query helpers (src/features/<feature>/hooks.ts,
  * Start's `_dashboard/$slug/**` routes): they fill the query cache under the
  * keys the pages' hooks read, start a page's queries only where the page
- * runs them, and never throw (the page shows a failed call itself).
+ * runs them, and never throw (the page shows a failed call itself), except
+ * ensureNamespace: the namespace pages' loader turns its rejection into the
+ * whole-page 404 (test/start/namespace-route.test.ts).
  */
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,17 +32,35 @@ const ORGANIZATION = {
   isAdmin: true,
 };
 
+const NAMESPACE = { id: "ns_docs", slug: "docs", organizationId: "org_acme" };
+
 const load = async () => {
-  const [organizations, billing, webhooks, apiKeys, { orpc }, orpcQuery] =
-    await Promise.all([
-      import("@/features/organizations/hooks"),
-      import("@/features/billing/hooks"),
-      import("@/features/webhooks/hooks"),
-      import("@/features/api-keys/hooks"),
-      import("@/lib/orpc"),
-      import("@/lib/orpc-query"),
-    ]);
-  return { organizations, billing, webhooks, apiKeys, orpc, ...orpcQuery };
+  const [
+    organizations,
+    namespaces,
+    billing,
+    webhooks,
+    apiKeys,
+    { orpc },
+    orpcQuery,
+  ] = await Promise.all([
+    import("@/features/organizations/hooks"),
+    import("@/features/namespaces/hooks"),
+    import("@/features/billing/hooks"),
+    import("@/features/webhooks/hooks"),
+    import("@/features/api-keys/hooks"),
+    import("@/lib/orpc"),
+    import("@/lib/orpc-query"),
+  ]);
+  return {
+    organizations,
+    namespaces,
+    billing,
+    webhooks,
+    apiKeys,
+    orpc,
+    ...orpcQuery,
+  };
 };
 
 const paths = () => requests.map((request) => new URL(request.url).pathname);
@@ -96,6 +116,41 @@ describe("ensureOrganization", () => {
     await expect(
       organizations.ensureOrganization(new QueryClient(), "other"),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe("ensureNamespace", () => {
+  it("caches the namespace under useNamespace()'s key, once", async () => {
+    const { namespaces, orpc } = await load();
+    reply = () => rpcResponse(200, NAMESPACE);
+    const queryClient = new QueryClient();
+    const input = { orgSlug: "acme", slug: "docs" };
+
+    await expect(
+      namespaces.ensureNamespace(queryClient, input),
+    ).resolves.toEqual(NAMESPACE);
+    await namespaces.ensureNamespace(queryClient, input);
+
+    expect(paths()).toEqual(["/api/rpc/internal/namespaces/getBySlug"]);
+    expect(await requests[0]?.json()).toEqual({ json: input });
+    expect(
+      queryClient.getQueryData(
+        orpc.internal.namespaces.getBySlug.queryKey({ input }),
+      ),
+    ).toEqual(NAMESPACE);
+  });
+
+  it("rejects when the user cannot open it", async () => {
+    const { namespaces } = await load();
+    reply = () =>
+      rpcResponse(404, { ...NOT_FOUND, message: "Namespace not found" });
+
+    await expect(
+      namespaces.ensureNamespace(new QueryClient(), {
+        orgSlug: "acme",
+        slug: "gone",
+      }),
+    ).rejects.toThrow();
   });
 });
 

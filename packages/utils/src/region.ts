@@ -94,21 +94,44 @@ export type ErrorSummary = {
   statusCode?: number;
 };
 
+const MAX_CAUSE_DEPTH = 3;
+
+const isCode = (value: unknown): value is string | number =>
+  typeof value === "string" || typeof value === "number";
+
 /**
- * Only the error's type and status fields: SDK errors can carry request or
- * response bodies in their message, cause or extra properties.
+ * The error's `code`, else the first one in its `.cause` chain: Drizzle
+ * wraps a driver error in `DrizzleQueryError`, with the SQLSTATE at
+ * `.cause.code`.
+ */
+const findCode = (error: object): string | number | undefined => {
+  let current: unknown = error;
+  for (let depth = 0; depth <= MAX_CAUSE_DEPTH; depth++) {
+    if (typeof current !== "object" || current === null) return undefined;
+    const { code, cause } = current as Record<string, unknown>;
+    if (isCode(code)) return code;
+    current = cause;
+  }
+  return undefined;
+};
+
+/**
+ * Only the error's type and status fields, and its code (or its cause's):
+ * SDK errors can carry request or response bodies in their message, cause
+ * or extra properties.
  */
 export const summarizeError = (error: unknown): ErrorSummary => {
   if (typeof error !== "object" || error === null) {
     return { name: typeof error };
   }
 
-  const { name, code, status, statusCode } = error as Record<string, unknown>;
+  const { name, status, statusCode } = error as Record<string, unknown>;
   const summary: ErrorSummary = {
     name: typeof name === "string" ? name : "Object",
   };
 
-  if (typeof code === "string" || typeof code === "number") summary.code = code;
+  const code = findCode(error);
+  if (code !== undefined) summary.code = code;
   if (typeof status === "number") summary.status = status;
   if (typeof statusCode === "number") summary.statusCode = statusCode;
 
