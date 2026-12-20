@@ -11,8 +11,17 @@ import {
   redirect,
 } from "@tanstack/react-router";
 
-/** Not-found data of an unknown hosting (vs. an unknown page of one). */
+/**
+ * Not-found data of an unknown hosting (vs. an unknown page of one); it
+ * reaches the browser serialized, so it is compared by value.
+ */
 const UNKNOWN_HOSTING = { hosting: "unknown" } as const;
+
+const isUnknownHosting = (data: unknown) =>
+  typeof data === "object" &&
+  data !== null &&
+  "hosting" in data &&
+  data.hosting === UNKNOWN_HOSTING.hosting;
 
 /**
  * Every hosting page, internal path `/_hosting/<site>/*`: `s.<slug>` for
@@ -62,5 +71,5 @@ function HostingLayout() {
 }
 
 function HostingNotFoundPage({ data }: NotFoundRouteProps) {
-  return data === UNKNOWN_HOSTING ? <HostingNotFound /> : <NotFoundPage />;
+  return isUnknownHosting(data) ? <HostingNotFound /> : <NotFoundPage />;
 }

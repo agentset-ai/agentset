@@ -772,6 +772,24 @@ test.describe("client navigation @hosting", () => {
     );
   }
 
+  for (const [label, url, text] of [
+    ["unknown hosting", `http://${unknownDomain}/`, PAGE.hostingNotFound],
+    ["unknown page", `http://${publicDomain}/nope`, PAGE.notFound],
+  ] as const) {
+    test(
+      `N3 ${label}: the not-found page survives hydration`,
+      {
+        tag: HOSTING,
+      },
+      async ({ page, pageErrors }) => {
+        await page.goto(url);
+        await settle(page);
+        await expect(page.getByText(text)).toBeVisible();
+        expect(pageErrors).toEqual([]);
+      },
+    );
+  }
+
   test("N2 dashboard sign-out lands on /login @auth", async ({
     page,
     loginAs,
