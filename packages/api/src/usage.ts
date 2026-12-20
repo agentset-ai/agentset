@@ -1,29 +1,40 @@
 import { waitUntil } from "@vercel/functions";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
-import { db, drizzleDb } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
 import {
   increment,
+  namespace as namespaceTable,
   organization as organizationTable,
   updateOrThrow,
 } from "@agentset/db/drizzle";
 
+/**
+ * `queries` searches against the namespace's organization, after the
+ * response. One statement; the namespace row stays as it is (as with
+ * Prisma's nested update). A missing namespace fails in the background.
+ */
 export const incrementSearchUsage = (namespaceId: string, queries: number) => {
-  // track usage
   waitUntil(
     (async () => {
-      await db.namespace.update({
-        where: {
-          id: namespaceId,
-        },
-        data: {
-          organization: {
-            update: {
-              searchUsage: { increment: queries },
-            },
-          },
-        },
-      });
+      await updateOrThrow(
+        drizzleDb
+          .update(organizationTable)
+          .set({
+            searchUsage: increment(organizationTable.searchUsage, queries),
+          })
+          .where(
+            inArray(
+              organizationTable.id,
+              drizzleDb
+                .select({ id: namespaceTable.organizationId })
+                .from(namespaceTable)
+                .where(eq(namespaceTable.id, namespaceId)),
+            ),
+          )
+          .returning({ id: organizationTable.id }),
+        "Namespace not found",
+      );
     })(),
   );
 };
