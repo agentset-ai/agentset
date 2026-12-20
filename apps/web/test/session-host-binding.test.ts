@@ -101,7 +101,10 @@ const load = async (
   vi.doMock("better-auth/adapters/prisma", () => ({
     prismaAdapter: () => memoryAdapter(store),
   }));
-  vi.doMock("@agentset/db/client", () => ({ db: fakeDb(hosting) }));
+  vi.doMock("@agentset/db/client", () => ({
+    db: fakeDb(hosting),
+    drizzleDb: { query: fakeDb(hosting) },
+  }));
   vi.doMock("@agentset/api/services/api-key/create", () => ({
     createApiKey: vi.fn(),
   }));

@@ -1,6 +1,8 @@
 import { z } from "zod/v4";
 
-import { db } from "@agentset/db/client";
+import type { Hosting } from "@agentset/db/types";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 import { isEuRegion, logError } from "@agentset/utils";
 
 import { cacheKeys, cacheTags, redisCache } from "../cache/redis-cache";
@@ -56,19 +58,35 @@ const findHosting = async ({
   value,
 }: HostingLookup): Promise<ResolvedHosting | null> => {
   try {
-    const row = await db.hosting.findFirst({
-      where: mode === "domain" ? { domain: { slug: value } } : { slug: value },
-      select: {
+    const row = await drizzleDb.query.hosting.findFirst({
+      where: whereOf(
+        mode === "domain" ? { domain: { slug: value } } : { slug: value },
+      ),
+      columns: {
         id: true,
         slug: true,
         protected: true,
+        // false leaves the column out (the others are listed)
         allowedEmailDomains: !isEuRegion,
         allowedEmails: !isEuRegion,
         namespaceId: true,
       },
     });
-    // exactly the cached fields: on EU, never the access lists
-    return row && cachedHostingSchema.parse(row);
+    if (!row) return null;
+    // the access lists are selected on US only (typed as never selected)
+    const { allowedEmailDomains, allowedEmails, ...route } = row as typeof row &
+      Partial<Pick<Hosting, "allowedEmailDomains" | "allowedEmails">>;
+    // exactly the cached fields: on EU, never the access lists; a NULL
+    // text[] reads as [] (as Prisma reads it)
+    return cachedHostingSchema.parse(
+      isEuRegion
+        ? route
+        : {
+            ...route,
+            allowedEmailDomains: allowedEmailDomains ?? [],
+            allowedEmails: allowedEmails ?? [],
+          },
+    );
   } catch (error) {
     // a lookup that fails routes like an unknown hosting
     logError("Failed to resolve the hosting", error, { mode });

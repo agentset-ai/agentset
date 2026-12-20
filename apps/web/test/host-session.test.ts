@@ -57,12 +57,14 @@ const load = async (
   }));
   const loadSessionForHost = vi.fn(lookup);
   vi.doMock("@/lib/auth", () => ({ loadSessionForHost }));
+  // the hosting, member and default organization lookups (Drizzle)
   vi.doMock("@agentset/db/client", () => ({
-    db: {
-      hosting: { findFirst: () => Promise.resolve(HOSTING) },
-      user: { findUnique: () => Promise.resolve(SESSION.user) },
-      member: { findFirst: () => Promise.resolve(null) },
-      organization: { findFirst: () => Promise.resolve({ slug: "acme" }) },
+    drizzleDb: {
+      query: {
+        hosting: { findFirst: () => Promise.resolve(HOSTING) },
+        member: { findFirst: () => Promise.resolve(undefined) },
+        organization: { findFirst: () => Promise.resolve({ slug: "acme" }) },
+      },
     },
   }));
   vi.spyOn(console, "error").mockImplementation(() => undefined);
