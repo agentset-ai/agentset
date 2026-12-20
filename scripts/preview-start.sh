@@ -61,7 +61,7 @@ web="$root/apps/web"
 # the projects build apps/web (Root Directory), so the CLI runs from the
 # repository root, where `vercel build` would leave .vercel/output
 env_file="$root/.vercel/.env.preview.local"
-trap 'rm -f "$env_file"' EXIT
+trap 'rm -f "$env_file" "$env_file.bak"' EXIT
 
 # GET /api/v1/namespace without a key: the 401 of the API key check once the
 # REST handler serves the namespace list (its cutover.json row, as
@@ -98,6 +98,16 @@ echo "Production functions ($production_url): $production_region"
 
 vercel pull --yes --environment=preview
 
+# Sensitive variables cannot be pulled (`vercel pull` writes "[SENSITIVE]").
+# The build reads them only for env validation, so it gets a random stand-in
+# per variable; the deployed function gets the project's real values.
+sensitive="$(sed -n 's/^\([A-Z0-9_]*\)="\[SENSITIVE\]"$/\1/p' "$env_file")"
+for name in $sensitive; do
+  sed -i.bak "s/^$name=\"\[SENSITIVE\]\"\$/$name=\"$(openssl rand -hex 32)\"/" "$env_file"
+done
+rm -f "$env_file.bak"
+[ -z "$sensitive" ] || echo "Build-only stand-ins for sensitive variables: ${sensitive//$'\n'/ }"
+
 pulled_region="$(sed -n 's/^NEXT_PUBLIC_DEPLOYMENT_REGION="\{0,1\}\([a-z]*\)"\{0,1\}$/\1/p' "$env_file")"
 if [ "${pulled_region:-us}" != "$region" ]; then
   echo "the project's Preview env is region ${pulled_region:-us}, not $region" >&2
@@ -119,8 +129,12 @@ if ! "$root/scripts/vercel-output-check.sh" "$web/.vercel/output" "$region" "$pr
 fi
 cp -R "$web/.vercel/output" "$root/.vercel/output"
 
-# stdout is the deployment URL, progress goes to stderr
-url="$(vercel deploy --prebuilt --yes)"
+# progress goes to stderr; stdout is the deployment URL, or (non-interactive
+# CLI) a JSON summary with it in .deployment.url
+deployed="$(vercel deploy --prebuilt --yes)"
+url="$(jq -r '.deployment.url // empty' <<<"$deployed" 2>/dev/null || true)"
+[ -n "$url" ] || url="$(tail -1 <<<"$deployed" | tr -d '[:space:]')"
+[[ "$url" =~ ^https://[^/]+$ ]] || { echo "no deployment URL in the CLI output" >&2; exit 1; }
 echo "Preview: $url"
 
 "$root/scripts/smoke.sh" "$url" --region "$region" --no-login --function-region "$production_region" \
