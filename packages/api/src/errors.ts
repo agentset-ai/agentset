@@ -144,7 +144,7 @@ export function toApiError(
     };
   }
 
-  // Prisma record not found error (services not on Drizzle yet, L4-08/L4-09)
+  // Prisma record not found error (raw routes not on Drizzle yet, L4-09)
   if (error.code === "P2025") {
     return {
       error: {
