@@ -22,14 +22,21 @@ export const encodeCursor = (c: CursorPayload) => {
 export const decodeCursor = (s: string): CursorPayload => {
   const str = isomorphicDecode(s);
   const [id, createdAt] = str.split(":");
+  const date = new Date(Number(createdAt));
 
-  if (!id || !createdAt || isNaN(Number(createdAt)))
+  // NaN and out-of-range times (`1e20`, `Infinity`) are invalid dates
+  if (!id || !createdAt || isNaN(date.getTime()))
     throw new Error("Invalid cursor");
 
-  const obj = {
-    createdAt: new Date(Number(createdAt)),
-    id,
-  };
+  return { createdAt: date, id };
+};
 
-  return obj;
+/** Whether `s` decodes to a cursor (the pagination schema checks it, B-13). */
+export const isCursor = (s: string) => {
+  try {
+    decodeCursor(s);
+    return true;
+  } catch {
+    return false;
+  }
 };

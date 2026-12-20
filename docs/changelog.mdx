@@ -12,6 +12,11 @@ rss: true
 - `GET /v1/namespace/{namespaceId}` no longer answers `422` when the namespace was read in the last few minutes
 - `DELETE /v1/namespace/{namespaceId}` answers `200` with the deleted namespace instead of a `500` error after the deletion was queued. The TypeScript SDK's `namespaces.delete()` now resolves; the Python SDK (0.7.x) raises an unexpected-response error instead of an internal server error until its next release
 - `DELETE /v1/namespace/{namespaceId}/hosting` answers `200` with the deleted hosting configuration instead of a `500` error after the hosting was deleted. The TypeScript SDK's `hosting.delete()` now resolves; the Python SDK (0.7.x) raises an unexpected-response error instead of an internal server error until its next release
+- Listing documents or ingest jobs with `cursorDirection=backward` returns the records right before the cursor. It used to skip the record next to the cursor and return one record from further back instead
+- Documents return their `properties` (`fileSize` and `mimeType`) when known instead of always `null`
+- `GET /v1/namespace` no longer lists namespaces that are being deleted
+- The `statuses` filter of the document and ingest job lists accepts repeated keys (`statuses=COMPLETED&statuses=FAILED`, as the Python SDK sends it) as well as a comma-separated list. It used to filter by the last key only
+- Listing documents or ingest jobs with a malformed `cursor` answers `422` instead of a `500` error, and a `perPage` that is not a whole number answers `422` instead of being rounded down
 
 ### Improved
 

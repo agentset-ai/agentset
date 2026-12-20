@@ -221,6 +221,7 @@ export const createDocument = (
     status?: string;
     text?: string;
     source?: Record<string, unknown>;
+    documentProperties?: Record<string, unknown>;
   },
 ) =>
   insertRow(
@@ -236,6 +237,7 @@ export const createDocument = (
         type: "TEXT",
         text: doc.text ?? "Seed document text",
       },
+      documentProperties: doc.documentProperties,
       totalChunks: 1,
       totalTokens: 10,
       totalCharacters: (doc.text ?? "Seed document text").length,

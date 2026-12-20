@@ -136,6 +136,14 @@ def test_documents_get(sdk, world):
     assert res.data.id == world["documents"]["done"]
 
 
+@case("documents.get_properties")
+def test_documents_get_properties(sdk, world):
+    res = sdk.documents.get(document_id=world["documents"]["file"])
+    assert res.data.properties is not None
+    assert res.data.properties.file_size == world["fileProperties"]["fileSize"]
+    assert res.data.properties.mime_type == world["fileProperties"]["mimeType"]
+
+
 @case("documents.delete")
 def test_documents_delete(sdk, world):
     sdk.documents.delete(document_id=world["documents"]["delete"])
