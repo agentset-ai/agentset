@@ -7,7 +7,7 @@ const unit = {
     name: "api",
     environment: "node",
     include: ["test/**/*.test.ts"],
-    exclude: ["test/authz/**", "**/node_modules/**"],
+    exclude: ["test/authz/**", "test/integration/**", "**/node_modules/**"],
   },
 } satisfies TestProjectInlineConfiguration;
 
@@ -26,9 +26,24 @@ const authz = {
   },
 } satisfies TestProjectInlineConfiguration;
 
+/** Scripts against the slot's harness Postgres (repair-b11.ts). */
+const integration = {
+  extends: true,
+  test: {
+    name: "integration",
+    environment: "node",
+    include: ["test/integration/**/*.test.ts"],
+    globalSetup: ["@agentset/test-utils/vitest/global-setup"],
+    setupFiles: ["@agentset/test-utils/vitest/setup"],
+    pool: "forks",
+    testTimeout: 60_000,
+    hookTimeout: 120_000,
+  },
+} satisfies TestProjectInlineConfiguration;
+
 /**
  * `vitest run --project api` (bun run test) needs nothing running; authz
- * needs the slot's services, see tooling/test-utils/README.md.
+ * and integration need the slot's services, see tooling/test-utils/README.md.
  */
 export default defineConfig({
   // tsconfig sets jsx: preserve; services import the email templates
@@ -36,6 +51,6 @@ export default defineConfig({
   test: {
     // services log the errors they map; show logs of failing tests only
     silent: "passed-only",
-    projects: [unit, authz],
+    projects: [unit, authz, integration],
   },
 });

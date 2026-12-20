@@ -188,6 +188,15 @@ const CASES: [id: string, run: (ctx: CaseContext) => Promise<void>][] = [
     },
   ],
   [
+    "documents.get.properties",
+    async ({ sdk, world }) => {
+      const doc = await sdk
+        .namespace(world.namespaces.main)
+        .documents.get(world.documents.file);
+      expect(doc.properties).toEqual(world.fileProperties);
+    },
+  ],
+  [
     "documents.delete",
     async ({ sdk, world }) => {
       await sdk

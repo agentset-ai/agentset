@@ -68,6 +68,15 @@ export const SEARCH_ROWS = [
 
 const apiId = (prefix: string, id: string) => `${prefix}_${id}`;
 
+/** The stored properties of the managed file document (`documents.file`). */
+export const FILE_PROPERTIES = { fileSize: 12, mimeType: "application/pdf" };
+
+/** Provider keys of the `byo` namespace (test placeholders). */
+const BYO_KEYS = {
+  embedding: "sk-e2e-byo-embedding-1234",
+  vectorStore: "tpuf-e2e-byo-store-5678",
+};
+
 /**
  * A fresh org, API key and namespaces with jobs, documents, hostings,
  * vectors and stored files. Every case gets its own resource where the
@@ -90,6 +99,26 @@ export const sdkWorld = async (pool: pg.Pool) => {
   const [get, update, remove, hosted, hostingRemove] = await Promise.all(
     ["get", "update", "delete", "hosted", "unhost"].map(namespace),
   );
+  // BYO provider keys, returned masked (S-4); EU offers no BYO embeddings
+  const byo = `nbyo${uid()}`;
+  await createNamespace(pool, {
+    id: byo,
+    organizationId: tenant.organizationId,
+    slug: `byo-${byo}`.toLowerCase(),
+    name: "SDK byo",
+    vectorStoreConfig: {
+      provider: "TURBOPUFFER",
+      apiKey: BYO_KEYS.vectorStore,
+      region: "aws-eu-central-1",
+    },
+    ...(region === "us" && {
+      embeddingConfig: {
+        provider: "OPENAI",
+        model: "text-embedding-3-large",
+        apiKey: BYO_KEYS.embedding,
+      },
+    }),
+  });
   for (const [nsId, slug] of [
     [hosted!, `h${uid()}`],
     [hostingRemove!, `h${uid()}`],
@@ -113,19 +142,27 @@ export const sdkWorld = async (pool: pg.Pool) => {
     job("FAILED"),
   ]);
   const fileKey = `namespaces/${main}/files/${uid()}-guide.pdf`;
-  const doc = async (source?: Record<string, unknown>) => {
+  const doc = async (
+    extra: Pick<
+      Parameters<typeof createDocument>[1],
+      "source" | "documentProperties"
+    > = {},
+  ) => {
     const id = `d${uid()}`;
     await createDocument(pool, {
       id,
       ingestJobId: jobDone,
       namespaceId: main,
-      source,
+      ...extra,
     });
     return id;
   };
   const [docDone, docFile, docRemove] = await Promise.all([
     doc(),
-    doc({ type: "MANAGED_FILE", key: fileKey, fileName: "guide.pdf" }),
+    doc({
+      source: { type: "MANAGED_FILE", key: fileKey, fileName: "guide.pdf" },
+      documentProperties: FILE_PROPERTIES,
+    }),
     doc(),
   ]);
 
@@ -150,6 +187,7 @@ export const sdkWorld = async (pool: pg.Pool) => {
       delete: apiId("ns", remove!),
       hosted: apiId("ns", hosted!),
       hostingDelete: apiId("ns", hostingRemove!),
+      byo: apiId("ns", byo),
     },
     jobs: {
       done: apiId("job", jobDone),
@@ -161,6 +199,7 @@ export const sdkWorld = async (pool: pg.Pool) => {
       file: apiId("doc", docFile),
       delete: apiId("doc", docRemove),
     },
+    fileProperties: FILE_PROPERTIES,
     searchQuery: "getting started",
     keywordQuery: "hosting",
   };

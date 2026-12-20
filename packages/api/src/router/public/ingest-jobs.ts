@@ -38,8 +38,8 @@ const isBeingDeleted = (status: IngestJobStatus) =>
   status === IngestJobStatus.DELETING;
 
 /**
- * P9: newest first by default; `statuses` takes the last value of a
- * repeated key until L2-08 (B-10). `x-tenant-id` filters, none = all.
+ * P9: newest first by default; `statuses` takes a CSV, repeated keys, or
+ * both (B-10). `x-tenant-id` filters, none = all.
  */
 const list = pub.ingestJobs.list.handler(async ({ input, context }) => {
   const jobs = await listIngestJobs({
@@ -138,13 +138,14 @@ const del = pub.ingestJobs.delete.handler(async ({ input, context }) => {
 });
 
 /**
- * P13: the body is ignored (TS SDK 1.9.1 sends one). The
- * `ingest_job.queued_for_resync` webhook for API keys is L2-09 (RT-C11).
+ * P13: the body is ignored (TS SDK 1.9.1 sends one). Emits
+ * `ingest_job.queued_for_resync` for every principal (RT-C11).
  */
 const reIngest = pub.ingestJobs.reIngest.handler(async ({ input, context }) => {
+  const namespace = scopedNamespace(context);
   const job = await getIngestJobStatus({
     jobId: jobIdOf(input),
-    namespaceId: scopedNamespace(context).id,
+    namespaceId: namespace.id,
   });
   if (!job) throw notFound();
   if (isBeingDeleted(job.status)) {
@@ -163,7 +164,11 @@ const reIngest = pub.ingestJobs.reIngest.handler(async ({ input, context }) => {
     });
   }
 
-  await reIngestJob({ jobId: job.id, plan: context.organization.plan });
+  await reIngestJob({
+    jobId: job.id,
+    organizationId: namespace.organizationId,
+    plan: context.organization.plan,
+  });
   return { id: prefixId(job.id, "job_") };
 });
 

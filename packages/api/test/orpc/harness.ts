@@ -69,7 +69,7 @@ const loadModules = async () => {
     import("../../src/orpc/mappers/ingest-job"),
     import("../../src/orpc/mappers/namespace"),
     import("../../src/orpc/mappers/hosting"),
-    import("../../src/cursor"),
+    import("@agentset/api-contract/cursor"),
     import("../../src/services/pagination"),
     import("@agentset/utils"),
     import("@orpc/server"),
@@ -166,11 +166,11 @@ const loadModules = async () => {
   const listNamespaces = pub.namespaces.list.handler(({ context }) =>
     fake.state.namespaces
       .filter((n) => n.organizationId === context.organization.id)
-      .map((n) => toNamespaceOutput(n, context)),
+      .map((n) => toNamespaceOutput(n)),
   );
 
   const getNamespace = pub.namespaces.get.handler(({ context }) =>
-    toNamespaceOutput(context.namespace!, context),
+    toNamespaceOutput(context.namespace!),
   );
 
   // `PUT = PATCH` in the legacy route file
@@ -181,7 +181,7 @@ const loadModules = async () => {
     const namespace = context.namespace!;
     if (input.name !== undefined) namespace.name = input.name;
     if (input.slug !== undefined) namespace.slug = input.slug;
-    const output = toNamespaceOutput(namespace, context);
+    const output = toNamespaceOutput(namespace);
     return input.name === BAD_OUTPUT_NAME
       ? { ...output, createdAt: "not a date" as unknown as Date }
       : output;
@@ -192,7 +192,7 @@ const loadModules = async () => {
   const deleteNamespace = pub.namespaces.delete.handler(({ context }) => {
     const namespace = context.namespace!;
     namespace.status = "DELETING";
-    return toNamespaceOutput(namespace, context);
+    return toNamespaceOutput(namespace);
   });
 
   const search = pub.search.execute.handler(() => []);

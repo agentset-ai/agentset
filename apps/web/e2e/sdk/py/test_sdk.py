@@ -42,6 +42,18 @@ def test_namespaces_get(sdk_for, world):
     assert res.data.name == "SDK get"
 
 
+@case("namespaces.get_masked_config")
+def test_namespaces_get_masked_config(sdk, sdk_for, world):
+    """S-4: provider keys come back masked, the field kept as a string."""
+    ns_id = world["namespaces"]["byo"]
+    got = sdk_for(ns_id).namespaces.get().data
+    listed = next(ns for ns in sdk.namespaces.list().data if ns.id == ns_id)
+    for ns in (got, listed):
+        assert ns.vector_store_config.api_key == "••••5678"
+        if world["region"] == "us":
+            assert ns.embedding_config.api_key == "••••1234"
+
+
 @case("namespaces.update")
 def test_namespaces_update(sdk_for, world):
     ns_id = world["namespaces"]["update"]
@@ -134,6 +146,14 @@ def test_documents_list(sdk, world):
 def test_documents_get(sdk, world):
     res = sdk.documents.get(document_id=world["documents"]["done"])
     assert res.data.id == world["documents"]["done"]
+
+
+@case("documents.get_properties")
+def test_documents_get_properties(sdk, world):
+    res = sdk.documents.get(document_id=world["documents"]["file"])
+    assert res.data.properties is not None
+    assert res.data.properties.file_size == world["fileProperties"]["fileSize"]
+    assert res.data.properties.mime_type == world["fileProperties"]["mimeType"]
 
 
 @case("documents.delete")

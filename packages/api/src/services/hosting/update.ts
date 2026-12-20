@@ -7,18 +7,43 @@ import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { deleteAsset, uploadImage } from "@agentset/storage";
 import { prefixId } from "@agentset/utils";
+import { DEFAULT_RERANKER } from "@agentset/validation";
 
 import { isKnownDefaultPrompt } from "../../agentic-search/prompts";
 import { expireHostingCache } from "../../cache/runtime-cache";
 import { env } from "../../env";
 import { AgentsetApiError } from "../../errors";
 
+type UpdateHostingInput = z.infer<typeof updateHostingSchema>;
+
+/**
+ * B-11: the rerank config to store. The PATCH's `rerankModel` and
+ * `rerankLimit` merge onto the stored config, and both onto the defaults
+ * GET shows for a missing one, so the stored config always has a `model`
+ * (the limit defaults on read). Rows stored without one before the fix
+ * get it on their next update (or from scripts/repair-b11.ts). Null when
+ * nothing was stored and nothing is set.
+ */
+export const mergeRerankConfig = (
+  stored: Partial<PrismaJson.HostingRerankConfig> | null,
+  input: Pick<UpdateHostingInput, "rerankModel" | "rerankLimit">,
+): PrismaJson.HostingRerankConfig | null => {
+  if (!stored && !input.rerankModel && input.rerankLimit === undefined) {
+    return null;
+  }
+  return {
+    ...stored,
+    model: input.rerankModel ?? stored?.model ?? DEFAULT_RERANKER,
+    ...(input.rerankLimit !== undefined && { limit: input.rerankLimit }),
+  };
+};
+
 export const updateHosting = async ({
   namespaceId,
   input,
 }: {
   namespaceId: string;
-  input: z.infer<typeof updateHostingSchema>;
+  input: UpdateHostingInput;
 }) => {
   const hosting = await db.hosting.findFirst({
     where: { namespaceId },
@@ -56,12 +81,7 @@ export const updateHosting = async ({
         )
       : ogImage;
 
-  const newRerankConfig = hosting.rerankConfig
-    ? structuredClone(hosting.rerankConfig)
-    : ({} as PrismaJson.HostingRerankConfig);
-
-  if (input.rerankModel) newRerankConfig.model = input.rerankModel;
-  if (input.rerankLimit) newRerankConfig.limit = input.rerankLimit;
+  const newRerankConfig = mergeRerankConfig(hosting.rerankConfig, input);
 
   try {
     const updatedHosting = await db.hosting.update({
@@ -95,10 +115,7 @@ export const updateHosting = async ({
         welcomeMessage: input.welcomeMessage,
         citationMetadataPath: input.citationMetadataPath,
         searchEnabled: input.searchEnabled,
-        rerankConfig:
-          Object.keys(newRerankConfig).length > 0
-            ? newRerankConfig
-            : Prisma.DbNull,
+        rerankConfig: newRerankConfig ?? Prisma.DbNull,
         ...(input.llmModel && {
           llmConfig: { model: input.llmModel },
         }),

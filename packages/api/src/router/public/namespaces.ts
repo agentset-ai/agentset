@@ -12,14 +12,14 @@ import { listNamespaces } from "../../services/namespaces/list";
 import { updateNamespace } from "../../services/namespaces/update";
 import { assertValidNamespaceConfigs } from "../../services/namespaces/validate";
 
-/** P1: every status, oldest first (B-5 lands in L2-08). */
+/** P1: ACTIVE namespaces, oldest first (B-5). */
 const list = pub.namespaces.list.handler(async ({ context }) => {
   const namespaces = await listNamespaces({
     organizationId: context.organization.id,
   });
   // parsed one by one, as legacy: a bad row's 422 names the field, not its index
   return namespaces.map((namespace) =>
-    NamespaceSchema.parse(toNamespaceOutput(namespace, context)),
+    NamespaceSchema.parse(toNamespaceOutput(namespace)),
   );
 });
 
@@ -33,12 +33,12 @@ const create = pub.namespaces.create.handler(async ({ input, context }) => {
     ...input,
     organizationId: context.organization.id,
   });
-  return toNamespaceOutput(namespace, context);
+  return toNamespaceOutput(namespace);
 });
 
 /** P3: the namespace the middleware resolved (API keys: K2 cache, B-4). */
 const get = pub.namespaces.get.handler(({ context }) =>
-  toNamespaceOutput(scopedNamespace(context), context),
+  toNamespaceOutput(scopedNamespace(context)),
 );
 
 const updateHandler = async ({
@@ -53,7 +53,7 @@ const updateHandler = async ({
     name: input.name,
     slug: input.slug,
   });
-  return toNamespaceOutput(updated, context);
+  return toNamespaceOutput(updated);
 };
 
 /** P4 (`minRole: admin` for sessions). */
@@ -71,7 +71,7 @@ const del = pub.namespaces.delete.handler(async ({ context }) => {
   const deleted = await deleteNamespace({
     namespaceId: scopedNamespace(context).id,
   });
-  return toNamespaceOutput(deleted, context);
+  return toNamespaceOutput(deleted);
 });
 
 /** P7: the body is ignored. */

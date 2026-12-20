@@ -6,7 +6,7 @@ import { assertTls, clientConfig, parseTarget } from "../scripts/guard";
 const EU =
   "postgresql://u:p@aws-0-eu-central-1.pooler.supabase.com:5432/postgres";
 const US = "postgresql://u:p@aws-0-us-east-1.pooler.supabase.com:5432/postgres";
-const LOCAL = "postgresql://ci:ci@127.0.0.1:55132/agentset";
+const LOCAL = "postgresql://ci:ci@127.0.0.1:25132/agentset";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -89,6 +89,15 @@ describe("clientConfig", () => {
     ["mysql://u:p@127.0.0.1:3306/x", "DIRECT_URL must be a postgresql:// URL"],
   ])("%s: refused", (url, message) => {
     expect(() => clientConfig("local", url)).toThrow(message);
+  });
+
+  it.each<[Target, string | undefined, string]>([
+    ["local", undefined, "DATABASE_URL is required"],
+    ["local", EU, "local: DATABASE_URL must point to a loopback host"],
+    ["eu", US, "eu: DATABASE_URL does not point to an EU region host"],
+    ["us", `${US}?sslmode=disable`, "DATABASE_URL must not have query"],
+  ])("names the variable the script reads (%s %s)", (target, url, message) => {
+    expect(() => clientConfig(target, url, "DATABASE_URL")).toThrow(message);
   });
 
   it.each([

@@ -162,11 +162,20 @@ describe("REST boundary", () => {
     });
   });
 
-  it("returns the provider key to API keys until L2-09 masks it", async () => {
+  it("masks the provider key for API keys, keeping the key (S-4)", async () => {
     const response = await b.handleRest(
       new Request(urlFor("api", NS), { headers: PRO }),
     );
-    expect(await response.text()).toContain(fake.PROVIDER_KEY);
+    const text = await response.text();
+    expect(text).not.toContain(fake.PROVIDER_KEY);
+    const { data } = JSON.parse(text) as {
+      data: { embeddingConfig: Record<string, unknown> };
+    };
+    expect(data.embeddingConfig).toEqual({
+      provider: "OPENAI",
+      model: "text-embedding-3-large",
+      apiKey: "••••0001",
+    });
   });
 
   it("returns CRAWL header values to API keys", async () => {
