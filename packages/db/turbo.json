@@ -13,13 +13,6 @@
       "cache": false,
       "persistent": true
     },
-    "db:deploy:eu": {
-      "cache": false,
-      "persistent": true
-    },
-    "db:status:eu": {
-      "cache": false
-    },
     "db:check": {
       "cache": false,
       "passThroughEnv": ["PSQL"]
