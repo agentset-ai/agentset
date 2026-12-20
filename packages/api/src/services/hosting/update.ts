@@ -54,6 +54,7 @@ export const updateHosting = async ({
       logo: true,
       ogImage: true,
       rerankConfig: true,
+      domain: { select: { slug: true } },
     },
   });
 
@@ -128,6 +129,7 @@ export const updateHosting = async ({
     // slug too
     await expireHostingCache(hosting.id, {
       slugs: [hosting.slug, updatedHosting.slug],
+      domains: [hosting.domain?.slug],
     });
 
     // Delete old logo if it exists

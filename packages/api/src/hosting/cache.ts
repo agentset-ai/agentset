@@ -6,10 +6,12 @@ import { cacheKeys, cacheTags, redisCache } from "../cache/redis-cache";
 import { normalizeHost } from "./normalize-host";
 
 /**
- * Hosting routes (F1, decision X-6): `resolveHosting` caches the hosting a
- * custom domain or `/a/<slug>` serves in Redis for an hour, tagged with the
- * hosting. Pages still re-check access against the database before they
- * render protected content.
+ * Hosting routes (F1): `resolveHosting` caches the hosting a custom domain
+ * or `/a/<slug>` serves in Redis for an hour, tagged with the hosting. X-6
+ * named the Vercel Runtime Cache; Redis is shared by every instance and
+ * region deployment, where the Runtime Cache's in-memory fallback (off
+ * Vercel) is per instance. Pages still re-check access against the
+ * database before they render protected content.
  */
 
 export const HOSTING_CACHE_TTL = 3600;
