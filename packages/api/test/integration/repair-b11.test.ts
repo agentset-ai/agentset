@@ -127,10 +127,17 @@ describe("repair-b11.ts", () => {
 
   it("apply: rolls back when rows still match after the update", async () => {
     const pool = getTestPool();
-    // stands in for an update that leaves rows broken: keeps the old config
+    // stands in for an update that leaves rows broken: keeps the old config,
+    // and records each touched row in a side table, which only a commit of
+    // the script's transaction would keep
+    await pool.query(`CREATE TABLE hb11_touched (id text NOT NULL)`);
     await pool.query(`
       CREATE FUNCTION hb11_keep_config() RETURNS trigger AS $$
-      BEGIN NEW."rerankConfig" := OLD."rerankConfig"; RETURN NEW; END
+      BEGIN
+        INSERT INTO hb11_touched (id) VALUES (OLD.id);
+        NEW."rerankConfig" := OLD."rerankConfig";
+        RETURN NEW;
+      END
       $$ LANGUAGE plpgsql`);
     await pool.query(`
       CREATE TRIGGER hb11_keep_config BEFORE UPDATE ON "Hosting"
@@ -144,9 +151,14 @@ describe("repair-b11.ts", () => {
         "repair-b11 (local, apply): failed (rolled back: 3 matched, 3 updated, 3 still match)",
       );
       expect(await snapshot()).toEqual(before);
+      const { rows } = await pool.query<{ count: number }>(
+        `SELECT count(*)::int AS count FROM hb11_touched`,
+      );
+      expect(rows[0]!.count).toBe(0);
     } finally {
       await pool.query(`DROP TRIGGER hb11_keep_config ON "Hosting"`);
       await pool.query(`DROP FUNCTION hb11_keep_config()`);
+      await pool.query(`DROP TABLE hb11_touched`);
     }
   });
 
