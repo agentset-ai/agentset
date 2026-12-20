@@ -19,8 +19,7 @@ import {
 } from "@agentset/api/hosting/page";
 
 // The proxy routes from the Redis cache; what the page shows is decided
-// again from the hosting as stored now, so a cache that missed an update
-// never opens a protected hosting
+// again from the hosting as stored now (F2), independent of that cache
 const getHostingPage = cache(async (id: string) => {
   const hosting = await findHostingPage({ mode: "id", value: id });
   if (!hosting) return null;

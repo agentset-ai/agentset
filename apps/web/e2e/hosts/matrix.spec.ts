@@ -903,7 +903,7 @@ test.describe("X7 hosting updates reach the next request @hosting", () => {
   }
 
   test(
-    "X7 a stale routing cache never opens a protected hosting",
+    "X7 pages decide from the hosting as stored, whatever the routing cache holds",
     {
       tag: HOSTING,
     },
