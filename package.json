@@ -73,7 +73,7 @@
       "ai": "^5.0.44",
       "@tanstack/react-query": "^5.108.9",
       "vitest": "^5.1.2",
-      "@types/node": "^22.20.8",
+      "@types/node": "^24.19.5",
       "@vitest/coverage-v8": "^5.1.2",
       "vite": "8.4.4"
     },
