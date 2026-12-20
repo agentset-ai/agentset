@@ -6,7 +6,8 @@
  *     (schema.ts and drizzle/*\/snapshot.json agree, nothing to generate).
  *     The first drizzle/ folder is the baseline; every later one starts with
  *     its own lock_timeout and statement_timeout (scripts/history.ts).
- *  2. fingerprint.sql's Prisma name list = prisma/migrations (frozen, GR13).
+ *  2. fingerprint.sql's Prisma name list = scripts/prisma-history.ts =
+ *     prisma/migrations (frozen, GR13).
  *  3. Scratch database P built by `prisma migrate deploy`, D by migrate.ts
  *     from zero (run twice: the second applies nothing).
  *  4. fingerprint.sql on P: matches the committed expectations, passes
@@ -32,6 +33,7 @@ import { getHarnessConfig, repoRoot } from "@agentset/test-utils/config";
 import { databaseUrl } from "@agentset/test-utils/pg";
 
 import { missingTimeouts, readLocal } from "./history";
+import { PRISMA_MIGRATION_NAMES } from "./prisma-history";
 import {
   DRIZZLE_MIGRATIONS_DIR,
   migrationFolders,
@@ -208,13 +210,18 @@ const prismaFolders = migrationFolders(PRISMA_MIGRATIONS_DIR);
 const listed = [
   ...readFileSync(FINGERPRINT_SQL, "utf8").matchAll(/\('(\d{14}_\w+)'\)/g),
 ].map((match) => match[1]);
-if (listed.join("\n") === prismaFolders.join("\n")) {
-  pass(`fingerprint.sql lists the ${prismaFolders.length} Prisma migrations`);
-} else {
-  fail("fingerprint.sql Prisma names differ from prisma/migrations", [
-    `missing: ${prismaFolders.filter((name) => !listed.includes(name)).join(", ") || "-"}`,
-    `extra: ${listed.filter((name) => name && !prismaFolders.includes(name)).join(", ") || "-"}`,
-  ]);
+for (const [what, names] of [
+  ["fingerprint.sql", listed],
+  ["scripts/prisma-history.ts", PRISMA_MIGRATION_NAMES],
+] as const) {
+  if (names.join("\n") === prismaFolders.join("\n")) {
+    pass(`${what} lists the ${prismaFolders.length} Prisma migrations`);
+  } else {
+    fail(`${what} Prisma names differ from prisma/migrations`, [
+      `missing: ${prismaFolders.filter((name) => !names.includes(name)).join(", ") || "-"}`,
+      `extra: ${names.filter((name) => name && !prismaFolders.includes(name)).join(", ") || "-"}`,
+    ]);
+  }
 }
 
 // ---------------------------------------------------------------- 3. build both

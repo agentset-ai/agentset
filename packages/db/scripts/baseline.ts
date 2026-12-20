@@ -6,7 +6,8 @@
  * Run only after scripts/fingerprint.sql showed `FP|schema …|MATCH` and every
  * `GATE|…|PASS` for this database (L4-02, docs/ops/migrations.md). Checked
  * here as well:
- *   - every folder in prisma/migrations finished, none rolled back, no others;
+ *   - every migration in scripts/prisma-history.ts finished, none rolled
+ *     back, no others;
  *   - drizzle.__drizzle_migrations absent or empty.
  * Works after later Drizzle migrations exist too: only the baseline folder is
  * copied to a temp dir, so migrate({ init: true }) sees one local migration.
@@ -27,11 +28,11 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 
 import { assertTls, scriptConnection } from "./guard";
+import { PRISMA_MIGRATION_NAMES } from "./prisma-history";
 import {
   DRIZZLE_MIGRATIONS_DIR,
   errorSummary,
   migrationFolders,
-  PRISMA_MIGRATIONS_DIR,
   ScriptError,
 } from "./utils";
 
@@ -60,7 +61,7 @@ try {
             (finished_at IS NOT NULL AND rolled_back_at IS NULL) AS ok
        FROM public._prisma_migrations`,
   );
-  const expected = migrationFolders(PRISMA_MIGRATIONS_DIR);
+  const expected = [...PRISMA_MIGRATION_NAMES].sort();
   const applied = prismaRows
     .filter((row) => row.ok)
     .map((row) => row.migration_name)
@@ -68,7 +69,7 @@ try {
   const bad = prismaRows.filter((row) => !row.ok).length;
   if (bad > 0 || applied.join("\n") !== expected.join("\n")) {
     throw new ScriptError(
-      `prisma history differs from prisma/migrations (applied ${applied.length}, expected ${expected.length}, unfinished or rolled back ${bad})`,
+      `prisma history differs from scripts/prisma-history.ts (applied ${applied.length}, expected ${expected.length}, unfinished or rolled back ${bad})`,
     );
   }
 
