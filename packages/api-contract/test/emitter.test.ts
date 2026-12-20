@@ -9,6 +9,18 @@ import { buildPaths, specOperations } from "../src/openapi/emitter";
 
 const item = z.object({ id: z.string() });
 
+interface SearchResponseObject {
+  content: {
+    "application/json": {
+      schema: {
+        properties: {
+          data: { items: { properties: object; required: string[] } };
+        };
+      };
+    };
+  };
+}
+
 interface ErrorResponseObject {
   content: {
     "application/json": {
@@ -192,5 +204,18 @@ describe("createOpenApiDocument", () => {
     for (const status of ["400", "401", "404", "410", "422", "429", "500"]) {
       expect(codes[status]!.enum, status).toHaveLength(1);
     }
+  });
+
+  it("documents search results with an optional score and a rerankScore (B-12)", () => {
+    const responses = doc.paths["/v1/namespace/{namespaceId}/search"]!.post!
+      .responses as Record<string, SearchResponseObject>;
+    const result =
+      responses["200"]!.content["application/json"].schema.properties.data
+        .items;
+    expect(result.required).toEqual(["id"]);
+    expect(result.properties).toMatchObject({
+      score: { type: "number", minimum: 0, maximum: 1 },
+      rerankScore: { type: "number" },
+    });
   });
 });

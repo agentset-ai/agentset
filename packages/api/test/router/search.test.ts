@@ -19,8 +19,8 @@ import { importForRegion } from "@agentset/test-utils/region";
 
 import * as fake from "../orpc/fake";
 
-/** No `score`, an extra key: NodeSchema would reject it (B-12). */
-const RESULTS = [{ id: "chunk-1", text: "hello", rerankScore: 7 }];
+/** `score` outside NodeSchema's 0..1: validating the output would reject it (B-12). */
+const RESULTS = [{ id: "chunk-1", text: "hello", score: -0.5, rerankScore: 7 }];
 
 const engine = {
   getNamespaceEmbeddingModel: vi.fn(() => Promise.resolve("embedding-model")),

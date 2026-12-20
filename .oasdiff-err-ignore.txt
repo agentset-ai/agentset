@@ -59,3 +59,9 @@ POST /v1/namespace/{namespaceId}/uploads/batch added the new `exceeded_limit` en
 POST /v1/namespace/{namespaceId}/uploads/batch added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
 POST /v1/namespace/{namespaceId}/warm-up added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
 POST /v1/namespace/{namespaceId}/warm-up added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+
+# B-12: search results are documented as the engine returns them (never
+# validated): keyword results can lack a score, reranked results carry a
+# rerankScore. Python SDK 0.7.1 requires a score, so it is regenerated.
+POST /v1/namespace/{namespaceId}/search the response property `data/items/score` became optional for the status `200` (B-12)
+POST /v1/namespace/{namespaceId}/search added the optional property `data/items/rerankScore` to the response with the `200` status (B-12)

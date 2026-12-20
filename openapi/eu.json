@@ -1774,6 +1774,9 @@
                             "minimum": 0,
                             "maximum": 1
                           },
+                          "rerankScore": {
+                            "type": "number"
+                          },
                           "text": {
                             "type": "string"
                           },
@@ -1793,8 +1796,7 @@
                           }
                         },
                         "required": [
-                          "id",
-                          "score"
+                          "id"
                         ],
                         "additionalProperties": false
                       }
