@@ -37,6 +37,14 @@ const role = `${prefix}_ro`;
 const rolePassword = "migpath";
 const folders = migrationFolders(DRIZZLE_MIGRATIONS_DIR);
 const [baseline] = folders;
+const dropFolder = (suffix: string) => {
+  const folder = folders.find((name) => name.endsWith(suffix));
+  if (!folder) throw new Error(`no drizzle/ folder *${suffix}`);
+  return folder;
+};
+// GR7 two-step drop of `connection` + namespace."keywordEnabled"
+const dropStep1 = dropFolder("_drop_connection_keyword_step1");
+const dropStep2 = dropFolder("_drop_connection_keyword");
 
 const EU_SUPABASE =
   "postgresql://u:p@aws-0-eu-central-1.pooler.supabase.com:5432/postgres";
@@ -145,19 +153,20 @@ const migrationsWith = (extra: Record<string, string>) => {
   return dir;
 };
 
-/** The baseline folder alone: what production ran up to L4-02. */
-const baselineOnly = () => {
-  const dir = mkdtempSync(join(tmpdir(), "migpath-baseline-"));
+/** drizzle/ up to and including `last`, in a temp dir. */
+const migrationsThrough = (last: string) => {
+  const dir = mkdtempSync(join(tmpdir(), "migpath-through-"));
   tempDirs.push(dir);
-  cpSync(
-    join(DRIZZLE_MIGRATIONS_DIR, `${baseline}`),
-    join(dir, `${baseline}`),
-    {
+  for (const folder of folders.slice(0, folders.indexOf(last) + 1)) {
+    cpSync(join(DRIZZLE_MIGRATIONS_DIR, folder), join(dir, folder), {
       recursive: true,
-    },
-  );
+    });
+  }
   return dir;
 };
+
+/** The baseline folder alone: what production ran up to L4-02. */
+const baselineOnly = () => migrationsThrough(`${baseline}`);
 
 const recordedNames = async (database: string) =>
   (
@@ -437,14 +446,16 @@ describe("L4-11 on production: FK indexes made by hand first, drop step 1", () =
     const before = await indexes(db);
     expect(before.map(({ valid }) => valid)).toEqual([true, true]);
 
-    const applied = migrate(db);
+    // L4-11 ships alone; drop step 2 follows at least 7 days later
+    const throughL411 = folders.slice(0, folders.indexOf(dropStep1) + 1);
+    const applied = migrate(db, "--dir", migrationsThrough(dropStep1));
     expect(applied.code, applied.output).toBe(0);
     expect(applied.output).toMatch(
-      new RegExp(`^migrate: ${folders.length - 1} applied, `),
+      new RegExp(`^migrate: ${throughL411.length - 1} applied, `),
     );
     // same index objects: IF NOT EXISTS skipped both
     expect(await indexes(db)).toEqual(before);
-    expect(await recordedNames(db)).toEqual(folders);
+    expect(await recordedNames(db)).toEqual(throughL411);
 
     // drop step 1 runs nothing: what older deployments select stays (L4-12)
     expect(await hasColumn(db, "keywordEnabled")).toBe(true);
@@ -493,6 +504,131 @@ describe("L4-11 on production: FK indexes made by hand first, drop step 1", () =
     const applied = migrate(db);
     expect(applied.code, applied.output).toBe(0);
     expect((await indexes(db)).map(({ valid }) => valid)).toEqual([true, true]);
+  });
+});
+
+describe("L4-12 on production: drop step 2", () => {
+  const throughL411 = folders.slice(0, folders.indexOf(dropStep1) + 1);
+
+  /** A database as production is while L4-11 is live: up to drop step 1. */
+  const productionAfterL411 = async () => {
+    const db = await scratchDatabase();
+    const applied = migrate(db, "--dir", migrationsThrough(dropStep1));
+    expect(applied.code, applied.output).toBe(0);
+    return db;
+  };
+
+  const dropped = async (database: string) => {
+    const { rows } = await admin<{
+      table: string | null;
+      status: string | null;
+      type: string | null;
+    }>(
+      `SELECT to_regclass('public.connection')::text AS table,
+              to_regtype('public."ConnectionStatus"')::text AS status,
+              to_regtype('public."ConnectionType"')::text AS type`,
+      database,
+    );
+    return {
+      ...rows[0],
+      keywordEnabled: await hasColumn(database, "keywordEnabled"),
+    };
+  };
+
+  const STILL_THERE = {
+    table: "connection",
+    status: '"ConnectionStatus"',
+    type: '"ConnectionType"',
+    keywordEnabled: true,
+  };
+  const GONE = { table: null, status: null, type: null, keywordEnabled: false };
+
+  it("drops the table, the column and both enums; the rest of namespace stays", async () => {
+    const db = await productionAfterL411();
+    await admin(
+      `INSERT INTO organization (id, name, slug) VALUES ('o1', 'O', 'o');
+       INSERT INTO namespace (id, name, slug, "organizationId", "keywordEnabled", "updatedAt")
+       VALUES ('n1', 'N', 'n', 'o1', true, now());
+       INSERT INTO connection (id, name, type, "namespaceId", "updatedAt")
+       VALUES ('c1', 'C', 'NOTION', 'n1', now());`,
+      db,
+    );
+    expect(await dropped(db)).toEqual(STILL_THERE);
+
+    await grantHistory(db);
+    const pending = status(db);
+    expect(pending.code, pending.output).toBe(0);
+    expect(pending.output).toContain(
+      `local: 1 pending migration(s):\n  ${dropStep2}`,
+    );
+
+    const applied = migrate(db);
+    expect(applied.code, applied.output).toBe(0);
+    expect(applied.output).toMatch(/^migrate: 1 applied, /);
+    expect(await recordedNames(db)).toEqual(folders);
+    expect(await dropped(db)).toEqual(GONE);
+    const { rows } = await admin(
+      `SELECT id, slug, "organizationId" FROM namespace`,
+      db,
+    );
+    expect(rows).toEqual([{ id: "n1", slug: "n", organizationId: "o1" }]);
+  });
+
+  it("IF EXISTS: a database that no longer has them records it", async () => {
+    const db = await productionAfterL411();
+    await admin(
+      `DROP TABLE connection;
+       ALTER TABLE namespace DROP COLUMN "keywordEnabled";
+       DROP TYPE "ConnectionStatus";
+       DROP TYPE "ConnectionType";`,
+      db,
+    );
+    const applied = migrate(db);
+    expect(applied.code, applied.output).toBe(0);
+    expect(applied.output).toMatch(/^migrate: 1 applied, /);
+    expect(await recordedNames(db)).toEqual(folders);
+    expect(await dropped(db)).toEqual(GONE);
+  });
+
+  it("no CASCADE: an object that depends on them fails it; nothing changes", async () => {
+    const db = await productionAfterL411();
+    await admin(
+      `CREATE VIEW namespace_keywords AS SELECT id, "keywordEnabled" FROM namespace`,
+      db,
+    );
+    const failed = migrate(db);
+    expect(failed.code).toBe(1);
+    // dependent_objects_still_exist
+    expect(failed.output).toContain("code 2BP01");
+    expect(await recordedNames(db)).toEqual(throughL411);
+    // one transaction: the table dropped before the column is back too
+    expect(await dropped(db)).toEqual(STILL_THERE);
+  });
+
+  it("waits at most its lock_timeout behind a transaction on namespace", async () => {
+    const db = await productionAfterL411();
+    const reader = new pg.Client({ connectionString: ownerUrl(db) });
+    await reader.connect();
+    try {
+      // a long read: ACCESS SHARE on namespace until it ends
+      await reader.query("BEGIN");
+      await reader.query("SELECT count(*) FROM namespace");
+      const startedAt = Date.now();
+      const failed = migrate(db);
+      expect(failed.code).toBe(1);
+      // lock_not_available after the migration's lock_timeout (5s)
+      expect(failed.output).toContain("code 55P03");
+      expect(Date.now() - startedAt).toBeLessThan(9_000);
+      await reader.query("ROLLBACK");
+    } finally {
+      await reader.end();
+    }
+    expect(await recordedNames(db)).toEqual(throughL411);
+    expect(await dropped(db)).toEqual(STILL_THERE);
+
+    const applied = migrate(db);
+    expect(applied.code, applied.output).toBe(0);
+    expect(await dropped(db)).toEqual(GONE);
   });
 });
 

@@ -105,6 +105,63 @@ const TABLES = [
   "verification",
 ] as const;
 
+/**
+ * Database columns a migration dropped after the goldens were recorded
+ * (GR7 two-step drops): golden rows still have them, the tables no longer
+ * do. Not API output (`sideEffects.db` is the harness's view of the
+ * tables), so no decision id: replay removes them from the golden's db side
+ * effects (withoutDroppedColumns), and replay.test.ts checks that each one
+ * is gone from the database and still in some golden.
+ */
+export const DROPPED_COLUMNS = [
+  // L4-12, migration 20261220203403_drop_connection_keyword
+  { table: "namespace", column: "keywordEnabled" },
+] as const;
+
+interface DbDiff {
+  created: { table: string; row: Record<string, unknown> }[];
+  updated: {
+    table: string;
+    id: string;
+    changes: Record<string, unknown>;
+  }[];
+  deleted: { table: string; id: string }[];
+}
+
+const isDropped = (table: string, column: string) =>
+  DROPPED_COLUMNS.some((d) => d.table === table && d.column === column);
+
+const withoutDropped = (table: string, values: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(values).filter(([column]) => !isDropped(table, column)),
+  );
+
+/** A golden's recording as the current tables would record it. */
+export const withoutDroppedColumns = (recording: Recording): Recording => {
+  const db = recording.sideEffects.db as DbDiff | undefined;
+  if (!db) return recording;
+  return {
+    ...recording,
+    sideEffects: {
+      ...recording.sideEffects,
+      db: {
+        created: db.created.map(({ table, row }) => ({
+          table,
+          row: withoutDropped(table, row),
+        })),
+        // an update of dropped columns only is no update now
+        updated: db.updated
+          .map((update) => ({
+            ...update,
+            changes: withoutDropped(update.table, update.changes),
+          }))
+          .filter((update) => Object.keys(update.changes).length > 0),
+        deleted: db.deleted,
+      },
+    },
+  };
+};
+
 type Snapshot = Map<string, Map<string, Record<string, unknown>>>;
 
 /** Every row as JSON (timestamps as text, so the process time zone has no effect). */

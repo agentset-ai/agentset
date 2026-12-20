@@ -24,7 +24,8 @@
 //  - Drops take two steps (GR7, docs/ops/migrations.md). Step 1 (L4-11) took
 //    the dead `connection` table, its enums ConnectionType/ConnectionStatus
 //    and namespace.keywordEnabled out of this file, so no code selects them;
-//    they stay in the database until step 2 (L4-12) drops them.
+//    step 2 (L4-12, drizzle/<ts>_drop_connection_keyword) drops them from
+//    the database.
 import { sql } from "drizzle-orm";
 import {
   boolean,

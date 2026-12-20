@@ -2,8 +2,8 @@
 # built by scripts/migrate.ts from zero (postgres:17). `bun run db:check`
 # (G-db) compares; regenerate with `bun run db:check --write` in
 # packages/db and commit it with the migration.
-COUNT|tables=16|columns=193|constraints=33|fks=17|indexes=54|enums=6|other=0
-FP|schema|dcbd559deeaa650bb12fd40852fa17ad
+COUNT|tables=15|columns=182|constraints=31|fks=16|indexes=53|enums=4|other=0
+FP|schema|dcb120db1db11f5646158668d670e3e0
 COLUMN|"Domain"."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
 COLUMN|"Domain"."hostingId"|text|notnull=true|default=|identity=|generated=|collation=
 COLUMN|"Domain"."lastChecked"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
@@ -79,16 +79,6 @@ COLUMN|account."userId"|text|notnull=true|default=|identity=|generated=|collatio
 COLUMN|account.id|text|notnull=true|default=|identity=|generated=|collation=
 COLUMN|account.password|text|notnull=false|default=|identity=|generated=|collation=
 COLUMN|account.scope|text|notnull=false|default=|identity=|generated=|collation=
-COLUMN|connection."clientRedirectUrl"|text|notnull=false|default=|identity=|generated=|collation=
-COLUMN|connection."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
-COLUMN|connection."namespaceId"|text|notnull=true|default=|identity=|generated=|collation=
-COLUMN|connection."statusDetails"|text|notnull=false|default=|identity=|generated=|collation=
-COLUMN|connection."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
-COLUMN|connection.config|jsonb|notnull=false|default=|identity=|generated=|collation=
-COLUMN|connection.id|text|notnull=true|default=|identity=|generated=|collation=
-COLUMN|connection.name|text|notnull=true|default=|identity=|generated=|collation=
-COLUMN|connection.status|public."ConnectionStatus"|notnull=true|default='PENDING'::public."ConnectionStatus"|identity=|generated=|collation=
-COLUMN|connection.type|public."ConnectionType"|notnull=true|default=|identity=|generated=|collation=
 COLUMN|document."completedAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
 COLUMN|document."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
 COLUMN|document."documentProperties"|jsonb|notnull=false|default=|identity=|generated=|collation=
@@ -146,7 +136,6 @@ COLUMN|namespace."createdAt"|timestamp(3) without time zone|notnull=true|default
 COLUMN|namespace."demoId"|text|notnull=false|default=|identity=|generated=|collation=
 COLUMN|namespace."embeddingConfig"|jsonb|notnull=false|default=|identity=|generated=|collation=
 COLUMN|namespace."fileStoreConfig"|jsonb|notnull=false|default=|identity=|generated=|collation=
-COLUMN|namespace."keywordEnabled"|boolean|notnull=true|default=false|identity=|generated=|collation=
 COLUMN|namespace."organizationId"|text|notnull=true|default=|identity=|generated=|collation=
 COLUMN|namespace."totalDocuments"|integer|notnull=true|default=0|identity=|generated=|collation=
 COLUMN|namespace."totalIngestJobs"|integer|notnull=true|default=0|identity=|generated=|collation=
@@ -211,8 +200,6 @@ CONSTRAINT|"Webhook"|"Webhook_pkey"|type=p|PRIMARY KEY (id)|deferrable=false|def
 CONSTRAINT|"user"|user_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
 CONSTRAINT|account|"account_userId_fkey"|type=f|FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
 CONSTRAINT|account|account_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
-CONSTRAINT|connection|"connection_namespaceId_fkey"|type=f|FOREIGN KEY ("namespaceId") REFERENCES public.namespace(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
-CONSTRAINT|connection|connection_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
 CONSTRAINT|document|"document_ingestJobId_fkey"|type=f|FOREIGN KEY ("ingestJobId") REFERENCES public.ingest_job(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
 CONSTRAINT|document|"document_namespaceId_fkey"|type=f|FOREIGN KEY ("namespaceId") REFERENCES public.namespace(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
 CONSTRAINT|document|document_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
@@ -230,8 +217,6 @@ CONSTRAINT|organization|organization_pkey|type=p|PRIMARY KEY (id)|deferrable=fal
 CONSTRAINT|session|"session_userId_fkey"|type=f|FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
 CONSTRAINT|session|session_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
 CONSTRAINT|verification|verification_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
-ENUM|"ConnectionStatus"|PENDING,CONNECTED,FAILED,REVOKED
-ENUM|"ConnectionType"|NOTION,GOOGLE_DRIVE,DROPBOX,ONE_DRIVE
 ENUM|"DocumentStatus"|BACKLOG,QUEUED,PRE_PROCESSING,PROCESSING,COMPLETED,FAILED,CANCELLED,QUEUED_FOR_RESYNC,QUEUED_FOR_DELETE,DELETING,CANCELLING
 ENUM|"IngestJobStatus"|QUEUED,PRE_PROCESSING,PROCESSING,COMPLETED,FAILED,CANCELLED,BACKLOG,QUEUED_FOR_RESYNC,QUEUED_FOR_DELETE,DELETING,CANCELLING
 ENUM|"NamespaceStatus"|ACTIVE,DELETING
@@ -243,7 +228,6 @@ FK|"NamespaceWebhook"."NamespaceWebhook_webhookId_fkey"|cols="webhookId"|ref="We
 FK|"OrganizationApiKey"."OrganizationApiKey_organizationId_fkey"|cols="organizationId"|ref=organization(id)|on_update=c|on_delete=c|match=s
 FK|"Webhook"."Webhook_organizationId_fkey"|cols="organizationId"|ref=organization(id)|on_update=c|on_delete=c|match=s
 FK|account."account_userId_fkey"|cols="userId"|ref="user"(id)|on_update=c|on_delete=c|match=s
-FK|connection."connection_namespaceId_fkey"|cols="namespaceId"|ref=namespace(id)|on_update=c|on_delete=c|match=s
 FK|document."document_ingestJobId_fkey"|cols="ingestJobId"|ref=ingest_job(id)|on_update=c|on_delete=c|match=s
 FK|document."document_namespaceId_fkey"|cols="namespaceId"|ref=namespace(id)|on_update=c|on_delete=c|match=s
 FK|ingest_job."ingest_job_namespaceId_fkey"|cols="namespaceId"|ref=namespace(id)|on_update=c|on_delete=c|match=s
@@ -272,7 +256,6 @@ INDEX|"user"|user_email_key|CREATE UNIQUE INDEX user_email_key ON public."user" 
 INDEX|"user"|user_pkey|CREATE UNIQUE INDEX user_pkey ON public."user" USING btree (id)|unique=true|primary=true|valid=true|ready=true
 INDEX|account|"account_userId_idx"|CREATE INDEX "account_userId_idx" ON public.account USING btree ("userId")|unique=false|primary=false|valid=true|ready=true
 INDEX|account|account_pkey|CREATE UNIQUE INDEX account_pkey ON public.account USING btree (id)|unique=true|primary=true|valid=true|ready=true
-INDEX|connection|connection_pkey|CREATE UNIQUE INDEX connection_pkey ON public.connection USING btree (id)|unique=true|primary=true|valid=true|ready=true
 INDEX|document|"document_ingestJobId_createdAt_id_idx"|CREATE INDEX "document_ingestJobId_createdAt_id_idx" ON public.document USING btree ("ingestJobId", "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
 INDEX|document|"document_ingestJobId_status_createdAt_id_idx"|CREATE INDEX "document_ingestJobId_status_createdAt_id_idx" ON public.document USING btree ("ingestJobId", status, "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
 INDEX|document|"document_ingestJobId_tenantId_createdAt_id_idx"|CREATE INDEX "document_ingestJobId_tenantId_createdAt_id_idx" ON public.document USING btree ("ingestJobId", "tenantId", "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
@@ -314,7 +297,6 @@ TABLE|"OrganizationApiKey"|kind=r|rls=false|forcerls=false|persistence=p|partiti
 TABLE|"Webhook"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
 TABLE|"user"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
 TABLE|account|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|connection|kind=r|rls=false|forcerls=false|persistence=p|partition=false
 TABLE|document|kind=r|rls=false|forcerls=false|persistence=p|partition=false
 TABLE|ingest_job|kind=r|rls=false|forcerls=false|persistence=p|partition=false
 TABLE|invitation|kind=r|rls=false|forcerls=false|persistence=p|partition=false
