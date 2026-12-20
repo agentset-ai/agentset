@@ -1,8 +1,10 @@
 import type { z } from "zod/v4";
+import { EmptyFilter } from "drizzle-orm";
 
 import type { getDocumentsSchema } from "@agentset/api-contract/schemas/document";
 import type { Document } from "@agentset/db/types";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { opt, whereOf } from "@agentset/db/drizzle";
 import { normalizeId } from "@agentset/utils";
 
 import { getPaginationArgs } from "../pagination";
@@ -20,23 +22,28 @@ export const listDocuments = ({
   tenantId: string | undefined;
   query: z.infer<typeof getDocumentsSchema>;
 }): Promise<Document[]> => {
-  const { where, ...paginationArgs } = getPaginationArgs(
+  const pagination = getPaginationArgs(
     query,
     { orderBy: query.orderBy, order: query.order },
     "doc_",
   );
 
-  return db.document.findMany({
-    where: {
-      ...(tenantId !== undefined && { tenantId }),
-      namespaceId,
-      ...(query.ingestJobId && {
-        ingestJobId: normalizeId(query.ingestJobId, "job_"),
-      }),
-      ...(query.statuses &&
-        query.statuses.length > 0 && { status: { in: query.statuses } }),
-      ...where,
-    },
-    ...paginationArgs,
+  return drizzleDb.query.document.findMany({
+    where: whereOf({
+      // AND keeps the cursor's OR apart from the filters
+      AND: [
+        {
+          tenantId: opt(tenantId),
+          namespaceId,
+          ingestJobId: query.ingestJobId
+            ? normalizeId(query.ingestJobId, "job_")
+            : EmptyFilter,
+          status: query.statuses?.length ? { in: query.statuses } : EmptyFilter,
+        },
+        pagination.where,
+      ],
+    }),
+    orderBy: pagination.orderBy,
+    limit: pagination.limit,
   });
 };
