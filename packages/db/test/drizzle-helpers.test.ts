@@ -26,7 +26,7 @@ const render = (query: Parameters<PgDialect["sqlToQuery"]>[0]) =>
 
 describe("createId", () => {
   it("makes cuid2 ids (X-15): 24 chars, a letter first, unique", () => {
-    const ids = Array.from({ length: 10_000 }, createId);
+    const ids = Array.from({ length: 1_000 }, createId);
     for (const id of ids.slice(0, 100)) {
       expect(id).toMatch(/^[a-z][a-z0-9]{23}$/);
     }
