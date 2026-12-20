@@ -71,6 +71,13 @@ export interface ProviderCall {
   body: unknown;
 }
 
+/**
+ * One model turn of a scripted chat: a call of one of the app's tools, or a
+ * text answer.
+ */
+export type ChatTurn =
+  { tool: string; input: Record<string, unknown> } | { text: string };
+
 export const createState = () => {
   let counter = 0;
   return {
@@ -94,6 +101,8 @@ export const createState = () => {
     posthog: [] as PosthogCall[],
     /** chat replies, consumed in order; default reply when empty */
     chatReplies: [] as string[],
+    /** script token → the turns its chat requests get, in order */
+    chatScripts: new Map<string, ChatTurn[]>(),
     unexpected: [] as string[],
   };
 };
