@@ -153,6 +153,8 @@ describe("clientConfig", () => {
     US,
     EU,
     "postgresql://postgres:p@db.abcdefghijklmnop.supabase.co:5432/postgres",
+    "postgresql://postgres:p@DB.abcdefghijklmnop.SUPABASE.CO:5432/postgres",
+    "postgresql://postgres:p@db.abcdefghijklmnop.supabase.co.:5432/postgres",
   ])("self-host: %s gets the Supabase CA", (url) => {
     expect(clientConfig("self-host", url)).toEqual({
       connectionString: url,
