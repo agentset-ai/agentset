@@ -303,6 +303,55 @@ migration fails on an invalid one rather than keep it. Then release as
 usual (migration-first hold): `migrate-apply` finds both indexes and
 records the migration without building anything.
 
+## Drop step 2 (L4-12)
+
+`<ts>_drop_connection_keyword` drops the dead `connection` table, its enums
+`ConnectionStatus` and `ConnectionType`, and `namespace."keywordEnabled"`.
+Step 1 (`20261220201226_drop_connection_keyword_step1`, L4-11) took them out
+of `schema.ts`. Web deployments and Trigger.dev versions built before step 1
+still select them and break once they are gone.
+
+Merge it only when all of these hold:
+
+1. Step 1 has been live in both regions for at least 7 days: migrated, and
+   its deployments promoted.
+2. Trigger.dev (prod, each region): no run that is queued, delayed,
+   executing or waiting is on a version older than the one `deploy.yml`
+   deployed with step 1. A run lasts at most 3600 s × 3 attempts, but
+   delayed and waiting runs can sit longer.
+3. Nothing outside the app uses these objects (Supabase views, functions,
+   reports). The migration has no `CASCADE`: a dependent object fails it
+   (SQLSTATE 2BP01) instead of being dropped with it.
+
+Optional, as the owner (Supabase SQL editor), to know what goes. The rows
+are in the `pg-dump.sh` restore point:
+
+```sql
+SELECT count(*) FROM public.connection;
+SELECT count(*) FROM public.namespace WHERE "keywordEnabled";
+```
+
+Release with the migration-first hold, as usual. The migration takes an
+ACCESS EXCLUSIVE lock on `namespace` (catalog only, no table rewrite). If a
+long transaction holds that table for longer than the migration's
+`lock_timeout` (5 s), it fails with SQLSTATE 55P03 and applies nothing:
+re-run the failed `migrate-apply` job at a quieter moment. Then check each
+region (expected: NULL, NULL, NULL, 0):
+
+```sql
+SELECT to_regclass('public.connection'),
+       to_regtype('public."ConnectionStatus"'),
+       to_regtype('public."ConnectionType"'),
+       (SELECT count(*) FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'namespace'
+           AND column_name = 'keywordEnabled');
+```
+
+From now on, never roll back or promote web or Trigger.dev to a
+deployment or version built before step 1. To get data back, restore it
+from the restore point into a scratch database
+([Restore points](#restore-points)).
+
 ## Restore points
 
 `scripts/ops/pg-dump.sh <us|eu>` reads `DIRECT_URL` (else `DATABASE_URL`) from
