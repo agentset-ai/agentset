@@ -21,7 +21,7 @@
     "src/routeTree.gen.ts",
     "src/routes",
     "src/lib/start",
-    "test/start",
+    "test",
     "e2e/start"
   ]
 }

@@ -1,11 +1,10 @@
 /**
  * Hosting access freshness (L3-06) against real Postgres and Redis: an
  * update of a hosting's protected flag, allowed lists, slug or existence
- * reaches the next page request, on the Next proxy (routes from the Redis
- * cache) and on Start (decisions from a fresh read). Two module graphs
- * stand for two serverless instances: one serves, the other updates.
+ * reaches the next page request: Start decides from a fresh read, whatever
+ * the Redis route cache holds. Two module graphs stand for two serverless
+ * instances: one serves, the other updates.
  */
-import { NextRequest } from "next/server";
 import {
   afterAll,
   beforeAll,
@@ -54,23 +53,21 @@ const startRequest = { headers: new Headers() };
 const setCookie = vi.fn();
 
 const loadModules = async () => {
-  vi.doMock("@/lib/auth", () => ({ loadSessionForHost }));
   vi.doMock("@/lib/start/auth", () => ({ loadSessionForHost }));
   vi.doMock("@tanstack/react-start/server", () => ({
     getRequestHeaders: () => startRequest.headers,
     setCookie,
   }));
-  const { default: HostingMiddleware } =
-    await import("@/lib/middleware/hosting");
   const { loadHostingPage } = await import("@/lib/start/hosting.server");
+  const { resolveHosting } = await import("@agentset/api/hosting/resolve");
   const { updateHosting } =
     await import("@agentset/api/services/hosting/update");
   const { deleteHosting } =
     await import("@agentset/api/services/hosting/delete");
   const { redisCache } = await import("@agentset/api/cache/redis-cache");
   return {
-    HostingMiddleware,
     loadHostingPage,
+    resolveHosting,
     updateHosting,
     deleteHosting,
     redisCache,
@@ -84,28 +81,7 @@ type Outcome = "page" | "login" | "not-allowed" | "gone";
 const headersFor = (host: string, as?: As) =>
   new Headers({ host, ...(as && { cookie: `${COOKIE}=${as}` }) });
 
-/** What the Next proxy does with a request for the hosting's home page. */
-const viaProxy = async (app: App, mode: Mode, as?: As): Promise<string> => {
-  const url =
-    mode === "domain" ? `http://${DOMAIN}/` : `http://${APP_HOST}/a/${SLUG}`;
-  const req = new NextRequest(url, {
-    headers: headersFor(new URL(url).host, as),
-  });
-  const res = await app.modules.HostingMiddleware(req, mode);
-
-  const rewrite = res.headers.get("x-middleware-rewrite");
-  if (rewrite) {
-    const { pathname } = new URL(rewrite);
-    if (pathname === "/hosting-not-found") return "gone";
-    return pathname.endsWith("/not-allowed") ? "not-allowed" : "page";
-  }
-  const location = res.headers.get("location");
-  return location && new URL(location).pathname === "/login"
-    ? "login"
-    : `${res.status} ${location}`;
-};
-
-/** What a Start hosting page decides for the same request. */
+/** What a Start hosting page decides for a request to its home page. */
 const viaStart = async (app: App, mode: Mode, as?: As): Promise<string> => {
   startRequest.headers = headersFor(mode === "domain" ? DOMAIN : APP_HOST, as);
   const page = await app.modules.loadHostingPage(
@@ -118,7 +94,9 @@ const viaStart = async (app: App, mode: Mode, as?: As): Promise<string> => {
       : page.status;
 };
 
-const TARGETS = { next: viaProxy, start: viaStart };
+/** The route cache's entry for the custom domain (filled on a miss). */
+const cachedRoute = (app: App) =>
+  app.modules.resolveHosting({ mode: "domain", value: DOMAIN });
 
 for (const region of ["us", "eu"] as const) {
   describe(`hosting freshness (${region})`, () => {
@@ -131,13 +109,11 @@ for (const region of ["us", "eu"] as const) {
     ) => updating.modules.updateHosting({ namespaceId: NS, input });
 
     const expectOutcomes = async (cases: [Mode, As | undefined, Outcome][]) => {
-      for (const [target, visit] of Object.entries(TARGETS)) {
-        for (const [mode, as, outcome] of cases) {
-          expect(
-            await visit(serving, mode, as),
-            `${target} ${mode}${as ? ` as ${as}` : ""}`,
-          ).toBe(outcome);
-        }
+      for (const [mode, as, outcome] of cases) {
+        expect(
+          await viaStart(serving, mode, as),
+          `${mode}${as ? ` as ${as}` : ""}`,
+        ).toBe(outcome);
       }
     };
 
@@ -148,7 +124,6 @@ for (const region of ["us", "eu"] as const) {
     afterAll(async () => {
       await serving.dispose();
       await updating.dispose();
-      vi.doUnmock("@/lib/auth");
       vi.doUnmock("@/lib/start/auth");
       vi.doUnmock("@tanstack/react-start/server");
     });
@@ -184,11 +159,13 @@ for (const region of ["us", "eu"] as const) {
         slug: DOMAIN,
       });
 
-      // both routes cached as public
       await expectOutcomes([
         ["domain", undefined, "page"],
         ["path", undefined, "page"],
       ]);
+      // both routes cached as public
+      await serving.modules.resolveHosting({ mode: "slug", value: SLUG });
+      expect((await cachedRoute(serving))?.protected).toBe(false);
     });
 
     it("protects and opens the hosting on the next request", async () => {
@@ -278,6 +255,7 @@ for (const region of ["us", "eu"] as const) {
       });
 
       await expectOutcomes([["domain", undefined, "login"]]);
+      expect((await cachedRoute(serving))?.protected).toBe(true);
     });
 
     it("decides from the hosting as stored, whatever the cache holds", async () => {
@@ -287,7 +265,7 @@ for (const region of ["us", "eu"] as const) {
         [HOSTING],
       );
 
-      expect(await viaProxy(serving, "domain")).toBe("page");
+      expect((await cachedRoute(serving))?.protected).toBe(false);
       for (const mode of ["domain", "path"] as const) {
         expect(await viaStart(serving, mode)).toBe("login");
         expect(await viaStart(serving, mode, "alice")).toBe("not-allowed");

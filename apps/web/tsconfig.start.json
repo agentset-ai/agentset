@@ -25,7 +25,7 @@
     "src/routes",
     "src/lib/start",
     "src/lib/navigation/tanstack.tsx",
-    "test/start",
+    "test",
     "e2e/start"
   ],
   "exclude": ["node_modules"]

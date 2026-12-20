@@ -1,9 +1,13 @@
-import { NextRequest } from "next/server";
+/**
+ * Page loads with a session cookie on Start (test/helpers/start-visit.ts):
+ * a cookie that no longer resolves is deleted instead of bouncing between
+ * `/` and `/login`; a failed lookup keeps it. The session lookups run in
+ * process: nothing is fetched.
+ */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createFakeRedis } from "@agentset/test-utils/fakes";
-
 import { mockWebEnv } from "./helpers/env";
+import { browse, visit } from "./helpers/start-visit";
 
 type Region = "us" | "eu";
 
@@ -24,14 +28,14 @@ const HOSTING = {
   allowedEmails: [],
   allowedEmailDomains: ["example.com"],
   namespaceId: "ns_1",
+  namespace: { organization: { name: "Acme" } },
 };
 
-// the host services run in process: the proxy may not fetch anything
 const fetchMock = vi.fn(() => Promise.reject(new Error("no fetch")));
 
 // `session` is what the session lookup resolves the cookie to; a function
 // replaces the lookup
-const load = async (
+const load = (
   region: Region,
   session: typeof SESSION | null | (() => Promise<unknown>),
   env: Record<string, unknown> = {},
@@ -47,19 +51,15 @@ const load = async (
       ...env,
     },
   }));
-  vi.doMock("@agentset/api/redis", () => ({ redis: createFakeRedis() }));
 
-  vi.doMock("@/lib/auth", () => ({
+  vi.doMock("@/lib/start/auth", () => ({
     loadSessionForHost: vi.fn(
       typeof session === "function" ? session : () => Promise.resolve(session),
     ),
   }));
   vi.doMock("@agentset/db/client", () => ({
     db: {
-      hosting: {
-        findFirst: () => Promise.resolve(HOSTING),
-        findUnique: () => Promise.resolve(HOSTING),
-      },
+      hosting: { findFirst: () => Promise.resolve(HOSTING) },
       user: { findUnique: () => Promise.resolve(SESSION.user) },
       member: { findFirst: () => Promise.resolve(null) },
       organization: { findFirst: () => Promise.resolve({ slug: "acme" }) },
@@ -67,56 +67,18 @@ const load = async (
   }));
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
-
-  const { proxy } = await import("@/proxy");
-  return proxy;
-};
-
-// a browser: follows redirects, applies Set-Cookie, stops on anything else
-const browse = async (
-  proxy: Awaited<ReturnType<typeof load>>,
-  start: string,
-  cookies: Record<string, string>,
-) => {
-  const jar = { ...cookies };
-  const hops: string[] = [];
-  let url = start;
-
-  for (let i = 0; i < 10; i++) {
-    const { host, pathname, search } = new URL(url);
-    hops.push(pathname + search);
-    const cookie = Object.entries(jar)
-      .map(([name, value]) => `${name}=${value}`)
-      .join("; ");
-    const res = await proxy(
-      new NextRequest(url, { headers: { host, ...(cookie && { cookie }) } }),
-    );
-
-    for (const c of res.cookies.getAll()) {
-      if (c.value === "" || c.maxAge === 0) delete jar[c.name];
-      else jar[c.name] = c.value;
-    }
-
-    expect(fetchMock).not.toHaveBeenCalled();
-    const location = res.headers.get("location");
-    if (res.status < 300 || res.status >= 400 || !location) {
-      return { hops, jar, res };
-    }
-    url = new URL(location, url).toString();
-  }
-  throw new Error(`redirect loop: ${hops.join(" -> ")}`);
 };
 
 const STALE = { "__Secure-better-auth.session_token": "token.signature" };
 
 afterEach(() => {
+  expect(fetchMock).not.toHaveBeenCalled();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.doUnmock("@/env.client");
   vi.doUnmock("@/env.server");
-  vi.doUnmock("@agentset/api/redis");
-  vi.doUnmock("@/lib/auth");
+  vi.doUnmock("@/lib/start/auth");
   vi.doUnmock("@agentset/db/client");
 });
 
@@ -125,55 +87,43 @@ describe("a session cookie that no longer resolves", () => {
     ["us", "app.agentset.ai", {}],
     ["eu", "eu.agentset.ai", EU_HOSTNAMES],
   ])("lands on the login page on %s (%s)", async (region, host, env) => {
-    const proxy = await load(region, null, env);
+    load(region, null, env);
 
     for (const start of ["/", "/login"]) {
-      const { hops, jar, res } = await browse(
-        proxy,
-        `https://${host}${start}`,
-        STALE,
-      );
+      const { hops, jar, res } = await browse(`https://${host}${start}`, STALE);
 
       expect(hops.at(-1)).toBe("/login");
-      expect(res.headers.get("x-middleware-rewrite")).toContain("/login");
+      expect(res.page).toBe("app:/login");
       expect(jar).toEqual({});
     }
   });
 
   it("is expired with the attributes the browser needs", async () => {
-    const proxy = await load("us", null);
+    load("us", null);
 
-    const res = await proxy(
-      new NextRequest("https://app.agentset.ai/", {
-        headers: {
-          host: "app.agentset.ai",
-          cookie: "__Secure-better-auth.session_token=token.signature",
-        },
-      }),
+    const res = await visit("https://app.agentset.ai/", {
+      cookie: "__Secure-better-auth.session_token=token.signature",
+    });
+
+    const cleared = res.setCookies.find((c) =>
+      c.startsWith("__Secure-better-auth.session_token="),
     );
-
-    const cleared = res.headers
-      .getSetCookie()
-      .find((c) => c.startsWith("__Secure-better-auth.session_token="));
     expect(cleared).toMatch(/Max-Age=0/i);
     expect(cleared).toMatch(/Path=\//i);
     expect(cleared).toMatch(/Secure/i);
   });
 
   it("lands on the login page of a protected custom domain", async () => {
-    const proxy = await load("us", null);
+    load("us", null);
 
     for (const start of ["/", "/login"]) {
       const { hops, jar, res } = await browse(
-        proxy,
         `https://docs.example.com${start}`,
         STALE,
       );
 
       expect(hops.at(-1)).toBe("/login");
-      expect(res.headers.get("x-middleware-rewrite")).toContain(
-        "/hosting_1/login",
-      );
+      expect(res.page).toBe("hosting:login");
       expect(jar).toEqual({});
     }
   });
@@ -181,29 +131,25 @@ describe("a session cookie that no longer resolves", () => {
 
 describe("a valid session cookie", () => {
   it("opens the dashboard and keeps the cookie", async () => {
-    const proxy = await load("us", SESSION);
+    load("us", SESSION);
 
-    const { hops, jar } = await browse(
-      proxy,
+    const { hops, jar, res } = await browse(
       "https://app.agentset.ai/login",
       STALE,
     );
 
     expect(hops).toEqual(["/login", "/", "/acme"]);
+    expect(res.page).toBe("app:/acme");
     expect(jar).toEqual(STALE);
   });
 
   it("opens a protected custom domain and keeps the cookie", async () => {
-    const proxy = await load("eu", SESSION, EU_HOSTNAMES);
+    load("eu", SESSION, EU_HOSTNAMES);
 
-    const { hops, jar, res } = await browse(
-      proxy,
-      "https://docs.example.com/",
-      STALE,
-    );
+    const { hops, jar, res } = await browse("https://docs.example.com/", STALE);
 
     expect(hops).toEqual(["/"]);
-    expect(res.headers.get("x-middleware-rewrite")).toContain("/hosting_1/");
+    expect(res.page).toBe("hosting:page");
     expect(jar).toEqual(STALE);
   });
 });
@@ -213,38 +159,27 @@ describe("a failed session lookup", () => {
     "keeps the cookie on %s",
     async (url) => {
       vi.spyOn(console, "error").mockImplementation(() => undefined);
-      const proxy = await load("us", () =>
-        Promise.reject(new Error("database unavailable")),
-      );
+      load("us", () => Promise.reject(new Error("database unavailable")));
 
-      const res = await proxy(
-        new NextRequest(url, {
-          headers: {
-            host: new URL(url).host,
-            cookie: "__Secure-better-auth.session_token=token.signature",
-          },
-        }),
-      );
+      const res = await visit(url, {
+        cookie: "__Secure-better-auth.session_token=token.signature",
+      });
 
       expect(res.status).toBe(307);
-      expect(res.headers.get("location")).toBe(`${new URL(url).origin}/login`);
-      expect(res.headers.getSetCookie()).toEqual([]);
-      expect(fetchMock).not.toHaveBeenCalled();
+      expect(res.location).toBe("/login");
+      expect(res.setCookies).toEqual([]);
     },
   );
 });
 
 describe("no session cookie", () => {
   it("redirects to login without setting cookies", async () => {
-    const proxy = await load("us", null);
+    load("us", null);
 
-    const res = await proxy(
-      new NextRequest("https://docs.example.com/chat", {
-        headers: { host: "docs.example.com" },
-      }),
-    );
+    const res = await visit("https://docs.example.com/search");
 
     expect(res.status).toBe(307);
-    expect(res.headers.getSetCookie()).toEqual([]);
+    expect(res.location).toBe("/login");
+    expect(res.setCookies).toEqual([]);
   });
 });

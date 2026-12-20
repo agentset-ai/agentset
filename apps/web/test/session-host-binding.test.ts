@@ -1,11 +1,18 @@
+/**
+ * Host-bound sessions on Start: better-auth per host (lib/start/auth.ts,
+ * its route src/routes/api/auth/$.ts), the app-side helpers, and page loads
+ * through the server's own steps (test/helpers/start-visit.ts). Sessions
+ * live in a memory store; nothing is fetched.
+ */
 import type * as BetterAuth from "better-auth";
 import type { BetterAuthPlugin } from "better-auth";
-import type * as NextServer from "next/server";
-import { NextRequest } from "next/server";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mockWebEnv } from "./helpers/env";
+import { deletedCookies } from "./helpers/start-request";
+import { callRoute } from "./helpers/start-route";
+import { visit } from "./helpers/start-visit";
 
 type Region = "us" | "eu";
 
@@ -23,16 +30,6 @@ const REGIONS: [Region, string, Record<string, unknown>][] = [
   ["us", "app.agentset.ai", {}],
   ["eu", "eu.agentset.ai", EU_HOSTNAMES],
 ];
-
-/** better-auth on Next (lib/auth.ts) and on TanStack Start (lib/start/auth.ts) */
-type Framework = "next" | "start";
-const FRAMEWORKS: Framework[] = ["next", "start"];
-
-const CASES = FRAMEWORKS.flatMap((framework) =>
-  REGIONS.map(
-    ([region, appHost, env]) => [framework, region, appHost, env] as const,
-  ),
-);
 
 // hosts other than the one a custom domain session was created on
 const OTHER_HOSTS = ["app.agentset.ai", "eu.agentset.ai", "other.example.com"];
@@ -73,13 +70,14 @@ const mockEnv = (region: Region, env: Record<string, unknown>) => {
   }));
 };
 
-// models this app queries itself; better-auth uses the memory store
-const fakeDb = () =>
+// models this app queries itself (a hosting, when given); better-auth uses
+// the memory store
+const fakeDb = (hosting: object | null) =>
   new Proxy(
     {},
     {
-      get: () => ({
-        findFirst: () => Promise.resolve(null),
+      get: (_, model) => ({
+        findFirst: () => Promise.resolve(model === "hosting" ? hosting : null),
       }),
     },
   );
@@ -87,7 +85,7 @@ const fakeDb = () =>
 const load = async (
   region: Region,
   env: Record<string, unknown> = {},
-  framework: Framework = "next",
+  { hosting = null }: { hosting?: object | null } = {},
 ) => {
   mockEnv(region, env);
 
@@ -103,16 +101,10 @@ const load = async (
   vi.doMock("better-auth/adapters/prisma", () => ({
     prismaAdapter: () => memoryAdapter(store),
   }));
-  vi.doMock("@agentset/db/client", () => ({ db: fakeDb() }));
+  vi.doMock("@agentset/db/client", () => ({ db: fakeDb(hosting) }));
   vi.doMock("@agentset/api/services/api-key/create", () => ({
     createApiKey: vi.fn(),
   }));
-  // welcome emails are sent after the response
-  vi.doMock("next/server", async (importOriginal) => ({
-    ...(await importOriginal<typeof NextServer>()),
-    after: vi.fn(),
-  }));
-
   const OTPEmail = vi.fn((_: { code: string; email: string }) => null);
   vi.doMock("@agentset/emails", () => ({
     sendEmail: vi.fn(() => Promise.resolve()),
@@ -122,18 +114,11 @@ const load = async (
     WelcomeEmail: () => null,
   }));
 
-  // Start runs work after the response through the platform
+  // welcome emails are sent after the response, through the platform
   vi.doMock("@vercel/functions", () => ({ waitUntil: vi.fn() }));
 
-  const lib =
-    framework === "next"
-      ? await import("@/lib/auth")
-      : await import("@/lib/start/auth");
-  // the Next route file, or what the Start route hands every request to
-  const route =
-    framework === "next"
-      ? await import("@/app/api/(internal-api)/auth/[...all]/route")
-      : { GET: lib.handleAuthRequest, POST: lib.handleAuthRequest };
+  const lib = await import("@/lib/start/auth");
+  const { Route } = await import("@/routes/api/auth/$");
 
   const call = (
     host: string,
@@ -144,8 +129,9 @@ const load = async (
       body,
     }: { method?: "GET" | "POST"; cookie?: string; body?: object } = {},
   ) =>
-    route[method](
-      new NextRequest(`https://${host}/api/auth${path}`, {
+    callRoute(
+      Route,
+      new Request(`https://${host}/api/auth${path}`, {
         method,
         headers: {
           host,
@@ -204,9 +190,6 @@ afterEach(() => {
     "@agentset/api/services/api-key/create",
     "@agentset/emails",
     "@vercel/functions",
-    "next/server",
-    "@agentset/api/hosting/resolve",
-    "@agentset/api/hosting/access",
     "@agentset/api/hosting/default-org",
   ]) {
     vi.doUnmock(path);
@@ -222,16 +205,16 @@ const hosting = (domain: string | null) => ({
 });
 
 const hostedRequest = (host: string, cookie: string) =>
-  new NextRequest(`https://${host}/api/hosting-chat?namespaceId=ns_1`, {
+  new Request(`https://${host}/api/hosting-chat?namespaceId=ns_1`, {
     method: "POST",
     headers: { host, cookie },
   });
 
-describe.each(CASES)(
+describe.each(REGIONS)(
   "a session created on a custom domain (%s, %s)",
-  (framework, region, appHost, env) => {
+  (region, appHost, env) => {
     it("is stored with its host and works for get-session there", async () => {
-      const { store, signIn, getSession } = await load(region, env, framework);
+      const { store, signIn, getSession } = await load(region, env);
       const cookie = await signIn(HOSTING_HOST);
 
       expect(store.session).toHaveLength(1);
@@ -245,7 +228,7 @@ describe.each(CASES)(
     it.each(OTHER_HOSTS)(
       "gets no session from get-session on %s",
       async (host) => {
-        const { signIn, getSession } = await load(region, env, framework);
+        const { signIn, getSession } = await load(region, env);
         const cookie = await signIn(HOSTING_HOST);
 
         expect(await getSession(host, cookie)).toBeNull();
@@ -255,7 +238,7 @@ describe.each(CASES)(
     it.each([...OTHER_HOSTS, HOSTING_HOST])(
       "is refused by list-sessions on %s",
       async (host) => {
-        const { signIn, call } = await load(region, env, framework);
+        const { signIn, call } = await load(region, env);
         const cookie = await signIn(HOSTING_HOST);
 
         const res = await call(host, "/list-sessions", { cookie });
@@ -266,7 +249,7 @@ describe.each(CASES)(
     it.each([appHost, HOSTING_HOST])(
       "is refused by account and organization endpoints on %s",
       async (host) => {
-        const { signIn, call, store } = await load(region, env, framework);
+        const { signIn, call, store } = await load(region, env);
         const cookie = await signIn(HOSTING_HOST);
 
         const update = await call(host, "/update-user", {
@@ -290,7 +273,7 @@ describe.each(CASES)(
     );
 
     it("signs out on its own host", async () => {
-      const { signIn, call, store } = await load(region, env, framework);
+      const { signIn, call, store } = await load(region, env);
       const cookie = await signIn(HOSTING_HOST);
 
       const res = await call(HOSTING_HOST, "/sign-out", {
@@ -302,7 +285,7 @@ describe.each(CASES)(
     });
 
     it("can't sign out on another host", async () => {
-      const { signIn, call, store } = await load(region, env, framework);
+      const { signIn, call, store } = await load(region, env);
       const cookie = await signIn(HOSTING_HOST);
 
       await call(appHost, "/sign-out", { method: "POST", cookie });
@@ -318,7 +301,7 @@ describe.each(CASES)(
     ])(
       "gets no session on the app host when sent %s",
       async (_label, header) => {
-        const { signIn, getSession } = await load(region, env, framework);
+        const { signIn, getSession } = await load(region, env);
         const cookie = await signIn(HOSTING_HOST);
 
         expect(await getSession(appHost, header(cookie))).toBeNull();
@@ -326,20 +309,16 @@ describe.each(CASES)(
     );
 
     it("is rejected by the app session helper on every host", async () => {
-      const { signIn, headersFor, lib } = await load(region, env, framework);
+      const { signIn, headersFor, lib } = await load(region, env);
       const cookie = await signIn(HOSTING_HOST);
 
       for (const host of [appHost, HOSTING_HOST, "other.example.com"]) {
         expect(await lib.getAppSession(headersFor(host, cookie))).toBeNull();
-        if (framework === "next") {
-          const { getSession } = await import("@/lib/auth");
-          expect(await getSession(headersFor(host, cookie))).toBeNull();
-        }
       }
     });
 
     it("resolves for its own host only", async () => {
-      const { signIn, headersFor, lib } = await load(region, env, framework);
+      const { signIn, headersFor, lib } = await load(region, env);
       const cookie = await signIn(HOSTING_HOST);
       const headers = headersFor(HOSTING_HOST, cookie);
 
@@ -352,7 +331,7 @@ describe.each(CASES)(
     });
 
     it("opens the hosting served on its host only", async () => {
-      const { signIn, lib } = await load(region, env, framework);
+      const { signIn, lib } = await load(region, env);
       const cookie = await signIn(HOSTING_HOST);
       const { hostingAuth: check } = await import("@/lib/api/hosting-auth");
       const hostingAuth = (req: Request, h: ReturnType<typeof hosting>) =>
@@ -380,7 +359,7 @@ describe.each(CASES)(
     });
 
     it("is rejected by the session API helper", async () => {
-      const { signIn, lib } = await load(region, env, framework);
+      const { signIn, lib } = await load(region, env);
       const cookie = await signIn(HOSTING_HOST);
       const { authenticateRequestSession } = await import("@/lib/api/session");
 
@@ -397,63 +376,47 @@ describe.each(CASES)(
       }
     });
 
-    // Start mounts the same RPC handler with its own getAppSession
-    it.runIf(framework === "next")(
-      "gets no session from the RPC route",
-      { timeout: 30_000 },
-      async () => {
-        const { signIn } = await load(region, env, framework);
-        const cookie = await signIn(HOSTING_HOST);
-        // the app router loads the packages' env and the Stripe client
-        vi.stubEnv("SKIP_ENV_VALIDATION", "1");
-        vi.stubEnv("STRIPE_API_KEY", "sk_test_session_host");
-        vi.stubEnv("RESEND_API_KEY", "re_test_session_host");
-        const { POST } =
-          await import("@/app/api/(internal-api)/rpc/[[...rest]]/route");
+    it("gets no session from the RPC route", { timeout: 30_000 }, async () => {
+      const { signIn } = await load(region, env);
+      const cookie = await signIn(HOSTING_HOST);
+      // the app router loads the packages' env and the Stripe client
+      vi.stubEnv("SKIP_ENV_VALIDATION", "1");
+      vi.stubEnv("STRIPE_API_KEY", "sk_test_session_host");
+      vi.stubEnv("RESEND_API_KEY", "re_test_session_host");
+      const { Route } = await import("@/routes/api/rpc/$");
 
-        const res = await POST(
-          new Request(
-            `https://${appHost}/api/rpc/internal/organizations/list`,
-            {
-              method: "POST",
-              headers: {
-                host: appHost,
-                cookie,
-                "content-type": "application/json",
-                "sec-fetch-site": "same-origin",
-              },
-              body: JSON.stringify({ json: {} }),
-            },
-          ),
-        );
+      const res = await callRoute(
+        Route,
+        new Request(`https://${appHost}/api/rpc/internal/organizations/list`, {
+          method: "POST",
+          headers: {
+            host: appHost,
+            cookie,
+            "content-type": "application/json",
+            "sec-fetch-site": "same-origin",
+          },
+          body: JSON.stringify({ json: {} }),
+        }),
+      );
 
-        expect(res.status).toBe(401);
-        expect(await res.json()).toMatchObject({
-          json: { code: "unauthorized" },
-        });
-      },
-    );
+      expect(res.status).toBe(401);
+      expect(await res.json()).toMatchObject({
+        json: { code: "unauthorized" },
+      });
+    });
 
     it("is resolved by the host session lookup for its host only", async () => {
-      const { signIn, lib } = await load(region, env, framework);
+      const { signIn, lib } = await load(region, env);
       const cookie = await signIn(HOSTING_HOST);
-      const { getMiddlewareSession } =
-        await import("@/lib/middleware/get-session");
       const { getHostSession } = await import("@/lib/host-session");
 
-      // the Next proxy's lookup, or the one Start's hosting pages make
+      // the lookup the app entry rules and hosting pages make
       const resolve = (host: string) =>
-        framework === "next"
-          ? getMiddlewareSession(
-              new NextRequest(`https://${host}/`, {
-                headers: { host, cookie },
-              }),
-            )
-          : getHostSession(
-              lib.loadSessionForHost,
-              new Headers({ host, cookie }),
-              host,
-            );
+        getHostSession(
+          lib.loadSessionForHost,
+          new Headers({ host, cookie }),
+          host,
+        );
 
       const own = await resolve(HOSTING_HOST);
       expect(own.state).toBe("signed-in");
@@ -469,11 +432,11 @@ describe.each(CASES)(
   },
 );
 
-describe.each(CASES)(
+describe.each(REGIONS)(
   "a session created on the app host (%s, %s)",
-  (framework, region, appHost, env) => {
+  (region, appHost, env) => {
     it("is stored with its host and works on every host", async () => {
-      const { store, signIn, getSession } = await load(region, env, framework);
+      const { store, signIn, getSession } = await load(region, env);
       const cookie = await signIn(appHost);
 
       expect(store.session[0]!.host).toBe(appHost);
@@ -483,7 +446,7 @@ describe.each(CASES)(
     });
 
     it("keeps working with session and account endpoints", async () => {
-      const { signIn, call } = await load(region, env, framework);
+      const { signIn, call } = await load(region, env);
       const cookie = await signIn(appHost);
 
       const sessions = await call(appHost, "/list-sessions", { cookie });
@@ -499,7 +462,7 @@ describe.each(CASES)(
     });
 
     it("keeps working with the app-side helpers", async () => {
-      const { signIn, headersFor, lib } = await load(region, env, framework);
+      const { signIn, headersFor, lib } = await load(region, env);
       const cookie = await signIn(appHost);
       const { hostingAuth: check } = await import("@/lib/api/hosting-auth");
       const hostingAuth = (req: Request, h: ReturnType<typeof hosting>) =>
@@ -520,7 +483,7 @@ describe.each(CASES)(
     });
 
     it("can't change its host", async () => {
-      const { store, signIn, call, lib } = await load(region, env, framework);
+      const { store, signIn, call, lib } = await load(region, env);
       const cookie = await signIn(appHost);
 
       const res = await call(appHost, "/update-session", {
@@ -540,15 +503,11 @@ describe.each(CASES)(
   },
 );
 
-describe.each(CASES)(
+describe.each(REGIONS)(
   "a session from before hosts were recorded (%s, %s)",
-  (framework, region, appHost, env) => {
+  (region, appHost, env) => {
     it("keeps working like an app host session", async () => {
-      const { store, signIn, getSession, call } = await load(
-        region,
-        env,
-        framework,
-      );
+      const { store, signIn, getSession, call } = await load(region, env);
       const cookie = await signIn(HOSTING_HOST);
       store.session[0]!.host = null;
 
@@ -582,8 +541,9 @@ describe("session host storage", () => {
       createApiKey: vi.fn(),
     }));
     vi.doMock("@agentset/emails", () => ({ sendEmail: vi.fn() }));
+    vi.doMock("@vercel/functions", () => ({ waitUntil: vi.fn() }));
 
-    const { makeAuth } = await import("@/lib/auth");
+    const { makeAuth } = await import("@/lib/start/auth");
 
     for (const host of [HOSTING_HOST, "app.agentset.ai"]) {
       const { internalAdapter } = await makeAuth({
@@ -752,9 +712,9 @@ describe("session host hook", () => {
   );
 });
 
-describe.each(FRAMEWORKS)("session lookups that fail (%s)", (framework) => {
+describe("session lookups that fail", () => {
   it("give no session for a host that isn't a valid host", async () => {
-    const { signIn, headersFor, lib } = await load("us", {}, framework);
+    const { signIn, headersFor, lib } = await load("us");
     const cookie = await signIn("app.agentset.ai");
 
     await expect(
@@ -763,24 +723,16 @@ describe.each(FRAMEWORKS)("session lookups that fail (%s)", (framework) => {
   });
 
   it("make the host session lookup unknown instead of signed out", async () => {
-    const { signIn, store, lib } = await load("us", {}, framework);
+    const { signIn, store, lib } = await load("us");
     const cookie = await signIn(HOSTING_HOST);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const { getMiddlewareSession } =
-      await import("@/lib/middleware/get-session");
     const { getHostSession } = await import("@/lib/host-session");
     const resolve = (host: string | null) =>
-      framework === "next"
-        ? getMiddlewareSession(
-            new NextRequest(`https://${HOSTING_HOST}/`, {
-              headers: { cookie, ...(host === null ? {} : { host }) },
-            }),
-          )
-        : getHostSession(
-            lib.loadSessionForHost,
-            new Headers({ cookie, ...(host === null ? {} : { host }) }),
-            host,
-          );
+      getHostSession(
+        lib.loadSessionForHost,
+        new Headers({ cookie, ...(host === null ? {} : { host }) }),
+        host,
+      );
 
     expect(await resolve("bad host/with space")).toEqual({ state: "unknown" });
     expect(await resolve("")).toEqual({ state: "unknown" });
@@ -794,31 +746,27 @@ describe.each(FRAMEWORKS)("session lookups that fail (%s)", (framework) => {
   });
 
   it("make the auth route answer 400 without a host", async () => {
-    const { lib } = await load("us", {}, framework);
-    const route =
-      framework === "next"
-        ? await import("@/app/api/(internal-api)/auth/[...all]/route")
-        : { GET: lib.handleAuthRequest };
+    await load("us");
+    const { Route } = await import("@/routes/api/auth/$");
 
-    const res = await route.GET(
+    const res = await callRoute(
+      Route,
       new Request("https://app.agentset.ai/api/auth/get-session"),
     );
     expect(res.status).toBe(400);
   });
 });
 
-describe.each(FRAMEWORKS)("auth instances for hosts (%s)", (framework) => {
+describe("auth instances for hosts", () => {
   it("run the session host plugin first and the cookie plugin last, no cookie cache", async () => {
-    const { lib } = await load("us", {}, framework);
+    const { lib } = await load("us");
     for (const auth of [
       lib.auth,
       lib.makeAuth({ baseUrl: `https://${HOSTING_HOST}`, isHosting: true }),
     ]) {
       const ids = auth.options.plugins.map((plugin) => plugin.id);
       expect(ids[0]).toBe("session-host");
-      expect(ids.at(-1)).toBe(
-        framework === "next" ? "next-cookies" : "tanstack-start-cookies",
-      );
+      expect(ids.at(-1)).toBe("tanstack-start-cookies");
       // LS-2: the cookie cache stays off
       expect(auth.options.session).not.toHaveProperty("cookieCache");
     }
@@ -829,7 +777,7 @@ describe.each(FRAMEWORKS)("auth instances for hosts (%s)", (framework) => {
       const original = await importOriginal<typeof BetterAuth>();
       return { ...original, betterAuth: vi.fn(original.betterAuth) };
     });
-    const { signIn, headersFor, lib } = await load("us", {}, framework);
+    const { signIn, headersFor, lib } = await load("us");
     const cookie = await signIn(HOSTING_HOST);
     const { betterAuth } = await import("better-auth");
     const built = () => vi.mocked(betterAuth).mock.calls.length;
@@ -854,26 +802,22 @@ describe.each(FRAMEWORKS)("auth instances for hosts (%s)", (framework) => {
 });
 
 // a protected hosting served on HOSTING_HOST (and at /a/docs)
-const HOSTING_ROUTE = {
+const HOSTING_ROW = {
   id: "hosting_1",
   slug: "docs",
   protected: true,
   allowedEmails: [EMAIL],
   allowedEmailDomains: [],
   namespaceId: "ns_1",
+  domain: { slug: HOSTING_HOST },
+  namespace: { organization: { name: "Acme" } },
 };
 
-// the proxy, with the hosting and organization lookups stubbed; session
-// lookups go through the real auth instances, in process. The proxy may not
-// fetch anything.
-const loadProxy = async (region: Region, env: Record<string, unknown>) => {
-  const loaded = await load(region, env);
-  vi.doMock("@agentset/api/hosting/resolve", () => ({
-    resolveHosting: () => Promise.resolve(HOSTING_ROUTE),
-  }));
-  vi.doMock("@agentset/api/hosting/access", () => ({
-    canAccessHosting: () => Promise.resolve(true),
-  }));
+// page loads on the Start server, with the hosting and default
+// organization lookups stubbed; session lookups go through the real auth
+// instances, in process. Nothing may be fetched.
+const loadPages = async (region: Region, env: Record<string, unknown>) => {
+  const loaded = await load(region, env, { hosting: HOSTING_ROW });
   vi.doMock("@agentset/api/hosting/default-org", () => ({
     getDefaultOrganizationSlug: () => Promise.resolve("acme"),
   }));
@@ -883,11 +827,8 @@ const loadProxy = async (region: Region, env: Record<string, unknown>) => {
   );
   vi.stubGlobal("fetch", fetchMock);
 
-  const { proxy } = await import("@/proxy");
-  const visit = async (host: string, path: string, cookie: string) => {
-    const res = await proxy(
-      new NextRequest(`https://${host}${path}`, { headers: { host, cookie } }),
-    );
+  const load_ = async (host: string, path: string, cookie: string) => {
+    const res = await visit(`https://${host}${path}`, { cookie });
     expect(fetchMock).not.toHaveBeenCalled();
     return res;
   };
@@ -901,34 +842,19 @@ const loadProxy = async (region: Region, env: Record<string, unknown>) => {
     });
   };
 
-  return { ...loaded, visit, breakDatabase };
+  return { ...loaded, visit: load_, breakDatabase };
 };
-
-const redirectsTo = (res: Response) => res.headers.get("location");
-const rewritesTo = (res: Response) => {
-  const url = res.headers.get("x-middleware-rewrite");
-  return url ? new URL(url).pathname : null;
-};
-
-// the Set-Cookie headers that delete a cookie, by name
-const deletedCookies = (res: Response) =>
-  Object.fromEntries(
-    res.headers
-      .getSetCookie()
-      .filter((value) => /max-age=0/i.test(value))
-      .map((value) => [value.split("=")[0]!, value]),
-  );
 
 describe.each(REGIONS)(
-  "the proxy with a session cookie (%s)",
+  "page loads with a session cookie (%s)",
   (region, appHost, env) => {
     // the app, and a protected hosting on its custom domain
     const SITES = [
-      { host: appHost, login: "/app.agentset.ai/login" },
-      { host: HOSTING_HOST, login: `/${HOSTING_ROUTE.id}/login` },
+      { host: appHost, login: "app:/login" },
+      { host: HOSTING_HOST, login: "hosting:login" },
     ];
 
-    type Loaded = Awaited<ReturnType<typeof loadProxy>>;
+    type Loaded = Awaited<ReturnType<typeof loadPages>>;
     // cookies that no longer resolve to a session
     const DEAD_COOKIES: [
       string,
@@ -958,72 +884,80 @@ describe.each(REGIONS)(
       it.each(DEAD_COOKIES)(
         "deletes a cookie with %s instead of looping between / and /login",
         async (_label, deadCookie) => {
-          const loaded = await loadProxy(region, env);
+          const loaded = await loadPages(region, env);
           const cookie = await deadCookie(loaded, host);
 
           const home = await loaded.visit(host, "/", cookie);
-          expect(redirectsTo(home)).toBe(`https://${host}/login`);
-          expect(deletedCookies(home)).toHaveProperty(COOKIE);
+          expect(home.location).toBe("/login");
+          expect(deletedCookies(home.setCookies)).toHaveProperty(COOKIE);
 
           const page = await loaded.visit(host, "/login", cookie);
-          expect(redirectsTo(page)).toBeNull();
-          expect(rewritesTo(page)).toBe(login);
+          expect(page.location).toBeNull();
+          expect(page.page).toBe(login);
 
-          const deleted = deletedCookies(page)[COOKIE];
+          const deleted = deletedCookies(page.setCookies)[COOKIE];
           expect(deleted).toMatch(/path=\//i);
           expect(deleted).toMatch(/secure/i);
         },
       );
 
       it("keeps the cookie and shows the login page when the session can't be checked", async () => {
-        const loaded = await loadProxy(region, env);
+        const loaded = await loadPages(region, env);
         const cookie = await loaded.signIn(host);
         loaded.breakDatabase();
 
         const home = await loaded.visit(host, "/", cookie);
-        expect(redirectsTo(home)).toBe(`https://${host}/login`);
-        expect(deletedCookies(home)).toEqual({});
+        expect(home.location).toBe("/login");
+        expect(deletedCookies(home.setCookies)).toEqual({});
 
         const page = await loaded.visit(host, "/login", cookie);
-        expect(redirectsTo(page)).toBeNull();
-        expect(rewritesTo(page)).toBe(login);
-        expect(deletedCookies(page)).toEqual({});
+        expect(page.location).toBeNull();
+        expect(page.page).toBe(login);
+        expect(deletedCookies(page.setCookies)).toEqual({});
       });
 
       it("sends a signed in visitor from /login home", async () => {
-        const loaded = await loadProxy(region, env);
+        const loaded = await loadPages(region, env);
         const cookie = await loaded.signIn(host);
 
         const page = await loaded.visit(host, "/login", cookie);
-        expect(redirectsTo(page)).toBe(`https://${host}/`);
-        expect(deletedCookies(page)).toEqual({});
+        expect(page.location).toBe("/");
+        expect(deletedCookies(page.setCookies)).toEqual({});
       });
     });
 
     it("opens the dashboard and the hosting for a signed in visitor", async () => {
-      const loaded = await loadProxy(region, env);
+      const loaded = await loadPages(region, env);
 
       const app = await loaded.visit(
         appHost,
         "/",
         await loaded.signIn(appHost),
       );
-      expect(redirectsTo(app)).toBe(`https://${appHost}/acme`);
+      expect(app.location).toBe("/acme");
 
       const hosting = await loaded.visit(
         HOSTING_HOST,
         "/",
         await loaded.signIn(HOSTING_HOST),
       );
-      expect(rewritesTo(hosting)).toBe(`/${HOSTING_ROUTE.id}/`);
+      expect(hosting.page).toBe("hosting:page");
+    });
+
+    it("doesn't open the hosting with a custom domain session on the app host", async () => {
+      const loaded = await loadPages(region, env);
+      const cookie = await loaded.signIn(HOSTING_HOST);
+
+      const res = await loaded.visit(appHost, "/a/docs", cookie);
+      expect(res.location).toBe("/login?r=%2Fa%2Fdocs");
     });
 
     it("deletes a dead cookie on a hosting in path mode", async () => {
-      const { visit } = await loadProxy(region, env);
+      const { visit: load_ } = await loadPages(region, env);
 
-      const res = await visit(appHost, "/a/docs", `${COOKIE}=invalid.invalid`);
-      expect(redirectsTo(res)).toBe(`https://${appHost}/login?r=%2Fa%2Fdocs`);
-      expect(deletedCookies(res)).toHaveProperty(COOKIE);
+      const res = await load_(appHost, "/a/docs", `${COOKIE}=invalid.invalid`);
+      expect(res.location).toBe("/login?r=%2Fa%2Fdocs");
+      expect(deletedCookies(res.setCookies)).toHaveProperty(COOKIE);
     });
   },
 );
