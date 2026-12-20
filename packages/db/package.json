@@ -24,6 +24,7 @@
     "db:status:eu": "bun --env-file=../../.env.eu.local run prisma migrate status",
     "db:studio": "bun --env-file=../../.env run prisma studio",
     "db:migrate": "bun --env-file=../../.env run prisma migrate dev",
+    "db:check": "bun scripts/check.ts",
     "drizzle:generate": "drizzle-kit generate",
     "typecheck": "bun check --no-script && bun check --no-script -p tsconfig.prisma.json",
     "test": "vitest run --project unit",
