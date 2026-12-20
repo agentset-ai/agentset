@@ -453,9 +453,11 @@ jobs:
         working-directory: apps/web
         run: bunx playwright install --with-deps chromium
 
-      - name: Playwright @start (${{ matrix.region }})
+      # the Start specs, plus every auth, hosting and smoke spec (app shell
+      # and auth pages on Start, L3-07)
+      - name: Playwright @start @auth @hosting @smoke (${{ matrix.region }})
         working-directory: apps/web
-        run: bunx playwright test --project chromium --grep @start
+        run: bunx playwright test --project chromium --grep "@start|@auth|@hosting|@smoke"
 
       - name: Report (failures only)
         if: failure()
