@@ -48,6 +48,7 @@
         "zod-openapi",
         "zod",
         "zod-error",
+        "better-auth",
         "@better-auth/drizzle-adapter"
       ],
       "rangeStrategy": "pin"

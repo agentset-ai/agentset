@@ -1,0 +1,11 @@
+id: drizzle-r8-returning-tsx
+valid:
+  - "await updateOrThrow(db.update(namespace).set({ name }).where(eq(namespace.id, id)).returning({ id: namespace.id }))"
+  - "const rows = await tx.delete(apikey).where(eq(apikey.id, id)).returning({ id: apikey.id })"
+  - "await prisma.namespace.update({ where: { id }, data: { name } })"
+  - "await prisma.apikey.delete({ where: { id } })"
+  - "await db.update(namespace).set({ name })"
+invalid:
+  - "await db.update(namespace).set({ name }).where(eq(namespace.id, id))"
+  - "await tx.delete(apikey).where(eq(apikey.id, id))"
+  - "await getDb().update(ingestJob).set({ status }).where(and(eq(ingestJob.id, id), eq(ingestJob.organizationId, orgId)))"

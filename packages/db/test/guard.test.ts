@@ -1,0 +1,131 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { Target } from "../scripts/guard";
+import { assertTls, clientConfig, parseTarget } from "../scripts/guard";
+
+const EU =
+  "postgresql://u:p@aws-0-eu-central-1.pooler.supabase.com:5432/postgres";
+const US = "postgresql://u:p@aws-0-us-east-1.pooler.supabase.com:5432/postgres";
+const LOCAL = "postgresql://ci:ci@127.0.0.1:55132/agentset";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("parseTarget", () => {
+  it.each(["us", "eu", "local"])("accepts %s", (value) => {
+    expect(parseTarget(value)).toBe(value);
+  });
+
+  it.each([undefined, "", "EU", "prod"])("refuses %s", (value) => {
+    expect(() => parseTarget(value)).toThrow("usage: <us|eu|local>");
+  });
+});
+
+describe("clientConfig", () => {
+  it.each([undefined, "us", "eu"])(
+    "eu: Supabase CA whatever NEXT_PUBLIC_DEPLOYMENT_REGION (%s)",
+    (region) => {
+      vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
+      const config = clientConfig("eu", EU);
+      expect(config).toEqual({
+        connectionString: EU,
+        ssl: { ca: expect.stringContaining("BEGIN CERTIFICATE") as string },
+      });
+      // no rejectUnauthorized override: node verifies the chain and host name
+      expect(config.ssl).not.toHaveProperty("rejectUnauthorized");
+    },
+  );
+
+  it("us: Supabase CA", () => {
+    expect(clientConfig("us", US).ssl).toEqual({ ca: expect.any(String) });
+  });
+
+  it.each<[Target, string, string]>([
+    ["eu", US, "eu: DIRECT_URL does not point to an EU region host"],
+    ["us", EU, "us: DIRECT_URL points to an EU region host"],
+    [
+      "eu",
+      "postgresql://u:p@db.eu-central-1.example.com:5432/postgres",
+      "eu: no CA for this host in src/ssl.ts",
+    ],
+    ["us", LOCAL, "us: no CA for this host in src/ssl.ts"],
+    ["local", EU, "local: DIRECT_URL must point to a loopback host"],
+  ])("%s %s: refused", (target, url, message) => {
+    expect(() => clientConfig(target, url)).toThrow(message);
+  });
+
+  it.each([
+    "?sslmode=disable",
+    "?ssl=false",
+    "?sslrootcert=x",
+    "?host=10.0.0.1",
+    "?options=-c%20x",
+  ])(
+    "refuses query parameters (%s): pg applies them over TLS and host",
+    (search) => {
+      for (const target of ["us", "eu", "local"] as const) {
+        const url = { us: US, eu: EU, local: LOCAL }[target];
+        expect(() => clientConfig(target, `${url}${search}`)).toThrow(
+          "DIRECT_URL must not have query parameters",
+        );
+      }
+    },
+  );
+
+  it.each<Target>(["us", "eu"])(
+    "%s: refuses the transaction pooler",
+    (target) => {
+      const url = (target === "eu" ? EU : US).replace(":5432/", ":6543/");
+      expect(() => clientConfig(target, url)).toThrow(
+        "transaction pooler (6543)",
+      );
+    },
+  );
+
+  it.each([
+    [undefined, "DIRECT_URL is required"],
+    ["not a url", "DIRECT_URL is not a valid URL"],
+    ["mysql://u:p@127.0.0.1:3306/x", "DIRECT_URL must be a postgresql:// URL"],
+  ])("%s: refused", (url, message) => {
+    expect(() => clientConfig("local", url)).toThrow(message);
+  });
+
+  it.each([
+    LOCAL,
+    "postgres://ci:ci@localhost:5432/agentset",
+    "postgresql://ci:ci@[::1]:5432/agentset",
+  ])("local: %s without TLS", (url) => {
+    expect(clientConfig("local", url)).toEqual({ connectionString: url });
+  });
+});
+
+describe("assertTls", () => {
+  const client = (rows: { ssl: boolean | null }[]) => ({
+    query: vi.fn().mockResolvedValue({ rows }),
+  });
+
+  it.each<Target>(["us", "eu"])(
+    "%s: passes on a TLS connection",
+    async (target) => {
+      await expect(
+        assertTls(target, client([{ ssl: true }])),
+      ).resolves.toBeUndefined();
+    },
+  );
+
+  it.each([[[{ ssl: false }]], [[{ ssl: null }]], [[]]])(
+    "eu: refuses a connection without TLS (%j)",
+    async (rows) => {
+      await expect(assertTls("eu", client(rows))).rejects.toThrow(
+        "eu: connection is not using TLS",
+      );
+    },
+  );
+
+  it("local: does not query", async () => {
+    const local = client([]);
+    await assertTls("local", local);
+    expect(local.query).not.toHaveBeenCalled();
+  });
+});

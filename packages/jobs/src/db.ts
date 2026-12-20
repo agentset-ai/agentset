@@ -1,5 +1,6 @@
 import { locals, tasks } from "@trigger.dev/sdk";
 
+import { checkRuntimeTimezone } from "@agentset/db/timezone";
 import { createTriggerPrisma } from "@agentset/db/trigger";
 
 import { assertJobsEuConfig, assertJobsRunRegion } from "./region-guard";
@@ -19,6 +20,8 @@ tasks.middleware("db", async ({ ctx, next }) => {
     environmentType: ctx.environment.type,
   });
   assertJobsEuConfig();
+  // GR11: log-only until L4-06 makes it throw
+  checkRuntimeTimezone("jobs");
 
   const db = locals.set(DbLocal, createTriggerPrisma());
 

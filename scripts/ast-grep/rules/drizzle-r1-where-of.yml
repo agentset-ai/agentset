@@ -1,0 +1,47 @@
+id: drizzle-r1-where-of
+language: TypeScript
+severity: error
+message: "R1: wrap an RQBv2 `where` in `whereOf(...)`; a possibly-undefined value in it throws at runtime"
+note: |
+  packages/api and packages/jobs compile without exactOptionalPropertyTypes,
+  so `where: { tenantId }` with `tenantId?: string` type-checks and throws
+  when it is undefined. `whereOf({ ... })` makes that a type error (optional
+  filters: `opt(x)`). Flags an object literal as a `where` value inside a
+  `db.query.<table>.findMany/findFirst` call, nested `with` included; a
+  filter passed as an identifier or `EmptyFilter` is not checked here.
+# packages/db has exactOptionalPropertyTypes; tests build filters on purpose
+files:
+  - "packages/api/src/**"
+  - "packages/jobs/src/**"
+rule:
+  kind: pair
+  all:
+    - has: { field: key, regex: "^where$" }
+    - has: { field: value, kind: object }
+  inside:
+    stopBy: end
+    kind: call_expression
+    has:
+      field: function
+      regex: '\.query\.\w+\.find(Many|First)$'
+---
+# same rule for .tsx; keep in sync
+id: drizzle-r1-where-of-tsx
+language: Tsx
+severity: error
+message: "R1: wrap an RQBv2 `where` in `whereOf(...)`; a possibly-undefined value in it throws at runtime"
+note: same as the TypeScript rule above
+files:
+  - "packages/api/src/**"
+  - "packages/jobs/src/**"
+rule:
+  kind: pair
+  all:
+    - has: { field: key, regex: "^where$" }
+    - has: { field: value, kind: object }
+  inside:
+    stopBy: end
+    kind: call_expression
+    has:
+      field: function
+      regex: '\.query\.\w+\.find(Many|First)$'
