@@ -106,7 +106,7 @@ describe("request error logs", () => {
   });
 
   it.each(["us", "eu"] as const)(
-    "%s: RPC failures answered with a 4xx are not logged (as the tRPC route)",
+    "%s: RPC failures answered with a 4xx are not logged (as the previous dashboard route)",
     async (region) => {
       const b = await loadBoundary(region);
       let failure: unknown;
