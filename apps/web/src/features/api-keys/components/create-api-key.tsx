@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { logEvent } from "@/lib/analytics";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -26,44 +24,28 @@ import {
   SelectValue,
 } from "@agentset/ui/select";
 
+import { useCreateApiKey } from "../hooks";
+
 export default function CreateApiKey({ orgId }: { orgId: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [scope, setScope] = useState<"all">("all");
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
-
-  const { isPending, mutateAsync, data, reset } = useMutation(
-    trpc.apiKey.createApiKey.mutationOptions({
-      onSuccess: (newKey) => {
-        logEvent("api_key_created", {
-          orgId,
-          scope: newKey.scope,
-        });
-
-        const queryFilter = trpc.apiKey.getApiKeys.queryFilter({ orgId });
-
-        queryClient.setQueryData(queryFilter.queryKey, (old) => {
-          if (!old) return [];
-          return [...old, newKey];
-        });
-
-        toast.success("API key created");
-        void queryClient.invalidateQueries(queryFilter);
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const { isPending, createApiKey, data, reset } = useCreateApiKey(orgId, {
+    onSuccess: (newKey) => {
+      logEvent("api_key_created", {
+        orgId,
+        scope: newKey.scope,
+      });
+      toast.success("API key created");
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    await mutateAsync({
-      organizationId: orgId,
-      label,
-      scope,
-    });
+    await createApiKey({ label, scope });
   };
 
   return (

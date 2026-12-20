@@ -24,14 +24,16 @@ const list = pub.namespaces.list.handler(async ({ context }) => {
 });
 
 /**
- * P2: provider checks, then the row. B-6: US keeps only name and slug
- * (createNamespace); session callers persisting their configs is L2-12.
+ * P2: provider checks, then the row. B-6: for API keys US keeps only name
+ * and slug; session callers (the dashboard) keep their configs on both
+ * regions and count the namespace (RT-C2, createNamespace).
  */
 const create = pub.namespaces.create.handler(async ({ input, context }) => {
   await assertValidNamespaceConfigs(input);
   const namespace = await createNamespace({
     ...input,
     organizationId: context.organization.id,
+    dashboard: context.principal.kind === "session",
   });
   return toNamespaceOutput(namespace);
 });

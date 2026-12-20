@@ -16,22 +16,23 @@ import { loadApiApp, readJson, resetState } from "../harness/api";
 
 const loadModules = async () => {
   const { createCallerFactory } = await import("@/server/api/trpc");
-  const { apiKeysRouter } = await import("@/server/api/routers/api-keys");
   const { domainsRouter } = await import("@/server/api/routers/domains");
   const { updateOrganizationPlan } =
     await import("@/app/api/(internal-api)/stripe/webhook/utils");
   const { deleteOrganization } =
     await import("@agentset/api/services/organizations/delete");
+  const { deleteApiKey } =
+    await import("@agentset/api/services/api-key/delete");
   const { redisCache, TOMBSTONE } =
     await import("@agentset/api/cache/redis-cache");
   const { runtimeCache } = await import("@agentset/api/cache/runtime-cache");
   const { PLANS } = await import("@agentset/stripe/plans");
   const { db } = await import("@agentset/db/client");
   return {
-    apiKeys: createCallerFactory(apiKeysRouter),
     domains: createCallerFactory(domainsRouter),
     updateOrganizationPlan,
     deleteOrganization,
+    deleteApiKey,
     redisCache,
     TOMBSTONE,
     runtimeCache,
@@ -60,7 +61,7 @@ for (const region of ["us", "eu"] as const) {
         headers: { authorization: `Bearer ${apiKey}` },
       });
 
-    const callerFor = <T extends "apiKeys" | "domains">(router: T) =>
+    const callerFor = <T extends "domains">(router: T) =>
       app.modules[router]({
         db: app.modules.db,
         headers: new Headers(),
@@ -123,9 +124,10 @@ for (const region of ["us", "eu"] as const) {
     it("rejects a deleted API key on the next request (K4)", async () => {
       expect((await get("/v1/namespace")).status).toBe(200);
 
-      await callerFor("apiKeys").deleteApiKey({
-        orgId: "cacheorg",
+      // what internal.apiKeys.delete (I13) runs
+      await app.modules.deleteApiKey({
         id: "cachekey",
+        organizationId: "cacheorg",
       });
 
       const res = await get("/v1/namespace");

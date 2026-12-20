@@ -31,6 +31,7 @@ for (const region of ["us", "eu"] as const) {
         rows,
         call: mounted.call,
         reset: () => seedWorld(region),
+        region,
       });
       expect(failures).toEqual([]);
     });

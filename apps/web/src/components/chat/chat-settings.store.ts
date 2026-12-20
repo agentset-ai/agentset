@@ -4,6 +4,7 @@ import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
 
 import type { LLM, RerankingModel } from "@agentset/validation";
+import { normalizeId } from "@agentset/utils";
 import { DEFAULT_LLM, DEFAULT_RERANKER } from "@agentset/validation";
 
 export type ChatMode = "accurate" | "fast";
@@ -39,6 +40,14 @@ export const DEFAULT_CHAT_SETTINGS: NamespaceState = {
   llmModel: DEFAULT_LLM,
 };
 
+/**
+ * Settings are stored per raw namespace id: the dashboard's ids are
+ * prefixed (`ns_…`), settings saved before that are not. The id is
+ * undefined while `useNamespace()` loads.
+ */
+const settingsKey = (namespaceId: string | undefined) =>
+  normalizeId(namespaceId ?? "", "ns_");
+
 const updateNamespace = (
   state: ChatSettings,
   namespaceId: string,
@@ -47,9 +56,9 @@ const updateNamespace = (
   ({
     namespaces: {
       ...state.namespaces,
-      [namespaceId]: {
+      [settingsKey(namespaceId)]: {
         ...DEFAULT_CHAT_SETTINGS,
-        ...state.namespaces[namespaceId],
+        ...state.namespaces[settingsKey(namespaceId)],
         ...(update as NamespaceState),
       },
     },
@@ -169,10 +178,15 @@ export const useChatSettings = create<ChatSettings>()(
   ),
 );
 
+/** The namespace's saved settings, if any. */
+export const getNamespaceChatSettings = (namespaceId: string) =>
+  useChatSettings.getState().namespaces[settingsKey(namespaceId)];
+
 export const useNamespaceChatSettings = (namespaceId: string) => {
   const settings =
-    useChatSettings(useShallow((s) => s.namespaces[namespaceId])) ??
-    DEFAULT_CHAT_SETTINGS;
+    useChatSettings(
+      useShallow((s) => s.namespaces[settingsKey(namespaceId)]),
+    ) ?? DEFAULT_CHAT_SETTINGS;
 
   const _setSettings = useChatSettings((s) => s.setSettings);
 

@@ -6,11 +6,17 @@
  */
 import type { AnyProcedure } from "@orpc/server";
 
-import type { ContractMeta, MemberRole } from "@agentset/api-contract";
+import type {
+  ContractMeta,
+  MemberRole,
+  ProcedureScope,
+} from "@agentset/api-contract";
+import type { Region } from "@agentset/test-utils/region";
 
 import type { Seeder, UserAlias } from "./world";
 import {
   CRAWL_SECRET,
+  DEFAULT_API_KEY,
   PROVIDER_KEY,
   VECTOR_STORE_KEY,
   WEBHOOK_SECRET,
@@ -25,12 +31,18 @@ export interface RowIds {
   namespaceId: string;
   /** The scenario's organization, prefixed. */
   organizationId: string;
+  /** The scenario organization's slug (`organizationSlug` procedures). */
+  organizationSlug: string;
 }
 
 /** How a procedure is authorized; one per procedure of the router. */
 export interface Row {
-  /** `namespace`: acts on `{namespaceId}`; `organization`: on `x-organization-id`. */
-  scope: "namespace" | "organization";
+  /**
+   * `namespace`: acts on `{namespaceId}`; `organization`: on
+   * `x-organization-id`; `organizationSlug`: on `orgSlug` in the input;
+   * `user`: on the signed-in user only (any session may call it).
+   */
+  scope: ProcedureScope;
   /** Must equal the procedure's `meta.minRole` (default `member`). */
   minRole: MemberRole;
   /** A valid input for the world. */
@@ -38,7 +50,9 @@ export interface Row {
   /** Rows the call needs on top of the world. */
   seed?: (seed: Seeder) => Promise<unknown>;
   /** Secrets the output carries for admins and owners (default none). */
-  revealsToAdmins?: readonly "webhookSecret"[];
+  revealsToAdmins?: readonly ("webhookSecret" | "apiKey")[];
+  /** What an authorized caller gets where the procedure is not offered (default ok). */
+  unavailableIn?: Partial<Record<Region, ErrorShape>>;
 }
 
 export type Rows = Record<string, Row>;
@@ -99,14 +113,21 @@ const notFound = (row: Row): ErrorShape => ({
       : "Organization not found",
 });
 
-export const expectedOutcome = (row: Row, scenario: Scenario): Expected => {
+export const expectedOutcome = (
+  row: Row,
+  scenario: Scenario,
+  region: Region = "us",
+): Expected => {
   if (!scenario.user) return UNAUTHORIZED;
-  if (scenario.target === "deleting" && row.scope === "organization") {
+  if (scenario.target === "deleting" && row.scope !== "namespace") {
     return "skip";
   }
+  // no organization to belong to: every signed-in user
+  if (row.scope === "user") return "ok";
   const role = scenario.target === "own" ? ROLE_OF[scenario.user] : undefined;
   if (!role) return notFound(row);
-  return RANK[role] >= RANK[row.minRole] ? "ok" : FORBIDDEN;
+  if (RANK[role] < RANK[row.minRole]) return FORBIDDEN;
+  return row.unavailableIn?.[region] ?? "ok";
 };
 
 const idsFor = (target: Scenario["target"]): RowIds => {
@@ -119,6 +140,8 @@ const idsFor = (target: Scenario["target"]): RowIds => {
   return {
     namespaceId: `ns_${namespace}`,
     organizationId: `org_${organization}`,
+    // the world's slugs are its ids
+    organizationSlug: organization,
   };
 };
 
@@ -138,6 +161,12 @@ export const leaks = (row: Row, role: MemberRole, output: unknown) => {
     !(isAdmin && row.revealsToAdmins?.includes("webhookSecret"))
   ) {
     found.push("webhook secret (RT-S3)");
+  }
+  if (
+    (text.includes(WORLD.apiKey) || text.includes(DEFAULT_API_KEY)) &&
+    !(isAdmin && row.revealsToAdmins?.includes("apiKey"))
+  ) {
+    found.push("raw API key");
   }
   return found;
 };
@@ -204,6 +233,10 @@ export const rowFailures = (procedures: ProcedureEntry[], rows: Rows) => {
         `${path}: row says scope ${row.scope}, meta says ${meta.scope ?? "organization"}`,
       );
     }
+    // every user may call it: it must not name anything to act on
+    if (meta.scope === "user" && procedure["~orpc"].inputSchema) {
+      failures.push(`${path}: user-scoped procedure takes an input`);
+    }
   }
   for (const path of Object.keys(rows)) {
     if (!paths.has(path)) failures.push(`${path}: row without a procedure`);
@@ -224,6 +257,8 @@ export interface MatrixTarget {
   reset: () => Promise<Seeder>;
   /** Run only these procedures (default all). */
   only?: readonly string[];
+  /** The deployment's region, for `unavailableIn` (default us). */
+  region?: Region;
 }
 
 /** Every procedure × scenario; empty when all pass. */
@@ -233,13 +268,14 @@ export const matrixFailures = async ({
   call,
   reset,
   only,
+  region,
 }: MatrixTarget) => {
   const failures: string[] = [];
   for (const { path } of procedures) {
     const row = rows[path];
     if (!row || (only && !only.includes(path))) continue;
     for (const scenario of SCENARIOS) {
-      const expected = expectedOutcome(row, scenario);
+      const expected = expectedOutcome(row, scenario, region);
       if (expected === "skip") continue;
 
       const seed = await reset();

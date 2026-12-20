@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
+import { isNamespaceSlugTaken } from "@/features/namespaces/hooks";
 import { useOrganization } from "@/hooks/use-organization";
 import { useZodForm } from "@/hooks/use-zod-form";
-import { trpcClient } from "@/trpc/react";
 import { z } from "zod/v4";
 
 import { Button } from "@agentset/ui/button";
@@ -17,7 +17,7 @@ import {
 import { Input } from "@agentset/ui/input";
 import { toSlug } from "@agentset/utils";
 
-const createFormSchema = (orgId: string) =>
+const createFormSchema = (organizationId: string) =>
   z.object({
     name: z.string().min(1),
     slug: z
@@ -28,11 +28,7 @@ const createFormSchema = (orgId: string) =>
       .refine(
         async (value) => {
           if (value === "") return false;
-          const result = await trpcClient.namespace.checkSlug.query({
-            slug: value,
-            orgId,
-          });
-          return !result;
+          return !(await isNamespaceSlugTaken({ organizationId, slug: value }));
         },
         { message: "Slug is already taken" },
       ),

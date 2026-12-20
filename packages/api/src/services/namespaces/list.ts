@@ -12,3 +12,14 @@ export const listNamespaces = ({
     where: { organizationId, status: NamespaceStatus.ACTIVE },
     orderBy: { createdAt: "asc" },
   });
+
+/** The dashboard's list: ACTIVE namespaces, newest first (RT-C1). */
+export const listDashboardNamespaces = ({
+  organizationId,
+}: {
+  organizationId: string;
+}): Promise<Namespace[]> =>
+  db.namespace.findMany({
+    where: { organizationId, status: NamespaceStatus.ACTIVE },
+    orderBy: { createdAt: "desc" },
+  });

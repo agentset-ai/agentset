@@ -1,8 +1,8 @@
+import { useOrganizationMembersCache } from "@/features/organizations/hooks";
 import { useOrganization } from "@/hooks/use-organization";
 import { logEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@agentset/ui/button";
@@ -13,8 +13,7 @@ export const RevokeInvitationButton = ({
   invitationId: string;
 }) => {
   const { id } = useOrganization();
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
+  const membersCache = useOrganizationMembersCache(id);
 
   const { mutateAsync: revokeInvitation, isPending: isRevoking } = useMutation({
     mutationFn: async () => {
@@ -24,20 +23,11 @@ export const RevokeInvitationButton = ({
       });
     },
     onSuccess: (data) => {
-      const queryFilter = trpc.organization.members.queryFilter({
-        organizationId: id,
-      });
-
-      queryClient.setQueryData(queryFilter.queryKey, (old) => {
-        if (!old) return old;
-
-        return {
-          ...old,
-          invitations: old.invitations.filter((inv) => inv.id !== data.id),
-        };
-      });
-
-      void queryClient.invalidateQueries(queryFilter);
+      membersCache.update((old) => ({
+        ...old,
+        invitations: old.invitations.filter((inv) => inv.id !== data.id),
+      }));
+      void membersCache.invalidate();
       toast.success("Invitation revoked successfully");
     },
   });

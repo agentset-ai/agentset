@@ -48,6 +48,37 @@ const NEXT_SERVER_CODE = [
   "src/server/**",
 ];
 
+// Components reach the API through their feature's hooks
+// (src/features/<feature>/hooks.ts), never the tRPC or oRPC clients.
+const apiClients = {
+  group: ["@/trpc", "@/trpc/*", "@/lib/orpc", "@/lib/orpc-provider"],
+  message:
+    "Call the API through the feature's hooks (src/features/<feature>/hooks.ts).",
+};
+
+// Components of the dashboard features still on tRPC (L2-13: documents,
+// uploads, hosting, domains; L2-14: billing, webhooks). Each of those PRs
+// moves its calls into hooks and drops its files from this list.
+const LEGACY_API_CALLERS = [
+  "src/components/webhooks/add-edit-webhook-form.tsx",
+  "src/components/webhooks/send-test-webhook-modal.tsx",
+  "src/components/webhooks/webhook-events.tsx",
+  "src/components/webhooks/webhook-header.tsx",
+  "src/features/billing/components/invoices-page.tsx",
+  "src/features/billing/components/payment-methods/index.tsx",
+  "src/features/billing/components/upgrade/upgrade-button.tsx",
+  "src/features/billing/components/usage/subscription-menu.tsx",
+  "src/features/documents/components/actions.tsx",
+  "src/features/documents/components/chunks-drawer.tsx",
+  "src/features/documents/components/config-modal.tsx",
+  "src/features/documents/components/document-actions.tsx",
+  "src/features/documents/components/ingest-modal/index.tsx",
+  "src/features/hosting/components/domain-card/index.tsx",
+  "src/features/hosting/components/empty-state.tsx",
+  "src/features/hosting/components/hosting-page.tsx",
+  "src/features/webhooks/components/edit-webhook-page.tsx",
+];
+
 /** @type {import('typescript-eslint').Config} */
 export default [
   {
@@ -87,6 +118,28 @@ export default [
           paths: [processEnv, nextCache],
           patterns: [{ group: NEXT, message: navigationMessage }],
         },
+      ],
+    },
+  },
+  {
+    // a rule of its own, so it stacks with the no-restricted-imports above
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: [
+      "src/features/*/hooks.ts",
+      "src/features/*/hooks/**",
+      "src/hooks/**",
+      "src/lib/orpc.ts",
+      "src/lib/orpc-provider.tsx",
+      "src/trpc/**",
+      "src/server/**",
+      "src/app/providers.tsx",
+      "src/app/api/**",
+      ...LEGACY_API_CALLERS,
+    ],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        { patterns: [apiClients] },
       ],
     },
   },

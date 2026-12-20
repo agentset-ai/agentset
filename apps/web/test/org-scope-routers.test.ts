@@ -277,8 +277,6 @@ const load = async (role: Role | null) => {
     billing: (await import("@/server/api/routers/billing")).billingRouter,
     domain: (await import("@/server/api/routers/domains")).domainsRouter,
     hosting: (await import("@/server/api/routers/hosting")).hostingRouter,
-    namespace: (await import("@/server/api/routers/namespaces"))
-      .namespaceRouter,
     webhook: (await import("@/server/api/routers/webhooks")).webhooksRouter,
   });
   const caller = createCallerFactory(router)({
@@ -367,26 +365,6 @@ describe("webhook.get", () => {
       );
     },
   );
-});
-
-describe("namespace.checkSlug", () => {
-  it("answers for members", async () => {
-    const { caller, db } = await load("member");
-
-    await expect(
-      caller.namespace.checkSlug({ orgId: ORG_ID, slug: "docs" }),
-    ).resolves.toBe(false);
-    expect(db.namespace.findUnique).toHaveBeenCalled();
-  });
-
-  it("rejects users outside the organization", async () => {
-    const { caller, db } = await load(null);
-
-    await expect(
-      caller.namespace.checkSlug({ orgId: ORG_ID, slug: "docs" }),
-    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-    expect(db.namespace.findUnique).not.toHaveBeenCalled();
-  });
 });
 
 describe("hosting", () => {

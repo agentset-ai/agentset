@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { useOrganization } from "@/hooks/use-organization";
+import {
+  useOrganization,
+  useOrganizationMembers,
+} from "@/features/organizations/hooks";
 import { useSession } from "@/hooks/use-session";
-import { useTRPC } from "@/trpc/react";
-import { useQuery } from "@tanstack/react-query";
 
 import { CopyButton } from "@agentset/ui/copy-button";
 import { DataWrapper } from "@agentset/ui/data-wrapper";
@@ -17,12 +18,8 @@ import { RevokeInvitationButton } from "./revoke-invitation";
 export default function TeamSettingsPage() {
   const organization = useOrganization();
   const { session } = useSession();
-  const trpc = useTRPC();
-
-  const { data, isLoading: membersLoading } = useQuery(
-    trpc.organization.members.queryOptions({
-      organizationId: organization.id,
-    }),
+  const { data, isLoading: membersLoading } = useOrganizationMembers(
+    organization.id,
   );
 
   const currentMember =
@@ -32,7 +29,7 @@ export default function TeamSettingsPage() {
   const sortedMembers = useMemo(() => {
     if (!data?.members) return [];
 
-    return data.members.sort((a, b) => {
+    return [...data.members].sort((a, b) => {
       if (a.role === "owner") return -1;
       if (b.role === "owner") return 1;
 

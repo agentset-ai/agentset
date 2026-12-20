@@ -14,3 +14,35 @@ export const toNamespaceOutput = <T extends Namespace>(namespace: T): T =>
     id: prefixId(namespace.id, "ns_"),
     organizationId: prefixId(namespace.organizationId, "org_"),
   });
+
+/**
+ * A namespace as the dashboard lists and shows it (RT-C1): the public
+ * fields (prefixed ids, masked configs) and the stats the pages read.
+ */
+export const toDashboardNamespace = (namespace: Namespace) => {
+  const {
+    id,
+    name,
+    slug,
+    organizationId,
+    createdAt,
+    embeddingConfig,
+    vectorStoreConfig,
+  } = toNamespaceOutput(namespace);
+  return {
+    id,
+    name,
+    slug,
+    organizationId,
+    createdAt,
+    embeddingConfig,
+    vectorStoreConfig,
+    demoId: namespace.demoId,
+    totalIngestJobs: namespace.totalIngestJobs,
+    totalDocuments: namespace.totalDocuments,
+    totalPages: namespace.totalPages,
+    totalPlaygroundUsage: namespace.totalPlaygroundUsage,
+  };
+};
+
+export type DashboardNamespace = ReturnType<typeof toDashboardNamespace>;

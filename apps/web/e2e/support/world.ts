@@ -107,6 +107,24 @@ export const addMember = (
     ...member,
   });
 
+export const createInvitation = (
+  client: pg.Pool,
+  invitation: {
+    id: string;
+    organizationId: string;
+    email: string;
+    inviterId: string;
+    role?: string;
+  },
+) =>
+  insertRow(client, "invitation", {
+    role: "member",
+    status: "pending",
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    createdAt: now(),
+    ...invitation,
+  });
+
 export const createApiKey = async (
   client: pg.Pool,
   key: { organizationId: string; key?: string; label?: string },
