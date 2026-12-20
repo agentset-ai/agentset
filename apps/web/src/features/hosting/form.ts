@@ -9,12 +9,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod/v4";
 
-import {
-  DEFAULT_LLM,
-  DEFAULT_RERANKER,
-  llmSchema,
-  rerankerSchema,
-} from "@agentset/validation";
+import { llmSchema, rerankerSchema } from "@agentset/validation";
 
 import type { HostingData } from "./hooks";
 import { useUpdateHosting } from "./hooks";
@@ -93,15 +88,16 @@ export function useHostingForm(data: HostingData) {
       welcomeMessage: data.welcomeMessage || "",
       citationMetadataPath: data.citationMetadataPath || "",
       searchEnabled: data.searchEnabled,
-      rerankModel: data.rerankConfig?.model ?? DEFAULT_RERANKER,
-      rerankLimit: data.rerankConfig?.limit ?? 15,
-      llmModel: data.llmConfig?.model ?? DEFAULT_LLM,
+      // the public schema fills in the default models (RT-C14)
+      rerankModel: data.rerankConfig.model,
+      rerankLimit: data.rerankConfig.limit,
+      llmModel: data.llmConfig.model,
       topK: data.topK,
     },
   });
 
   const onSubmit = async (newData: HostingFormValues) => {
-    await updateHosting({
+    const saved = await updateHosting({
       title: newData.title,
       slug: newData.slug,
       logo: data.logo === newData.logo ? undefined : newData.logo,
@@ -124,7 +120,7 @@ export function useHostingForm(data: HostingData) {
     });
 
     // Reset form state to mark as clean after successful save
-    form.reset(newData);
+    if (saved) form.reset(newData);
   };
 
   return {

@@ -1,9 +1,11 @@
 "use client";
 
-import type { RouterOutputs } from "@/trpc/react";
+import type { orpcClient } from "@/lib/orpc";
+import type { InferClientOutputs } from "@orpc/client";
 import type { z } from "zod/v4";
 import { useNamespace } from "@/hooks/use-namespace";
-import { useTRPC } from "@/trpc/react";
+import { isORPCErrorCode } from "@/lib/orpc";
+import { useORPC } from "@/lib/orpc-provider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { updateHostingSchema } from "@agentset/api-contract/schemas/hosting";
@@ -13,33 +15,54 @@ interface Callbacks<T = void> {
   onError: (error: { message: string }) => void;
 }
 
-/** The namespace's hosting configuration, as the dashboard shows it. */
-export type HostingData = NonNullable<RouterOutputs["hosting"]["get"]>;
+type Outputs = InferClientOutputs<typeof orpcClient>;
+
+/**
+ * The namespace's hosting configuration (the public schema: no id, no
+ * domain, RT-C14).
+ */
+export type HostingData = Outputs["public"]["hosting"]["get"];
 
 type UpdateHostingInput = z.input<typeof updateHostingSchema>;
 
-/** The hosting of the namespace (`useNamespace()`); `data` null when not enabled. */
+const useHostingKey = () => {
+  const namespace = useNamespace();
+  const orpc = useORPC();
+  return orpc.public.hosting.get.queryKey({
+    input: { namespaceId: namespace.id },
+  });
+};
+
+/**
+ * The hosting of the namespace (`useNamespace()`). Not enabled answers 404:
+ * `isNotFound`, the empty state (RT-C14).
+ */
 export function useHosting() {
   const namespace = useNamespace();
-  const trpc = useTRPC();
-  const { data, isLoading } = useQuery(
-    trpc.hosting.get.queryOptions({ namespaceId: namespace.id }),
+  const orpc = useORPC();
+  const { data, isLoading, error } = useQuery(
+    orpc.public.hosting.get.queryOptions({
+      input: { namespaceId: namespace.id },
+    }),
   );
-  return { data: data ?? null, isLoading };
+  return {
+    data,
+    isLoading,
+    isNotFound: isORPCErrorCode(error, "not_found"),
+    error,
+  };
 }
 
 /** Enables hosting for the namespace (admins); the hosting query gets it. */
 export function useEnableHosting({ onSuccess, onError }: Callbacks) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const queryClient = useQueryClient();
+  const queryKey = useHostingKey();
   const { mutate, isPending } = useMutation(
-    trpc.hosting.enable.mutationOptions({
+    orpc.public.hosting.enable.mutationOptions({
       onSuccess: (hosting) => {
-        queryClient.setQueryData(
-          trpc.hosting.get.queryKey({ namespaceId: namespace.id }),
-          () => ({ ...hosting, domain: null }),
-        );
+        queryClient.setQueryData(queryKey, hosting);
         onSuccess();
       },
       onError,
@@ -51,24 +74,23 @@ export function useEnableHosting({ onSuccess, onError }: Callbacks) {
   };
 }
 
-/** Saves the hosting configuration (admins); the hosting query refetches. */
+/**
+ * Saves the hosting configuration (admins); the hosting query refetches.
+ * Resolves whether it saved: a refusal goes to `onError`, never rejects.
+ */
 export function useUpdateHosting({
   onSuccess,
   onError,
-}: Callbacks<RouterOutputs["hosting"]["update"]>) {
+}: Callbacks<HostingData>) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const queryClient = useQueryClient();
-  const queryKey = trpc.hosting.get.queryKey({ namespaceId: namespace.id });
+  const queryKey = useHostingKey();
   const { mutateAsync, isPending } = useMutation(
-    trpc.hosting.update.mutationOptions({
+    orpc.public.hosting.update.mutationOptions({
       onSuccess: (result) => {
         onSuccess(result);
-        queryClient.setQueryData(queryKey, (old) => ({
-          ...(old ?? {}),
-          ...result,
-          domain: old?.domain || null,
-        }));
+        queryClient.setQueryData(queryKey, result);
         void queryClient.invalidateQueries({ queryKey });
       },
       onError,
@@ -76,22 +98,51 @@ export function useUpdateHosting({
   );
   return {
     updateHosting: (input: UpdateHostingInput) =>
-      mutateAsync({ ...input, namespaceId: namespace.id }),
+      mutateAsync({ ...input, namespaceId: namespace.id }).then(
+        () => true,
+        () => false,
+      ),
     isPending,
   };
 }
 
-/** The custom domain's status with Vercel, checked every 20 seconds. */
+/** The hosting's custom domain, or null (I22). */
+export function useHostingDomain() {
+  const namespace = useNamespace();
+  const orpc = useORPC();
+  const { data, isLoading } = useQuery(
+    orpc.internal.domains.get.queryOptions({
+      input: { namespaceId: namespace.id },
+    }),
+  );
+  return { domain: data ?? null, isLoading };
+}
+
+/** Refetches the hosting's domain (I22) after it changed. */
+const useInvalidateDomain = () => {
+  const namespace = useNamespace();
+  const orpc = useORPC();
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.invalidateQueries({
+      queryKey: orpc.internal.domains.get.key({
+        input: { namespaceId: namespace.id },
+      }),
+    });
+};
+
+/**
+ * The custom domain's status with Vercel, checked every 20 seconds (I21;
+ * verifies a pending domain on the way).
+ */
 export function useDomainStatus() {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const namespace = useNamespace();
   const { data, isFetching, refetch } = useQuery(
-    trpc.domain.checkStatus.queryOptions(
-      { namespaceId: namespace.id },
-      {
-        refetchInterval: 20000,
-      },
-    ),
+    orpc.internal.domains.checkStatus.queryOptions({
+      input: { namespaceId: namespace.id },
+      refetchInterval: 20000,
+    }),
   );
 
   return {
@@ -103,15 +154,22 @@ export function useDomainStatus() {
   };
 }
 
-/** Sets the hosting's custom domain (admins). */
+/** Sets the hosting's custom domain (admins, I20). */
 export function useAddDomain({
   onSuccess,
   onError,
 }: Callbacks<{ slug: string }>) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const namespace = useNamespace();
+  const invalidateDomain = useInvalidateDomain();
   const { mutate, isPending } = useMutation(
-    trpc.domain.add.mutationOptions({ onSuccess, onError }),
+    orpc.internal.domains.add.mutationOptions({
+      onSuccess: (domain) => {
+        void invalidateDomain();
+        onSuccess(domain);
+      },
+      onError,
+    }),
   );
   return {
     addDomain: (domain: string) =>
@@ -120,19 +178,18 @@ export function useAddDomain({
   };
 }
 
-/** Removes the hosting's custom domain (admins); the hosting query refetches. */
-export function useRemoveDomain({ onSuccess }: Pick<Callbacks, "onSuccess">) {
+/** Removes the hosting's custom domain (admins, I23). */
+export function useRemoveDomain({ onSuccess, onError }: Callbacks) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
+  const orpc = useORPC();
+  const invalidateDomain = useInvalidateDomain();
   const { mutate, isPending } = useMutation(
-    trpc.domain.remove.mutationOptions({
+    orpc.internal.domains.remove.mutationOptions({
       onSuccess: () => {
-        void queryClient.invalidateQueries(
-          trpc.hosting.get.queryOptions({ namespaceId: namespace.id }),
-        );
+        void invalidateDomain();
         onSuccess();
       },
+      onError,
     }),
   );
   return {

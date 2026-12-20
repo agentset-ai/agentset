@@ -7,14 +7,19 @@ import { EmptyState } from "./empty-state";
 import { HostingLayout } from "./hosting-layout";
 
 export default function HostingPageClient() {
-  const { data, isLoading } = useHosting();
+  const { data, isLoading, isNotFound, error } = useHosting();
 
   if (isLoading) {
     return <LoadingSkeleton />;
   }
 
-  if (!data) {
+  // not enabled yet (RT-C14)
+  if (isNotFound) {
     return <EmptyState />;
+  }
+
+  if (!data) {
+    return <p className="text-sm text-destructive">{error?.message}</p>;
   }
 
   return <HostingLayout data={data} />;

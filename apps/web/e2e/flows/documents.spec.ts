@@ -1,6 +1,7 @@
 /**
  * Documents and ingest jobs in the dashboard: ingest text, read the job's
- * config, re-ingest and delete the job; the documents list with the file's
+ * config, re-ingest and delete the job; a refused ingest's reason (RT-C7);
+ * the documents list with the file's
  * properties, a job's documents, the chunks drawer, file downloads and
  * deletes. The worker is not part of e2e: jobs stay queued, documents are
  * seeded.
@@ -111,6 +112,46 @@ test("ingest text, read the job's config, re-ingest and delete the job @namespac
       fakes.runs({ taskId: "delete-ingest-job", contains: jobId }),
     ),
   ).toHaveLength(1);
+  expect(pageErrors).toEqual([]);
+});
+
+test("an ingest refused for the plan's pages toasts the reason @namespace", async ({
+  page,
+  tenant,
+  loginAs,
+  pageErrors,
+}) => {
+  const setOrganization = (totalPages: number) =>
+    getPool().query(
+      `update organization set plan = 'free', "pagesLimit" = 10, "totalPages" = $2 where id = $1`,
+      [tenant.organizationId, totalPages],
+    );
+  await setOrganization(0);
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+
+  await page.goto(
+    `/${tenant.organizationSlug}/${tenant.namespaceSlug}/documents`,
+  );
+  await page.getByRole("button", { name: "Ingest", exact: true }).click();
+  const ingest = page.getByRole("dialog");
+  await ingest.getByRole("tab", { name: "Text" }).click();
+  await ingest.getByLabel("File Name").fill("over-the-limit.txt");
+  await ingest.getByRole("textbox", { name: "Text" }).fill("Over the limit");
+  // the limit is reached after the page loaded its organization
+  await setOrganization(10);
+  await ingest.getByRole("button", { name: "Ingest", exact: true }).click();
+
+  await expect(
+    page.getByText(/reached your\s+limit of 10 pages on the Free plan/),
+  ).toBeVisible();
+  await expect(ingest).toBeVisible();
+  const { rows } = await getPool().query(
+    `select id from ingest_job where "namespaceId" = $1`,
+    [tenant.namespaceId],
+  );
+  expect(rows).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
 

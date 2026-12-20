@@ -24,8 +24,9 @@ import {
 
 test.skip(target === "start", "dashboard (L3-08) and APIs (L3-05) on Start");
 
-/** What a member gets on an admin-only hosting change. */
-const MEMBER_REFUSED = "Namespace not found or you don't have access to it";
+/** What a member gets on an admin-only hosting or domain change (S4). */
+const MEMBER_REFUSED =
+  "You don't have permission to do this in this organization.";
 
 test("enable hosting in the dashboard and open it by path @hosting", async ({
   page,
@@ -120,7 +121,7 @@ test("add, check and remove a custom domain @hosting", async ({
   expect(pageErrors).toEqual([]);
 });
 
-test("members see the hosting but only admins enable or change it @hosting", async ({
+test("members see the hosting but only admins enable or change it, or its domain @hosting", async ({
   page,
   tenant,
   loginAs,
@@ -165,8 +166,20 @@ test("members see the hosting but only admins enable or change it @hosting", asy
   await page.getByRole("button", { name: "Save Changes" }).click();
   await expect(page.getByText(MEMBER_REFUSED)).toBeVisible();
   expect(await hostings()).toEqual([{ title: "Set by an admin" }]);
-  // legacy: the refused save also rejects unhandled in the page
-  await expect.poll(() => pageErrors).toEqual([MEMBER_REFUSED]);
+
+  // nor set a custom domain
+  await page.getByRole("tab", { name: "Advanced" }).click();
+  await page.getByPlaceholder("example.com").fill(`m-${tenant.id}.e2e.test`);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(MEMBER_REFUSED).last()).toBeVisible();
+  expect(
+    (
+      await getPool().query(`select id from "Domain" where "hostingId" = $1`, [
+        `h${tenant.id}`,
+      ])
+    ).rows,
+  ).toEqual([]);
+  expect(pageErrors).toEqual([]);
 });
 
 test("chat on a custom domain answers with the mock model @hosting", async ({

@@ -1,10 +1,13 @@
 "use client";
 
+import type { orpcClient } from "@/lib/orpc";
+import type { InferClientOutputs } from "@orpc/client";
 import { useState } from "react";
 import { useCursorPagination } from "@/hooks/use-cursor-pagination";
 import { useNamespace } from "@/hooks/use-namespace";
 import { logEvent } from "@/lib/analytics";
-import { trpcClient, useTRPC } from "@/trpc/react";
+import { useORPC } from "@/lib/orpc-provider";
+import { ORPCError } from "@orpc/client";
 import {
   keepPreviousData,
   useIsMutating,
@@ -12,13 +15,20 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { TRPCClientError } from "@trpc/client";
 import { toast } from "sonner";
 
 import type { ChunksFile } from "@agentset/engine";
 import type { IngestJobConfig, IngestJobPayload } from "@agentset/validation";
 import { DocumentStatus, IngestJobStatus } from "@agentset/db/browser";
 import { capitalize } from "@agentset/utils";
+
+type Outputs = InferClientOutputs<typeof orpcClient>["public"];
+
+/** A job as the jobs table lists it (`job_` id, the public schema). */
+export type IngestJobRow = Outputs["ingestJobs"]["list"]["data"][number];
+
+/** A document as the documents table lists it (`doc_` id, the public schema). */
+export type DocumentRow = Outputs["documents"]["list"]["data"][number];
 
 interface Callbacks<T = void> {
   onSuccess: (result: T) => void;
@@ -45,32 +55,39 @@ const PENDING_STATUSES: IngestJobStatus[] = [
   IngestJobStatus.CANCELLING,
 ];
 
-/** Every cached page of the namespace's ingest jobs, refetched. */
+/**
+ * Every cached page of the namespace's ingest jobs, refetched (the key
+ * matches the lists' `namespaceId` form: `useNamespace().id`).
+ */
 const useInvalidateJobs = () => {
   const namespace = useNamespace();
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const queryClient = useQueryClient();
   return () =>
-    queryClient.invalidateQueries(
-      trpc.ingestJob.all.queryFilter({ namespaceId: namespace.id }),
-    );
+    queryClient.invalidateQueries({
+      queryKey: orpc.public.ingestJobs.list.key({
+        input: { namespaceId: namespace.id },
+      }),
+    });
 };
 
 /** Every cached page of the namespace's documents, refetched. */
 const useInvalidateDocuments = () => {
   const namespace = useNamespace();
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const queryClient = useQueryClient();
   return () =>
-    queryClient.invalidateQueries(
-      trpc.document.all.queryFilter({ namespaceId: namespace.id }),
-    );
+    queryClient.invalidateQueries({
+      queryKey: orpc.public.documents.list.key({
+        input: { namespaceId: namespace.id },
+      }),
+    });
 };
 
 /** A page of the namespace's documents (of one job with `jobId`), by status. */
 export function useDocuments(jobId?: string, enabled = true) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const [statuses, _setStatuses] = useState<DocumentStatus[]>([]);
   const {
     cursor,
@@ -82,20 +99,18 @@ export function useDocuments(jobId?: string, enabled = true) {
   } = useCursorPagination();
 
   const { isLoading, data, refetch, isFetching } = useQuery(
-    trpc.document.all.queryOptions(
-      {
+    orpc.public.documents.list.queryOptions({
+      input: {
         namespaceId: namespace.id,
         ingestJobId: jobId,
         statuses: statuses.length > 0 ? statuses.join(",") : undefined,
         cursor,
         cursorDirection,
       },
-      {
-        placeholderData: keepPreviousData,
-        refetchInterval: 15_000, // Refetch every 15 seconds
-        enabled,
-      },
-    ),
+      placeholderData: keepPreviousData,
+      refetchInterval: 15_000, // Refetch every 15 seconds
+      enabled,
+    }),
   );
 
   const setStatuses = (statuses: DocumentStatus[]) => {
@@ -122,7 +137,7 @@ export function useDocuments(jobId?: string, enabled = true) {
 /** A page of the namespace's ingest jobs, by status. */
 export function useJobs(enabled: boolean) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const [statuses, _setStatuses] = useState<IngestJobStatus[]>([]);
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
   const {
@@ -135,19 +150,17 @@ export function useJobs(enabled: boolean) {
   } = useCursorPagination();
 
   const { isLoading, data, refetch, isFetching } = useQuery(
-    trpc.ingestJob.all.queryOptions(
-      {
+    orpc.public.ingestJobs.list.queryOptions({
+      input: {
         namespaceId: namespace.id,
         statuses: statuses.length > 0 ? statuses.join(",") : undefined,
         cursor,
         cursorDirection,
       },
-      {
-        enabled,
-        refetchInterval: 15_000, // Refetch every 15 seconds
-        placeholderData: keepPreviousData,
-      },
-    ),
+      enabled,
+      refetchInterval: 15_000, // Refetch every 15 seconds
+      placeholderData: keepPreviousData,
+    }),
   );
 
   const setStatuses = (statuses: IngestJobStatus[]) => {
@@ -176,23 +189,21 @@ export function useJobs(enabled: boolean) {
 /** Whether any of the namespace's jobs is still queued or running. */
 export function useHasPendingJobs(enabled: boolean) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { data } = useQuery(
-    trpc.ingestJob.all.queryOptions(
-      {
+    orpc.public.ingestJobs.list.queryOptions({
+      input: {
         namespaceId: namespace.id,
         statuses: PENDING_STATUSES.join(","),
         perPage: 1,
       },
-      {
-        enabled,
-        refetchInterval: 15_000, // Refetch every 15 seconds
-        placeholderData: keepPreviousData,
-      },
-    ),
+      enabled,
+      refetchInterval: 15_000, // Refetch every 15 seconds
+      placeholderData: keepPreviousData,
+    }),
   );
 
-  return data ? data.records.length > 0 : false;
+  return data ? data.data.length > 0 : false;
 }
 
 /** Analytics event data from the job's config. */
@@ -224,18 +235,21 @@ interface UseIngestOptions {
   extraAnalytics?: (values: unknown) => Record<string, unknown>;
 }
 
-/** Creates an ingest job in the namespace; the job lists refetch. */
+/**
+ * Creates an ingest job in the namespace; the job lists refetch. A refusal
+ * (over the plan's pages, RT-C7) toasts its message.
+ */
 export function useIngest({
   type,
   onSuccess,
   extraAnalytics,
 }: UseIngestOptions) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const invalidateJobs = useInvalidateJobs();
 
   const mutation = useMutation(
-    trpc.ingestJob.ingest.mutationOptions({
+    orpc.public.ingestJobs.create.mutationOptions({
       onSuccess: (job) => {
         logEvent(
           "document_ingested",
@@ -249,6 +263,9 @@ export function useIngest({
         void invalidateJobs();
         onSuccess();
       },
+      onError: (error) => {
+        toast.error(error.message);
+      },
     }),
   );
 
@@ -260,21 +277,24 @@ export function useIngest({
 
 /** Whether an ingest job is being created. */
 export function useIsIngesting() {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   return (
-    useIsMutating({ mutationKey: trpc.ingestJob.ingest.mutationKey() }) > 0
+    useIsMutating({
+      mutationKey: orpc.public.ingestJobs.create.mutationKey(),
+    }) > 0
   );
 }
 
-/** The config an ingest job was created with, once `enabled`. */
+/** The config an ingest job was created with, once `enabled` (RT-C9). */
 export function useJobConfig(jobId: string, enabled: boolean) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const namespace = useNamespace();
   const { data, isLoading } = useQuery(
-    trpc.ingestJob.getConfig.queryOptions(
-      { jobId, namespaceId: namespace.id },
-      { enabled },
-    ),
+    orpc.public.ingestJobs.get.queryOptions({
+      input: { jobId, namespaceId: namespace.id },
+      select: (job) => job.config,
+      enabled,
+    }),
   );
   return { config: data, isLoading };
 }
@@ -282,10 +302,10 @@ export function useJobConfig(jobId: string, enabled: boolean) {
 /** Queues an ingest job's deletion; the job lists refetch. */
 export function useDeleteJob({ onSuccess, onError }: Callbacks) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const invalidateJobs = useInvalidateJobs();
   const { mutate, isPending } = useMutation(
-    trpc.ingestJob.delete.mutationOptions({
+    orpc.public.ingestJobs.delete.mutationOptions({
       onSuccess: () => {
         onSuccess();
         void invalidateJobs();
@@ -302,10 +322,10 @@ export function useDeleteJob({ onSuccess, onError }: Callbacks) {
 /** Re-runs an ingest job; the job lists refetch. */
 export function useReIngestJob({ onSuccess, onError }: Callbacks) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const invalidateJobs = useInvalidateJobs();
   const { mutate, isPending } = useMutation(
-    trpc.ingestJob.reIngest.mutationOptions({
+    orpc.public.ingestJobs.reIngest.mutationOptions({
       onSuccess: () => {
         onSuccess();
         void invalidateJobs();
@@ -323,10 +343,10 @@ export function useReIngestJob({ onSuccess, onError }: Callbacks) {
 /** Queues a document's deletion; the document lists refetch. */
 export function useDeleteDocument({ onSuccess, onError }: Callbacks) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const invalidateDocuments = useInvalidateDocuments();
   const { mutate, isPending } = useMutation(
-    trpc.document.delete.mutationOptions({
+    orpc.public.documents.delete.mutationOptions({
       onSuccess: () => {
         onSuccess();
         void invalidateDocuments();
@@ -347,9 +367,12 @@ export function useFileDownloadUrl({
   onError,
 }: Callbacks<{ url: string }>) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { mutate, isPending } = useMutation(
-    trpc.document.getFileDownloadUrl.mutationOptions({ onSuccess, onError }),
+    orpc.public.documents.getFileDownloadUrl.mutationOptions({
+      onSuccess,
+      onError,
+    }),
   );
   return {
     getDownloadUrl: (documentId: string) =>
@@ -361,15 +384,13 @@ export function useFileDownloadUrl({
 /** A completed document's chunks file, once `enabled`. */
 export function useDocumentChunks(documentId: string, enabled: boolean) {
   const namespace = useNamespace();
+  const orpc = useORPC();
   return useQuery({
     queryKey: ["document-chunks", namespace.id, documentId],
     queryFn: async () => {
       // First fetch the presigned URL
-      const urlResponse = await trpcClient.document.getChunksDownloadUrl.mutate(
-        {
-          documentId,
-          namespaceId: namespace.id,
-        },
+      const urlResponse = await orpc.public.documents.getChunksDownloadUrl.call(
+        { documentId, namespaceId: namespace.id },
       );
 
       if (!urlResponse.url) {
@@ -430,11 +451,14 @@ const uploadWithProgress = (
   });
 };
 
-/** Uploads files into the namespace through presigned PUTs, with progress. */
+/**
+ * Uploads files into the namespace through presigned PUTs, with progress.
+ * A refused presign (too large for the plan: 429, RT-C13) toasts its message.
+ */
 export function useUploadFiles({ namespaceId }: { namespaceId: string }) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { mutateAsync: getPresignedUrls } = useMutation(
-    trpc.upload.getPresignedUrls.mutationOptions(),
+    orpc.public.uploads.createBatch.mutationOptions(),
   );
 
   const [uploadedFiles, setUploadedFiles] = useState<
@@ -475,9 +499,7 @@ export function useUploadFiles({ namespaceId }: { namespaceId: string }) {
       );
     } catch (error) {
       toast.error(
-        error instanceof TRPCClientError
-          ? error.message
-          : "Failed to upload file!",
+        error instanceof ORPCError ? error.message : "Failed to upload file!",
       );
     } finally {
       setProgresses({});

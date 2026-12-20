@@ -218,6 +218,9 @@ const DomainControls = ({
       toast.success("Domain removed successfully");
       onRemove();
     },
+    onError: (error) => {
+      toast.error(error.message);
+    },
   });
 
   return (

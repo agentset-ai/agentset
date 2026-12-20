@@ -60,7 +60,7 @@ export function HostingTabs({ form, data, onTabChange }: HostingTabsProps) {
         </TabsContent>
 
         <TabsContent value="other" className="mt-0">
-          <ConnectivityTab form={form} data={data} />
+          <ConnectivityTab form={form} />
         </TabsContent>
       </div>
     </Tabs>
