@@ -1,12 +1,11 @@
 "use client";
 
 import type { ComponentProps } from "react";
+import { useUpgradePlan } from "@/features/billing/hooks";
 import { useOrganization } from "@/hooks/use-organization";
 import { logEvent } from "@/lib/analytics";
 import { usePathname, useSearchParams } from "@/lib/navigation";
 import { getBaseUrl } from "@/lib/utils";
-import { useTRPC } from "@/trpc/react";
-import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { getStripe } from "@agentset/stripe/client";
@@ -25,24 +24,22 @@ export function UpgradePlanButton({
 } & Partial<ComponentProps<typeof Button>>) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const trpc = useTRPC();
   const organization = useOrganization();
 
-  const { mutateAsync, isPending } = useMutation(
-    trpc.billing.upgrade.mutationOptions({
-      onSuccess: async (data) => {
-        if (data.url) {
-          window.location.assign(data.url);
-        } else if (data.sessionId) {
-          const stripe = await getStripe();
-          void stripe?.redirectToCheckout({ sessionId: data.sessionId });
-        }
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const { upgrade, isPending } = useUpgradePlan(organization.id, {
+    onSuccess: ({ url, sessionId }) => {
+      if (url) {
+        window.location.assign(url);
+      } else if (sessionId) {
+        void getStripe().then((stripe) =>
+          stripe?.redirectToCheckout({ sessionId }),
+        );
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
 
   const selectedPlan = (SELF_SERVE_PAID_PLANS.find(
     (p) => p.name.toLowerCase() === plan.toLowerCase(),
@@ -51,7 +48,7 @@ export function UpgradePlanButton({
   const queryString = searchParams.toString();
   const isCurrentPlan = organization.plan === selectedPlan.name.toLowerCase();
 
-  const onClick = async () => {
+  const onClick = () => {
     logEvent(
       "billing_upgrade_clicked",
       {
@@ -62,9 +59,8 @@ export function UpgradePlanButton({
       { sendInstantly: true },
     );
 
-    await mutateAsync({
-      orgId: organization.id,
-      plan: plan as any,
+    upgrade({
+      plan: plan as "free" | "pro",
       period,
       baseUrl: `${getBaseUrl()}${pathname}${queryString.length > 0 ? `?${queryString}` : ""}`,
     });

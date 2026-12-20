@@ -129,6 +129,7 @@
         "@agentset/jobs": "workspace:*",
         "@agentset/storage": "workspace:*",
         "@agentset/stripe": "workspace:*",
+        "@agentset/tinybird": "workspace:*",
         "@agentset/utils": "workspace:*",
         "@agentset/validation": "workspace:*",
         "@agentset/webhooks": "workspace:*",

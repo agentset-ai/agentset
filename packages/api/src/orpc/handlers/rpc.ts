@@ -15,6 +15,11 @@ export interface RpcHandlerOptions {
    * custom domains) gets the JSON 404 of an unknown route.
    */
   isAppHost: (host: string) => boolean;
+  /**
+   * The dashboard's base URL (`context.appBaseUrl`): Stripe return URLs
+   * are built on it, and a return URL elsewhere is replaced (S-7).
+   */
+  appBaseUrl: () => string;
 }
 
 export interface RpcRequestOptions {
@@ -70,7 +75,7 @@ const forbiddenResponse = () => new Response("Forbidden", { status: 403 });
  */
 export const createRpcHandler = (
   router: AnyRouter,
-  { isAppHost }: RpcHandlerOptions,
+  { isAppHost, appBaseUrl }: RpcHandlerOptions,
 ) => {
   const handler = new RPCHandler<BaseContext>(router, {
     plugins: [new RequestHeadersPlugin(), new ResponseHeadersPlugin()],
@@ -92,6 +97,7 @@ export const createRpcHandler = (
       transport: "rpc",
       allowedAuth: ["session"],
       getSession: () => (session ??= getSession()),
+      appBaseUrl: appBaseUrl(),
       requestLog: {},
     };
     const { matched, response } = await handler.handle(request, {

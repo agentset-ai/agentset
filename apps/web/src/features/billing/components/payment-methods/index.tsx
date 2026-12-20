@@ -1,12 +1,14 @@
 "use client";
 
+import type { PaymentMethod } from "@/features/billing/hooks";
+import {
+  useAddPaymentMethod,
+  usePaymentMethods,
+} from "@/features/billing/hooks";
 import { useOrganization } from "@/hooks/use-organization";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { CreditCardIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import type { Stripe } from "@agentset/stripe";
 import { Badge } from "@agentset/ui/badge";
 import { Button } from "@agentset/ui/button";
 import { Card, CardDescription, CardTitle } from "@agentset/ui/card";
@@ -29,39 +31,30 @@ export default function PaymentMethods() {
 
 function PaymentMethodsInner() {
   const organization = useOrganization();
-  const trpc = useTRPC();
 
   const {
     data: paymentMethods,
     isLoading,
     isEnabled,
-  } = useQuery(
-    trpc.billing.getPaymentMethods.queryOptions(
-      {
-        orgId: organization.id,
-      },
-      { enabled: !!organization.stripeId },
-    ),
-  );
+  } = usePaymentMethods(organization);
 
-  const { mutateAsync: addPaymentMethod, isPending: isAdding } = useMutation(
-    trpc.billing.addPaymentMethod.mutationOptions({
+  const { addPaymentMethod, isPending: isAdding } = useAddPaymentMethod(
+    organization.id,
+    {
+      onSuccess: (url) => {
+        if (url) {
+          window.location.assign(url);
+        }
+      },
       onError: (error) => {
         toast.error(error.message);
       },
-    }),
+    },
   );
 
   const regularPaymentMethods = isEnabled
     ? paymentMethods?.filter((pm) => pm.type !== "us_bank_account")
     : [];
-
-  const managePaymentMethods = async () => {
-    const url = await addPaymentMethod({ orgId: organization.id });
-    if (url) {
-      window.location.assign(url);
-    }
-  };
 
   return (
     <div className="mt-12">
@@ -76,7 +69,7 @@ function PaymentMethodsInner() {
         {organization.stripeId && (
           <Button
             variant="ghost"
-            onClick={() => managePaymentMethods()}
+            onClick={() => addPaymentMethod()}
             isLoading={isAdding}
           >
             Manage
@@ -123,8 +116,8 @@ const PaymentMethodCard = ({
   type,
   paymentMethod,
 }: {
-  type: Stripe.PaymentMethod.Type;
-  paymentMethod: Stripe.PaymentMethod;
+  type: PaymentMethod["type"];
+  paymentMethod: PaymentMethod;
 }) => {
   const result = PaymentMethodTypesList(paymentMethod);
   const {

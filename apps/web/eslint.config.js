@@ -55,20 +55,6 @@ const apiClients = {
     "Call the API through the feature's hooks (src/features/<feature>/hooks.ts).",
 };
 
-// Components of the dashboard features still on tRPC (L2-14: billing,
-// webhooks). That PR moves their calls into hooks and drops this list.
-const LEGACY_API_CALLERS = [
-  "src/components/webhooks/add-edit-webhook-form.tsx",
-  "src/components/webhooks/send-test-webhook-modal.tsx",
-  "src/components/webhooks/webhook-events.tsx",
-  "src/components/webhooks/webhook-header.tsx",
-  "src/features/billing/components/invoices-page.tsx",
-  "src/features/billing/components/payment-methods/index.tsx",
-  "src/features/billing/components/upgrade/upgrade-button.tsx",
-  "src/features/billing/components/usage/subscription-menu.tsx",
-  "src/features/webhooks/components/edit-webhook-page.tsx",
-];
-
 /** @type {import('typescript-eslint').Config} */
 export default [
   {
@@ -124,7 +110,6 @@ export default [
       "src/server/**",
       "src/app/providers.tsx",
       "src/app/api/**",
-      ...LEGACY_API_CALLERS,
     ],
     rules: {
       "@typescript-eslint/no-restricted-imports": [

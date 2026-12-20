@@ -16,3 +16,24 @@ export const organizationQuery = <TKey extends QueryKey>(
     queryKey: [...utils.queryKey(), organizationId],
   }),
 });
+
+/**
+ * `organizationQuery` for a procedure with an input: the input goes to the
+ * call and into the key, so each input caches on its own.
+ *
+ *   useQuery(utils.queryOptions(organizationInputQuery(utils, organization.id, { webhookId })))
+ */
+export const organizationInputQuery = <TInput, TKey extends QueryKey>(
+  utils: {
+    queryKey: (options: { input: TInput; queryKey?: QueryKey }) => TKey;
+  },
+  organizationId: string,
+  input: TInput,
+) => ({
+  input,
+  context: { organizationId },
+  queryKey: utils.queryKey({
+    input,
+    queryKey: [...utils.queryKey({ input }), organizationId],
+  }),
+});

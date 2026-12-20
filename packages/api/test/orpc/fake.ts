@@ -288,6 +288,7 @@ export const sessionCookie = (user: UserAlias) => ({
 /** The app host of the RPC mount in these tests (M-2). */
 export const APP_HOST = "localhost:3000";
 export const isAppHost = (host: string) => host === APP_HOST;
+export const appBaseUrl = () => `http://${APP_HOST}`;
 
 /** What a browser adds to the dashboard's same-origin fetch. */
 export const SAME_ORIGIN = { "sec-fetch-site": "same-origin" } as const;
