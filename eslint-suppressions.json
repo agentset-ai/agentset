@@ -305,22 +305,6 @@
       "count": 3
     }
   },
-  "apps/web/src/server/api/routers/billing.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "apps/web/src/server/api/routers/webhooks.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
   "apps/web/test/region-guard.test.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1

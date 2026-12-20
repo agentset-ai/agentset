@@ -1,14 +1,17 @@
 "use client";
 
-import type { RouterOutputs } from "@/trpc/react";
-import { useTRPC } from "@/trpc/react";
+import type { orpcClient } from "@/lib/orpc";
+import type { InferClientOutputs } from "@orpc/client";
+import { useORPC } from "@/lib/orpc-provider";
+import { organizationQuery } from "@/lib/orpc-query";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-type Outputs = RouterOutputs["billing"];
+type Outputs = InferClientOutputs<typeof orpcClient>["internal"]["billing"];
 
 export type Invoice = Outputs["invoices"][number];
 
-export type PaymentMethod = Outputs["getPaymentMethods"][number];
+/** A payment method's kind and last digits (never Stripe's whole object). */
+export type PaymentMethod = Outputs["paymentMethods"][number];
 
 /** Where an upgrade leaves for: the Stripe portal, or a Checkout session. */
 export type UpgradeTarget = Outputs["upgrade"];
@@ -26,23 +29,25 @@ interface Callbacks<T> {
 
 /** The organization's paid invoices; none without a Stripe customer. */
 export function useInvoices(organization: BillingOrganization) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
+  const invoices = orpc.internal.billing.invoices;
   return useQuery(
-    trpc.billing.invoices.queryOptions(
-      { orgId: organization.id },
-      { enabled: !!organization.stripeId },
-    ),
+    invoices.queryOptions({
+      ...organizationQuery(invoices, organization.id),
+      enabled: !!organization.stripeId,
+    }),
   );
 }
 
 /** The Stripe customer's payment methods, bank accounts first. */
 export function usePaymentMethods(organization: BillingOrganization) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
+  const paymentMethods = orpc.internal.billing.paymentMethods;
   return useQuery(
-    trpc.billing.getPaymentMethods.queryOptions(
-      { orgId: organization.id },
-      { enabled: !!organization.stripeId },
-    ),
+    paymentMethods.queryOptions({
+      ...organizationQuery(paymentMethods, organization.id),
+      enabled: !!organization.stripeId,
+    }),
   );
 }
 
@@ -51,9 +56,12 @@ export function useUpgradePlan(
   organizationId: string,
   callbacks: Callbacks<UpgradeTarget>,
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { mutate, isPending } = useMutation(
-    trpc.billing.upgrade.mutationOptions(callbacks),
+    orpc.internal.billing.upgrade.mutationOptions({
+      context: { organizationId },
+      ...callbacks,
+    }),
   );
   return {
     upgrade: (input: {
@@ -61,7 +69,7 @@ export function useUpgradePlan(
       period: "monthly" | "yearly";
       /** The page to come back to; anything off the app → the billing page. */
       baseUrl: string;
-    }) => mutate({ ...input, orgId: organizationId }),
+    }) => mutate(input),
     isPending,
   };
 }
@@ -71,13 +79,16 @@ export function useAddPaymentMethod(
   organizationId: string,
   callbacks: Callbacks<string | null>,
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { mutate, isPending } = useMutation(
-    trpc.billing.addPaymentMethod.mutationOptions(callbacks),
+    orpc.internal.billing.addPaymentMethod.mutationOptions({
+      context: { organizationId },
+      ...callbacks,
+    }),
   );
   return {
     addPaymentMethod: (method?: "card" | "us_bank_account") =>
-      mutate({ orgId: organizationId, method }),
+      mutate({ method }),
     isPending,
   };
 }
@@ -87,12 +98,15 @@ export function useManageSubscription(
   organizationId: string,
   callbacks: Callbacks<string>,
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { mutate, isPending } = useMutation(
-    trpc.billing.manage.mutationOptions(callbacks),
+    orpc.internal.billing.manage.mutationOptions({
+      context: { organizationId },
+      ...callbacks,
+    }),
   );
   return {
-    manageSubscription: () => mutate({ orgId: organizationId }),
+    manageSubscription: () => mutate(undefined),
     isPending,
   };
 }
@@ -102,12 +116,15 @@ export function useCancelSubscription(
   organizationId: string,
   callbacks: Callbacks<string>,
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { mutate, isPending } = useMutation(
-    trpc.billing.cancel.mutationOptions(callbacks),
+    orpc.internal.billing.cancel.mutationOptions({
+      context: { organizationId },
+      ...callbacks,
+    }),
   );
   return {
-    cancelSubscription: () => mutate({ orgId: organizationId }),
+    cancelSubscription: () => mutate(undefined),
     isPending,
   };
 }

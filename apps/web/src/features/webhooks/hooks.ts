@@ -1,13 +1,15 @@
 "use client";
 
-import type { RouterOutputs } from "@/trpc/react";
+import type { orpcClient } from "@/lib/orpc";
+import type { InferClientOutputs } from "@orpc/client";
 import type { z } from "zod/v4";
-import { useTRPC } from "@/trpc/react";
+import { useORPC } from "@/lib/orpc-provider";
+import { organizationInputQuery, organizationQuery } from "@/lib/orpc-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { createWebhookSchema, WebhookTrigger } from "@agentset/webhooks";
 
-type Outputs = RouterOutputs["webhook"];
+type Outputs = InferClientOutputs<typeof orpcClient>["internal"]["webhooks"];
 
 /** A webhook as the list shows it: never the signing secret. */
 export type WebhookListItem = Outputs["list"][number];
@@ -16,7 +18,7 @@ export type WebhookListItem = Outputs["list"][number];
 export type WebhookDetails = Outputs["get"];
 
 /** A logged delivery attempt (Tinybird; none where logs are off). */
-export type WebhookEvent = Outputs["getEvents"][number];
+export type WebhookEvent = Outputs["events"][number];
 
 /** The webhook form's fields (create, or a partial update). */
 export type WebhookInput = z.input<typeof createWebhookSchema>;
@@ -26,59 +28,80 @@ interface Callbacks<T = unknown> {
   onError: (error: { message: string }) => void;
 }
 
-/** The organization's webhooks. */
+/** The organization's webhooks, newest first. */
 export function useWebhooks(organizationId: string) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
+  const list = orpc.internal.webhooks.list;
   const { data, isLoading, error } = useQuery(
-    trpc.webhook.list.queryOptions(
-      { organizationId },
-      {
-        enabled: !!organizationId,
-        staleTime: 60000, // 1 minute
-      },
-    ),
+    list.queryOptions({
+      ...organizationQuery(list, organizationId),
+      enabled: !!organizationId,
+      staleTime: 60000, // 1 minute
+    }),
   );
   return { webhooks: data, isLoading, error };
 }
 
 export function useWebhook(organizationId: string, webhookId: string) {
-  const trpc = useTRPC();
-  return useQuery(trpc.webhook.get.queryOptions({ organizationId, webhookId }));
+  const orpc = useORPC();
+  const get = orpc.internal.webhooks.get;
+  return useQuery(
+    get.queryOptions(
+      organizationInputQuery(get, organizationId, { webhookId }),
+    ),
+  );
 }
 
 export function useWebhookEvents(organizationId: string, webhookId: string) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
+  const events = orpc.internal.webhooks.events;
   return useQuery(
-    trpc.webhook.getEvents.queryOptions({ organizationId, webhookId }),
+    events.queryOptions(
+      organizationInputQuery(events, organizationId, { webhookId }),
+    ),
   );
 }
 
 /** The namespaces a webhook can be limited to (ACTIVE, by name). */
 export function useWebhookNamespaces(organizationId: string) {
-  const trpc = useTRPC();
-  return useQuery(trpc.webhook.getNamespaces.queryOptions({ organizationId }));
+  const orpc = useORPC();
+  const list = orpc.internal.namespaces.listForOrg;
+  return useQuery(
+    list.queryOptions({
+      ...organizationQuery(list, organizationId),
+      enabled: !!organizationId,
+      select: (namespaces) =>
+        namespaces
+          .map(({ id, name, slug }) => ({ id, name, slug }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+    }),
+  );
 }
 
 const useWebhooksCache = (organizationId: string) => {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const queryClient = useQueryClient();
+  const { webhooks } = orpc.internal;
   return {
     invalidateList: () =>
       queryClient.invalidateQueries({
-        queryKey: trpc.webhook.list.queryKey({ organizationId }),
+        queryKey: organizationQuery(webhooks.list, organizationId).queryKey,
       }),
     invalidateWebhook: (webhookId: string) =>
       queryClient.invalidateQueries({
-        queryKey: trpc.webhook.get.queryKey({ organizationId, webhookId }),
+        queryKey: organizationInputQuery(webhooks.get, organizationId, {
+          webhookId,
+        }).queryKey,
       }),
   };
 };
 
 export function useCreateWebhook(organizationId: string, callbacks: Callbacks) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const cache = useWebhooksCache(organizationId);
   const { mutate, isPending } = useMutation(
-    trpc.webhook.create.mutationOptions({
+    orpc.internal.webhooks.create.mutationOptions({
+      context: { organizationId },
       onSuccess: (webhook) => {
         void cache.invalidateList();
         callbacks.onSuccess(webhook);
@@ -87,8 +110,7 @@ export function useCreateWebhook(organizationId: string, callbacks: Callbacks) {
     }),
   );
   return {
-    createWebhook: (input: WebhookInput) =>
-      mutate({ ...input, organizationId }),
+    createWebhook: (input: WebhookInput) => mutate(input),
     isPending,
   };
 }
@@ -98,10 +120,11 @@ export function useUpdateWebhook(
   webhookId: string,
   callbacks: Callbacks,
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const cache = useWebhooksCache(organizationId);
   const { mutate, isPending } = useMutation(
-    trpc.webhook.update.mutationOptions({
+    orpc.internal.webhooks.update.mutationOptions({
+      context: { organizationId },
       onSuccess: (webhook) => {
         void cache.invalidateList();
         void cache.invalidateWebhook(webhookId);
@@ -112,7 +135,7 @@ export function useUpdateWebhook(
   );
   return {
     updateWebhook: (input: Partial<WebhookInput>) =>
-      mutate({ ...input, organizationId, webhookId }),
+      mutate({ ...input, webhookId }),
     isPending,
   };
 }
@@ -122,10 +145,11 @@ export function useRegenerateWebhookSecret(
   webhookId: string,
   callbacks: Callbacks,
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const cache = useWebhooksCache(organizationId);
   const { mutate, isPending } = useMutation(
-    trpc.webhook.regenerateSecret.mutationOptions({
+    orpc.internal.webhooks.regenerateSecret.mutationOptions({
+      context: { organizationId },
       onSuccess: (result) => {
         void cache.invalidateWebhook(webhookId);
         callbacks.onSuccess(result);
@@ -134,7 +158,7 @@ export function useRegenerateWebhookSecret(
     }),
   );
   return {
-    regenerateSecret: () => mutate({ organizationId, webhookId }),
+    regenerateSecret: () => mutate({ webhookId }),
     isPending,
   };
 }
@@ -144,10 +168,11 @@ export function useDeleteWebhook(
   webhookId: string,
   callbacks: Callbacks,
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const cache = useWebhooksCache(organizationId);
   const { mutate, isPending } = useMutation(
-    trpc.webhook.delete.mutationOptions({
+    orpc.internal.webhooks.delete.mutationOptions({
+      context: { organizationId },
       onSuccess: (result) => {
         void cache.invalidateList();
         callbacks.onSuccess(result);
@@ -156,7 +181,7 @@ export function useDeleteWebhook(
     }),
   );
   return {
-    deleteWebhook: () => mutate({ organizationId, webhookId }),
+    deleteWebhook: () => mutate({ webhookId }),
     isPending,
   };
 }
@@ -167,10 +192,11 @@ export function useToggleWebhook(
   webhookId: string,
   callbacks: Callbacks,
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const cache = useWebhooksCache(organizationId);
   const { mutate, isPending } = useMutation(
-    trpc.webhook.toggle.mutationOptions({
+    orpc.internal.webhooks.toggle.mutationOptions({
+      context: { organizationId },
       onSuccess: (result) => {
         void cache.invalidateWebhook(webhookId);
         void cache.invalidateList();
@@ -180,7 +206,7 @@ export function useToggleWebhook(
     }),
   );
   return {
-    toggleWebhook: () => mutate({ organizationId, webhookId }),
+    toggleWebhook: () => mutate({ webhookId }),
     isPending,
   };
 }
@@ -190,13 +216,16 @@ export function useSendTestWebhook(
   organizationId: string,
   callbacks: Callbacks,
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { mutate, isPending } = useMutation(
-    trpc.webhook.sendTest.mutationOptions(callbacks),
+    orpc.internal.webhooks.sendTest.mutationOptions({
+      context: { organizationId },
+      ...callbacks,
+    }),
   );
   return {
     sendTest: (webhookId: string, trigger: WebhookTrigger) =>
-      mutate({ organizationId, webhookId, trigger }),
+      mutate({ webhookId, trigger }),
     isPending,
   };
 }
