@@ -10,7 +10,6 @@ import {
   ListIcon,
 } from "lucide-react";
 
-import type { Document } from "@agentset/db/browser";
 import type { BadgeProps } from "@agentset/ui/badge";
 import { DocumentStatus } from "@agentset/db/browser";
 import { Badge } from "@agentset/ui/badge";
@@ -20,33 +19,20 @@ import { TimestampTooltip } from "@agentset/ui/timestamp-tooltip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@agentset/ui/tooltip";
 import { capitalize } from "@agentset/utils";
 
+import type { DocumentRow } from "../hooks";
 import { ChunksDrawer } from "./chunks-drawer";
 import DocumentActions from "./document-actions";
 import DocumentSizeTooltip from "./document-size-tooltip";
 
-export interface DocumentCol {
-  id: string;
-  status: DocumentStatus;
-  name?: Document["name"];
-  source: Document["source"];
-  totalChunks: number;
-  totalCharacters: number;
-  totalTokens: number;
-  totalPages: number;
-  documentProperties?: Document["documentProperties"];
-  createdAt: Date;
-  completedAt?: Document["completedAt"];
-  queuedAt?: Document["queuedAt"];
-  failedAt?: Document["failedAt"];
-  error?: Document["error"];
-}
+/** A row of the documents table: its id is `doc_`-prefixed (RT-C12: `properties`). */
+export type DocumentCol = DocumentRow;
 
 const MimeType = ({
   mimeType,
   source,
 }: {
   mimeType: string;
-  source: Document["source"];
+  source: DocumentCol["source"];
 }) => {
   let Icon;
   if (source.type === "YOUTUBE_VIDEO") {
@@ -106,9 +92,9 @@ export const documentColumns: ColumnDef<DocumentCol>[] = [
     cell: ({ row }) => {
       return (
         <div className="flex justify-center pl-2">
-          {row.original.documentProperties?.mimeType ? (
+          {row.original.properties?.mimeType ? (
             <MimeType
-              mimeType={row.original.documentProperties.mimeType}
+              mimeType={row.original.properties.mimeType}
               source={row.original.source}
             />
           ) : (
@@ -162,7 +148,7 @@ export const documentColumns: ColumnDef<DocumentCol>[] = [
         <DocumentSizeTooltip
           totalCharacters={row.original.totalCharacters}
           totalChunks={row.original.totalChunks}
-          totalBytes={row.original.documentProperties?.fileSize ?? 0}
+          totalBytes={row.original.properties?.fileSize ?? 0}
           totalTokens={row.original.totalTokens}
         >
           <p className="w-fit">

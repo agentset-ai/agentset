@@ -137,7 +137,7 @@
   },
   "apps/web/src/features/documents/components/chunks-drawer.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -211,14 +211,6 @@
   "apps/web/src/features/hosting/components/tabs/opengraph-tab.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    }
-  },
-  "apps/web/src/features/hosting/hooks/use-hosting-form.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
     }
   },
   "apps/web/src/features/invitations/components/invitation-card.tsx": {

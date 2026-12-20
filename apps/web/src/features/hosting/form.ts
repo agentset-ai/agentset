@@ -1,23 +1,18 @@
-import type { RouterOutputs } from "@/trpc/react";
 import { useNamespace } from "@/hooks/use-namespace";
 import {
   AGENTIC_SYSTEM_PROMPT,
   isKnownDefaultPrompt,
 } from "@/lib/agentic-search/prompts";
 import { logEvent } from "@/lib/analytics";
-import { useTRPC } from "@/trpc/react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod/v4";
 
-import {
-  DEFAULT_LLM,
-  DEFAULT_RERANKER,
-  llmSchema,
-  rerankerSchema,
-} from "@agentset/validation";
+import { llmSchema, rerankerSchema } from "@agentset/validation";
+
+import type { HostingData } from "./hooks";
+import { useUpdateHosting } from "./hooks";
 
 export const hostingFormSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -43,51 +38,29 @@ export const hostingFormSchema = z.object({
 
 export type HostingFormValues = z.infer<typeof hostingFormSchema>;
 
-export type HostingData = NonNullable<RouterOutputs["hosting"]["get"]>;
+export type { HostingData };
 
 export function useHostingForm(data: HostingData) {
   const namespace = useNamespace();
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
 
-  const { mutateAsync: updateHosting, isPending: isUpdating } = useMutation(
-    trpc.hosting.update.mutationOptions({
-      onSuccess: (result) => {
-        logEvent("hosting_updated", {
-          namespaceId: namespace.id,
-          slug: result.slug,
-          protected: result.protected,
-          searchEnabled: result.searchEnabled,
-          hasCustomPrompt: !!result.systemPrompt,
-          hasWelcomeMessage: !!result.welcomeMessage,
-          exampleQuestionsCount: result.exampleQuestions?.length || 0,
-          exampleSearchQueriesCount: result.exampleSearchQueries?.length || 0,
-        });
-        toast.success("Hosting settings saved");
-        queryClient.setQueryData(
-          trpc.hosting.get.queryKey({
-            namespaceId: namespace.id,
-          }),
-          (old) => {
-            return {
-              ...(old ?? {}),
-              ...result,
-              domain: old?.domain || null,
-            };
-          },
-        );
-
-        queryClient.invalidateQueries(
-          trpc.hosting.get.queryOptions({
-            namespaceId: namespace.id,
-          }),
-        );
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const { updateHosting, isPending: isUpdating } = useUpdateHosting({
+    onSuccess: (result) => {
+      logEvent("hosting_updated", {
+        namespaceId: namespace.id,
+        slug: result.slug,
+        protected: result.protected,
+        searchEnabled: result.searchEnabled,
+        hasCustomPrompt: !!result.systemPrompt,
+        hasWelcomeMessage: !!result.welcomeMessage,
+        exampleQuestionsCount: result.exampleQuestions.length,
+        exampleSearchQueriesCount: result.exampleSearchQueries.length,
+      });
+      toast.success("Hosting settings saved");
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
 
   const form = useForm<HostingFormValues>({
     resolver: zodResolver(hostingFormSchema),
@@ -115,22 +88,22 @@ export function useHostingForm(data: HostingData) {
       welcomeMessage: data.welcomeMessage || "",
       citationMetadataPath: data.citationMetadataPath || "",
       searchEnabled: data.searchEnabled,
-      rerankModel: data.rerankConfig?.model ?? DEFAULT_RERANKER,
-      rerankLimit: data.rerankConfig?.limit ?? 15,
-      llmModel: data.llmConfig?.model ?? DEFAULT_LLM,
+      // the public schema fills in the default models (RT-C14)
+      rerankModel: data.rerankConfig.model,
+      rerankLimit: data.rerankConfig.limit,
+      llmModel: data.llmConfig.model,
       topK: data.topK,
     },
   });
 
   const onSubmit = async (newData: HostingFormValues) => {
-    await updateHosting({
-      namespaceId: namespace.id,
+    const saved = await updateHosting({
       title: newData.title,
       slug: newData.slug,
-      logo: data?.logo === newData.logo ? undefined : newData.logo,
+      logo: data.logo === newData.logo ? undefined : newData.logo,
       ogTitle: newData.ogTitle,
       ogDescription: newData.ogDescription,
-      ogImage: data?.ogImage === newData.ogImage ? undefined : newData.ogImage,
+      ogImage: data.ogImage === newData.ogImage ? undefined : newData.ogImage,
       protected: newData.protected,
       allowedEmails: newData.allowedEmails,
       allowedEmailDomains: newData.allowedEmailDomains,
@@ -147,7 +120,7 @@ export function useHostingForm(data: HostingData) {
     });
 
     // Reset form state to mark as clean after successful save
-    form.reset(newData);
+    if (saved) form.reset(newData);
   };
 
   return {

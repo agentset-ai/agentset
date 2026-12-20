@@ -1,7 +1,6 @@
 import type { UseFormReturn } from "react-hook-form";
 import { useEffect, useState } from "react";
 import { useOrganization } from "@/hooks/use-organization";
-import { useUploadFiles } from "@/hooks/use-upload";
 import { useZodForm } from "@/hooks/use-zod-form";
 import { Link } from "@/lib/navigation";
 import { getMaxUploadSize, uploadSizeLimitMessage } from "@/lib/upload-limits";
@@ -38,7 +37,7 @@ import { formatBytes } from "@agentset/utils";
 import { configSchema } from "@agentset/validation";
 
 import type { BaseIngestFormProps } from "./shared";
-import { useIngest } from "../../hooks/use-ingest";
+import { useIngest, useUploadFiles } from "../../hooks";
 import IngestConfig from "./config";
 import { DynamicArrayField, extractConfig } from "./shared";
 
@@ -179,7 +178,7 @@ export default function FilesForm({ onSuccess }: BaseIngestFormProps) {
   const sourceType = form.watch("sourceType");
 
   const {
-    mutateAsync,
+    ingest,
     isPending: isMutating,
     namespace,
   } = useIngest({
@@ -209,7 +208,7 @@ export default function FilesForm({ onSuccess }: BaseIngestFormProps) {
       const uploaded = await onUpload(data.files);
       if (uploaded.length === 0) return;
 
-      await mutateAsync({
+      await ingest({
         namespaceId: namespace.id,
         name: data.name,
         payload: {
@@ -223,7 +222,7 @@ export default function FilesForm({ onSuccess }: BaseIngestFormProps) {
         config: extractConfig(data),
       });
     } else {
-      await mutateAsync({
+      await ingest({
         namespaceId: namespace.id,
         name: data.name,
         payload: {

@@ -1,4 +1,5 @@
 import { apiKeys } from "./api-keys";
+import { domains } from "./domains";
 import { namespaces } from "./namespaces";
 import { organizations } from "./organizations";
 
@@ -14,4 +15,5 @@ export const internalRouter = {
   organizations,
   namespaces,
   apiKeys,
+  domains,
 };

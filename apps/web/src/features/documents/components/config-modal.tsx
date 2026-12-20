@@ -1,7 +1,4 @@
 import { useMemo, useState } from "react";
-import { useNamespace } from "@/hooks/use-namespace";
-import { useTRPC } from "@/trpc/react";
-import { useQuery } from "@tanstack/react-query";
 
 import { SingleLanguageCodeBlock } from "@agentset/ui/ai/code-block";
 import { Button } from "@agentset/ui/button";
@@ -14,19 +11,11 @@ import {
 } from "@agentset/ui/dialog";
 import { Skeleton } from "@agentset/ui/skeleton";
 
+import { useJobConfig } from "../hooks";
+
 export function ConfigModal({ jobId }: { jobId: string }) {
   const [open, setOpen] = useState(false);
-  const trpc = useTRPC();
-  const namespace = useNamespace();
-  const { data: config, isLoading } = useQuery({
-    ...trpc.ingestJob.getConfig.queryOptions(
-      {
-        jobId,
-        namespaceId: namespace.id,
-      },
-      { enabled: open },
-    ),
-  });
+  const { config, isLoading } = useJobConfig(jobId, open);
 
   const configStr = useMemo(() => {
     if (isLoading) return null;
