@@ -57,7 +57,9 @@ export const trailingSlashRedirect = (requestUrl: string) => {
   if (pathname === "/" || !pathname.endsWith("/")) return undefined;
   if (pathname.startsWith("/_serverFn/")) return undefined;
 
-  const location = `${pathname.replace(/\/+$/, "") || "/"}${search}`;
+  // leading slashes as one too: the location is a path on this origin
+  const path = pathname.replace(/^\/{2,}/, "/").replace(/\/+$/, "") || "/";
+  const location = `${path}${search}`;
   return new Response(null, {
     status: 308,
     headers: { Location: location, Refresh: `0;url=${location}` },

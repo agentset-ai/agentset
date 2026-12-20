@@ -1,6 +1,6 @@
 import { BadgeDollarSignIcon, BookIcon, GraduationCapIcon } from "lucide-react";
 
-import "@agentset/db/types";
+import type { IngestJobPayload } from "@agentset/db/types";
 
 const DEMO_TEMPLATES = {
   "academic-research": {
@@ -31,7 +31,7 @@ const DEMO_TEMPLATES = {
             "bert-pre-training-of-deep-bidirectional-transformers-for-language-understanding.pdf",
         },
       ],
-    } satisfies PrismaJson.IngestJobPayload,
+    } satisfies IngestJobPayload,
   },
   "financial-reports": {
     id: "financial-reports",
@@ -72,7 +72,7 @@ const DEMO_TEMPLATES = {
             "https://assets.agentset.ai/demos/financial-reports/nvidia-2025-q4.pdf",
         },
       ],
-    } satisfies PrismaJson.IngestJobPayload,
+    } satisfies IngestJobPayload,
   },
   "technical-documentation": {
     id: "technical-documentation",
@@ -108,7 +108,7 @@ const DEMO_TEMPLATES = {
             "https://assets.agentset.ai/demos/technical-documentation/rate-limits.md",
         },
       ],
-    } satisfies PrismaJson.IngestJobPayload,
+    } satisfies IngestJobPayload,
   },
 } as const;
 

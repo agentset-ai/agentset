@@ -1,17 +1,14 @@
 import { schemaTask, wait } from "@trigger.dev/sdk";
 
+import type { Document } from "@agentset/db/types";
 import type {
   CrawlPartitionBody,
   CrawlPartitionResult,
   YoutubePartitionBody,
   YoutubePartitionResult,
 } from "@agentset/engine";
-import {
-  Document,
-  DocumentStatus,
-  IngestJobStatus,
-  Prisma,
-} from "@agentset/db";
+import { Prisma } from "@agentset/db";
+import { DocumentStatus, IngestJobStatus } from "@agentset/db/enums";
 import { env } from "@agentset/engine/env";
 import { isFreePlan } from "@agentset/stripe/plans";
 import { chunkArray, REGION_FEATURES } from "@agentset/utils";

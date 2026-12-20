@@ -1,4 +1,7 @@
-import baseConfig, { restrictEnvAccess } from "@agentset/eslint-config/base";
+import baseConfig, {
+  dbImports,
+  restrictEnvAccess,
+} from "@agentset/eslint-config/base";
 import nextjsConfig from "@agentset/eslint-config/nextjs";
 import reactConfig from "@agentset/eslint-config/react";
 
@@ -115,7 +118,10 @@ export default [
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
-        { patterns: [apiClients] },
+        {
+          paths: dbImports.paths,
+          patterns: [...dbImports.patterns, apiClients],
+        },
       ],
     },
   },

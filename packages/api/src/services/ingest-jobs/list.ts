@@ -1,7 +1,7 @@
 import type { z } from "zod/v4";
 
 import type { getIngestionJobsSchema } from "@agentset/api-contract/schemas/ingest-job";
-import type { IngestJob } from "@agentset/db";
+import type { IngestJob } from "@agentset/db/types";
 import { db } from "@agentset/db/client";
 
 import { getPaginationArgs } from "../pagination";

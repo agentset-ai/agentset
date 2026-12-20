@@ -1,5 +1,5 @@
-// Browser-safe: no drizzle imports. Replaces `@agentset/db/browser` enum exports
-// and the Prisma-generated `generated/enums.ts`.
+// `@agentset/db/enums`, browser-safe: no drizzle imports. Replaces the
+// Prisma-generated `generated/enums.ts` everywhere outside packages/db.
 //
 // Object key order = Prisma schema order (keeps `z.enum(DocumentStatus)` /
 // OpenAPI enum order identical to today). The *_DB_ORDER tuples are the

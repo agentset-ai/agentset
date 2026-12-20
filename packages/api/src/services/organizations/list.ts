@@ -1,5 +1,5 @@
-import { NamespaceStatus, OrganizationStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
+import { NamespaceStatus, OrganizationStatus } from "@agentset/db/enums";
 
 /**
  * The user's ACTIVE organizations, oldest first, each with its ACTIVE

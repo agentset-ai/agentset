@@ -10,18 +10,22 @@
 # us), --app-url <url> (login page check; default: the base URL itself,
 # eu.<domain> for api.eu.<domain>, app.<domain> for api.<domain>), --no-login
 # (skip the login page check: the Start build has no pages yet),
-# --function-region <id> (the health check must run in that Vercel region).
+# --function-region <id> (the health check must run in that Vercel region),
+# --api-not-found (the namespace checks expect the JSON 404 not_found envelope
+# of unmatched API paths (M-1) instead of the 401: a Start build whose REST
+# handler does not serve the namespace list yet, see preview-start.sh).
 #
 # Checks: /api/health healthy, in the right region; /openapi.json equals
 # openapi/<region>.json (canonical jq -S hash; OPENAPI_DIR overrides the
 # folder); /v1/namespace (API host) and /api/v1/namespace without a key ->
-# 401 error envelope with Content-Type exactly application/json; app login
-# page 200. Sends x-vercel-protection-bypass when VERCEL_AUTOMATION_BYPASS_SECRET
-# is set (protected deployment/preview URLs). Prints no response bodies.
+# 401 error envelope (404 with --api-not-found) with Content-Type exactly
+# application/json; app login page 200. Sends x-vercel-protection-bypass when
+# VERCEL_AUTOMATION_BYPASS_SECRET is set (protected deployment/preview URLs).
+# Prints no response bodies.
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 <base-url> [--region us|eu] [--app-url <url>] [--no-login] [--function-region <id>]" >&2
+  echo "usage: $0 <base-url> [--region us|eu] [--app-url <url>] [--no-login] [--function-region <id>] [--api-not-found]" >&2
   exit 2
 }
 
@@ -34,6 +38,7 @@ region=""
 app_url=""
 login=true
 function_region=""
+api_not_found=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --region)
@@ -54,6 +59,10 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || usage
       function_region="$2"
       shift 2
+      ;;
+    --api-not-found)
+      api_not_found=true
+      shift
       ;;
     *) usage ;;
   esac
@@ -162,20 +171,35 @@ else
   fail openapi "differs from $region.json (deployed commit differs, or spec drift)"
 fi
 
-# 3. public API without a key -> 401 error envelope, exact content type
+# 3. public API without a key -> 401 error envelope, exact content type;
+# --api-not-found: the M-1 404 (packages/api/src/orpc/legacy/errors.ts
+# notFoundResponse)
+if $api_not_found; then
+  check="not found"
+  want_status=404
+  want_code=not_found
+  want_message="The requested endpoint does not exist."
+else
+  check=unauthorized
+  want_status=401
+  want_code=unauthorized
+  want_message=""
+fi
 paths="/api/v1/namespace"
 if $is_api_host; then paths="/v1/namespace $paths"; fi
 for path in $paths; do
   fetch "$base$path"
   content_type="$(header content-type)"
-  if [ "$status" != 401 ]; then
-    fail "unauthorized $path" "status $status"
+  if [ "$status" != "$want_status" ]; then
+    fail "$check $path" "status $status"
   elif [ "$content_type" != "application/json" ]; then
-    fail "unauthorized $path" "content-type '$content_type'"
-  elif ! jq -e '.success == false and .error.code == "unauthorized" and (.error.doc_url | type == "string")' "$work/body" >/dev/null 2>&1; then
-    fail "unauthorized $path" "not the error envelope"
+    fail "$check $path" "content-type '$content_type'"
+  elif ! jq -e --arg code "$want_code" --arg message "$want_message" \
+    '.success == false and .error.code == $code and (.error.doc_url | type == "string")
+      and ($message == "" or .error.message == $message)' "$work/body" >/dev/null 2>&1; then
+    fail "$check $path" "not the error envelope"
   else
-    pass "unauthorized $path"
+    pass "$check $path"
   fi
 done
 

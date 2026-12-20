@@ -374,7 +374,7 @@ jobs:
       # prisma generate runs on install and needs a URL; the e2e servers get
       # their own (apps/web/e2e/support/env.ts)
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      # harness slot a: PG 55132, Redis 56179, SRH 57180 (tooling/test-utils)
+      # harness slot a: PG 25132, Redis 26179, SRH 27180 (tooling/test-utils)
       AGENTSET_TEST_SLOT: a
       E2E_PORT: "3100"
       E2E_REGION: ${{ matrix.region }}
@@ -405,6 +405,10 @@ jobs:
             bunx playwright test --project chromium
           fi
 
+      # L4-03: the browser bundles import db enums and types only
+      - name: Client bundles carry no database code
+        run: bun scripts/ci/client-bundles.ts apps/web/.next/static
+
       - name: Report (failures only)
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -430,7 +434,7 @@ jobs:
       # prisma generate runs on install and needs a URL; the e2e servers get
       # their own (apps/web/e2e/support/env.ts)
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      # harness slot a: PG 55132, Redis 56179, SRH 57180 (tooling/test-utils)
+      # harness slot a: PG 25132, Redis 26179, SRH 27180 (tooling/test-utils)
       AGENTSET_TEST_SLOT: a
       E2E_PORT: "3100"
       E2E_REGION: ${{ matrix.region }}
@@ -459,6 +463,9 @@ jobs:
         working-directory: apps/web
         run: bunx playwright test --project chromium --grep "@start|@auth|@hosting|@smoke"
 
+      - name: Client bundles carry no database code
+        run: bun scripts/ci/client-bundles.ts apps/web/.output/public
+
       - name: Report (failures only)
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -468,12 +475,17 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # G-sdk on both builds until L3-11: Next, and Start (Nitro node-server)
   sdk-compat:
-    name: sdk-compat
+    name: sdk-compat (${{ matrix.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [next, start]
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       E2E: "1"
@@ -481,6 +493,7 @@ jobs:
       AGENTSET_TEST_SLOT: a
       E2E_PORT: "3100"
       E2E_REGION: us
+      E2E_TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -495,7 +508,7 @@ jobs:
       - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
 
       - name: Expected SDK failures only shrink
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && matrix.target == 'next'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bun apps/web/e2e/sdk/check-expected-failures.ts "$BASE_SHA"
@@ -506,7 +519,7 @@ jobs:
       - name: Loopback names for the API host
         run: echo "127.0.0.1 api.localhost" | sudo tee -a /etc/hosts
 
-      - name: TS agentset@1.9.1 + Python agentset==0.7.1
+      - name: TS agentset@1.9.1 + Python agentset==0.7.1 (${{ matrix.target }})
         working-directory: apps/web
         run: bunx playwright test --project sdk
 
@@ -544,8 +557,9 @@ jobs:
           status=0
           # the Drizzle baseline only ever runs on empty databases (prod
           # records it with scripts/baseline.ts); db:check proves it equal
-          # to the Prisma migrations, so squawk skips it
-          mapfile -t sql < <(git diff --name-only --diff-filter=AM HEAD^1 HEAD -- packages/db/prisma/migrations packages/db/drizzle | grep '\.sql$' | grep -v '_baseline/migration\.sql$' || true)
+          # to the Prisma migrations, so squawk skips it (only it: anchored
+          # to drizzle-kit's <14-digit ts>_baseline folder)
+          mapfile -t sql < <(git diff --name-only --diff-filter=AM HEAD^1 HEAD -- packages/db/prisma/migrations packages/db/drizzle | grep '\.sql$' | grep -Ev '^packages/db/drizzle/[0-9]{14}_baseline/migration\.sql$' || true)
           if [ "${#sql[@]}" -gt 0 ]; then
             npx --yes squawk-cli@2.75.0 --config .squawk.toml "${sql[@]}" || status=1
           fi

@@ -5,6 +5,26 @@ import { readGolden } from "./record";
 import { DOCDONE_PROPERTIES, jobCreatedAt } from "./world";
 
 /**
+ * The decision register ids (LEAN-PLAN §3) approved to change public API
+ * behaviour (GR2). An override names one of them; adding an id here needs
+ * the decision and its docs changelog entry first.
+ */
+export const APPROVED_DECISIONS = [
+  "PO-Q13",
+  "B-1",
+  "B-3",
+  "B-4",
+  "B-5",
+  "B-7",
+  "B-10",
+  "B-11",
+  "B-13",
+  "S-4",
+  "RT-C11",
+] as const;
+export type Decision = (typeof APPROVED_DECISIONS)[number];
+
+/**
  * Intentional differences from a golden, each allowed by a decision. The
  * goldens stay the baseline recorded from the legacy handlers.
  *
@@ -19,7 +39,7 @@ import { DOCDONE_PROPERTIES, jobCreatedAt } from "./world";
  */
 export interface Override {
   case: string;
-  decision: string;
+  decision: Decision;
   patch?: (golden: Recording) => Recording;
   expected?: Partial<Recording>;
 }
@@ -468,7 +488,7 @@ export const overrides: Override[] = [
     decision: "PO-Q13",
     patch: enterprisePriority,
   },
-  ...(["us", "eu"] as const).flatMap((region) => [
+  ...(["us", "eu"] as const).flatMap((region): Override[] => [
     {
       case: `${region}/getNamespace/cache-hit`,
       decision: "B-4",
@@ -482,7 +502,7 @@ export const overrides: Override[] = [
   ]),
   // after B-4: after-cached-read becomes the ok case first
   ...(["us", "eu"] as const).flatMap((region) =>
-    Object.entries(B1_NAMESPACE_CASES).map(([name, getCase]) => ({
+    Object.entries(B1_NAMESPACE_CASES).map(([name, getCase]): Override => ({
       case: `${region}/deleteNamespace/${name}`,
       decision: "B-1",
       patch: answersLikeRead(
@@ -494,7 +514,7 @@ export const overrides: Override[] = [
     })),
   ),
   ...(["us", "eu"] as const).flatMap((region) =>
-    B1_HOSTING_CASES.map((name) => ({
+    B1_HOSTING_CASES.map((name): Override => ({
       case: `${region}/deleteHosting/${name}`,
       decision: "B-1",
       patch: answersLikeRead(
@@ -506,14 +526,14 @@ export const overrides: Override[] = [
     })),
   ),
   ...(["us", "eu"] as const).flatMap((region) =>
-    Object.entries(B7_BACKWARD_PAGES).map(([op, ids]) => ({
+    Object.entries(B7_BACKWARD_PAGES).map(([op, ids]): Override => ({
       case: `${region}/${op}/cursor-backward`,
       decision: "B-7",
       patch: listPage(region, op, byIds(ids), true),
     })),
   ),
   ...(["us", "eu"] as const).flatMap((region) =>
-    ["listDocuments", "listIngestJobs"].map((op) => ({
+    ["listDocuments", "listIngestJobs"].map((op): Override => ({
       case: `${region}/${op}/statuses-repeated`,
       decision: "B-10",
       patch: listPage(region, op, completedOrFailed, false),
@@ -521,33 +541,33 @@ export const overrides: Override[] = [
   ),
   ...(["us", "eu"] as const).flatMap((region) =>
     ["listDocuments", "listIngestJobs"].flatMap((op) =>
-      Object.entries(B13_CASES).map(([name, message]) => ({
+      Object.entries(B13_CASES).map(([name, message]): Override => ({
         case: `${region}/${op}/${name}`,
         decision: "B-13",
         patch: unprocessable(region, op, message),
       })),
     ),
   ),
-  ...B5_CASES.map((name) => ({
+  ...B5_CASES.map((name): Override => ({
     case: `listNamespaces/${name}`,
     decision: "B-5",
     patch: withoutDeletingNamespace,
   })),
   // after B-7/B-10: also on bodies those overrides build from raw goldens
   ...Object.entries(B3_CASES).flatMap(([op, names]) =>
-    names.map((name) => ({
+    names.map((name): Override => ({
       case: `${op}/${name}`,
       decision: "B-3",
       patch: withDocumentProperties,
     })),
   ),
-  ...(["us", "eu"] as const).map((region) => ({
+  ...(["us", "eu"] as const).map((region): Override => ({
     case: `${region}/updateHosting/rerank-limit-only`,
     decision: "B-11",
     patch: storesUnderDefaultModel(region),
   })),
   ...(["us", "eu"] as const).flatMap((region) =>
-    Object.entries(RESYNC_CASES).map(([name, job]) => ({
+    Object.entries(RESYNC_CASES).map(([name, job]): Override => ({
       case: `${region}/reIngestJob/${name}`,
       decision: "RT-C11",
       patch: queuesResyncWebhook(region, job),
@@ -556,7 +576,7 @@ export const overrides: Override[] = [
   // last: masks the bodies the B-4 and B-1 overrides above produce
   ...Object.entries(S4_CASES).flatMap(([region, ops]) =>
     Object.entries(ops).flatMap(([op, names]) =>
-      names.map((name) => ({
+      names.map((name): Override => ({
         case: `${region}/${op}/${name}`,
         decision: "S-4",
         patch: masksProviderKeys,

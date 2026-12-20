@@ -238,11 +238,6 @@
       "count": 1
     }
   },
-  "apps/web/src/hooks/use-cursor-pagination.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "apps/web/src/hooks/use-router-stuff.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -317,7 +312,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 4
+      "count": 3
     }
   },
   "packages/api/src/services/ingest-jobs/create.ts": {

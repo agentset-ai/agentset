@@ -1,7 +1,11 @@
 import { schemaTask } from "@trigger.dev/sdk";
 
 import type { PartitionBatch } from "@agentset/engine";
-import { DocumentStatus, IngestJobStatus, NamespaceStatus } from "@agentset/db";
+import {
+  DocumentStatus,
+  IngestJobStatus,
+  NamespaceStatus,
+} from "@agentset/db/enums";
 import { getDemoTemplate } from "@agentset/demo";
 import { getNamespaceVectorStore } from "@agentset/engine";
 import { makeChunksKey, uploadObject } from "@agentset/storage";

@@ -7,8 +7,8 @@ import { parseRequestBody } from "@/lib/api/utils";
 import { waitUntil } from "@vercel/functions";
 import { convertToModelMessages, pruneMessages } from "ai";
 
-import { NamespaceStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
+import { NamespaceStatus } from "@agentset/db/enums";
 import {
   getNamespaceEmbeddingModel,
   getNamespaceLanguageModel,

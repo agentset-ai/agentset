@@ -1,4 +1,4 @@
-import type { Hosting } from "@agentset/db";
+import type { Hosting } from "@agentset/db/types";
 import { db } from "@agentset/db/client";
 
 import type { HostingLookup } from "./resolve";
@@ -67,5 +67,11 @@ export const getHostingPageAccess = async (
   const user = await loadUser();
   if (!user) return "login";
 
-  return (await checkHostingAccess(hosting, user)) ? "ok" : "not-allowed";
+  const access = {
+    namespaceId: hosting.namespaceId,
+    // a NULL text[] reads as [] (as Prisma reads it)
+    allowedEmails: hosting.allowedEmails ?? [],
+    allowedEmailDomains: hosting.allowedEmailDomains ?? [],
+  };
+  return (await checkHostingAccess(access, user)) ? "ok" : "not-allowed";
 };

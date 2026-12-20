@@ -11,6 +11,8 @@ The Drizzle side is checked in CI and used by tests only.
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `src/schema/{schema,relations,enums}` | Drizzle schema (drizzle-orm 1.0.0-rc.6, RQBv2 `defineRelations`), field and enum order as in the Prisma client            |
 | `src/schema/id.ts`                    | client-side ids in the Prisma `cuid()` shape (cuid2 for new ids in L4-11)                                                 |
+| `src/schema/enums.ts`                 | `@agentset/db/enums`: enum objects + types, browser-safe (no drizzle, no Prisma)                                          |
+| `src/types/index.ts`                  | `@agentset/db/types`: row types (`$inferSelect`) and JSON column types, type-only                                         |
 | `src/drizzle/client.ts`               | `@agentset/db/drizzle`: `createDb(pool)`, schema, helpers (`opt`, `whereOf`, `increment`, `updateOrThrow`, error helpers) |
 | `src/drizzle/trigger.ts`              | `@agentset/db/drizzle-trigger`: `createTriggerDb(getPool)`, a stable proxy over the run's current pool                    |
 | `src/timezone.ts`                     | `@agentset/db/timezone`: the GR11 runtime time zone check                                                                 |
@@ -24,6 +26,24 @@ The Drizzle side is checked in CI and used by tests only.
 Importing either entry point has no side effects; nothing connects until a
 caller passes a pool. The test harness template database is built with
 `scripts/migrate.ts local`.
+
+## Enums and row types outside packages/db
+
+Since L4-03 only packages/db imports Prisma (`@prisma/*`; eslint
+`@typescript-eslint/no-restricted-imports`, `dbImports` in
+`tooling/eslint/base.js`): enums come from `@agentset/db/enums`, model and
+JSON column types from `@agentset/db/types` (Drizzle-inferred), the zod enum
+schemas from `@agentset/db/schemas`. The root `@agentset/db` keeps the Prisma
+client types (`Prisma`, `PrismaClient`) for queries until their port.
+
+Where Drizzle rows type differently from Prisma's:
+
+- `text[]` columns (hosting access lists and example lists,
+  `workflowRunsIds`) are nullable in the database: Drizzle types them
+  `string[] | null`, Prisma reads NULL as `[]`. Readers coalesce with
+  `?? []`, so outputs and access checks match Prisma's.
+- `Webhook.triggers` is `string[]` in Drizzle, `JsonValue` in Prisma rows:
+  code that takes both types it `unknown` and casts where it reads it.
 
 ## Running migrate.ts and baseline.ts
 
