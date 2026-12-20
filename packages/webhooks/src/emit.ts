@@ -1,7 +1,7 @@
 import type { z } from "zod/v4";
 import { nanoid } from "nanoid";
 
-import type { PrismaClient } from "@agentset/db";
+import type { DbOrTx } from "@agentset/db/drizzle";
 import { prefixId } from "@agentset/utils";
 
 import type { CachedWebhook } from "./cache";
@@ -55,11 +55,11 @@ export const transformIngestJobEventData = (
 };
 
 export interface EmitWebhookParams {
-  db: PrismaClient;
+  db: DbOrTx;
   triggerSendWebhook: TriggerSendWebhookFn;
   trigger: WebhookTrigger;
   organizationId: string;
-  namespaceId?: string;
+  namespaceId?: string | undefined;
   data: GenericWebhookEventData;
 }
 
@@ -153,22 +153,24 @@ export const sendWebhooksWithCache = async ({
 
 // Fetch all webhooks for an organization from DB
 const fetchOrgWebhooksFromDb = async (
-  db: PrismaClient,
+  db: DbOrTx,
   organizationId: string,
 ): Promise<CachedWebhook[]> => {
-  const webhooks = await db.webhook.findMany({
+  const webhooks = await db.query.webhook.findMany({
     where: {
       organizationId,
       organization: { webhookEnabled: true },
     },
-    select: {
+    columns: {
       id: true,
       url: true,
       secret: true,
       triggers: true,
       disabledAt: true,
+    },
+    with: {
       namespaces: {
-        select: { namespaceId: true },
+        columns: { namespaceId: true },
       },
     },
   });
@@ -212,10 +214,10 @@ export const getActiveWebhooks = async ({
   trigger,
   namespaceId,
 }: {
-  db: PrismaClient;
+  db: DbOrTx;
   organizationId: string;
   trigger: WebhookTrigger;
-  namespaceId?: string;
+  namespaceId?: string | undefined;
 }): Promise<WebhookForSending[]> => {
   // Try cache first
   let webhooks = await webhookCache.getOrgWebhooks(organizationId);
@@ -232,7 +234,7 @@ export const getActiveWebhooks = async ({
 };
 
 export interface EmitDocumentWebhookParams {
-  db: PrismaClient;
+  db: DbOrTx;
   triggerSendWebhook: TriggerSendWebhookFn;
   trigger: DocumentWebhookTrigger;
   document: DocumentEventPayload;
@@ -259,12 +261,12 @@ export const emitDocumentWebhook = async ({
 };
 
 export interface EmitBulkDocumentWebhooksParams {
-  db: PrismaClient;
+  db: DbOrTx;
   triggerSendWebhook: TriggerSendWebhookFn;
   trigger: DocumentWebhookTrigger;
   documents: DocumentEventPayload[];
   organizationId: string;
-  namespaceId?: string;
+  namespaceId?: string | undefined;
 }
 
 /**
@@ -310,7 +312,7 @@ export const emitBulkDocumentWebhooks = async ({
 };
 
 export interface EmitIngestJobWebhookParams {
-  db: PrismaClient;
+  db: DbOrTx;
   triggerSendWebhook: TriggerSendWebhookFn;
   trigger: IngestJobWebhookTrigger;
   ingestJob: IngestJobEventPayload;

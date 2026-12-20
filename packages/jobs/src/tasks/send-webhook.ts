@@ -19,7 +19,7 @@ import {
   resetWebhookFailureCount,
 } from "@agentset/webhooks/server";
 
-import { getDb } from "../db";
+import { getDb, getDrizzle } from "../db";
 import { sanitizeRunErrors } from "../errors";
 import { SEND_WEBHOOK_JOB_ID, sendWebhookBodySchema } from "../schema";
 import {
@@ -37,6 +37,8 @@ export const sendWebhookTask = schemaTask({
   },
   run: sanitizeRunErrors(async (body, { ctx }) => {
     const db = getDb();
+    // @agentset/webhooks queries run on Drizzle; this task's own until L4-06
+    const drizzle = getDrizzle();
     const taskId = ctx.run.id;
 
     const { webhookId, eventId, event, url, secret, payload } =
@@ -123,7 +125,7 @@ export const sendWebhookTask = schemaTask({
 
     // if the webhook was successful, we reset the failure count and return
     if (!isFailure) {
-      await resetWebhookFailureCount({ db, webhookId });
+      await resetWebhookFailureCount({ db: drizzle, webhookId });
       return {
         success: true,
         status: httpStatus,
@@ -134,7 +136,7 @@ export const sendWebhookTask = schemaTask({
 
     // Handle failure (increments count, determines if notification/disable needed)
     const { webhook, shouldNotify, shouldDisable, wasDisabled } =
-      await handleWebhookFailure({ db, webhookId });
+      await handleWebhookFailure({ db: drizzle, webhookId });
 
     // Skip notifications if already disabled
     if (wasDisabled)
@@ -145,7 +147,7 @@ export const sendWebhookTask = schemaTask({
       };
 
     const owner = await getOrganizationOwner({
-      db,
+      db: drizzle,
       organizationId: webhook.organizationId,
     });
 
@@ -170,7 +172,7 @@ export const sendWebhookTask = schemaTask({
     // Disable webhook if threshold reached
     if (shouldDisable) {
       await disableWebhook({
-        db,
+        db: drizzle,
         webhookId,
         organizationId: webhook.organizationId,
       });

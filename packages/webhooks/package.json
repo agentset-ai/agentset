@@ -11,7 +11,8 @@
     "build": "tsc",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "dev": "tsc",
-    "typecheck": "bun check --no-script"
+    "typecheck": "bun check --no-script",
+    "test:integration": "vitest run --project integration"
   },
   "prettier": "@agentset/prettier-config",
   "dependencies": {
@@ -19,16 +20,19 @@
     "@agentset/utils": "workspace:*",
     "@agentset/validation": "workspace:*",
     "@upstash/redis": "^1.41.1",
+    "drizzle-orm": "1.0.0-rc.6",
     "nanoid": "^5.1.16",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@agentset/eslint-config": "workspace:*",
     "@agentset/prettier-config": "workspace:*",
+    "@agentset/test-utils": "workspace:*",
     "@agentset/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "prettier": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }
