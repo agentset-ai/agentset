@@ -1,6 +1,12 @@
 import { waitUntil } from "@vercel/functions";
+import { eq } from "drizzle-orm";
 
-import { db } from "@agentset/db/client";
+import { db, drizzleDb } from "@agentset/db/client";
+import {
+  increment,
+  organization as organizationTable,
+  updateOrThrow,
+} from "@agentset/db/drizzle";
 
 export const incrementSearchUsage = (namespaceId: string, queries: number) => {
   // track usage
@@ -26,10 +32,14 @@ export const incrementSearchUsage = (namespaceId: string, queries: number) => {
 export const incrementOrganizationSearchUsage = (organizationId: string) => {
   waitUntil(
     (async () => {
-      await db.organization.update({
-        where: { id: organizationId },
-        data: { searchUsage: { increment: 1 } },
-      });
+      await updateOrThrow(
+        drizzleDb
+          .update(organizationTable)
+          .set({ searchUsage: increment(organizationTable.searchUsage) })
+          .where(eq(organizationTable.id, organizationId))
+          .returning({ id: organizationTable.id }),
+        "Organization not found",
+      );
     })(),
   );
 };
