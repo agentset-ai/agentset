@@ -105,6 +105,37 @@ describe("request error logs", () => {
     }
   });
 
+  it.each(["us", "eu"] as const)(
+    "%s: RPC failures answered with a 4xx are not logged (as the tRPC route)",
+    async (region) => {
+      const b = await loadBoundary(region);
+      let failure: unknown;
+      const lines = await captureConsole(async () => {
+        failure = await b
+          .rpcClient(fake.sessionCookie("member"))
+          .public.documents.list({ namespaceId: "ns_missing" })
+          .catch((error: unknown) => error);
+      });
+
+      expect(failure).toMatchObject({ status: 404 });
+      expect(lines).toEqual([]);
+    },
+  );
+
+  it("REST failures answered with a 4xx are still logged (as legacy)", async () => {
+    const b = await loadBoundary("us");
+    let response: Response | undefined;
+    const lines = await captureConsole(async () => {
+      response = await b.handleRest(
+        new Request("http://localhost:3000/api/v1/namespace"),
+      );
+    });
+
+    expect(response?.status).toBe(401);
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toContain("API error occurred");
+  });
+
   it("EU: logs exactly the error type, the organization and the route", async () => {
     const consoleError = vi
       .spyOn(console, "error")
