@@ -256,10 +256,9 @@ const queuesResyncWebhook =
     };
   };
 
-// S-4 (L2-09, PO Q3): API keys get BYO provider credentials masked, as
-// sessions do: `apiKey` in a namespace's embeddingConfig/vectorStoreConfig
-// becomes "••••" + its last 4 characters ("••••" alone under 12
-// characters); the key stays, so SDK models still parse.
+// display-form configs (decision S-4): `apiKey` in a namespace's
+// embeddingConfig/vectorStoreConfig reads "••••" + its last 4 characters
+// ("••••" alone under 12 characters); the key stays, so SDK models parse.
 const maskedKey = (key: string) =>
   key.length >= 12 ? `••••${key.slice(-4)}` : "••••";
 const masksProviderKeys = (golden: Recording): Recording => {
