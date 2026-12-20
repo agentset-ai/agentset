@@ -166,7 +166,7 @@ export const leaks = (row: Row, role: MemberRole, output: unknown) => {
     (text.includes(WORLD.apiKey) || text.includes(DEFAULT_API_KEY)) &&
     !(isAdmin && row.revealsToAdmins?.includes("apiKey"))
   ) {
-    found.push("raw API key (S-6)");
+    found.push("raw API key");
   }
   return found;
 };

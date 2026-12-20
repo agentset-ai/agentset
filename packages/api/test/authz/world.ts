@@ -25,7 +25,7 @@ export const CRAWL_SECRET = "Bearer authz-crawl-header-0003";
 export const WEBHOOK_SECRET = "whsec_authz_secret_0004";
 /**
  * The organization's "Default API Key" (rows that need it seed it): admins
- * only (S-6). Like `WORLD.apiKey`, never in a key list.
+ * only. Like `WORLD.apiKey`, never in a key list.
  */
 export const DEFAULT_API_KEY = "agentset_authzdefault0005";
 

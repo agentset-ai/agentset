@@ -13,7 +13,7 @@ const list = internal
     listApiKeys({ organizationId: context.organization.id }),
   );
 
-/** I11: the default key for the API examples: admins only, null for members (S-6). */
+/** I11: the default key for the API examples: admins only, null for members. */
 const getDefault = internal.handler(({ context }) =>
   hasRole(context.role ?? "member", "admin")
     ? getDefaultApiKey({ organizationId: context.organization.id })
@@ -28,7 +28,7 @@ const create = internal
     createApiKey({ ...input, organizationId: context.organization.id }),
   );
 
-/** I13: deletes one of the organization's keys (S-1), expired first (K4). */
+/** I13: deletes one of the organization's keys, expired first (K4). */
 const del = internal
   .meta({ minRole: "admin" })
   .input(z.object({ id: z.string() }))

@@ -1,6 +1,6 @@
 /**
  * deleteApiKey (I13), the database and the cache faked: only a key of the
- * given organization is found (S-1), its cache entry is expired before the
+ * given organization is found, its cache entry is expired before the
  * row goes (K4), and a failed expiry keeps the key for a retry.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -70,7 +70,7 @@ describe("deleteApiKey", () => {
     expect(keys.map((key) => key.id)).toEqual(["key_a", "key_b"]);
   });
 
-  it("answers not found for another organization's key (S-1)", async () => {
+  it("answers not found for another organization's key", async () => {
     const { deleteApiKey, db, keys, expireApiKeys } = await load();
 
     await expect(

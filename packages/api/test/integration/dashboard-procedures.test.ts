@@ -1,9 +1,9 @@
 /**
  * L2-12's dashboard procedures over the RPC mount on the G-authz world
  * (real Postgres and Redis): organizations (I1–I4), namespaces (I5–I9 and
- * the session path of P2, RT-C2), API keys (I10–I13, with the LS-1
- * regression) and the playground's search quota (RT-C5). Who may call
- * what is G-authz's; this is what each returns and changes.
+ * the session path of P2, RT-C2), API keys (I10–I13) and the
+ * playground's search quota (RT-C5). Who may call what is G-authz's; this
+ * is what each returns and changes.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -430,7 +430,7 @@ for (const region of ["us", "eu"] as const) {
         expect(keys[0]).not.toHaveProperty("key");
       });
 
-      it("reveals the default key to admins only (I11, S-6)", async () => {
+      it("reveals the default key to admins only (I11)", async () => {
         await seed.organizationApiKey({
           organizationId: WORLD.org,
           key: DEFAULT_API_KEY,
@@ -482,7 +482,7 @@ for (const region of ["us", "eu"] as const) {
         expect(await restStatus(regionKey("authzkeykept"))).toBe(200);
       });
 
-      it("never deletes another organization's key (LS-1)", async () => {
+      it("never deletes another organization's key (I13)", async () => {
         await seedKey("authzotherkey", WORLD.otherOrg);
         expect(await restStatus(regionKey("authzotherkey"))).toBe(200);
 

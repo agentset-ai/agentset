@@ -4,7 +4,7 @@ import { expireApiKeys } from "../../api-key";
 import { AgentsetApiError } from "../../errors";
 
 /**
- * Deletes the organization's key `id` (another organization's → 404, S-1).
+ * Deletes the organization's key `id` (another organization's → 404).
  * The next request with the key fails auth (K4): its cache entry goes
  * first, and if Redis doesn't take that the key is kept for a retry.
  */

@@ -54,7 +54,7 @@ const seedDocument = async (seed: Seeder) => {
 const seedHosting = (seed: Seeder) =>
   seed.hosting({ namespaceId: WORLD.namespace, title: "Authz hosting" });
 
-/** The organization's default key, which only admins may read (S-6). */
+/** The organization's default key, which only admins may read. */
 const seedDefaultApiKey = (seed: Seeder) =>
   seed.organizationApiKey({
     organizationId: WORLD.org,
@@ -288,7 +288,7 @@ export const rows: Rows = {
     minRole: "member",
     input: namespaceInput,
   },
-  // I8 (members only, S-5)
+  // I8 (members only)
   "internal.namespaces.checkSlug": {
     scope: "organization",
     minRole: "member",
@@ -313,7 +313,7 @@ export const rows: Rows = {
     minRole: "admin",
     seed: seedDefaultApiKey,
   },
-  // I11: the raw default key for admins, null for members (S-6)
+  // I11: the raw default key for admins, null for members
   "internal.apiKeys.getDefault": {
     scope: "organization",
     minRole: "member",

@@ -47,7 +47,7 @@ const onboardingStatus = internal
   .input(z.object({ namespaceId: z.string() }))
   .handler(({ context }) => getOnboardingStatus(scopedNamespace(context)));
 
-/** I8: whether the slug is taken in the organization (members only, S-5). */
+/** I8: whether the slug is taken in the organization (members only). */
 const checkSlug = internal
   .input(z.object({ slug: z.string() }))
   .handler(({ input, context }) =>
