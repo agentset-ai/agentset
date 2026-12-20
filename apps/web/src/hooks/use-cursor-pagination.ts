@@ -28,7 +28,7 @@ export const cursorPagination = {
 
 export function useCursorPagination() {
   const [state, setState] = useState<CursorPaginationState>(FIRST_PAGE);
-  const [cursorDirection] = useState<"forward" | "backward">("forward");
+  const cursorDirection = "forward" as const;
 
   const handleNext = ({ nextCursor }: { nextCursor?: string | null }) => {
     setState((prev) => cursorPagination.next(prev, nextCursor));
