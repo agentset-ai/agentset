@@ -1,4 +1,3 @@
-import { prismaExtension } from "@trigger.dev/build/extensions/prisma";
 import { defineConfig } from "@trigger.dev/sdk";
 
 export default defineConfig({
@@ -17,11 +16,9 @@ export default defineConfig({
     },
   },
   build: {
-    extensions: [
-      prismaExtension({
-        mode: "modern",
-      }),
-    ],
+    // installed in the image, not bundled (pg's optional native binding
+    // stays out of the bundle); the tasks reach Postgres through Drizzle only
+    external: ["pg"],
   },
   dirs: ["./src/tasks", "./src/cron"],
 });
