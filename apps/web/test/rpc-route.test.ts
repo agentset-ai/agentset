@@ -66,7 +66,8 @@ afterEach(() => {
   vi.doUnmock("@/lib/auth");
 });
 
-describe("/api/rpc route", () => {
+// each test imports the whole app router afresh: slow on a busy machine
+describe("/api/rpc route", { timeout: 20_000 }, () => {
   it("serves every method through the handler", async () => {
     const { route } = await loadRoute();
     const methods = [
