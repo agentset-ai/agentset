@@ -15,7 +15,8 @@
 -- Safety: everything runs inside BEGIN READ ONLY ... ROLLBACK with short
 -- statement/lock timeouts and search_path=pg_catalog (forces schema-qualified,
 -- deterministic deparse output). It reads only pg_catalog plus
--- public._prisma_migrations / drizzle.__drizzle_migrations (if present).
+-- public._prisma_migrations / drizzle.__drizzle_migrations (if present and
+-- readable).
 -- No CREATE/INSERT/UPDATE/DDL. Takes only AccessShareLock on the two
 -- migration tables.
 --
@@ -271,29 +272,51 @@ SELECT 'GATE|prisma_history|FAIL|public._prisma_migrations not found';
 -- ---------------------------------------------------------------- DRIZZLE state (gate)
 -- migrate({ init: true }) refuses if drizzle.__drizzle_migrations has rows; a
 -- pre-existing table with rows means someone already baselined this region.
-SELECT to_regclass('drizzle.__drizzle_migrations') IS NOT NULL AS has_drizzle \gset
+-- Looked up through pg_class: to_regclass('drizzle.…') fails for a role
+-- without USAGE on the schema (the read-only role before its L4-02 grants).
+SELECT c.oid IS NOT NULL AS has_drizzle,
+       coalesce(has_schema_privilege(n.oid, 'USAGE') AND has_table_privilege(c.oid, 'SELECT'), false) AS can_read_drizzle
+FROM (SELECT) AS one
+LEFT JOIN pg_namespace n ON n.nspname = 'drizzle'
+LEFT JOIN pg_class c ON c.relnamespace = n.oid AND c.relname = '__drizzle_migrations' \gset
 \if :has_drizzle
+\if :can_read_drizzle
 SELECT 'DRIZZLE|row|' || coalesce(name, '<null-name>') || '|' || hash || '|' || coalesce(created_at::text, '')
 FROM drizzle.__drizzle_migrations ORDER BY id;
 SELECT 'GATE|drizzle_not_baselined|' || CASE WHEN count(*) = 0 THEN 'PASS (table exists, empty)' ELSE 'FAIL|rows=' || count(*) END
 FROM drizzle.__drizzle_migrations;
 \else
+SELECT 'GATE|drizzle_not_baselined|FAIL|drizzle.__drizzle_migrations exists, this role cannot read it';
+\endif
+\else
 SELECT 'GATE|drizzle_not_baselined|PASS (no drizzle.__drizzle_migrations)';
 \endif
 
 -- ---------------------------------------------------------------- overall schema gate
+-- Over the hashed relations: _prisma_migrations is left out like above (US
+-- has RLS on it with a SELECT policy for the read-only role); its RLS state
+-- is reported as INFO.
+SELECT 'INFO|prisma_migrations|rls=' || c.relrowsecurity
+       || '|policies=' || (SELECT count(*) FROM pg_policy po WHERE po.polrelid = c.oid)
+FROM pg_class c
+WHERE c.relnamespace = 'public'::regnamespace AND c.relname = '_prisma_migrations';
+
 WITH
-pub AS (SELECT 'public'::regnamespace AS oid)
+rel AS (
+  SELECT c.oid, c.relkind, c.relrowsecurity
+  FROM pg_class c
+  WHERE c.relnamespace = 'public'::regnamespace
+    AND c.relname <> '_prisma_migrations'
+    AND c.relname NOT LIKE '\_prisma\_migrations\_%'
+)
 SELECT 'GATE|no_unexpected_objects|'
        || CASE WHEN
-            (SELECT count(*) FROM pg_trigger tg JOIN pg_class c ON c.oid = tg.tgrelid
-               WHERE c.relnamespace = (SELECT oid FROM pub) AND NOT tg.tgisinternal) = 0
-        AND (SELECT count(*) FROM pg_policy po JOIN pg_class c ON c.oid = po.polrelid
-               WHERE c.relnamespace = (SELECT oid FROM pub)) = 0
-        AND (SELECT count(*) FROM pg_class c WHERE c.relnamespace = (SELECT oid FROM pub)
-               AND c.relkind = 'r' AND c.relrowsecurity) = 0
-        AND (SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid
-               WHERE c.relnamespace = (SELECT oid FROM pub) AND NOT i.indisvalid) = 0
+            (SELECT count(*) FROM pg_trigger tg JOIN rel r ON r.oid = tg.tgrelid
+               WHERE NOT tg.tgisinternal) = 0
+        AND (SELECT count(*) FROM pg_policy po JOIN rel r ON r.oid = po.polrelid) = 0
+        AND (SELECT count(*) FROM rel r WHERE r.relkind = 'r' AND r.relrowsecurity) = 0
+        AND (SELECT count(*) FROM pg_index i JOIN rel r ON r.oid = i.indrelid
+               WHERE NOT i.indisvalid) = 0
        THEN 'PASS' ELSE 'FAIL (triggers/policies/RLS/invalid indexes present; see lines above)' END;
 
 ROLLBACK;
