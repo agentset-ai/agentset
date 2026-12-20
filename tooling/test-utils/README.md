@@ -15,10 +15,12 @@ bun run test:contract                            # replay API goldens
 bun run test:authz                               # G-authz (packages/api)
 ```
 
-Slots use separate compose projects and ports (PG 55132/55232/55332, Redis
-56179/…, SRH 57180/…), so worktrees can run the suites at the same time. The
-template database (`agentset_template_<slot>`) is rebuilt with the Drizzle
-migrator (`packages/db/scripts/migrate.ts`) only when `packages/db/drizzle`
+Slots use separate compose projects and ports (PG 25132/25232/25332, Redis
+26179/…, SRH 27180/…), so worktrees can run the suites at the same time. The
+ports stay below 32768, outside the Linux and macOS ephemeral ranges, so an
+outgoing connection never holds one. The template database
+(`agentset_template_<slot>`) is rebuilt with the Drizzle migrator
+(`packages/db/scripts/migrate.ts`) only when `packages/db/drizzle`
 changes. `bun run db:check` (G-db) proves it matches the Prisma-built schema.
 
 ## Pieces
