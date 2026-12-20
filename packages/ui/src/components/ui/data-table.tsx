@@ -1,11 +1,7 @@
 "use client";
 
-import type { ColumnDef, TableMeta } from "@tanstack/react-table";
-import {
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+import type { ColumnDef, Row, RowData, TableMeta } from "@tanstack/react-table";
+import { tableFeatures, useTable } from "@tanstack/react-table";
 
 import {
   Table,
@@ -16,27 +12,40 @@ import {
   TableRow,
 } from "./table";
 
-interface DataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[];
+// core features only: rows render as given (no sorting, selection or hidden
+// columns)
+const features = tableFeatures({});
+
+export type { RowData };
+export type DataTableFeatures = typeof features;
+export type DataTableColumnDef<TData extends RowData> = ColumnDef<
+  DataTableFeatures,
+  TData
+>;
+export type DataTableRow<TData extends RowData> = Row<DataTableFeatures, TData>;
+export type DataTableMeta<TData extends RowData> = TableMeta<
+  DataTableFeatures,
+  TData
+>;
+
+const noRows: never[] = [];
+
+interface DataTableProps<TData extends RowData> {
+  columns: DataTableColumnDef<TData>[];
   data?: TData[];
   isLoading?: boolean;
-  meta?: TableMeta<TData>;
+  meta?: DataTableMeta<TData>;
   emptyMessage?: string;
 }
 
-export function DataTable<TData, TValue>({
+export function DataTable<TData extends RowData>({
   columns,
-  data = [],
+  data = noRows,
   isLoading,
   meta,
   emptyMessage = "No results.",
-}: DataTableProps<TData, TValue>) {
-  const table = useReactTable({
-    data,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    meta,
-  });
+}: DataTableProps<TData>) {
+  const table = useTable({ features, data, columns, meta });
 
   return (
     <div className="rounded-md border">
@@ -47,12 +56,9 @@ export function DataTable<TData, TValue>({
               {headerGroup.headers.map((header) => {
                 return (
                   <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
+                    {header.isPlaceholder ? null : (
+                      <table.FlexRender header={header} />
+                    )}
                   </TableHead>
                 );
               })}
@@ -68,13 +74,10 @@ export function DataTable<TData, TValue>({
             </TableRow>
           ) : table.getRowModel().rows.length ? (
             table.getRowModel().rows.map((row) => (
-              <TableRow
-                key={row.id}
-                data-state={row.getIsSelected() && "selected"}
-              >
-                {row.getVisibleCells().map((cell) => (
+              <TableRow key={row.id}>
+                {row.getAllCells().map((cell) => (
                   <TableCell key={cell.id}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    <table.FlexRender cell={cell} />
                   </TableCell>
                 ))}
               </TableRow>

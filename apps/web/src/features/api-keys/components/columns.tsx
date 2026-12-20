@@ -1,4 +1,4 @@
-import type { ColumnDef } from "@tanstack/react-table";
+import type { DataTableColumnDef } from "@agentset/ui/data-table";
 
 import { ApiKeyActions } from "./actions";
 
@@ -11,7 +11,7 @@ export interface ApiKeyDef {
   updatedAt: Date;
 }
 
-export const columns: ColumnDef<ApiKeyDef>[] = [
+export const columns: DataTableColumnDef<ApiKeyDef>[] = [
   {
     header: () => <div className="pl-4">Label</div>,
     accessorKey: "label",
