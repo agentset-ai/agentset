@@ -147,7 +147,7 @@ const createdJob =
     };
   };
 
-/** Legacy output, with the provider key masked for API keys since L2-09 (S-4). */
+/** Legacy output, display-form configs (decision S-4). */
 const namespaceOutput = (b: Boundary, over: Record<string, unknown> = {}) => {
   const namespace = fake.state.namespaces.find((n) => n.id === "nsA")!;
   return b.schemas.NamespaceSchema.parse({
