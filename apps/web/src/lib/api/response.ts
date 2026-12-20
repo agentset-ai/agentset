@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 export const makeApiSuccessResponse = ({
   data,
   status = 200,
@@ -15,7 +13,7 @@ export const makeApiSuccessResponse = ({
     hasMore?: boolean;
   };
 }) => {
-  return NextResponse.json(
+  return Response.json(
     {
       success: true,
       data,

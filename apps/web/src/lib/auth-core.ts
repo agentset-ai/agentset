@@ -1,3 +1,5 @@
+import type { nextCookies } from "better-auth/next-js";
+import type { tanstackStartCookies } from "better-auth/tanstack-start";
 import { createApiKey } from "@/services/api-key/create";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
@@ -17,7 +19,7 @@ import { toSlug } from "@agentset/utils";
 
 import { env } from "../env.server";
 import { getSocialProviders, getTrustedProviders } from "./auth-providers";
-import { APP_DOMAIN } from "./constants";
+import { APP_DOMAIN, HOSTING_PREFIX } from "./constants";
 import { canUseSession, isAppHost, normalizeHost } from "./session-host";
 import { sessionHost } from "./session-host-plugin";
 import { getBaseUrl } from "./utils";
@@ -27,6 +29,19 @@ import { getBaseUrl } from "./utils";
  * `waitUntil` on TanStack Start.
  */
 export type AfterResponse = (task: () => Promise<void>) => void;
+
+/** What a framework plugs into the shared setup. */
+export interface AuthFramework {
+  afterResponse: AfterResponse;
+  /**
+   * The framework's cookie plugin (`nextCookies`, `tanstackStartCookies`),
+   * so cookies set by server-side `auth.api` calls reach the response. It
+   * goes last: cookies set by later plugins' after hooks would be missed.
+   */
+  cookies: typeof nextCookies | typeof tanstackStartCookies;
+  /** better-auth's handler for work it defers past the response */
+  backgroundTasks?: (promise: Promise<unknown>) => void;
+}
 
 export const getAuthBaseUrl = (host: string) => {
   const isLocalhost =
@@ -38,7 +53,11 @@ export const getAuthBaseUrl = (host: string) => {
  * The app's better-auth setup, framework-agnostic: `lib/auth.ts` (Next)
  * and `lib/start/auth.ts` (TanStack Start) each create one module.
  */
-export const createAuthModule = (afterResponse: AfterResponse) => {
+export const createAuthModule = ({
+  afterResponse,
+  cookies,
+  backgroundTasks,
+}: AuthFramework) => {
   const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
     const isUsingDefaultUrl = params?.baseUrl === env.BETTER_AUTH_URL;
     const socialProviders = getSocialProviders(env);
@@ -50,6 +69,9 @@ export const createAuthModule = (afterResponse: AfterResponse) => {
       }),
       advanced: {
         useSecureCookies: true,
+        ...(backgroundTasks && {
+          backgroundTasks: { handler: backgroundTasks },
+        }),
       },
       session: {
         expiresIn: 60 * 60 * 24 * 14, // 14 days
@@ -134,6 +156,8 @@ export const createAuthModule = (afterResponse: AfterResponse) => {
             }
           },
         }),
+        // last, see AuthFramework
+        cookies(),
       ],
       account: {
         accountLinking: {
@@ -269,11 +293,34 @@ export const createAuthModule = (afterResponse: AfterResponse) => {
   const getSessionForHost = (headersObj: Headers, host: string | null) =>
     loadSessionForHost(headersObj, host).catch(() => null);
 
+  /**
+   * `/api/auth/*` on every host (app hosts, hosting custom domains): an
+   * auth instance for the request host (its `baseURL` and only trusted
+   * origin), so sign-in links and cookies stay on that host. A sign-in that
+   * returns to a path-mode hosting (`callbackURL` under `/a/`) is a hosting
+   * sign-in: no welcome email.
+   */
+  const handleAuthRequest = (request: Request) => {
+    const host = request.headers.get("host");
+    if (!host) {
+      return Promise.resolve(
+        Response.json({ message: "host is required" }, { status: 400 }),
+      );
+    }
+    const baseUrl = getAuthBaseUrl(host);
+
+    const callbackURL = new URL(request.url).searchParams.get("callbackURL");
+    const isHosting = callbackURL?.startsWith(HOSTING_PREFIX) ?? false;
+
+    return makeAuth({ baseUrl, isHosting }).handler(request);
+  };
+
   return {
     makeAuth,
     auth,
     getAppSession,
     loadSessionForHost,
     getSessionForHost,
+    handleAuthRequest,
   };
 };

@@ -1,4 +1,3 @@
-import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { INFINITY_NUMBER } from "@agentset/utils";
@@ -66,12 +65,14 @@ const loadRoute = async ({
     getNamespaceEmbeddingModel: vi.fn(() => Promise.resolve({})),
   }));
 
-  const { POST } =
-    await import("@/app/api/(internal-api)/hosting-search/route");
+  // the handler Next and Start both serve
+  const { createHostingSearchRoute } =
+    await import("@/lib/api/routes/hosting-search");
+  const POST = createHostingSearchRoute({ getSessionForHost: vi.fn() });
 
   const search = async () => {
     const res = await POST(
-      new NextRequest(
+      new Request(
         "https://docs.example.com/api/hosting-search?namespaceId=ns_1",
         {
           method: "POST",
@@ -79,7 +80,6 @@ const loadRoute = async ({
           headers: { "x-forwarded-for": `${VISITOR_IP}, 10.0.0.1` },
         },
       ),
-      { params: Promise.resolve({}) },
     );
     return {
       status: res.status,

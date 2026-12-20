@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mockWebEnv } from "./helpers/env";
 
-const DIR = "@/app/api/(internal-api)/stripe/webhook";
+const DIR = "@/lib/stripe-webhook";
 const HANDLERS = [
   ["checkout-session-completed", "checkoutSessionCompleted"],
   ["customer-subscription-updated", "customerSubscriptionUpdated"],
@@ -30,8 +30,8 @@ const loadRoute = async (webhookSecret: string) => {
     vi.doMock(`${DIR}/${file}`, () => ({ [handler]: vi.fn() }));
   }
 
-  const { POST } =
-    await import("@/app/api/(internal-api)/stripe/webhook/route");
+  const { handleStripeWebhook: POST } =
+    await import("@/lib/stripe-webhook/handler");
   return { POST, constructEvent };
 };
 

@@ -15,14 +15,20 @@ const optionsAllow = (allow: string) => () =>
   new Response(null, { status: 204, headers: { Allow: allow } });
 
 /**
- * Handlers of a GET route: GET (HEAD runs it, without the body), OPTIONS
- * 204 + `Allow` (as Next answers it), any other method 405 + `Allow`.
+ * A route's handlers by method (HEAD runs GET, without the body), plus
+ * OPTIONS 204 + `Allow` (as Next answers it) and any other method 405 +
+ * `Allow`.
  */
-export const getOnlyHandlers = (GET: Handler) => {
-  const allow = allowHeader(["GET"]);
+export const methodHandlers = <M extends "GET" | "POST">(
+  handlers: Record<M, Handler>,
+) => {
+  const allow = allowHeader(Object.keys(handlers));
   return {
-    GET,
+    ...handlers,
     OPTIONS: optionsAllow(allow),
     ANY: methodNotAllowed(allow),
   };
 };
+
+/** Handlers of a GET route (see methodHandlers). */
+export const getOnlyHandlers = (GET: Handler) => methodHandlers({ GET });

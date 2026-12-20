@@ -15,9 +15,15 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as HostingSiteRouteRouteImport } from './routes/[_]hosting/$site/route'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiHostingChatRouteImport } from './routes/api/hosting-chat'
+import { Route as ApiHostingSearchRouteImport } from './routes/api/hosting-search'
 import { Route as HostingSiteDefaultRouteImport } from './routes/[_]hosting/$site/_default'
 import { Route as HostingSiteLoginRouteImport } from './routes/[_]hosting/$site/login'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiRpcSplatRouteImport } from './routes/api/rpc/$'
+import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
 import { Route as HostingSiteDefaultIndexRouteImport } from './routes/[_]hosting/$site/_default/index'
 import { Route as HostingSiteDefaultSearchRouteImport } from './routes/[_]hosting/$site/_default/search'
@@ -52,9 +58,24 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHostingChatRoute = ApiHostingChatRouteImport.update({
+  id: '/api/hosting-chat',
+  path: '/api/hosting-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHostingSearchRoute = ApiHostingSearchRouteImport.update({
+  id: '/api/hosting-search',
+  path: '/api/hosting-search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HostingSiteDefaultRoute = HostingSiteDefaultRouteImport.update({
@@ -65,6 +86,21 @@ const HostingSiteLoginRoute = HostingSiteLoginRouteImport.update({
   id: '/login',
   path: '/login',
   getParentRoute: () => HostingSiteRouteRoute,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRpcSplatRoute = ApiRpcSplatRouteImport.update({
+  id: '/api/rpc/$',
+  path: '/api/rpc/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
+  id: '/api/stripe/webhook',
+  path: '/api/stripe/webhook',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   id: '/api/v1/$',
@@ -90,8 +126,14 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_hosting/$site': typeof HostingSiteRouteRouteWithChildren
   '/api/$': typeof ApiSplatRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/hosting-chat': typeof ApiHostingChatRoute
+  '/api/hosting-search': typeof ApiHostingSearchRoute
   '/_hosting/$site/login': typeof HostingSiteLoginRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/rpc/$': typeof ApiRpcSplatRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/_hosting/$site/search': typeof HostingSiteDefaultSearchRoute
   '/_hosting/$site/': typeof HostingSiteDefaultIndexRoute
@@ -103,8 +145,14 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_hosting/$site': typeof HostingSiteDefaultIndexRoute
   '/api/$': typeof ApiSplatRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/hosting-chat': typeof ApiHostingChatRoute
+  '/api/hosting-search': typeof ApiHostingSearchRoute
   '/_hosting/$site/login': typeof HostingSiteLoginRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/rpc/$': typeof ApiRpcSplatRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/_hosting/$site/search': typeof HostingSiteDefaultSearchRoute
 }
@@ -116,9 +164,15 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_hosting/$site': typeof HostingSiteRouteRouteWithChildren
   '/api/$': typeof ApiSplatRoute
+  '/api/chat': typeof ApiChatRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/hosting-chat': typeof ApiHostingChatRoute
+  '/api/hosting-search': typeof ApiHostingSearchRoute
   '/_hosting/$site/_default': typeof HostingSiteDefaultRouteWithChildren
   '/_hosting/$site/login': typeof HostingSiteLoginRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/rpc/$': typeof ApiRpcSplatRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/_hosting/$site/_default/search': typeof HostingSiteDefaultSearchRoute
   '/_hosting/$site/_default/': typeof HostingSiteDefaultIndexRoute
@@ -132,8 +186,14 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/_hosting/$site'
     | '/api/$'
+    | '/api/chat'
     | '/api/health'
+    | '/api/hosting-chat'
+    | '/api/hosting-search'
     | '/_hosting/$site/login'
+    | '/api/auth/$'
+    | '/api/rpc/$'
+    | '/api/stripe/webhook'
     | '/api/v1/$'
     | '/_hosting/$site/search'
     | '/_hosting/$site/'
@@ -145,8 +205,14 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/_hosting/$site'
     | '/api/$'
+    | '/api/chat'
     | '/api/health'
+    | '/api/hosting-chat'
+    | '/api/hosting-search'
     | '/_hosting/$site/login'
+    | '/api/auth/$'
+    | '/api/rpc/$'
+    | '/api/stripe/webhook'
     | '/api/v1/$'
     | '/_hosting/$site/search'
   id:
@@ -157,9 +223,15 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/_hosting/$site'
     | '/api/$'
+    | '/api/chat'
     | '/api/health'
+    | '/api/hosting-chat'
+    | '/api/hosting-search'
     | '/_hosting/$site/_default'
     | '/_hosting/$site/login'
+    | '/api/auth/$'
+    | '/api/rpc/$'
+    | '/api/stripe/webhook'
     | '/api/v1/$'
     | '/_hosting/$site/_default/search'
     | '/_hosting/$site/_default/'
@@ -172,7 +244,13 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   HostingSiteRouteRoute: typeof HostingSiteRouteRouteWithChildren
   ApiSplatRoute: typeof ApiSplatRoute
+  ApiChatRoute: typeof ApiChatRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiHostingChatRoute: typeof ApiHostingChatRoute
+  ApiHostingSearchRoute: typeof ApiHostingSearchRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiRpcSplatRoute: typeof ApiRpcSplatRoute
+  ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
 }
 
@@ -220,11 +298,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/hosting-chat': {
+      id: '/api/hosting-chat'
+      path: '/api/hosting-chat'
+      fullPath: '/api/hosting-chat'
+      preLoaderRoute: typeof ApiHostingChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/hosting-search': {
+      id: '/api/hosting-search'
+      path: '/api/hosting-search'
+      fullPath: '/api/hosting-search'
+      preLoaderRoute: typeof ApiHostingSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_hosting/$site/_default': {
@@ -240,6 +339,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/_hosting/$site/login'
       preLoaderRoute: typeof HostingSiteLoginRouteImport
       parentRoute: typeof HostingSiteRouteRoute
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/rpc/$': {
+      id: '/api/rpc/$'
+      path: '/api/rpc/$'
+      fullPath: '/api/rpc/$'
+      preLoaderRoute: typeof ApiRpcSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/stripe/webhook': {
+      id: '/api/stripe/webhook'
+      path: '/api/stripe/webhook'
+      fullPath: '/api/stripe/webhook'
+      preLoaderRoute: typeof ApiStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/v1/$': {
       id: '/api/v1/$'
@@ -298,7 +418,13 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   HostingSiteRouteRoute: HostingSiteRouteRouteWithChildren,
   ApiSplatRoute: ApiSplatRoute,
+  ApiChatRoute: ApiChatRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiHostingChatRoute: ApiHostingChatRoute,
+  ApiHostingSearchRoute: ApiHostingSearchRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiRpcSplatRoute: ApiRpcSplatRoute,
+  ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
 }
 export const routeTree = rootRouteImport

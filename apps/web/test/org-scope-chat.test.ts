@@ -1,9 +1,8 @@
-import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mockWebEnv } from "./helpers/env";
 
-const SCHEMA_PATH = "@/app/api/(internal-api)/chat/schema";
+const SCHEMA_PATH = "@/lib/api/routes/chat-schema";
 
 const MOCKED_MODULES = [
   "@/env.client",
@@ -79,12 +78,14 @@ const loadRoute = async (status: string) => {
   }));
   vi.doMock(SCHEMA_PATH, () => ({ chatSchema: { parseAsync } }));
 
-  const { POST } = await import("@/app/api/(internal-api)/chat/route");
+  // the handler Next and Start both serve
+  const { createChatRoute } = await import("@/lib/api/routes/chat");
+  const POST = createChatRoute({ getAppSession: vi.fn() });
   return { POST, agenticSearchPipeline, parseAsync };
 };
 
 const request = () =>
-  new NextRequest("https://app.test/api/chat?namespaceId=ns_1", {
+  new Request("https://app.test/api/chat?namespaceId=ns_1", {
     method: "POST",
     body: JSON.stringify({ messages: [] }),
     headers: { "content-type": "application/json" },
@@ -99,7 +100,7 @@ describe("/api/chat namespace status", () => {
   it("chats with active namespaces", async () => {
     const { POST, agenticSearchPipeline } = await loadRoute("ACTIVE");
 
-    const res = await POST(request(), { params: Promise.resolve({}) });
+    const res = await POST(request());
 
     expect(res.status).toBe(200);
     expect(agenticSearchPipeline).toHaveBeenCalledTimes(1);
@@ -110,7 +111,7 @@ describe("/api/chat namespace status", () => {
     const { POST, agenticSearchPipeline, parseAsync } =
       await loadRoute("DELETING");
 
-    const res = await POST(request(), { params: Promise.resolve({}) });
+    const res = await POST(request());
 
     expect(res.status).toBe(404);
     expect(await res.json()).toMatchObject({

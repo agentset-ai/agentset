@@ -2,16 +2,15 @@
  * Hosting flows: enable in the dashboard and open by path (`/a/<slug>`),
  * add, check and remove a custom domain, admin-only changes; chat on a
  * custom domain (Host via --host-resolver-rules / *.localhost), protected
- * hosting sign-in with an emailed code. Next only for now: Start serves the
- * dashboard from L3-08 and the hosting chat and auth APIs from L3-05 (its
- * hosting pages: hosts/matrix.spec.ts).
+ * hosting sign-in with an emailed code. The custom-domain flows run on
+ * Start too; the dashboard waits for Start's dashboard (L3-08).
  */
 import type { Page } from "@playwright/test";
 
 import { DEFAULT_CHAT_REPLY } from "../fakes/providers";
 import { HOSTS } from "../support/config";
 import { target } from "../support/env";
-import { expect, test } from "../support/fixtures";
+import { expect, settle, test } from "../support/fixtures";
 import { loginCode } from "../support/mail";
 import {
   addMember,
@@ -22,8 +21,6 @@ import {
   uid,
 } from "../support/world";
 
-test.skip(target === "start", "dashboard (L3-08) and APIs (L3-05) on Start");
-
 /** What a member gets on an admin-only hosting or domain change (S4). */
 const MEMBER_REFUSED =
   "You don't have permission to do this in this organization.";
@@ -33,6 +30,7 @@ test("enable hosting in the dashboard and open it by path @hosting", async ({
   tenant,
   loginAs,
 }) => {
+  test.skip(target === "start", "dashboard on Start: L3-08");
   await loginAs(tenant.user.id, {
     activeOrganizationId: tenant.organizationId,
   });
@@ -64,6 +62,7 @@ test("add, check and remove a custom domain @hosting", async ({
   loginAs,
   pageErrors,
 }) => {
+  test.skip(target === "start", "dashboard on Start: L3-08");
   const hostingId = `h${tenant.id}`;
   await createHosting(getPool(), {
     id: hostingId,
@@ -127,6 +126,7 @@ test("members see the hosting but only admins enable or change it, or its domain
   loginAs,
   pageErrors,
 }) => {
+  test.skip(target === "start", "dashboard on Start: L3-08");
   const member = {
     id: `um${tenant.id}`,
     email: `member-${tenant.id}@e2e.test`,
@@ -182,12 +182,14 @@ test("members see the hosting but only admins enable or change it, or its domain
   expect(pageErrors).toEqual([]);
 });
 
-test("chat on a custom domain answers with the mock model @hosting", async ({
+test("chat on a custom domain answers with the mock model @hosting @start", async ({
   page,
   pageErrors,
 }) => {
   await page.goto(`http://${HOSTS.plainDomain}/`);
   await expect(page.getByText("E2E Plain").first()).toBeVisible();
+  // hydrated: text typed into the server-rendered page is dropped
+  await settle(page);
   await page.getByPlaceholder("Send a message...").fill("Hello from e2e");
   await page.keyboard.press("Enter");
   await expect(page.getByText(DEFAULT_CHAT_REPLY)).toBeVisible({
@@ -196,10 +198,11 @@ test("chat on a custom domain answers with the mock model @hosting", async ({
   expect(pageErrors).toEqual([]);
 });
 
-test.describe("protected hosting on a custom domain @hosting", () => {
+test.describe("protected hosting on a custom domain @hosting @start", () => {
   const signIn = async (page: Page, email: string) => {
     await page.goto(`http://${HOSTS.protectedDomain}/`);
     await expect(page).toHaveURL(/\/login/);
+    await settle(page);
     await page.getByLabel("Email").fill(email);
     await page.getByRole("button", { name: "Send login code" }).click();
     await expect(

@@ -18,8 +18,7 @@ const loadModules = async () => {
   const { addDomain } = await import("@agentset/api/services/domains/add");
   const { removeDomain } =
     await import("@agentset/api/services/domains/remove");
-  const { updateOrganizationPlan } =
-    await import("@/app/api/(internal-api)/stripe/webhook/utils");
+  const { updateOrganizationPlan } = await import("@/lib/stripe-webhook/utils");
   const { deleteOrganization } =
     await import("@agentset/api/services/organizations/delete");
   const { deleteApiKey } =

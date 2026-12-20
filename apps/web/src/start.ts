@@ -4,7 +4,23 @@ import {
   createStart,
 } from "@tanstack/react-start";
 
+import { logUnhandledError } from "./lib/start/errors";
 import { needsCsrfCheck, trailingSlashRedirect } from "./lib/start/request";
+
+/**
+ * First: errors of the whole request pipeline are logged through
+ * logRequestError (EU redaction), never raw by Start.
+ */
+const errorLogMiddleware = createMiddleware({ type: "request" }).server(
+  async ({ request, next }) => {
+    try {
+      return await next();
+    } catch (error) {
+      if (request.signal.aborted) throw error;
+      throw logUnhandledError(error, request);
+    }
+  },
+);
 
 /**
  * A custom start.ts turns off Start's default CSRF middleware, so it is
@@ -21,6 +37,6 @@ const hostMiddleware = createMiddleware({ type: "request" }).server(
 );
 
 export const startInstance = createStart(() => ({
-  requestMiddleware: [csrfMiddleware, hostMiddleware],
+  requestMiddleware: [errorLogMiddleware, csrfMiddleware, hostMiddleware],
   functionMiddleware: [],
 }));

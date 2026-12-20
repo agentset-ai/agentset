@@ -33,15 +33,37 @@ const record = (
   });
 };
 
-const sse = (res: ServerResponse, events: unknown[], done = false) => {
+/**
+ * `[e2e-delay:<ms>]` anywhere in a streamed request (a chat message): the
+ * pause between its events, so tests can tell a stream from a buffered body.
+ */
+const streamDelay = (call: FakeCall) =>
+  Number(/\[e2e-delay:(\d+)\]/.exec(call.body.toString())?.[1] ?? 0);
+
+const sse = (
+  res: ServerResponse,
+  events: unknown[],
+  { done = false, delayMs = 0 } = {},
+) => {
   res.writeHead(200, {
     "content-type": "text/event-stream",
     "cache-control": "no-cache",
     connection: "keep-alive",
   });
-  for (const event of events) res.write(`data: ${JSON.stringify(event)}\n\n`);
-  if (done) res.write("data: [DONE]\n\n");
-  res.end();
+  const lines = events.map((event) => `data: ${JSON.stringify(event)}\n\n`);
+  if (done) lines.push("data: [DONE]\n\n");
+  if (!delayMs) {
+    for (const line of lines) res.write(line);
+    res.end();
+    return;
+  }
+  void (async () => {
+    for (const line of lines) {
+      res.write(line);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+    res.end();
+  })();
 };
 
 const words = (text: string) => text.split(/(?<= )/);
@@ -108,7 +130,7 @@ const azure: Handler = (state, call, res) => {
       });
       return true;
     }
-    sse(res, [
+    const events = [
       { type: "response.created", response: { id, created_at: now, model } },
       {
         type: "response.output_item.added",
@@ -129,7 +151,8 @@ const azure: Handler = (state, call, res) => {
         type: "response.completed",
         response: { incomplete_details: null, usage },
       },
-    ]);
+    ];
+    sse(res, events, { delayMs: streamDelay(call) });
     return true;
   }
 
@@ -175,7 +198,7 @@ const azure: Handler = (state, call, res) => {
         ...words(text).map((content) => chunk({ content }, null)),
         { ...chunk({}, "stop"), usage },
       ],
-      true,
+      { done: true, delayMs: streamDelay(call) },
     );
     return true;
   }

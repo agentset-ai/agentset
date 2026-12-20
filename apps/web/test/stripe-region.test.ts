@@ -48,12 +48,12 @@ const MOCKED = [
   "@agentset/jobs",
   "@agentset/stripe",
   "@agentset/stripe/plans",
-  "@/app/api/(internal-api)/stripe/webhook/checkout-session-completed",
-  "@/app/api/(internal-api)/stripe/webhook/customer-subscription-updated",
-  "@/app/api/(internal-api)/stripe/webhook/customer-subscription-deleted",
-  "@/app/api/(internal-api)/stripe/webhook/invoice-payment-failed",
-  "@/app/api/(internal-api)/stripe/webhook/invoice-payment-succeeded",
-  "@/app/api/(internal-api)/stripe/webhook/utils",
+  "@/lib/stripe-webhook/checkout-session-completed",
+  "@/lib/stripe-webhook/customer-subscription-updated",
+  "@/lib/stripe-webhook/customer-subscription-deleted",
+  "@/lib/stripe-webhook/invoice-payment-failed",
+  "@/lib/stripe-webhook/invoice-payment-succeeded",
+  "@/lib/stripe-webhook/utils",
   "@agentset/api/services/organizations/cache",
 ];
 
@@ -65,8 +65,7 @@ afterEach(() => {
 
 describe("getStripeEventRegion", () => {
   const load = async () =>
-    (await import("@/app/api/(internal-api)/stripe/webhook/region"))
-      .getStripeEventRegion;
+    (await import("@/lib/stripe-webhook/region")).getStripeEventRegion;
 
   it.each<[string, Record<string, unknown>, Region | undefined]>([
     [
@@ -147,7 +146,7 @@ const loadWebhookRoute = async (
   vi.doMock("@agentset/stripe", () => ({
     stripe: { webhooks: { constructEvent: () => stripeEvent } },
   }));
-  const dir = "@/app/api/(internal-api)/stripe/webhook";
+  const dir = "@/lib/stripe-webhook";
   vi.doMock(`${dir}/checkout-session-completed`, () => ({
     checkoutSessionCompleted: handlers.checkoutSessionCompleted,
   }));
@@ -164,8 +163,8 @@ const loadWebhookRoute = async (
     invoicePaymentSucceeded: handlers.invoicePaymentSucceeded,
   }));
 
-  const { POST } =
-    await import("@/app/api/(internal-api)/stripe/webhook/route");
+  const { handleStripeWebhook: POST } =
+    await import("@/lib/stripe-webhook/handler");
   const res = await POST(
     new Request("https://app.example.com/api/stripe/webhook", {
       method: "POST",
@@ -344,7 +343,7 @@ const loadCheckoutHandler = async (
   }));
 
   const { checkoutSessionCompleted } =
-    await import("@/app/api/(internal-api)/stripe/webhook/checkout-session-completed");
+    await import("@/lib/stripe-webhook/checkout-session-completed");
 
   return {
     checkoutSessionCompleted,

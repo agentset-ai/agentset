@@ -3,12 +3,11 @@
  * hosts only (M-2), POST only, same-origin only, the app session, the
  * organization from `x-organization-id` (X-2), native Dates. Procedure
  * semantics and G-authz rows run in-process (packages/api/test/authz);
- * these rows pin the mount and its routing. Start mounts it in L3-05.
+ * these rows pin the mount and its routing, on both targets.
  */
 import type { RawResponse } from "../support/http";
 import { login } from "../support/auth";
 import { HOSTS } from "../support/config";
-import { target } from "../support/env";
 import { expect, test } from "../support/fixtures";
 import { hostRequest } from "../support/http";
 import { WORLD } from "../support/world";
@@ -29,9 +28,7 @@ const ORG = { "x-organization-id": WORLD.org.id };
 
 const rpcError = (res: RawResponse) => res.json<RpcBody<RpcError>>().json;
 
-test.describe("dashboard RPC @api", () => {
-  test.skip(target === "start", "Start mounts /api/rpc in L3-05");
-
+test.describe("dashboard RPC @api @start", () => {
   const cookies = {} as Record<Principal, string>;
 
   test.beforeAll(async () => {

@@ -4,9 +4,9 @@
  * both mounts (`/api/v1/*` on the app host, `/v1/*` on the API host).
  * Handler behaviour (bodies, errors, side effects) is pinned by the
  * in-process goldens (test/contract). The same table replays on Start
- * (E2E_TARGET=start): rows tagged @start need no public procedure and run
- * there from L3-04, the rest from L3-05; the expected diff there is M-17
- * (API trailing slash) only, listed in `LEGACY` below. M-1 (JSON 404)
+ * (E2E_TARGET=start, every row from L3-05); the expected diff there is
+ * M-17 (API trailing slash) and the M-1 answers to dot segments and
+ * malformed escapes, `LEGACY` vs `START` below. M-1 (JSON 404)
  * shipped with the oRPC catch-all (`/api/v1/[[...rest]]`, L2-05); M-16
  * (405 + Allow) holds on every API path since the catch-all serves them all
  * (L2-06, L2-07). The hand-written routes (health, openapi, robots, sitemap,
@@ -64,11 +64,28 @@ const LEGACY = {
   trailingSlash: { status: 308 },
   /**
    * Next rejects a malformed percent-escape in the path before any handler
-   * runs: a plain-text 500, no envelope (pre-existing). L3-05 decides the
-   * Start answer (M-1).
+   * runs: a plain-text 500, no envelope (pre-existing). M-1 on Start: the
+   * server's 400 (h3 `Bad Request` JSON), before any route
    */
   malformedEscape: { status: 500, contentType: "text/plain" },
+  /**
+   * Next resolves dot segments (WHATWG URL) before routing. M-1 on Start:
+   * the server rejects a path with dot segments, a 400 with no body,
+   * before any route (clients resolve them before sending: fetch, curl)
+   */
+  dotSegments: { status: 200 },
 };
+
+/** Start's answers where they differ from `LEGACY` (by decision id). */
+const START = {
+  malformedEscape: {
+    status: 400,
+    contentType: "application/json; charset=utf-8",
+  },
+  dotSegments: { status: 400 },
+};
+
+const expected = target === "start" ? START : LEGACY;
 
 /** M-1: unmatched API paths answer a JSON `not_found` (was Next's HTML 404). */
 const NOT_FOUND = {
@@ -112,7 +129,7 @@ const fill = (
     .replace("{doc}", `doc_${t.documentId}`);
 
 // raw node:http requests: nothing here is traced (API keys in headers)
-test.describe("public API over HTTP @api", () => {
+test.describe("public API over HTTP @api @start", () => {
   for (const mount of MOUNTS) {
     test.describe(mount.name, () => {
       test("GET namespaces: envelope, exact content-type, rate-limit headers @smoke", async () => {
@@ -154,7 +171,7 @@ test.describe("public API over HTTP @api", () => {
       });
 
       for (const path of ["/v1", "/v1/x", "/v1/namespace/ns_x/nope"]) {
-        test(`unknown path ${path}: JSON 404 (M-1) @smoke @start`, async () => {
+        test(`unknown path ${path}: JSON 404 (M-1) @smoke`, async () => {
           const res = await hostRequest(mount.host, `${mount.prefix}${path}`, {
             headers: { accept: "text/html" },
           });
@@ -165,7 +182,7 @@ test.describe("public API over HTTP @api", () => {
       }
 
       for (const method of ["POST", "OPTIONS", "HEAD"] as const) {
-        test(`unknown path, ${method}: 404 (M-1) @start`, async () => {
+        test(`unknown path, ${method}: 404 (M-1)`, async () => {
           const res = await hostRequest(mount.host, `${mount.prefix}/v1/x`, {
             method,
             headers: { "content-type": "application/json" },
@@ -187,7 +204,11 @@ test.describe("public API over HTTP @api", () => {
           `${mount.prefix}/v1/namespace/ns_x/../ns_${t.namespaceId}`,
           { headers: bearer(t.apiKey) },
         );
-        expect(res.status).toBe(200);
+        expect(res.status).toBe(expected.dotSegments.status);
+        if (target === "start") {
+          expect(res.body).toBe("");
+          return;
+        }
         expect(res.headers["content-type"]).toBe("application/json");
         expect(res.json()).toMatchObject({
           success: true,
@@ -202,9 +223,9 @@ test.describe("public API over HTTP @api", () => {
           `${mount.prefix}/v1/namespace/ns_%E0%A4%A`,
           { headers: bearer(t.apiKey) },
         );
-        expect(res.status).toBe(LEGACY.malformedEscape.status);
+        expect(res.status).toBe(expected.malformedEscape.status);
         expect(res.headers["content-type"]).toBe(
-          LEGACY.malformedEscape.contentType,
+          expected.malformedEscape.contentType,
         );
       });
 
@@ -269,7 +290,7 @@ test.describe("public API over HTTP @api", () => {
             });
           }
 
-          test("trailing slash @start", async () => {
+          test("trailing slash", async () => {
             const t = await apiTenant();
             const path = mount.prefix + fill(template, t);
             const res = await hostRequest(mount.host, `${path}/`, {

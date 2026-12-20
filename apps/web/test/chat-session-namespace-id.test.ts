@@ -4,17 +4,17 @@
  * session lookup takes either form and still scopes to the user's
  * organizations.
  */
-import { NextRequest } from "next/server";
+import type { Session } from "@/lib/auth-types";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const getAppSession = () =>
+  Promise.resolve({ user: { id: "user1" } } as Session);
 
 const load = async () => {
   vi.resetModules();
   const findUnique = vi.fn(() =>
     Promise.resolve({ id: "abc", organizationId: "org1" }),
   );
-  vi.doMock("@/lib/auth", () => ({
-    getAppSession: () => Promise.resolve({ user: { id: "user1" } }),
-  }));
   vi.doMock("@agentset/db/client", () => ({
     db: { namespace: { findUnique } },
   }));
@@ -23,7 +23,6 @@ const load = async () => {
 };
 
 afterEach(() => {
-  vi.doUnmock("@/lib/auth");
   vi.doUnmock("@agentset/db/client");
 });
 
@@ -34,8 +33,9 @@ describe("authenticateRequestSession", () => {
       const { authenticateRequestSession, findUnique } = await load();
 
       await authenticateRequestSession(
-        new NextRequest(`https://app.test/api/chat?namespaceId=${id}`),
+        new Request(`https://app.test/api/chat?namespaceId=${id}`),
         id,
+        getAppSession,
       );
 
       expect(findUnique).toHaveBeenCalledExactlyOnceWith({
