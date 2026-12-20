@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+  useCreateNamespace,
+  useOrganizationNamespacesCache,
+} from "@/features/namespaces/hooks";
 import { logEvent } from "@/lib/analytics";
 import { useRouter } from "@/lib/navigation";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import type {
@@ -72,8 +74,7 @@ export default function CreateNamespaceDialog({
   setOpen: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
+  const namespacesCache = useOrganizationNamespacesCache(organization);
 
   const [step, setStep] = useState<Step>("details");
   const [embeddingModel, setEmbeddingModel] = useState<EmbeddingConfig>();
@@ -91,53 +92,43 @@ export default function CreateNamespaceDialog({
   const [name, setName] = useState(defaultName);
   const [slug, setSlug] = useState(defaultSlug);
 
-  const { isPending, mutateAsync: createNamespace } = useMutation(
-    trpc.namespace.createNamespace.mutationOptions({
-      onSuccess: (data) => {
-        logEvent("namespace_created", {
-          name: data.name,
-          slug: data.slug,
-          organizationId: data.organizationId,
-          embeddingModel: data.embeddingConfig
-            ? {
-                provider: data.embeddingConfig.provider,
-                model: data.embeddingConfig.model,
-              }
-            : null,
-          vectorStore: data.vectorStoreConfig
-            ? {
-                provider: data.vectorStoreConfig.provider,
-              }
-            : null,
-        });
-        toast.success("Namespace created");
-        setOpen(false);
+  const { isPending, createNamespace } = useCreateNamespace(organization, {
+    onSuccess: (data) => {
+      logEvent("namespace_created", {
+        name: data.name,
+        slug: data.slug,
+        organizationId: organization.id,
+        embeddingModel: data.embeddingConfig
+          ? {
+              provider: data.embeddingConfig.provider,
+              model: data.embeddingConfig.model,
+            }
+          : null,
+        vectorStore: data.vectorStoreConfig
+          ? {
+              provider: data.vectorStoreConfig.provider,
+            }
+          : null,
+      });
+      toast.success("Namespace created");
+      setOpen(false);
 
-        setName(defaultName);
-        setSlug(defaultSlug);
-        setEmbeddingModel(undefined);
-        setStep("details");
+      setName(defaultName);
+      setSlug(defaultSlug);
+      setEmbeddingModel(undefined);
+      setStep("details");
 
-        if (organization) {
-          const queryKey = trpc.namespace.getOrgNamespaces.queryKey({
-            slug: organization.slug,
-          });
-          queryClient.setQueryData(queryKey, (old) => [data, ...(old ?? [])]);
-          void queryClient.invalidateQueries({ queryKey });
-          router.push(`/${organization.slug}/${data.slug}/quick-start`);
-        }
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+      // the list carries stats the created namespace lacks: refetch it
+      void namespacesCache.invalidate();
+      router.push(`/${organization.slug}/${data.slug}/quick-start`);
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
 
   const onSubmit = async (vectorStore?: CreateVectorStoreConfig) => {
-    if (!organization) return;
-
     await createNamespace({
-      orgId: organization.id,
       name: name,
       slug: slug,
       embeddingConfig: embeddingModel,

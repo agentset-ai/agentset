@@ -2,11 +2,11 @@
 
 import type { Invitation, Role } from "@/lib/auth-types";
 import { useState } from "react";
+import { useOrganizationMembersCache } from "@/features/organizations/hooks";
 import { useOrganization } from "@/hooks/use-organization";
 import { logEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -37,8 +37,7 @@ function InviteMemberDialog() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("member");
 
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
+  const membersCache = useOrganizationMembersCache(id);
   const { mutateAsync: invite, isPending } = useMutation({
     mutationFn: async ({ email, role }: { email: string; role: string }) => {
       return authClient.organization.inviteMember({
@@ -49,20 +48,11 @@ function InviteMemberDialog() {
       });
     },
     onSuccess: (result) => {
-      const queryFilter = trpc.organization.members.queryFilter({
-        organizationId: id,
-      });
-
-      queryClient.setQueryData(queryFilter.queryKey, (old) => {
-        if (!old) return old;
-
-        return {
-          ...old,
-          invitations: [...old.invitations, result as Invitation],
-        };
-      });
-
-      void queryClient.invalidateQueries(queryFilter);
+      membersCache.update((old) => ({
+        ...old,
+        invitations: [...old.invitations, result as Invitation],
+      }));
+      void membersCache.invalidate();
 
       setOpen(false);
     },

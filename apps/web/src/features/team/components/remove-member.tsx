@@ -1,9 +1,9 @@
+import { useOrganizationMembersCache } from "@/features/organizations/hooks";
 import { useOrganization } from "@/hooks/use-organization";
 import { logEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "@/lib/navigation";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@agentset/ui/button";
@@ -18,8 +18,7 @@ export const RemoveMemberButton = ({
   const { id } = useOrganization();
   const router = useRouter();
   const isCurrentMember = currentMemberId === memberId;
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
+  const membersCache = useOrganizationMembersCache(id);
 
   const { mutateAsync: removeMember, isPending: isRemoving } = useMutation({
     mutationFn: async () => {
@@ -30,19 +29,11 @@ export const RemoveMemberButton = ({
       });
     },
     onSuccess: () => {
-      const queryFilter = trpc.organization.members.queryFilter({
-        organizationId: id,
-      });
-
-      queryClient.setQueryData(queryFilter.queryKey, (old) => {
-        if (!old) return old;
-
-        return {
-          ...old,
-          members: old.members.filter((m) => m.id !== memberId),
-        };
-      });
-      void queryClient.invalidateQueries(queryFilter);
+      membersCache.update((old) => ({
+        ...old,
+        members: old.members.filter((m) => m.id !== memberId),
+      }));
+      void membersCache.invalidate();
 
       toast.success("Member removed successfully");
 

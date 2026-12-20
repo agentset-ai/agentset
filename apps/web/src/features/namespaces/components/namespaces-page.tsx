@@ -5,8 +5,6 @@ import CreateNamespaceDialog from "@/components/create-namespace";
 import { useOrganization } from "@/hooks/use-organization";
 import { Link } from "@/lib/navigation";
 import { formatNumber } from "@/lib/utils";
-import { useTRPC } from "@/trpc/react";
-import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 
 import { Button } from "@agentset/ui/button";
@@ -14,22 +12,18 @@ import { DataWrapper } from "@agentset/ui/data-wrapper";
 import { Separator } from "@agentset/ui/separator";
 import { Skeleton } from "@agentset/ui/skeleton";
 
+import { useOrganizationNamespaces } from "../hooks";
 import { NamespacesEmptyState } from "./namespaces-empty-state";
 
 export default function DashboardPage() {
   const organization = useOrganization();
   const [open, setOpen] = useState(false);
 
-  const trpc = useTRPC();
   const {
     data: namespaces,
     isLoading,
     error,
-  } = useQuery(
-    trpc.namespace.getOrgNamespaces.queryOptions({
-      slug: organization.slug,
-    }),
-  );
+  } = useOrganizationNamespaces(organization);
 
   if (organization.isLoading) {
     return (

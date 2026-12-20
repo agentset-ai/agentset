@@ -33,28 +33,44 @@ const getEuNamespaceConfig = ({
   return { embeddingConfig, vectorStoreConfig };
 };
 
+/**
+ * The namespace row. EU re-checks the configs server-side and saves them.
+ * On US, API keys keep B-6 (name and slug only); `dashboard` callers
+ * (sessions, RT-C2) save the configs on both regions and count the
+ * namespace in the organization's `totalNamespaces`, in one transaction.
+ */
 export const createNamespace = async ({
   name,
   organizationId,
   slug,
   embeddingConfig,
   vectorStoreConfig,
+  dashboard = false,
 }: {
   name: string;
   slug: string;
   organizationId: string;
   embeddingConfig?: EmbeddingConfig;
   vectorStoreConfig?: CreateVectorStoreConfig;
+  dashboard?: boolean;
 }) => {
-  // EU re-checks the configs server-side and saves them; US is unchanged
-  const regionConfig = isEuRegion
+  const configs = isEuRegion
     ? getEuNamespaceConfig({ embeddingConfig, vectorStoreConfig })
-    : {};
+    : dashboard
+      ? { embeddingConfig, vectorStoreConfig }
+      : {};
+  const data = { name, slug, organizationId, ...configs };
 
   try {
-    return await db.namespace.create({
-      data: { name, slug, organizationId, ...regionConfig },
-    });
+    if (!dashboard) return await db.namespace.create({ data });
+    const [namespace] = await db.$transaction([
+      db.namespace.create({ data }),
+      db.organization.update({
+        where: { id: organizationId },
+        data: { totalNamespaces: { increment: 1 } },
+      }),
+    ]);
+    return namespace;
   } catch (error) {
     if (isUniqueViolation(error)) {
       throw new AgentsetApiError({

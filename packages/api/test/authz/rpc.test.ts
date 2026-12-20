@@ -1,8 +1,9 @@
 /**
  * The app router over the RPC mount as the dashboard calls it (real
  * Postgres and Redis): what a session receives on top of the G-authz
- * matrix. No namespace-returning procedure hands a session a raw provider
- * key (S-4), CRAWL header values reach admins only (S-8), Dates come back
+ * matrix. No namespace-returning procedure (public, or the dashboard's
+ * views) hands a session a raw provider key (S-4), CRAWL header values
+ * reach admins only (S-8), Dates come back
  * as Dates, and organization procedures take their organization from
  * `x-organization-id` only for members (X-2).
  */
@@ -26,7 +27,17 @@ import {
 const OWN: RowIds = {
   namespaceId: `ns_${WORLD.namespace}`,
   organizationId: `org_${WORLD.org}`,
+  organizationSlug: WORLD.org,
 };
+
+/**
+ * The dashboard's namespace views (no output schema to find them by);
+ * `internal.namespaces.createDemo` returns managed configs only.
+ */
+const DASHBOARD_NAMESPACE_PROCEDURES = [
+  "internal.namespaces.listForOrg",
+  "internal.namespaces.getBySlug",
+];
 
 const ROLES: Record<MemberRole, number> = { member: 0, admin: 1, owner: 2 };
 const USERS_BY_ROLE: [UserAlias, MemberRole][] = [
@@ -122,7 +133,16 @@ for (const region of ["us", "eu"] as const) {
     });
 
     it("returns no raw provider apiKey to a session from any namespace-returning procedure (S-4)", async () => {
-      for (const { path, procedure } of namespaceProcedures()) {
+      const procedures = [
+        ...namespaceProcedures(),
+        ...mounted.procedures.filter(({ path }) =>
+          DASHBOARD_NAMESPACE_PROCEDURES.includes(path),
+        ),
+      ];
+      expect(procedures.map((p) => p.path)).toEqual(
+        expect.arrayContaining(DASHBOARD_NAMESPACE_PROCEDURES),
+      );
+      for (const { path, procedure } of procedures) {
         const meta = procedure["~orpc"].meta as ContractMeta;
         for (const [user, role] of USERS_BY_ROLE) {
           if (ROLES[role] < ROLES[meta.minRole ?? "member"]) continue;
@@ -133,15 +153,12 @@ for (const region of ["us", "eu"] as const) {
           expect(text, `${path} × ${user}`).not.toContain(VECTOR_STORE_KEY);
           expect(text, `${path} × ${user}`).not.toContain(PROVIDER_KEY);
           // the key is still there, masked: the asserts above saw a
-          // config (US create drops the configs it is given, B-6)
-          const usCreate =
-            region === "us" && path === "public.namespaces.create";
-          if (!usCreate) {
-            expect(text, `${path} × ${user}`).toContain(
-              `"apiKey":"${masked(VECTOR_STORE_KEY)}"`,
-            );
-          }
-          if (region === "us" && !usCreate) {
+          // config (sessions keep the configs they create with, RT-C2;
+          // the create row brings a vector store only)
+          expect(text, `${path} × ${user}`).toContain(
+            `"apiKey":"${masked(VECTOR_STORE_KEY)}"`,
+          );
+          if (region === "us" && path !== "public.namespaces.create") {
             expect(text, `${path} × ${user}`).toContain(
               `"apiKey":"${masked(PROVIDER_KEY)}"`,
             );

@@ -1,10 +1,10 @@
 import type { Role } from "@/lib/auth-types";
 import { useState } from "react";
+import { useOrganizationMembersCache } from "@/features/organizations/hooks";
 import { useOrganization } from "@/hooks/use-organization";
 import { logEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { EntityAvatar } from "@agentset/ui/avatar";
@@ -32,8 +32,7 @@ export const MemberCard = ({
 }) => {
   const [role, setRole] = useState(initialRole);
   const { id: organizationId, currentMemberId } = useOrganization();
-  const queryClient = useQueryClient();
-  const trpc = useTRPC();
+  const membersCache = useOrganizationMembersCache(organizationId);
 
   const { mutateAsync: updateMemberRole, isPending: isUpdatingRole } =
     useMutation({
@@ -55,11 +54,7 @@ export const MemberCard = ({
           newRole: result.role,
         });
 
-        queryClient.invalidateQueries(
-          trpc.organization.members.queryFilter({
-            organizationId,
-          }),
-        );
+        void membersCache.invalidate();
       },
       onError: () => {
         toast.error("Failed to update member role");

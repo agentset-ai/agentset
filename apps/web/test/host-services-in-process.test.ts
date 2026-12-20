@@ -1,9 +1,10 @@
 /**
  * The proxy resolves hostings, sessions, hosting access and the default
  * organization in process (L3-01). It never calls back into the app over
- * HTTP, and the internal routes it used to call are gone.
+ * HTTP; the internal routes it used to call stay one release only, for the
+ * previous deployment's proxy (internal-middleware-compat.test.ts).
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { NextRequest } from "next/server";
@@ -188,21 +189,52 @@ describe.each(REGIONS)("the proxy on %s", (region, appHost, env) => {
 
 describe("internal middleware routes", () => {
   const src = fileURLToPath(new URL("../src", import.meta.url));
+  const ROUTES = "app/api/(internal-api)/middleware";
+  const COMPAT_ROUTES = [
+    "default-org/route.ts",
+    "hosting/access/route.ts",
+    "hosting/member/route.ts",
+    "hosting/route.ts",
+    "session/route.ts",
+  ].map((file) => path.join(ROUTES, file));
+  const COMPAT_SECRET_HELPER = path.join("lib", "internal-api.ts");
 
-  it("are gone", () => {
+  const sources = (dir: string) =>
+    readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.tsx?$/.test(file))
+      .sort();
+  const read = (file: string) => readFileSync(path.join(src, file), "utf8");
+
+  it("exist only as the compat layer for the previous deployment's proxy", () => {
     expect(
-      existsSync(path.join(src, "app/api/(internal-api)/middleware")),
-    ).toBe(false);
+      sources(path.join(src, ROUTES)).map((file) => path.join(ROUTES, file)),
+    ).toEqual(COMPAT_ROUTES);
+
+    for (const file of [...COMPAT_ROUTES, COMPAT_SECRET_HELPER]) {
+      const source = read(file);
+      expect(source, file).toContain(
+        "Compat for the previous deployment's proxy",
+      );
+      expect(source, file).toMatch(
+        /Delete with\s+(\/\/\s+)?INTERNAL_MIDDLEWARE_SECRET/,
+      );
+    }
   });
 
-  it("are not called from anywhere in the app", () => {
-    const callers = readdirSync(src, { recursive: true, encoding: "utf8" })
-      .filter((file) => /\.tsx?$/.test(file))
-      .filter((file) =>
-        /\/api\/middleware|middleware-secret|INTERNAL_MIDDLEWARE_SECRET/.test(
-          readFileSync(path.join(src, file), "utf8"),
-        ),
-      );
-    expect(callers).toEqual([]);
+  it("are referenced by nothing else in the app", () => {
+    const callers = sources(src).filter((file) =>
+      /\/api\/middleware|middleware-secret|INTERNAL_MIDDLEWARE_SECRET|lib\/internal-api|isInternalMiddlewareRequest|\bfindHosting\b/.test(
+        read(file),
+      ),
+    );
+
+    expect(callers.sort()).toEqual(
+      [
+        ...COMPAT_ROUTES,
+        COMPAT_SECRET_HELPER,
+        // the optional schema entry
+        "env.server.ts",
+      ].sort(),
+    );
   });
 });

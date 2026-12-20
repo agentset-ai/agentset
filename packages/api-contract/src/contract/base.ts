@@ -21,14 +21,6 @@ export interface LegacyMeta {
    * over 400/422.
    */
   preValidation?: readonly PreValidationCheck[];
-  /**
-   * Documented 2xx status when it differs from `route.successStatus`, the
-   * runtime status after cutover (the 4 deletes: documented 204, sent
-   * 200 + body). deleteDocument / deleteIngestJob always sent 200 (B-2);
-   * namespaces.delete and hosting.delete send 200 since their cutovers
-   * (L2-06, L2-07; B-1).
-   */
-  specSuccessStatus?: number;
 
   // Spec only: the published spec is emitted from these, verbatim.
   /** The operation's `parameters`: path/header schemas carrying `.meta({ param })`. */
@@ -63,14 +55,17 @@ export interface ContractMeta {
   minRole?: MemberRole;
   /**
    * What a procedure without a REST route acts on (default `organization`):
-   * `namespace` takes `namespaceId` from its input. REST procedures act on a
-   * namespace when their path has `{namespaceId}`. Never inferred from the
-   * input. Not in the spec.
+   * `namespace` takes `namespaceId` from its input; `organizationSlug` the
+   * organization of `orgSlug` in its input (dashboard pages addressed by
+   * slug); `user` only the signed-in user (no organization). REST
+   * procedures act on a namespace when their path has `{namespaceId}`.
+   * Never inferred from the input. Not in the spec.
    */
   scope?: ProcedureScope;
 }
 
-export type ProcedureScope = "namespace" | "organization";
+export type ProcedureScope =
+  "namespace" | "organization" | "organizationSlug" | "user";
 
 export const pub = oc.$meta<ContractMeta>({});
 

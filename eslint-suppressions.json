@@ -57,7 +57,7 @@
   },
   "apps/web/src/components/create-namespace/index.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 1
     },
     "react-hooks/immutability": {
       "count": 2
@@ -237,9 +237,6 @@
     }
   },
   "apps/web/src/features/organizations/components/org-settings-page.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
@@ -259,7 +256,7 @@
   },
   "apps/web/src/features/team/components/member-card.tsx": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -277,11 +274,6 @@
   },
   "apps/web/src/hooks/use-cursor-pagination.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "apps/web/src/hooks/use-namespace.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     }
   },
@@ -362,7 +354,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 4
+      "count": 3
     }
   },
   "packages/api/src/services/ingest-jobs/create.ts": {

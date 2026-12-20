@@ -110,6 +110,21 @@ describe("G-authz harness self-test", () => {
     ]);
   });
 
+  it("fails a user-scoped procedure that takes an input", async () => {
+    const [{ internalUser }, { z }] = await Promise.all([
+      import("../../src/orpc/internal"),
+      import("zod/v4"),
+    ]);
+    const procedure = internalUser
+      .input(z.object({ orgSlug: z.string() }))
+      .handler(() => null);
+    expect(
+      rowFailures([{ path: "internal.me", procedure }], {
+        "internal.me": { scope: "user", minRole: "member" },
+      }),
+    ).toEqual(["internal.me: user-scoped procedure takes an input"]);
+  });
+
   it("refuses a lazy router section, whose procedures it can't list", () => {
     const router = app.extra() as Record<string, AnyRouter>;
     const { lazy } = app.modules.orpcServer;

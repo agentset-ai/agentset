@@ -5,7 +5,13 @@ import { docUrl } from "@agentset/api-contract/errors";
 
 import type { ErrorCodes, ErrorResponse } from "../../errors";
 import type { BaseContext } from "../context";
-import { AgentsetApiError, ErrorCode, handleApiError } from "../../errors";
+import {
+  AgentsetApiError,
+  ErrorCode,
+  handleApiError,
+  logApiError,
+  toApiError,
+} from "../../errors";
 import { logRequestError } from "../../log";
 import { JSON_CONTENT_TYPE } from "./headers";
 import { INVALID_JSON_MESSAGE } from "./raw-body";
@@ -79,8 +85,10 @@ export const legacyErrorBody = (error: {
 /**
  * Every failure, on both handlers, leaves as an ORPCError with the legacy
  * code, status, message and doc_url. Unknown errors become the generic 500
- * (RT-S9). Each failure is logged with logRequestError (EU: type and IDs
- * only).
+ * (RT-S9). Failures are logged with logRequestError and logApiError (EU:
+ * type and IDs only): every one on REST, as the legacy handlers did; on
+ * RPC (the dashboard) only those answered with a 5xx, as the tRPC route
+ * did.
  */
 export const legacyErrorInterceptor = async <T>({
   context,
@@ -93,11 +101,14 @@ export const legacyErrorInterceptor = async <T>({
     return await next();
   } catch (e) {
     const unwrapped = unwrapForLegacy(e);
-    logRequestError("API request failed", unwrapped, {
-      organizationId: context.requestLog.organization?.id,
-      routeName: context.requestLog.routeName,
-    });
-    const { error, status } = handleApiError(unwrapped);
+    const { error, status } = toApiError(unwrapped);
+    if (context.transport !== "rpc" || status >= 500) {
+      logRequestError("API request failed", unwrapped, {
+        organizationId: context.requestLog.organization?.id,
+        routeName: context.requestLog.routeName,
+      });
+      logApiError(unwrapped);
+    }
     throw new ORPCError(error.code, {
       status,
       message: error.message,
