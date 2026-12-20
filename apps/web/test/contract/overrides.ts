@@ -108,6 +108,54 @@ const answersLikeRead =
     };
   };
 
+interface DbUpdate {
+  table: string;
+  id: string;
+  changes: Record<string, [unknown, unknown]>;
+}
+
+// B-11 (L2-09): `rerankLimit` alone on a hosting without a rerank config is
+// stored under the default reranker (the model GET shows for a missing
+// config) instead of alone, so the update answers 200 like the
+// `empty-object` update of the same hosting (body, PostHog event), with
+// that config. The write is the golden's plus the model.
+const DEFAULT_RERANKER = "cohere:rerank-v4.0-pro";
+const storesUnderDefaultModel =
+  (region: Region) =>
+  (golden: Recording): Recording => {
+    const like = readGolden(region, "updateHosting", "empty-object");
+    if (!like)
+      throw new Error(`no golden for ${region}/updateHosting/empty-object`);
+    const body = like.response.body as {
+      success: true;
+      data: Record<string, unknown>;
+    };
+    const db = golden.sideEffects.db as { updated: DbUpdate[] };
+    const [update] = db.updated as [DbUpdate];
+    const [before, after] = update.changes.rerankConfig as [
+      null,
+      { limit: number },
+    ];
+    update.changes.rerankConfig = [
+      before,
+      { limit: after.limit, model: DEFAULT_RERANKER },
+    ];
+    return {
+      response: {
+        ...golden.response,
+        status: 200,
+        body: {
+          ...body,
+          data: {
+            ...body.data,
+            rerankConfig: { model: DEFAULT_RERANKER, limit: after.limit },
+          },
+        },
+      },
+      sideEffects: { ...golden.sideEffects, posthog: like.sideEffects.posthog },
+    };
+  };
+
 /** deleteNamespace cases that reach the delete, and the GET golden of their namespace. */
 const B1_NAMESPACE_CASES = {
   ok: "ok",
@@ -172,4 +220,9 @@ export const overrides: Override[] = [
       ),
     })),
   ),
+  ...(["us", "eu"] as const).map((region) => ({
+    case: `${region}/updateHosting/rerank-limit-only`,
+    decision: "B-11",
+    patch: storesUnderDefaultModel(region),
+  })),
 ];

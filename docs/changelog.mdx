@@ -12,6 +12,7 @@ rss: true
 - `GET /v1/namespace/{namespaceId}` no longer answers `422` when the namespace was read in the last few minutes
 - `DELETE /v1/namespace/{namespaceId}` answers `200` with the deleted namespace instead of a `500` error after the deletion was queued. The TypeScript SDK's `namespaces.delete()` now resolves; the Python SDK (0.7.x) raises an unexpected-response error instead of an internal server error until its next release
 - `DELETE /v1/namespace/{namespaceId}/hosting` answers `200` with the deleted hosting configuration instead of a `500` error after the hosting was deleted. The TypeScript SDK's `hosting.delete()` now resolves; the Python SDK (0.7.x) raises an unexpected-response error instead of an internal server error until its next release
+- `PATCH /v1/namespace/{namespaceId}/hosting` with `rerankLimit` and no `rerankModel`, on a hosting without a reranking configuration, stores the limit with the default reranker and answers `200`, instead of saving it and answering `422` on that request and every later read of the hosting. Hosting configurations saved that way get the default reranker, which their chat and search already used
 
 ### Improved
 
