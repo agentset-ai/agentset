@@ -344,16 +344,21 @@ const CASES: Case[] = [
     headers: JSON_ACCEPT,
     expect: jsonNotFound,
   },
-  ...["/_hosting/x", "/_HOSTING/x", "/%5Fhosting/x", "/_hosting"].map(
-    (path): Case => ({
-      id: "BLK",
-      desc: "app host internal hosting path: direct 404",
-      host: app,
-      path,
-      headers: HTML,
-      expect: pageNotFound,
-    }),
-  ),
+  ...[
+    "/_hosting/x",
+    "/_HOSTING/x",
+    "/%5Fhosting/x",
+    "/_hosting",
+    // the shape of a namespace page
+    "/_hosting/documents",
+  ].map((path): Case => ({
+    id: "BLK",
+    desc: "app host internal hosting path: direct 404",
+    host: app,
+    path,
+    headers: HTML,
+    expect: pageNotFound,
+  })),
 
   // CSRF (R:SS §8): server functions and /api/rpc/* on every host
   {
