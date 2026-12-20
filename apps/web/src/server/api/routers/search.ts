@@ -1,4 +1,5 @@
 import { incrementSearchUsage } from "@/lib/api/usage";
+import { namespaceIdInput } from "@/server/api/ids";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
@@ -13,7 +14,7 @@ import { rerankerSchema } from "@agentset/validation";
 import { getNamespaceByUser } from "../auth";
 
 const chunkExplorerInputSchema = z.object({
-  namespaceId: z.string(),
+  namespaceId: namespaceIdInput,
   query: z.string().min(1),
   topK: z.number().min(1).max(100),
   rerank: z.boolean(),
