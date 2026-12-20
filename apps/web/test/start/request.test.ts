@@ -192,9 +192,9 @@ describe("needsCsrfCheck", () => {
   });
 });
 
-describe("apiTrailingSlashRedirect", () => {
+describe("trailingSlashRedirect", () => {
   const redirect = (host: string, path: string) => {
-    const res = mod.apiTrailingSlashRedirect(`https://${host}${path}`);
+    const res = mod.trailingSlashRedirect(`https://${host}${path}`);
     return (
       res && {
         status: res.status,
@@ -213,6 +213,17 @@ describe("apiTrailingSlashRedirect", () => {
     [APP, "/api/", "/api"],
     [APP, "/api/v1/namespace/", "/api/v1/namespace"],
     [CUSTOM, "/api/health/", "/api/health"],
+    // pages, as Next
+    [APP, "/acme/", "/acme"],
+    [APP, "/a/acme/", "/a/acme"],
+    [APP, "/a/acme//?q=1", "/a/acme?q=1"],
+    [CUSTOM, "/search/", "/search"],
+    // leading slashes as one: the location stays on this origin
+    [APP, "//elsewhere.example/", "/elsewhere.example"],
+    [APP, "///elsewhere.example//", "/elsewhere.example"],
+    [APP, "/\\elsewhere.example/", "/elsewhere.example"],
+    [API, "//elsewhere.example/v1/?a=1", "/elsewhere.example/v1?a=1"],
+    [CUSTOM, "//", "/"],
   ])("%s %s → 308 %s", (host, path, location) => {
     expect(redirect(host, path)).toEqual({
       status: 308,
@@ -226,9 +237,7 @@ describe("apiTrailingSlashRedirect", () => {
     [API, "/"],
     [API, "/health"],
     [APP, "/"],
-    [APP, "/acme/"],
-    [APP, "/a/acme/"],
-    [CUSTOM, "/search/"],
+    [APP, "/_serverFn/abc/"],
     [CUSTOM, "/"],
   ])("leaves %s %s", (host, path) => {
     expect(redirect(host, path)).toBeUndefined();

@@ -1,15 +1,20 @@
 /**
  * Hosting flows: enable in the dashboard and open by path (`/a/<slug>`),
  * chat on a custom domain (Host via --host-resolver-rules / *.localhost),
- * protected hosting sign-in with an emailed code.
+ * protected hosting sign-in with an emailed code. Next only for now: Start
+ * serves the dashboard from L3-08 and the hosting chat and auth APIs from
+ * L3-05 (its hosting pages: hosts/matrix.spec.ts).
  */
 import type { Page } from "@playwright/test";
 
 import { DEFAULT_CHAT_REPLY } from "../fakes/providers";
 import { HOSTS } from "../support/config";
+import { target } from "../support/env";
 import { expect, test } from "../support/fixtures";
 import { loginCode } from "../support/mail";
 import { uid } from "../support/world";
+
+test.skip(target === "start", "dashboard (L3-08) and APIs (L3-05) on Start");
 
 test("enable hosting in the dashboard and open it by path @hosting", async ({
   page,

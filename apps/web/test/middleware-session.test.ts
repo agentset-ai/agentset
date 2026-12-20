@@ -4,9 +4,10 @@
  * signed out (the cookie is deleted), unknown (the cookie is kept and
  * protected pages fail closed).
  */
-import type { NextFetchEvent } from "next/server";
 import { NextRequest, NextResponse } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createFakeRedis } from "@agentset/test-utils/fakes";
 
 import { mockWebEnv } from "./helpers/env";
 
@@ -72,7 +73,7 @@ afterEach(() => {
     "@/env.server",
     "@/lib/auth",
     "@agentset/db/client",
-    "@vercel/functions",
+    "@agentset/api/redis",
   ]) {
     vi.doUnmock(name);
   }
@@ -205,12 +206,7 @@ describe.each<[Region, string, Record<string, unknown>]>([
 
   const loadProxy = async (lookup: () => Promise<unknown>) => {
     const loaded = await load(lookup, region, env);
-    vi.doMock("@vercel/functions", () => ({
-      getCache: () => ({
-        get: () => Promise.resolve(undefined),
-        set: () => Promise.resolve(),
-      }),
-    }));
+    vi.doMock("@agentset/api/redis", () => ({ redis: createFakeRedis() }));
     vi.doMock("@agentset/db/client", () => ({
       db: {
         hosting: {
@@ -236,7 +232,6 @@ describe.each<[Region, string, Record<string, unknown>]>([
                 "__Secure-better-auth.session_token=t.s; better-auth.session_token=t.s",
             },
           }),
-          { waitUntil: vi.fn() } as unknown as NextFetchEvent,
         ),
     };
   };

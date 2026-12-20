@@ -7,11 +7,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { NextFetchEvent } from "next/server";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { vercelFunctionsMock } from "@agentset/test-utils/fakes";
+import {
+  createFakeRedis,
+  vercelFunctionsMock,
+} from "@agentset/test-utils/fakes";
 
 import { mockWebEnv } from "./helpers/env";
 
@@ -64,6 +66,7 @@ const load = async (
     },
   }));
   vi.doMock("@vercel/functions", vercelFunctionsMock);
+  vi.doMock("@agentset/api/redis", () => ({ redis: createFakeRedis() }));
 
   const user = { id: "user_1", email };
   const loadSessionForHost = vi.fn((_headers: Headers, _host: string) =>
@@ -104,7 +107,6 @@ const load = async (
       new NextRequest(`https://${host}${pathname}`, {
         headers: { host, cookie: COOKIE },
       }),
-      { waitUntil: vi.fn() } as unknown as NextFetchEvent,
     );
 
   return { visit, fetchMock, loadSessionForHost };
@@ -122,6 +124,7 @@ afterEach(() => {
     "@/env.client",
     "@/env.server",
     "@vercel/functions",
+    "@agentset/api/redis",
     "@/lib/auth",
     "@agentset/db/client",
   ]) {

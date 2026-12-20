@@ -39,16 +39,20 @@ export const needsCsrfCheck = ({
   handlerType === "serverFn" || isRpcPath(csrfPathname(request.url, pathname));
 
 /**
- * M-17: an API path (`/api/*` on every host, every path on the API host)
- * with a trailing slash → 308 to the same path without it, query kept, as
- * Next answers it.
+ * A path with a trailing slash → 308 to the same path without it, query
+ * kept, as Next answers every path: API paths (M-17: `/api/*` on every
+ * host, every path on the API host) and pages (`/a/<slug>/` → `/a/<slug>`;
+ * the router's canonical redirect would be a 307). Server function URLs
+ * are left alone.
  */
-export const apiTrailingSlashRedirect = (requestUrl: string) => {
+export const trailingSlashRedirect = (requestUrl: string) => {
   const { pathname, search } = new URL(requestUrl);
   if (pathname === "/" || !pathname.endsWith("/")) return undefined;
-  if (!internalPathname(requestUrl).startsWith("/api/")) return undefined;
+  if (pathname.startsWith("/_serverFn/")) return undefined;
 
-  const location = `${pathname.replace(/\/+$/, "") || "/"}${search}`;
+  // leading slashes as one too: the location is a path on this origin
+  const path = pathname.replace(/^\/{2,}/, "/").replace(/\/+$/, "") || "/";
+  const location = `${path}${search}`;
   return new Response(null, {
     status: 308,
     headers: { Location: location, Refresh: `0;url=${location}` },

@@ -43,9 +43,12 @@ const hostingRow: Hosting = {
 };
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.doUnmock("@agentset/db/client");
   vi.doUnmock("@/features/hosting-site/components/header");
   vi.doUnmock("@/lib/metadata");
+  vi.doUnmock("@/lib/auth");
+  vi.doUnmock("next/headers");
 });
 
 describe("toPublicHosting", () => {
@@ -69,37 +72,80 @@ describe("toPublicHosting", () => {
 });
 
 describe("hosted page layout", () => {
-  const renderLayout = async () => {
+  const renderLayout = async ({
+    row = hostingRow,
+    host = "docs.example.com",
+    user = null,
+    member = false,
+  }: {
+    row?: Hosting;
+    host?: string;
+    user?: { id: string; email: string } | null;
+    member?: boolean;
+  } = {}) => {
     vi.resetModules();
+    // app.agentset.ai is an app host whether or not env defaults apply (CI
+    // runs unit tests with SKIP_ENV_VALIDATION)
+    vi.stubEnv("NEXT_PUBLIC_APP_SHORT_DOMAIN", "agentset.ai");
+    const getSessionForHost = vi.fn(() =>
+      Promise.resolve(user && { user, session: {} }),
+    );
     vi.doMock("@agentset/db/client", () => ({
       db: {
         hosting: {
           findFirst: () =>
             Promise.resolve({
-              ...hostingRow,
+              ...row,
               namespace: { organization: { name: "Acme" } },
             }),
         },
+        member: {
+          findFirst: () => Promise.resolve(member ? { id: "member-1" } : null),
+        },
       },
     }));
+    vi.doMock("next/headers", () => ({
+      headers: () => Promise.resolve(new Headers({ host })),
+    }));
+    vi.doMock("@/lib/auth", () => ({ getSessionForHost }));
     vi.doMock("@/features/hosting-site/components/header", () => ({
       default: () => null,
     }));
-    vi.doMock("@/lib/metadata", () => ({ constructMetadata: () => ({}) }));
+    vi.doMock("@/lib/metadata", () => ({
+      constructMetadata: (metadata: object) => metadata,
+    }));
 
-    const { default: Layout } =
+    const { default: Layout, generateMetadata } =
       await import("@/app/[hostingId]/(defaultLayout)/layout");
     const { HostingProvider } = await import("@/contexts/hosting-context");
-    const element = (await Layout({
+    const { HostingLoginPage } =
+      await import("@/features/hosting-site/components/login-page");
+    const { default: NotAllowed } =
+      await import("@/features/hosting-site/components/not-allowed-page");
+    const props = {
       params: Promise.resolve({ hostingId: "hosting-1" }),
       children: null,
-    })) as React.ReactElement<{ hosting: Record<string, unknown> }>;
+    };
+    const render = async () =>
+      (await Layout(props)) as React.ReactElement<{
+        hosting: Record<string, unknown>;
+      }>;
 
-    return { element, HostingProvider };
+    return {
+      render,
+      metadata: () => generateMetadata(props),
+      getSessionForHost,
+      HostingProvider,
+      HostingLoginPage,
+      NotAllowed,
+    };
   };
 
   it("passes only display fields to the hosting provider", async () => {
-    const { element, HostingProvider } = await renderLayout();
+    const { render, HostingProvider } = await renderLayout({
+      row: { ...hostingRow, protected: false },
+    });
+    const element = await render();
 
     expect(element.type).toBe(HostingProvider);
     expect(Object.keys(element.props.hosting).sort()).toEqual(PUBLIC_KEYS);
@@ -114,5 +160,63 @@ describe("hosted page layout", () => {
     ]) {
       expect(serialized).not.toContain(value);
     }
+  });
+
+  it("looks up no session for a public hosting", async () => {
+    const { render, getSessionForHost, HostingProvider } = await renderLayout({
+      row: { ...hostingRow, protected: false },
+    });
+
+    expect((await render()).type).toBe(HostingProvider);
+    expect(getSessionForHost).not.toHaveBeenCalled();
+  });
+
+  describe("re-checks a protected hosting as stored now", () => {
+    it("renders the login page on a custom domain without a session", async () => {
+      const { render, metadata, getSessionForHost, HostingLoginPage } =
+        await renderLayout();
+
+      expect((await render()).type).toBe(HostingLoginPage);
+      expect(await metadata()).toEqual({ title: "Login" });
+      expect(getSessionForHost).toHaveBeenCalledWith(
+        expect.any(Headers),
+        "docs.example.com",
+      );
+    });
+
+    it("redirects /a/<slug> to the app login without a session", async () => {
+      const { render } = await renderLayout({ host: "app.agentset.ai" });
+
+      await expect(render()).rejects.toMatchObject({
+        digest: expect.stringContaining(";/login?r=%2Fa%2Fdocs;"),
+      });
+    });
+
+    it("renders the hosting for an allowed email or domain", async () => {
+      for (const email of ["person@example.com", "other@example.com"]) {
+        const { render, HostingProvider } = await renderLayout({
+          user: { id: "user-1", email },
+        });
+        expect((await render()).type, email).toBe(HostingProvider);
+      }
+    });
+
+    it("renders the hosting for a member of its organization", async () => {
+      const { render, HostingProvider } = await renderLayout({
+        user: { id: "user-1", email: "member@other.test" },
+        member: true,
+      });
+
+      expect((await render()).type).toBe(HostingProvider);
+    });
+
+    it("renders not-allowed for anyone else, with no hosting metadata", async () => {
+      const { render, metadata, NotAllowed } = await renderLayout({
+        user: { id: "user-1", email: "person@other.test" },
+      });
+
+      expect((await render()).type).toBe(NotAllowed);
+      expect(await metadata()).toEqual({});
+    });
   });
 });

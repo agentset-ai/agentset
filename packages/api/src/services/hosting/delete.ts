@@ -4,9 +4,9 @@ import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { deleteAsset } from "@agentset/storage";
 
-import { expireHostingCache } from "../../cache/runtime-cache";
 import { env } from "../../env";
 import { AgentsetApiError } from "../../errors";
+import { expireHostingCache } from "../../hosting/cache";
 
 export const deleteHosting = async ({
   namespaceId,
@@ -16,10 +16,14 @@ export const deleteHosting = async ({
   try {
     const hosting = await db.hosting.delete({
       where: { namespaceId },
+      include: { domain: { select: { slug: true } } },
     });
 
-    // K6/K7: the proxy routes the next request with the new state
-    await expireHostingCache(hosting.id);
+    // K6/K7: the next request finds no hosting
+    await expireHostingCache(hosting.id, {
+      slugs: [hosting.slug],
+      domains: [hosting.domain?.slug],
+    });
 
     // Delete logo if it exists
     if (hosting.logo) {
