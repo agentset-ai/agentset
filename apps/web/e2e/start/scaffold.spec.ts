@@ -3,14 +3,18 @@
  * the API mounts, JSON 404s (M-1), the API trailing-slash 308 (M-17), 405 +
  * Allow on hand-written routes (M-16) and the CSRF scope (server functions
  * and `/api/rpc/*`, never the public API). Raw requests with a `Host`
- * header. Until L3-05 mounts the public procedures every `/v1` path is
- * unmatched, so the API rows expect the JSON 404 of the REST handler; the
- * RPC route lands in L3-05 too, so allowed RPC requests expect "not 403".
+ * header. The REST handler serves the procedures cut over to oRPC
+ * (test/contract/cutover.json, L2-06/L2-07): a known `/v1` path with an
+ * unknown key gets the JSON 401 of the API key check once its procedure is
+ * on oRPC, else the JSON 404 of unmatched paths. The RPC route lands in
+ * L3-05, so allowed RPC requests expect "not 403".
  */
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-import { HOSTS } from "../support/config";
-import { target } from "../support/env";
+import { HOSTS, region } from "../support/config";
+import { target, webRoot } from "../support/env";
 import { expect, test } from "../support/fixtures";
 import { bearer, hostRequest, HTML, JSON_ACCEPT } from "../support/http";
 
@@ -50,6 +54,28 @@ const jsonNotFound: Case["expect"] = (res) => {
   expect(res.status).toBe(404);
   expect(res.headers["content-type"]).toBe("application/json");
   expect(res.json()).toEqual(NOT_FOUND);
+};
+
+/** Procedures the REST handler serves (`"orpc"`) or legacy route files serve. */
+const cutover = JSON.parse(
+  readFileSync(join(webRoot, "test/contract/cutover.json"), "utf8"),
+) as Record<string, "legacy" | "orpc">;
+
+/** An unknown `agentset_` key: EU points it to the US API before any lookup. */
+const invalidApiKey: Case["expect"] = (res) => {
+  expect(res.status).toBe(401);
+  expect(res.headers["content-type"]).toBe("application/json");
+  expect(res.json()).toEqual({
+    success: false,
+    error: {
+      code: "unauthorized",
+      message:
+        region === "eu"
+          ? "This API key belongs to the US region; use https://api.agentset.ai"
+          : "Unauthorized: Invalid API key.",
+      doc_url: "https://docs.agentset.ai/api-reference/errors#unauthorized",
+    },
+  });
 };
 
 /** A direct 404, no redirect to an internal path first. */
@@ -95,7 +121,7 @@ const CASES: Case[] = [
     host: api,
     path: "/v1/namespace/ns_1/search?x=1",
     ...post(bearer("agentset_e2e_unknown_key")),
-    expect: jsonNotFound,
+    expect: cutover.search === "orpc" ? invalidApiKey : jsonNotFound,
   },
   {
     id: "API1",
