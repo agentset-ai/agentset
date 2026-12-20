@@ -1,11 +1,14 @@
-import type { ColumnDef, TableMeta } from "@tanstack/react-table";
-
+import type {
+  DataTableColumnDef,
+  DataTableMeta,
+  RowData,
+} from "@agentset/ui/data-table";
 import { Button } from "@agentset/ui/button";
 import { cn } from "@agentset/ui/cn";
 import { DataTable } from "@agentset/ui/data-table";
 
-interface PaginatedTableProps<T> {
-  columns: ColumnDef<T>[];
+interface PaginatedTableProps<T extends RowData> {
+  columns: DataTableColumnDef<T>[];
   data?: {
     data: T[];
     pagination: {
@@ -14,7 +17,7 @@ interface PaginatedTableProps<T> {
       prevCursor?: string | null;
     };
   };
-  meta?: TableMeta<T>;
+  meta?: DataTableMeta<T>;
   isLoading: boolean;
   isDialog?: boolean;
   onNext?: ({ nextCursor }: { nextCursor?: string | null }) => void;
@@ -23,7 +26,7 @@ interface PaginatedTableProps<T> {
   emptyMessage?: string;
 }
 
-export function PaginatedTable<T>({
+export function PaginatedTable<T extends RowData>({
   columns,
   data,
   meta,

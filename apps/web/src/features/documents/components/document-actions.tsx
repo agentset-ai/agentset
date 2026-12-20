@@ -1,4 +1,3 @@
-import type { Row } from "@tanstack/react-table";
 import { useState } from "react";
 import { DeleteConfirmationDialog } from "@/components/delete-confirmation";
 import { useNamespace } from "@/hooks/use-namespace";
@@ -12,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import type { DataTableRow } from "@agentset/ui/data-table";
 import { DocumentStatus } from "@agentset/db/enums";
 import { Button } from "@agentset/ui/button";
 import {
@@ -25,7 +25,11 @@ import { prefixId } from "@agentset/utils";
 import type { DocumentCol } from "./documents-columns";
 import { useDeleteDocument, useFileDownloadUrl } from "../hooks";
 
-export default function DocumentActions({ row }: { row: Row<DocumentCol> }) {
+export default function DocumentActions({
+  row,
+}: {
+  row: DataTableRow<DocumentCol>;
+}) {
   const namespace = useNamespace();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 

@@ -1,4 +1,3 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { useState } from "react";
 import { formatDuration, formatNumber } from "@/lib/utils";
 import {
@@ -11,6 +10,7 @@ import {
 } from "lucide-react";
 
 import type { BadgeProps } from "@agentset/ui/badge";
+import type { DataTableColumnDef } from "@agentset/ui/data-table";
 import { DocumentStatus } from "@agentset/db/enums";
 import { Badge } from "@agentset/ui/badge";
 import { Button } from "@agentset/ui/button";
@@ -85,7 +85,7 @@ const statusToBadgeVariant = (
   }
 };
 
-export const documentColumns: ColumnDef<DocumentCol>[] = [
+export const documentColumns: DataTableColumnDef<DocumentCol>[] = [
   {
     id: "type",
     header: () => null,
