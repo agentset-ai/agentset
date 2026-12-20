@@ -2,8 +2,8 @@
  * scripts/repair-b11.ts against this worker's harness database, run as the
  * lead runs it per region (a child `bun` process reading DATABASE_URL,
  * target `local`): dry run changes nothing, apply repairs exactly the rows
- * the predicate matches, a rerun repairs none, and the output carries
- * counts only.
+ * the predicate matches (and rolls back when rows still match after the
+ * update), a rerun repairs none, and the output carries counts only.
  */
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -123,6 +123,31 @@ describe("repair-b11.ts", () => {
     expect(output).toContain(
       "local: DATABASE_URL must point to a loopback host",
     );
+  });
+
+  it("apply: rolls back when rows still match after the update", async () => {
+    const pool = getTestPool();
+    // stands in for an update that leaves rows broken: keeps the old config
+    await pool.query(`
+      CREATE FUNCTION hb11_keep_config() RETURNS trigger AS $$
+      BEGIN NEW."rerankConfig" := OLD."rerankConfig"; RETURN NEW; END
+      $$ LANGUAGE plpgsql`);
+    await pool.query(`
+      CREATE TRIGGER hb11_keep_config BEFORE UPDATE ON "Hosting"
+      FOR EACH ROW EXECUTE FUNCTION hb11_keep_config()`);
+    try {
+      const before = await snapshot();
+
+      const apply = run(["local", "--apply"]);
+      expect(apply.status).toBe(1);
+      expect(apply.output).toContain(
+        "repair-b11 (local, apply): failed (rolled back: 3 matched, 3 updated, 3 still match)",
+      );
+      expect(await snapshot()).toEqual(before);
+    } finally {
+      await pool.query(`DROP TRIGGER hb11_keep_config ON "Hosting"`);
+      await pool.query(`DROP FUNCTION hb11_keep_config()`);
+    }
   });
 
   it("dry run, apply, rerun: repairs the matching rows once", async () => {
