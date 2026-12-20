@@ -6,7 +6,6 @@
  * as Dates, and organization procedures take their organization from
  * `x-organization-id` only for members (X-2).
  */
-import type { AnyProcedure } from "@orpc/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { ContractMeta, MemberRole } from "@agentset/api-contract";
@@ -100,10 +99,7 @@ for (const region of ["us", "eu"] as const) {
 
     const namespaceProcedures = () =>
       mounted.procedures.filter(({ procedure }) =>
-        carries(
-          (procedure as AnyProcedure)["~orpc"].outputSchema,
-          app.modules.NamespaceSchema,
-        ),
+        carries(procedure["~orpc"].outputSchema, app.modules.NamespaceSchema),
       );
 
     beforeAll(async () => {

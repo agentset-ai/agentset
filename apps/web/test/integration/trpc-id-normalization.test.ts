@@ -313,7 +313,7 @@ for (const region of ["us", "eu"] as const) {
               }
               continue;
             }
-            const prefix = ID_KEYS[key as keyof typeof ID_KEYS];
+            const prefix = (ID_KEYS as Record<string, string | undefined>)[key];
             if (!prefix) continue;
             checked.push(`${path}.${key}`);
             for (const value of [`${prefix}abc`, "abc"]) {
