@@ -1,11 +1,10 @@
 "use client";
 
-import type { RouterOutputs } from "@/trpc/react";
+import type { Invoice } from "@/features/billing/hooks";
+import { useInvoices } from "@/features/billing/hooks";
 import { useOrganization } from "@/hooks/use-organization";
 import { Link } from "@/lib/navigation";
 import { formatNumber } from "@/lib/utils";
-import { useTRPC } from "@/trpc/react";
-import { useQuery } from "@tanstack/react-query";
 import { ChevronLeftIcon, DollarSignIcon, ReceiptTextIcon } from "lucide-react";
 
 import { Button } from "@agentset/ui/button";
@@ -17,19 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@agentset/ui/tooltip";
 
 export default function OrganizationInvoicesClient() {
   const organization = useOrganization();
-  const trpc = useTRPC();
-  const {
-    data: invoices,
-    isLoading,
-    isEnabled,
-  } = useQuery(
-    trpc.billing.invoices.queryOptions(
-      {
-        orgId: organization.id,
-      },
-      { enabled: !!organization.stripeId },
-    ),
-  );
+  const { data: invoices, isLoading, isEnabled } = useInvoices(organization);
 
   return (
     <div>
@@ -80,7 +67,6 @@ export default function OrganizationInvoicesClient() {
   );
 }
 
-type Invoice = RouterOutputs["billing"]["invoices"][number];
 const InvoiceCard = ({ invoice }: { invoice: Invoice }) => {
   return (
     <div className="grid grid-cols-3 gap-4 py-4">

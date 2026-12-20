@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTRPC } from "@/trpc/react";
-import { useQuery } from "@tanstack/react-query";
+import { useWebhookEvents } from "@/features/webhooks/hooks";
 import { formatDistanceToNow } from "date-fns";
 import {
   CheckCircle2Icon,
@@ -211,15 +210,12 @@ export default function WebhookEvents({
   organizationId,
   webhookId,
 }: WebhookEventsProps) {
-  const trpc = useTRPC();
   const [selectedEvent, setSelectedEvent] = useState<WebhookEvent | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const { data: events, isLoading } = useQuery(
-    trpc.webhook.getEvents.queryOptions({
-      organizationId,
-      webhookId,
-    }),
+  const { data: events, isLoading } = useWebhookEvents(
+    organizationId,
+    webhookId,
   );
 
   if (isLoading) {

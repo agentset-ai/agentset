@@ -1,13 +1,12 @@
+import type { WebhookListItem } from "@/features/webhooks/hooks";
 import { useOrganization } from "@/hooks/use-organization";
 import { Link } from "@/lib/navigation";
 import { WebhookIcon } from "lucide-react";
 
-import type { WebhookProps } from "@agentset/webhooks";
-
 import WebhookStatus from "./webhook-status";
 
 interface WebhookCardProps {
-  webhook: Omit<WebhookProps, "secret">;
+  webhook: WebhookListItem;
 }
 
 export default function WebhookCard({ webhook }: WebhookCardProps) {

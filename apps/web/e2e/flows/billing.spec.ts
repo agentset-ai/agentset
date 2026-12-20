@@ -292,12 +292,11 @@ test("free org with a live subscription: upgrading switches it in the portal @bi
   expect(pageErrors).toEqual([]);
 });
 
-// no page-error check: the billing buttons leave a rejected promise unhandled
-// after the error toast
 test("members read billing and invoices but cannot change billing @billing", async ({
   page,
   tenant,
   loginAs,
+  pageErrors,
 }) => {
   const customer = await makeCustomer(tenant);
   await fakes.seedSubscriptions(customer, [
@@ -338,4 +337,5 @@ test("members read billing and invoices but cannot change billing @billing", asy
 
   await expect(page).toHaveURL(`/${tenant.organizationSlug}/billing`);
   expect(await portalSessions(customer)).toEqual([]);
+  expect(pageErrors).toEqual([]);
 });

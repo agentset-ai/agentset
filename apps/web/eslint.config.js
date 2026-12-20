@@ -56,17 +56,9 @@ const apiClients = {
 };
 
 // Components of the dashboard features still on tRPC (L2-13: documents,
-// uploads, hosting, domains; L2-14: billing, webhooks). Each of those PRs
-// moves its calls into hooks and drops its files from this list.
+// uploads, hosting, domains). Each of those PRs moves its calls into hooks
+// and drops its files from this list.
 const LEGACY_API_CALLERS = [
-  "src/components/webhooks/add-edit-webhook-form.tsx",
-  "src/components/webhooks/send-test-webhook-modal.tsx",
-  "src/components/webhooks/webhook-events.tsx",
-  "src/components/webhooks/webhook-header.tsx",
-  "src/features/billing/components/invoices-page.tsx",
-  "src/features/billing/components/payment-methods/index.tsx",
-  "src/features/billing/components/upgrade/upgrade-button.tsx",
-  "src/features/billing/components/usage/subscription-menu.tsx",
   "src/features/documents/components/actions.tsx",
   "src/features/documents/components/chunks-drawer.tsx",
   "src/features/documents/components/config-modal.tsx",
@@ -75,7 +67,6 @@ const LEGACY_API_CALLERS = [
   "src/features/hosting/components/domain-card/index.tsx",
   "src/features/hosting/components/empty-state.tsx",
   "src/features/hosting/components/hosting-page.tsx",
-  "src/features/webhooks/components/edit-webhook-page.tsx",
 ];
 
 /** @type {import('typescript-eslint').Config} */
