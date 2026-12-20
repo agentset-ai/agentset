@@ -85,6 +85,8 @@ export const toApiRequest = (
   };
 };
 
+// `connection` was here until L4-12 dropped the table; no golden has a row
+// of it
 const TABLES = [
   "organization",
   "OrganizationApiKey",
@@ -94,7 +96,6 @@ const TABLES = [
   "namespace",
   "ingest_job",
   "document",
-  "connection",
   "Hosting",
   "Domain",
   "Webhook",
