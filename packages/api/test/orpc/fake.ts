@@ -302,8 +302,9 @@ export const analytics = {
   flushServerEvents: () => Promise.resolve(),
 };
 
+/** A unique violation as pg reports it (SQLSTATE 23505). */
 export class FakeUniqueError extends Error {
-  code = "P2002";
+  code = "23505";
 }
 
 /** Text that makes the fake service throw an unknown error (RT-S9). */

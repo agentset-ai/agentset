@@ -28,9 +28,10 @@ import { warmUp } from "./warmUp";
 /**
  * The 23 documented operations plus the 2 hidden PUT aliases.
  *
- * Not reachable, so no case: the P2025 fallback message "The requested
- * resource was not found." (packages/api/src/errors.ts); Prisma errors always carry a
- * message. P2025 itself only comes from races between a read and a write.
+ * Not reachable, so no case: a row gone between a read and a write
+ * (NotFoundError from the Drizzle services, P2025 from those still on
+ * Prisma) → 404 `not_found`. Only races get there; the service tests
+ * (test/integration/services-drizzle.test.ts) cover NotFoundError.
  */
 export const operations: OperationCases[] = [
   listNamespaces,
