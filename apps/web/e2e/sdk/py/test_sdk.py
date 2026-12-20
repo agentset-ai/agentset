@@ -44,7 +44,7 @@ def test_namespaces_get(sdk_for, world):
 
 @case("namespaces.get_masked_config")
 def test_namespaces_get_masked_config(sdk, sdk_for, world):
-    """S-4: provider keys come back masked, the field kept as a string."""
+    """Namespace configs parse; apiKey stays a string."""
     ns_id = world["namespaces"]["byo"]
     got = sdk_for(ns_id).namespaces.get().data
     listed = next(ns for ns in sdk.namespaces.list().data if ns.id == ns_id)
