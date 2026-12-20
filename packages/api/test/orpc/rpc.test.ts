@@ -352,6 +352,19 @@ describe("RPC transport", () => {
       expect(JSON.stringify(failure)).not.toContain(fake.LEAK_MARKER);
       expect(String(failure)).not.toContain(fake.LEAK_MARKER);
     });
+
+    it("answers a provider the region lacks with 400 bad_request", async () => {
+      const failure = await as("member")
+        .public.ingestJobs.create({
+          namespaceId: NS,
+          payload: { type: "TEXT", text: fake.UNAVAILABLE_PROVIDER_TEXT },
+        })
+        .catch((error: unknown) => error);
+
+      expect(failure).toMatchObject(
+        legacyError("bad_request", 400, fake.UNAVAILABLE_PROVIDER_MESSAGE),
+      );
+    });
   });
 
   describe("spike cases (orpc-spike-v1; R8 now 404)", () => {
