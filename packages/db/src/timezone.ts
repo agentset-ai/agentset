@@ -7,8 +7,9 @@
  * never a `process.env.TZ` string compare: AWS Lambda sets `TZ=:UTC`.
  *
  * Call at server or task entry only, never at module load (the Africa/Cairo
- * CI lane imports everything). Log-only until L4-06 (jobs) and L4-09 (web)
- * make it throw, once prod logs show UTC in both regions.
+ * CI lane imports everything). Log-only until prod logs show UTC in both
+ * regions; then jobs (kept log-only by L4-06 until that is confirmed) and
+ * web (L4-09) make it throw.
  */
 
 export interface RuntimeTimezone {

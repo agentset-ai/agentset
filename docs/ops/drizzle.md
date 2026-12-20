@@ -2,9 +2,10 @@
 
 Internal notes for the Prisma → Drizzle port (P4). Since L4-02
 `deploy.yml` applies Drizzle migrations ([migrations.md](./migrations.md)).
-Runtime queries move over package by package (L4-04: `packages/webhooks`);
-the rest still go through the Prisma client, on the same pool (below), so
-`prisma/schema` mirrors the Drizzle schema until L4-10.
+Runtime queries move over package by package (L4-04: `packages/webhooks`,
+L4-05/L4-06: every Trigger.dev task, Drizzle only); the web app's still go
+through the Prisma client, on the same pool (below), so `prisma/schema`
+mirrors the Drizzle schema until L4-10.
 
 ## What's in packages/db
 
@@ -17,7 +18,7 @@ the rest still go through the Prisma client, on the same pool (below), so
 | `src/drizzle/client.ts`               | `@agentset/db/drizzle`: `createDb(pool)`, schema, helpers (`opt`, `whereOf`, `increment`, `updateOrThrow`, error helpers) |
 | `src/drizzle/trigger.ts`              | `@agentset/db/drizzle-trigger`: `createTriggerDb(getPool)`, a stable proxy over the run's current pool                    |
 | `src/client.ts`                       | `@agentset/db/client` (web): the process's pg.Pool `pool`, Prisma `db` and Drizzle `drizzleDb` on it                      |
-| `src/trigger.ts`                      | `@agentset/db/trigger` (jobs): `createTriggerClients()`, one pool per run for Prisma and Drizzle                          |
+| `src/trigger.ts`                      | `@agentset/db/trigger` (jobs): `createTriggerRunDb()`, Drizzle on one pool per run                                        |
 | `src/timezone.ts`                     | `@agentset/db/timezone`: the GR11 runtime time zone check                                                                 |
 | `drizzle/<ts>_baseline/`              | baseline migration = the 46 Prisma migrations; recorded in production by `baseline.ts`, never run there                   |
 | `drizzle/<ts>_<name>/`                | later migrations (GR13: emergency DDL only until L4-10), each starting with `SET lock_timeout` + `SET statement_timeout`  |
@@ -36,8 +37,8 @@ with `scripts/migrate.ts local`.
 
 ## Clients (one pool per process or run)
 
-Both ORMs share one pg.Pool until Prisma goes (L4-10), so a port adds no
-connections:
+Web: both ORMs share one pg.Pool until Prisma goes (L4-10), so a port adds
+no connections. Jobs: Drizzle only (L4-06).
 
 - **web**: `@agentset/db/client` builds the pool once per process
   (`attachDatabasePool` for Vercel Fluid) and exports `pool`, `db` (Prisma
@@ -47,22 +48,27 @@ connections:
   config and builds a pool of its own: `test/integration/web-client.test.ts`
   checks that Prisma's queries open connections on `pool`.
 - **jobs**: `tasks.middleware("db")` (`packages/jobs/src/db.ts`) creates the
-  run's clients (`createTriggerClients()`): `getDb()` is Prisma (send-webhook,
-  meter-org-documents and the usage cron until L4-06), `getDrizzle()` is
-  Drizzle (the ingest and delete tasks since L4-05). A pg.Pool can't be
-  reused after `end()`, and the run ends it while it waits (`onWait`) and
-  builds a new one on resume, so neither client holds a pool: Drizzle is a
-  proxy over the current pool, Prisma's adapter gets a stand-in pool that
-  forwards every call to it. Tasks keep `const db = getDb()` across waits.
-  The pool also ends when the run fails (`try/finally`). Never await a wait
-  inside a transaction: its connection belongs to the pool the wait ends.
-  Prisma's run transactions keep `maxWait` 7 s / `timeout` 15 s; a Drizzle
-  transaction has no timeout of its own: set one inside it
+  run's database (`createTriggerRunDb()`); tasks get it with `getDrizzle()`.
+  A pg.Pool can't be reused after `end()`, and the run ends it while it
+  waits (`onWait`); the first query after the resume builds a new one. So
+  `db` holds no pool: it is a proxy over the current pool, and tasks keep
+  `const db = getDrizzle()` across waits. The pool also ends when the run
+  fails (`try/finally`); a run that never queries opens no connection.
+  Never await a wait inside a transaction: its connection belongs to the
+  pool the wait ends. A Drizzle transaction has no timeout of its own (the
+  Prisma run client had 7 s `maxWait` / 15 s `timeout`): set one inside it
   (`set local statement_timeout = 15000`) where it matters.
   `packages/jobs/test/integration/harness.ts` runs the tasks in-process on
   the harness Postgres the way the SDK does (schema, middleware, onWait /
-  onResume around every wait, onFailure); `duringNextWait` writes while a
-  run waits (R8 cases). N-1 payloads: `packages/jobs/test/fixtures`.
+  onResume around every wait and `retry.fetch` retry, onFailure, scheduled
+  tasks); `duringNextWait` writes while a run waits (R8 cases). N-1
+  payloads: `packages/jobs/test/fixtures`.
+- **Trigger.dev bundle**: no Prisma (no `prismaExtension`; eslint bans
+  `@agentset/db` and `@agentset/db/client` in `packages/jobs`), `pg`
+  external (`build.external` in `trigger.config.ts`, installed in the
+  image). `bun run bundle:check` in `packages/jobs` (CI `static`) bundles
+  with `trigger build` (no credentials, no Trigger.dev API) and fails on
+  `@prisma/*` in the bundle or its externals, or a bundled `pg`.
 
 ## Enums and row types outside packages/db
 
@@ -174,8 +180,8 @@ otherwise. It compares offsets (January, July, now), never `process.env.TZ`
 - web: `apps/web/src/instrumentation.ts` `register()` (Node runtime);
 - jobs: `tasks.middleware("db")`, after the region guards.
 
-Log-only for now. Once prod logs show `utc=true` in both regions it throws:
-jobs in L4-06, web in L4-09.
+Log-only for now. It throws once prod logs show `utc=true` in both
+regions: jobs when that is confirmed (L4-06 kept it log-only), web in L4-09.
 
 ## Connection budget
 
@@ -185,12 +191,12 @@ connections and opens them on demand. Upper bound per region:
 | Process                       | Pools                                                                     | Max connections            |
 | ----------------------------- | ------------------------------------------------------------------------- | -------------------------- |
 | web (per Vercel instance)     | one, `src/client.ts`, `DATABASE_URL`, Prisma + Drizzle                    | 10 × instances             |
-| Trigger.dev (per running run) | one, `src/trigger.ts`, Prisma + Drizzle, ended on waits and at run end    | 10 × concurrent runs       |
+| Trigger.dev (per running run) | one, `src/trigger.ts`, Drizzle, ended on waits and at run end             | 10 × concurrent runs       |
 | `deploy.yml` migrate          | one client per job, session pooler (`DATABASE_URL_RO`, then `DIRECT_URL`) | 1                          |
 | local / CI                    | harness: one pool per Vitest worker; `db:check`: one                      | not production connections |
 
 Drizzle adds no row: `createDb(pool)` and `createTriggerDb(getPool)` wrap
-the process's or run's pool, which Prisma uses too. A second `new Pool()`
-for Drizzle in the same process or run doubles that process's share. Raise
-or lower `max` only together with the pooler's client limit for the
-region's compute size.
+the process's or run's pool (on web, Prisma uses it too). A second
+`new Pool()` for Drizzle in the same process or run doubles that process's
+share. Raise or lower `max` only together with the pooler's client limit
+for the region's compute size.
