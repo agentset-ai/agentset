@@ -8,7 +8,7 @@ import { useRouter } from "@/lib/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@agentset/ui/button";
-import { normalizeId, sameId } from "@agentset/utils";
+import { normalizeId } from "@agentset/utils";
 
 import { useDeleteNamespace, useOrganizationNamespacesCache } from "../hooks";
 
@@ -27,7 +27,7 @@ export function DeleteNamespaceButton() {
       });
       toast.success("Namespace deleted");
       namespacesCache.update((old) =>
-        old.filter((ns) => !sameId(ns.id, namespace.id)),
+        old.filter((ns) => ns.id !== namespace.id),
       );
       void namespacesCache.invalidate();
       router.push(`/${organization.slug}`);
