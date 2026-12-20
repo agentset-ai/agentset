@@ -4,7 +4,7 @@ version = "0.0.0"
 description = "Python SDK compat suite for the e2e harness (apps/web/e2e/sdk/py.spec.ts)"
 requires-python = ">=3.10"
 dependencies = [
-  "agentset==0.7.1",
+  "agentset @ git+https://github.com/agentset-ai/agentset-python@3c643990b0d8b180f5571c6d68ff4c48425c655f",
   "pytest==8.4.2",
 ]
 
