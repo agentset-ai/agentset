@@ -1,0 +1,93 @@
+id: drizzle-r2-date-shorthand
+language: TypeScript
+severity: error
+message: "R2: compare a Date with `{ eq: value }`; RQBv2 drops the shorthand without an error"
+note: |
+  A Date has no own keys, so `where: { createdAt: date }` reads as an empty
+  operator object and the filter disappears. Write `createdAt: { eq: date }`
+  (`gt`/`lt`/... the same way). Matches date-named keys and `new Date()`
+  values inside a `db.query.<table>.findMany/findFirst` `where`, nested
+  `with` included; a filter object built outside the call is not seen. A
+  key that holds an operator object built elsewhere:
+  `// ast-grep-ignore: drizzle-r2-date-shorthand` plus the reason.
+# tests demonstrate the hazards on purpose
+ignores:
+  - "**/test/**"
+  - "**/e2e/**"
+  - "**/*.test.ts"
+rule:
+  any:
+    - kind: pair
+      any:
+        - all:
+            - has: { field: key, regex: "(At|Date|date)$" }
+            - not:
+                has:
+                  field: value
+                  any:
+                    - kind: object
+                    - regex: "^EmptyFilter$"
+                    - kind: ternary_expression
+                      all:
+                        - has: { field: consequence, kind: object }
+                        - has: { field: alternative, kind: object }
+        - all:
+            - has: { field: value, pattern: new Date($$$ARGS) }
+            - not:
+                has: { field: key, regex: "^(eq|ne|gt|gte|lt|lte)$" }
+    - kind: shorthand_property_identifier
+      regex: "(At|Date|date)$"
+  inside:
+    stopBy: end
+    kind: pair
+    has: { field: key, regex: "^where$" }
+    inside:
+      stopBy: end
+      kind: call_expression
+      has:
+        field: function
+        regex: '\.query\.\w+\.find(Many|First)$'
+---
+# same rule for .tsx (server components); keep in sync
+id: drizzle-r2-date-shorthand-tsx
+language: Tsx
+severity: error
+message: "R2: compare a Date with `{ eq: value }`; RQBv2 drops the shorthand without an error"
+note: same as the TypeScript rule above
+# tests demonstrate the hazards on purpose
+ignores:
+  - "**/test/**"
+  - "**/e2e/**"
+  - "**/*.test.tsx"
+rule:
+  any:
+    - kind: pair
+      any:
+        - all:
+            - has: { field: key, regex: "(At|Date|date)$" }
+            - not:
+                has:
+                  field: value
+                  any:
+                    - kind: object
+                    - regex: "^EmptyFilter$"
+                    - kind: ternary_expression
+                      all:
+                        - has: { field: consequence, kind: object }
+                        - has: { field: alternative, kind: object }
+        - all:
+            - has: { field: value, pattern: new Date($$$ARGS) }
+            - not:
+                has: { field: key, regex: "^(eq|ne|gt|gte|lt|lte)$" }
+    - kind: shorthand_property_identifier
+      regex: "(At|Date|date)$"
+  inside:
+    stopBy: end
+    kind: pair
+    has: { field: key, regex: "^where$" }
+    inside:
+      stopBy: end
+      kind: call_expression
+      has:
+        field: function
+        regex: '\.query\.\w+\.find(Many|First)$'

@@ -32,16 +32,14 @@ o/bKiIz+Fq8=
 const SUPABASE_HOST_SUFFIXES = [".supabase.com", ".supabase.co"];
 
 /**
- * EU databases require TLS; verify the server certificate (hostname
- * included) against Supabase's root CA. pg applies TLS params from the
- * connection string over this config, so the EU config check rejects them in
- * DATABASE_URL. Other hosts get no TLS config from here.
+ * TLS for a Supabase host, whatever the region: the server certificate
+ * (hostname included) verified against Supabase's root CA. Other hosts get
+ * undefined. pg applies TLS params from the connection string over this
+ * config, so callers must reject them in the URL.
  */
-export const getDatabaseSslConfig = (
+export const getSupabaseSslConfig = (
   connectionString: string,
 ): ConnectionOptions | undefined => {
-  if (!isEuRegion) return undefined;
-
   const { hostname } = new URL(connectionString);
   if (SUPABASE_HOST_SUFFIXES.some((suffix) => hostname.endsWith(suffix))) {
     return { ca: SUPABASE_ROOT_2021_CA };
@@ -49,3 +47,12 @@ export const getDatabaseSslConfig = (
 
   return undefined;
 };
+
+/**
+ * EU databases require TLS (getSupabaseSslConfig); the EU config check
+ * rejects TLS params in DATABASE_URL. US gets no TLS config from here.
+ */
+export const getDatabaseSslConfig = (
+  connectionString: string,
+): ConnectionOptions | undefined =>
+  isEuRegion ? getSupabaseSslConfig(connectionString) : undefined;
