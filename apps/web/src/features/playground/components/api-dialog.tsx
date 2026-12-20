@@ -1,7 +1,6 @@
+import { useDefaultApiKey } from "@/features/api-keys/hooks";
 import { useNamespace } from "@/hooks/use-namespace";
 import { useOrganization } from "@/hooks/use-organization";
-import { useTRPC } from "@/trpc/react";
-import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRightIcon } from "lucide-react";
 
 import { CodeBlock, MultiLanguageCodeBlock } from "@agentset/ui/ai/code-block";
@@ -33,14 +32,7 @@ export default function ApiDialog({
 }) {
   const namespace = useNamespace();
   const organization = useOrganization();
-  const trpc = useTRPC();
-
-  const { data: defaultApiKey } = useQuery(
-    trpc.apiKey.getDefaultApiKey.queryOptions(
-      { orgId: organization.id },
-      { enabled: !organization.isLoading },
-    ),
-  );
+  const { data: defaultApiKey } = useDefaultApiKey(organization);
 
   const prepareExample = (example: (apiKey?: string) => string) => {
     const id = prefixId(namespace.id, "ns_");

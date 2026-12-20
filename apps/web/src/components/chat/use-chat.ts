@@ -4,7 +4,10 @@ import { DefaultChatTransport } from "ai";
 import { useChat } from "ai-sdk-zustand";
 import { toast } from "sonner";
 
-import { DEFAULT_CHAT_SETTINGS, useChatSettings } from "./chat-settings.store";
+import {
+  DEFAULT_CHAT_SETTINGS,
+  getNamespaceChatSettings,
+} from "./chat-settings.store";
 
 export function useNamespaceChat() {
   const namespace = useNamespace();
@@ -14,8 +17,7 @@ export function useNamespaceChat() {
       api: `/api/chat?namespaceId=${namespace.id}`,
       prepareSendMessagesRequest({ messages, body }) {
         const settings =
-          useChatSettings.getState().namespaces[namespace.id] ??
-          DEFAULT_CHAT_SETTINGS;
+          getNamespaceChatSettings(namespace.id) ?? DEFAULT_CHAT_SETTINGS;
 
         return {
           body: {

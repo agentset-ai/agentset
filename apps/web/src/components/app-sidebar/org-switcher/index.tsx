@@ -1,13 +1,15 @@
 "use client";
 
-import type { RouterOutputs } from "@/trpc/react";
+import type { OrganizationListItem as Organization } from "@/features/organizations/hooks";
 import React, { useState } from "react";
 import { RegionBadge } from "@/components/region-badge";
-import { useOrganization } from "@/hooks/use-organization";
+import {
+  useOrganization,
+  useOrganizations,
+} from "@/features/organizations/hooks";
 import { authClient } from "@/lib/auth-client";
 import { Link, useRouter } from "@/lib/navigation";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { ChevronsUpDownIcon, PlusIcon, SettingsIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -30,17 +32,12 @@ import {
 import CreateOrganizationDialog from "./create-org-dialog";
 import { OrganizationSwitcherSkeleton } from "./skeleton";
 
-type Organization = RouterOutputs["organization"]["all"][number];
-
 export function OrganizationSwitcher() {
   const { isMobile } = useSidebar();
   const router = useRouter();
   const activeOrganization = useOrganization();
 
-  const trpc = useTRPC();
-  const { data: organizations } = useQuery(
-    trpc.organization.all.queryOptions(),
-  );
+  const { data: organizations } = useOrganizations();
 
   const [createOrgOpen, setCreateOrgOpen] = useState(false);
 

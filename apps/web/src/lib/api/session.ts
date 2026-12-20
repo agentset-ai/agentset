@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 
 import type { Namespace } from "@agentset/db";
 import { db } from "@agentset/db/client";
+import { normalizeId } from "@agentset/utils";
 
 import type { Session } from "../auth-types";
 import { AgentsetApiError } from "../api/errors";
@@ -40,7 +41,8 @@ export const authenticateRequestSession = async <T extends string | undefined>(
 
   const namespace = await db.namespace.findUnique({
     where: {
-      id: namespaceId,
+      // the dashboard holds prefixed ids (`ns_…`)
+      id: normalizeId(namespaceId, "ns_"),
       organization: {
         members: {
           some: {

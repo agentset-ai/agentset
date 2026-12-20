@@ -1,13 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { useOrganization } from "@/hooks/use-organization";
 import { useZodForm } from "@/hooks/use-zod-form";
 import { logEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "@/lib/navigation";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod/v4";
 
@@ -23,6 +21,8 @@ import {
 } from "@agentset/ui/form";
 import { Input } from "@agentset/ui/input";
 import { Skeleton } from "@agentset/ui/skeleton";
+
+import { useInvalidateOrganization, useOrganization } from "../hooks";
 
 const makeFormSchema = (currentSlug: string) =>
   z.object({
@@ -62,8 +62,7 @@ export default function SettingsPage() {
     },
   });
 
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
+  const invalidateOrganization = useInvalidateOrganization();
   const { mutateAsync: updateOrganization, isPending } = useMutation({
     mutationFn: async (data: z.infer<typeof formSchema>) => {
       return authClient.organization.update({
@@ -83,11 +82,7 @@ export default function SettingsPage() {
       });
 
       // Invalidate the organization query to refetch updated data
-      queryClient.invalidateQueries(
-        trpc.organization.getBySlug.queryFilter({
-          slug: organization.slug,
-        }),
-      );
+      void invalidateOrganization(organization.slug);
       toast.success("Organization updated");
 
       // if slug changed, redirect to the new slug

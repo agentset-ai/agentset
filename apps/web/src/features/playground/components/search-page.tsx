@@ -5,8 +5,6 @@ import { RerankerSelector } from "@/components/reranker-selector";
 import SearchChunk from "@/components/search-chunk";
 import { useNamespace } from "@/hooks/use-namespace";
 import { logEvent } from "@/lib/analytics";
-import { useTRPC } from "@/trpc/react";
-import { useQuery } from "@tanstack/react-query";
 import { SearchIcon } from "lucide-react";
 
 import type { RerankingModel } from "@agentset/validation";
@@ -26,7 +24,10 @@ import {
 } from "@agentset/ui/select";
 import { Skeleton } from "@agentset/ui/skeleton";
 import { Switch } from "@agentset/ui/switch";
+import { normalizeId } from "@agentset/utils";
 import { DEFAULT_RERANKER } from "@agentset/validation";
+
+import { searchLimitMessage, useSearch } from "../hooks";
 
 export default function ChunkExplorerPageClient() {
   const namespace = useNamespace();
@@ -38,31 +39,21 @@ export default function ChunkExplorerPageClient() {
   const [rerankModel, setRerankModel] =
     useState<RerankingModel>(DEFAULT_RERANKER);
   const [rerankLimit, setRerankLimit] = useState(20);
-  const trpc = useTRPC();
 
-  const { data, isLoading, isFetching, error, isEnabled } = useQuery(
-    trpc.search.search.queryOptions(
-      {
-        namespaceId: namespace.id,
-        query: searchQuery,
-        topK,
-        rerank,
-        rerankModel,
-        rerankLimit,
-      },
-      {
-        enabled: searchQuery.length > 0,
-        refetchOnWindowFocus: false,
-        staleTime: Infinity,
-      },
-    ),
-  );
+  const { data, isLoading, isFetching, error, isEnabled } = useSearch({
+    namespaceId: namespace.id,
+    query: searchQuery,
+    topK,
+    rerank,
+    rerankModel,
+    rerankLimit,
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) return;
     logEvent("playground_search", {
-      namespaceId: namespace.id,
+      namespaceId: normalizeId(namespace.id, "ns_"),
       query,
       topK,
       rerank,
@@ -185,6 +176,11 @@ export default function ChunkExplorerPageClient() {
                 <CardContent>
                   <div className="text-center text-red-600">
                     <p className="font-medium">Error occurred</p>
+                    {searchLimitMessage(error) && (
+                      <p className="mt-1 text-sm">
+                        {searchLimitMessage(error)}
+                      </p>
+                    )}
                   </div>
                 </CardContent>
               </Card>
