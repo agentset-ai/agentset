@@ -34,9 +34,9 @@ export interface HostingWithAccessLists extends HostingRoute {
 }
 
 /**
- * What `resolveHosting` returns. On US it carries the access lists, so the
- * access check needs no query; on EU the lookup (and the cache) hold routing
- * fields only, and `canAccessHosting` reads the lists from the database.
+ * What `resolveHosting` returns: on US the cached entry also holds the
+ * access lists (the shape Next deployments read), on EU routing fields
+ * only. Never an access decision's input: see `resolveHosting`.
  */
 export type ResolvedHosting = HostingRoute | HostingWithAccessLists;
 
@@ -82,6 +82,13 @@ const findHosting = async ({
  * `hosting:<id>`, TTL 3600; misses aren't cached; `expireHostingCache`
  * tombstones a changed hosting's routes). An empty host or slug (no Host
  * header, a bare `/a/`) matches no hosting.
+ *
+ * @deprecated Routing only, and no runtime caller since the Next proxy was
+ * deleted (L3-11): the cache tests use it to check the route keys that
+ * `expireHostingCache` still tombstones for rollbacks to Next deployments.
+ * Never decide access from it (its entries can be an hour old): hosting
+ * pages and APIs read `findHostingPage` / the database. Delete it with the
+ * route tombstones.
  */
 export const resolveHosting = (
   lookup: HostingLookup,
