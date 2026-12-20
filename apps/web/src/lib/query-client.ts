@@ -22,7 +22,7 @@ const isFinal = (error: unknown) =>
     "invite_pending",
   );
 
-export const createQueryClient = () =>
+const createQueryClient = () =>
   new QueryClient({
     defaultOptions: {
       queries: {
