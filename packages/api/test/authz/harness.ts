@@ -28,6 +28,7 @@ const loadModules = async () => {
     { assertEager },
     { router },
     { db },
+    { NamespaceSchema },
   ] = await Promise.all([
     import("@orpc/server"),
     import("@orpc/client"),
@@ -37,6 +38,7 @@ const loadModules = async () => {
     import("../../src/orpc/handlers/routes"),
     import("../../src/router/index"),
     import("@agentset/db/client"),
+    import("@agentset/api-contract/schemas/namespace"),
   ]);
   return {
     orpcServer,
@@ -47,11 +49,16 @@ const loadModules = async () => {
     restHandlerOptions,
     assertEager,
     router: router as AnyRouter,
+    /** The contract's namespace output, as this module graph loaded it. */
+    NamespaceSchema: NamespaceSchema as unknown,
     disconnect: () => db.$disconnect(),
   };
 };
 
 export type AuthzModules = Awaited<ReturnType<typeof loadModules>>;
+
+/** The app host the RPC mount serves in these tests (M-2). */
+export const APP_HOST = "localhost:3000";
 
 /** Per call: the request headers the browser would send. */
 interface CallContext {
@@ -98,12 +105,18 @@ export const mountRouter = (
   router: AnyRouter,
   restOptions = modules.restHandlerOptions(),
 ) => {
-  const handleRpc = modules.createRpcHandler(router);
+  const handleRpc = modules.createRpcHandler(router, {
+    isAppHost: (host) => host === APP_HOST,
+  });
   const link = new modules.RPCLink<CallContext>({
-    url: "http://localhost:3000/api/rpc",
+    url: `http://${APP_HOST}/api/rpc`,
     fetch: (request) =>
       handleRpc(request, { getSession: () => sessionFrom(request.headers) }),
-    headers: ({ context }) => context.headers ?? {},
+    // what a same-origin dashboard page sends, plus the call's headers
+    headers: ({ context }) => ({
+      "sec-fetch-site": "same-origin",
+      ...context.headers,
+    }),
   });
   const client: NestedClient<CallContext> = modules.createORPCClient(link);
 

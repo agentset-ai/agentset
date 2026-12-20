@@ -1,3 +1,8 @@
+import {
+  documentIdInput,
+  jobIdInput,
+  namespaceIdInput,
+} from "@/server/api/ids";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { deleteDocument } from "@/services/documents/delete";
 import { getPaginationArgs, paginateResults } from "@/services/pagination";
@@ -14,8 +19,8 @@ export const documentsRouter = createTRPCRouter({
   all: protectedProcedure
     .input(
       getDocumentsSchema.extend({
-        namespaceId: z.string(),
-        ingestJobId: z.string().optional(),
+        namespaceId: namespaceIdInput,
+        ingestJobId: jobIdInput.optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -68,8 +73,8 @@ export const documentsRouter = createTRPCRouter({
   delete: protectedProcedure
     .input(
       z.object({
-        documentId: z.string(),
-        namespaceId: z.string(),
+        documentId: documentIdInput,
+        namespaceId: namespaceIdInput,
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -110,8 +115,8 @@ export const documentsRouter = createTRPCRouter({
   getChunksDownloadUrl: protectedProcedure
     .input(
       z.object({
-        documentId: z.string(),
-        namespaceId: z.string(),
+        documentId: documentIdInput,
+        namespaceId: namespaceIdInput,
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -152,8 +157,8 @@ export const documentsRouter = createTRPCRouter({
   getFileDownloadUrl: protectedProcedure
     .input(
       z.object({
-        documentId: z.string(),
-        namespaceId: z.string(),
+        documentId: documentIdInput,
+        namespaceId: namespaceIdInput,
       }),
     )
     .mutation(async ({ ctx, input }) => {

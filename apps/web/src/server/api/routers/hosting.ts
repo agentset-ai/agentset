@@ -1,5 +1,6 @@
 import type { ProtectedProcedureContext } from "@/server/api/trpc";
 import { ADMIN_ROLES, memberFilter } from "@/server/api/auth";
+import { namespaceIdInput } from "@/server/api/ids";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { enableHosting } from "@/services/hosting/enable";
 import { getHosting } from "@/services/hosting/get";
@@ -9,7 +10,7 @@ import { z } from "zod/v4";
 
 import { updateHostingSchema } from "@agentset/api-contract/schemas/hosting";
 
-const commonInput = z.object({ namespaceId: z.string() });
+const commonInput = z.object({ namespaceId: namespaceIdInput });
 
 const verifyNamespaceAccess = async (
   ctx: ProtectedProcedureContext,
