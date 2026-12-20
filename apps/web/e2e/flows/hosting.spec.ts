@@ -9,7 +9,7 @@ import type { Page } from "@playwright/test";
 import { DEFAULT_CHAT_REPLY } from "../fakes/providers";
 import { HOSTS } from "../support/config";
 import { target } from "../support/env";
-import { expect, test } from "../support/fixtures";
+import { expect, settle, test } from "../support/fixtures";
 import { loginCode } from "../support/mail";
 import { uid } from "../support/world";
 
@@ -50,6 +50,8 @@ test("chat on a custom domain answers with the mock model @hosting @start", asyn
 }) => {
   await page.goto(`http://${HOSTS.plainDomain}/`);
   await expect(page.getByText("E2E Plain").first()).toBeVisible();
+  // hydrated: text typed into the server-rendered page is dropped
+  await settle(page);
   await page.getByPlaceholder("Send a message...").fill("Hello from e2e");
   await page.keyboard.press("Enter");
   await expect(page.getByText(DEFAULT_CHAT_REPLY)).toBeVisible({
@@ -62,6 +64,7 @@ test.describe("protected hosting on a custom domain @hosting @start", () => {
   const signIn = async (page: Page, email: string) => {
     await page.goto(`http://${HOSTS.protectedDomain}/`);
     await expect(page).toHaveURL(/\/login/);
+    await settle(page);
     await page.getByLabel("Email").fill(email);
     await page.getByRole("button", { name: "Send login code" }).click();
     await expect(

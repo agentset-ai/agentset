@@ -4,10 +4,9 @@
  * both mounts (`/api/v1/*` on the app host, `/v1/*` on the API host).
  * Handler behaviour (bodies, errors, side effects) is pinned by the
  * in-process goldens (test/contract). The same table replays on Start
- * (E2E_TARGET=start): rows tagged @start need no public procedure and run
- * there from L3-04, the rest from L3-05; the expected diff there is M-17
- * (API trailing slash) and the M-1 answers to dot segments and malformed
- * escapes, listed in `LEGACY` below. M-1 (JSON 404)
+ * (E2E_TARGET=start, every row from L3-05); the expected diff there is
+ * M-17 (API trailing slash) and the M-1 answers to dot segments and
+ * malformed escapes, `LEGACY` vs `START` below. M-1 (JSON 404)
  * shipped with the oRPC catch-all (`/api/v1/[[...rest]]`, L2-05); M-16
  * (405 + Allow) holds on every API path since the catch-all serves them all
  * (L2-06, L2-07). The hand-written routes (health, openapi, robots, sitemap,
@@ -130,7 +129,7 @@ const fill = (
     .replace("{doc}", `doc_${t.documentId}`);
 
 // raw node:http requests: nothing here is traced (API keys in headers)
-test.describe("public API over HTTP @api", () => {
+test.describe("public API over HTTP @api @start", () => {
   for (const mount of MOUNTS) {
     test.describe(mount.name, () => {
       test("GET namespaces: envelope, exact content-type, rate-limit headers @smoke", async () => {
@@ -172,7 +171,7 @@ test.describe("public API over HTTP @api", () => {
       });
 
       for (const path of ["/v1", "/v1/x", "/v1/namespace/ns_x/nope"]) {
-        test(`unknown path ${path}: JSON 404 (M-1) @smoke @start`, async () => {
+        test(`unknown path ${path}: JSON 404 (M-1) @smoke`, async () => {
           const res = await hostRequest(mount.host, `${mount.prefix}${path}`, {
             headers: { accept: "text/html" },
           });
@@ -183,7 +182,7 @@ test.describe("public API over HTTP @api", () => {
       }
 
       for (const method of ["POST", "OPTIONS", "HEAD"] as const) {
-        test(`unknown path, ${method}: 404 (M-1) @start`, async () => {
+        test(`unknown path, ${method}: 404 (M-1)`, async () => {
           const res = await hostRequest(mount.host, `${mount.prefix}/v1/x`, {
             method,
             headers: { "content-type": "application/json" },
@@ -198,7 +197,7 @@ test.describe("public API over HTTP @api", () => {
 
       // M-1 note: the catch-all resolves dot segments (WHATWG URL) before
       // routing; legacy Next answered its HTML 404 on the app host
-      test("dot segments resolve before routing @start", async () => {
+      test("dot segments resolve before routing", async () => {
         const t = await createTenant(getPool(), { prefix: "api" });
         const res = await hostRequest(
           mount.host,
@@ -217,7 +216,7 @@ test.describe("public API over HTTP @api", () => {
         });
       });
 
-      test("malformed percent-escape in a path parameter @start", async () => {
+      test("malformed percent-escape in a path parameter", async () => {
         const t = await createTenant(getPool(), { prefix: "api" });
         const res = await hostRequest(
           mount.host,
@@ -291,7 +290,7 @@ test.describe("public API over HTTP @api", () => {
             });
           }
 
-          test("trailing slash @start", async () => {
+          test("trailing slash", async () => {
             const t = await apiTenant();
             const path = mount.prefix + fill(template, t);
             const res = await hostRequest(mount.host, `${path}/`, {

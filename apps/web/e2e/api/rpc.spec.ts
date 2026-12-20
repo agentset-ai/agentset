@@ -28,7 +28,7 @@ const ORG = { "x-organization-id": WORLD.org.id };
 
 const rpcError = (res: RawResponse) => res.json<RpcBody<RpcError>>().json;
 
-test.describe("dashboard RPC @api", () => {
+test.describe("dashboard RPC @api @start", () => {
   const cookies = {} as Record<Principal, string>;
 
   test.beforeAll(async () => {
