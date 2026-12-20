@@ -2,9 +2,16 @@
  * Control API for tests (`/__fakes/*`) and the non-model services: Resend,
  * Trigger.dev, S3/R2, Stripe, Vercel domains API, Tinybird, PostHog.
  */
+import { gunzipSync } from "node:zlib";
 import type { ServerResponse } from "node:http";
 
-import type { FakeCall, FakeState, Handler, VectorRow } from "./state";
+import type {
+  FakeCall,
+  FakeState,
+  Handler,
+  PosthogCall,
+  VectorRow,
+} from "./state";
 import { empty, send } from "./state";
 
 const isControl = (call: FakeCall) =>
@@ -136,6 +143,9 @@ const control: Handler = (state, call, res) => {
       );
       return true;
     }
+    case "GET /posthog":
+      send(res, 200, state.posthog);
+      return true;
     case "GET /unexpected":
       send(res, 200, state.unexpected);
       return true;
@@ -482,10 +492,70 @@ const analytics: Handler = (state, call, res) => {
     return true;
   }
   if (call.host.endsWith(".posthog.com")) {
+    const { pathname } = call.url;
+    if (pathname.startsWith("/static/") || pathname.endsWith(".js")) {
+      res.writeHead(200, { "content-type": "application/javascript" });
+      res.end("");
+      return true;
+    }
+    if (/^\/(flags|decide|array)(\/|$)/.test(pathname)) {
+      send(res, 200, POSTHOG_CONFIG);
+      return true;
+    }
+    if (call.method === "POST") {
+      state.posthog.push({
+        host: call.host,
+        path: pathname,
+        events: posthogEvents(call),
+      });
+    }
     send(res, 200, { status: 1 });
     return true;
   }
   return false;
+};
+
+/** Flags and remote config: no flags, no lazily loaded extensions. */
+const POSTHOG_CONFIG = {
+  flags: {},
+  featureFlags: {},
+  featureFlagPayloads: {},
+  errorsWhileComputingFlags: false,
+  sessionRecording: false,
+  surveys: false,
+  heatmaps: false,
+  autocaptureExceptions: false,
+  capturePerformance: false,
+  siteApps: [],
+};
+
+/** Events of a capture request: JSON, gzip or base64 (`data=`) body. */
+const posthogEvents = (call: FakeCall): PosthogCall["events"] => {
+  try {
+    const gzip = call.body[0] === 0x1f && call.body[1] === 0x8b;
+    let text = gzip
+      ? gunzipSync(call.body).toString("utf8")
+      : call.body.toString("utf8");
+    if (text.startsWith("data=")) {
+      const data = decodeURIComponent(text.slice(5).split("&")[0] ?? "");
+      text = Buffer.from(data, "base64").toString("utf8");
+    }
+    const parsed = JSON.parse(text) as unknown;
+    const items = Array.isArray(parsed)
+      ? parsed
+      : ((parsed as { batch?: unknown[] }).batch ?? [parsed]);
+    return items.flatMap((item) => {
+      const { event, properties } = (item ?? {}) as {
+        event?: unknown;
+        properties?: { $current_url?: unknown };
+      };
+      if (typeof event !== "string") return [];
+      const url = properties?.$current_url;
+      return [{ event, url: typeof url === "string" ? url : undefined }];
+    });
+  } catch {
+    return [];
+  }
 };
 
 export const handleService = async (

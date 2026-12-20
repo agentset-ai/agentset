@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 
+import type { PageKey } from "./seo";
 import { APP_DOMAIN } from "./constants";
-import { DEFAULT_DESCRIPTION, DEFAULT_IMAGE, pageTitle } from "./seo";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_IMAGE,
+  PAGE_META,
+  pageTitle,
+} from "./seo";
 
 export function constructMetadata({
   title,
@@ -88,3 +94,9 @@ export function constructMetadata({
     }),
   };
 }
+
+/** A page's `metadata` export (the Start route `head()` is `pageHead`). */
+export const pageMetadata = (page: PageKey): Metadata => {
+  const { title, plain } = PAGE_META[page];
+  return plain ? { title } : constructMetadata({ title });
+};

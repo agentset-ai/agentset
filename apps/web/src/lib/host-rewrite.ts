@@ -19,6 +19,10 @@ import { API_HOSTNAMES, APP_HOSTNAMES } from "./constants";
 const PASSTHROUGH =
   /^\/(?:api\/|_serverFn\/|_proxy\/|assets\/|icons\/|favicon\.ico$|robots\.txt$|sitemap\.xml$|manifest\.webmanifest$|openapi\.json$)/;
 
+/** Paths served as they are on every host (H1, `/api/*`, server functions). */
+export const isPassthroughPath = (pathname: string) =>
+  PASSTHROUGH.test(pathname);
+
 /** Percent-decoded pathname, or the pathname itself when malformed. */
 export const decodePathname = (pathname: string) => {
   try {
@@ -28,8 +32,11 @@ export const decodePathname = (pathname: string) => {
   }
 };
 
-/** Route matching ignores case and runs on the decoded path: so does this. */
-const isHostingSubtree = (pathname: string) =>
+/**
+ * The internal hosting subtree (`/_hosting*`). Route matching ignores case
+ * and runs on the decoded path: so does this.
+ */
+export const isHostingSubtree = (pathname: string) =>
   /^\/_hosting/i.test(decodePathname(pathname));
 
 /** Prefix no route matches: blocked paths are nested under it. */
@@ -39,9 +46,19 @@ const isAppHost = (host: string) =>
   APP_HOSTNAMES.has(host) || host.endsWith(".vercel.app");
 const isApiHost = (host: string) => API_HOSTNAMES.has(host);
 
+/**
+ * Which app a request host gets: an app host (`*.vercel.app` too), the API
+ * host, or a hosting's custom domain. Takes the raw `Host` header.
+ */
+export const hostKind = (rawHost: string): "app" | "api" | "custom" => {
+  const host = normalizeHost(rawHost);
+  if (isApiHost(host)) return "api";
+  return isAppHost(host) ? "app" : "custom";
+};
+
 export const hostRewrite = {
   input: ({ url }) => {
-    if (PASSTHROUGH.test(url.pathname)) return undefined;
+    if (isPassthroughPath(url.pathname)) return undefined;
     const host = normalizeHost(url.host);
 
     if (isApiHost(host)) {
