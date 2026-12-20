@@ -121,12 +121,13 @@ const cuidId = () =>
   text()
     .primaryKey()
     .$defaultFn(() => createId());
-// Prisma String[] @default([]): column is NULLABLE in Postgres
+// Prisma String[] @default([]): column is NULLABLE in Postgres, so the row
+// type is string[] | null (Prisma typed it string[]). No $type here: on an
+// array column it types the element (string[][]).
 const textArray = () =>
   text()
     .array()
-    .default(sql`ARRAY[]::text[]`)
-    .$type<string[]>();
+    .default(sql`ARRAY[]::text[]`);
 const fk = (name: string) => ({ name });
 
 // ======================= better-auth owned tables ==========================

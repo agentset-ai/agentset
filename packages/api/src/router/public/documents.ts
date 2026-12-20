@@ -1,5 +1,5 @@
 import { DocumentSchema } from "@agentset/api-contract/schemas/document";
-import { DocumentStatus } from "@agentset/db";
+import { DocumentStatus } from "@agentset/db/enums";
 import { presignChunksDownloadUrl, presignGetUrl } from "@agentset/storage";
 import { normalizeId } from "@agentset/utils";
 

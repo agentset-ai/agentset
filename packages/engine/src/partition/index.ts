@@ -1,4 +1,4 @@
-import type { Document, IngestJob } from "@agentset/db";
+import type { Document, IngestJob } from "@agentset/db/types";
 import { deleteObject, presignGetUrl, uploadObject } from "@agentset/storage";
 import { isEuRegion } from "@agentset/utils";
 

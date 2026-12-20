@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { DocumentStatus } from "@agentset/db/browser";
+import { DocumentStatus } from "@agentset/db/enums";
 import { Button } from "@agentset/ui/button";
 import {
   DropdownMenu,

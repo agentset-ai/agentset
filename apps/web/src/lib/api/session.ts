@@ -1,4 +1,4 @@
-import type { Namespace } from "@agentset/db";
+import type { Namespace } from "@agentset/db/types";
 import { AgentsetApiError } from "@agentset/api/errors";
 import { db } from "@agentset/db/client";
 import { normalizeId } from "@agentset/utils";

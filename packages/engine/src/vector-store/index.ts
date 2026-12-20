@@ -1,4 +1,4 @@
-import type { Namespace } from "@agentset/db";
+import type { Namespace } from "@agentset/db/types";
 import { REGION_FEATURES } from "@agentset/utils";
 
 import { env } from "../env";

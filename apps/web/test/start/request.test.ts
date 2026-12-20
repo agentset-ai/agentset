@@ -192,6 +192,18 @@ describe("needsCsrfCheck", () => {
   });
 });
 
+describe("isApiPath", () => {
+  it.each(["/api", "/api/v1/x", "/API", "/Api/rpc/x", "/%61pi", "//api/x"])(
+    "%s is an API path",
+    (path) => expect(mod.isApiPath(path)).toBe(true),
+  );
+
+  it.each(["/", "/apiary", "/login", "/acme/api", "/a/acme"])(
+    "%s is not",
+    (path) => expect(mod.isApiPath(path)).toBe(false),
+  );
+});
+
 describe("trailingSlashRedirect", () => {
   const redirect = (host: string, path: string) => {
     const res = mod.trailingSlashRedirect(`https://${host}${path}`);
@@ -218,6 +230,12 @@ describe("trailingSlashRedirect", () => {
     [APP, "/a/acme/", "/a/acme"],
     [APP, "/a/acme//?q=1", "/a/acme?q=1"],
     [CUSTOM, "/search/", "/search"],
+    // leading slashes as one: the location stays on this origin
+    [APP, "//elsewhere.example/", "/elsewhere.example"],
+    [APP, "///elsewhere.example//", "/elsewhere.example"],
+    [APP, "/\\elsewhere.example/", "/elsewhere.example"],
+    [API, "//elsewhere.example/v1/?a=1", "/elsewhere.example/v1?a=1"],
+    [CUSTOM, "//", "/"],
   ])("%s %s → 308 %s", (host, path, location) => {
     expect(redirect(host, path)).toEqual({
       status: 308,

@@ -4,7 +4,7 @@
  * members, namespaces, documents and ingest jobs. Synthetic data only.
  */
 import type { MemberRole } from "@agentset/api-contract";
-import type { Hosting, IngestJob, Namespace } from "@agentset/db";
+import type { Hosting, IngestJob, Namespace } from "@agentset/db/types";
 import { ProviderUnavailableError } from "@agentset/engine/errors";
 
 export interface FakeOrg {

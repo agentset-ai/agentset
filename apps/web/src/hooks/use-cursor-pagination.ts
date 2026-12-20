@@ -1,42 +1,53 @@
 import { useState } from "react";
 
+export interface CursorPaginationState {
+  /** the cursor of the page shown; null on the first page */
+  cursor: string | null;
+  /** the cursors of the pages after the first one, up to the shown one */
+  cursors: string[];
+}
+
+const FIRST_PAGE: CursorPaginationState = { cursor: null, cursors: [] };
+
+/** How the page stack moves: one page on, one page back, or to the start. */
+export const cursorPagination = {
+  next: (
+    state: CursorPaginationState,
+    nextCursor: string | null | undefined,
+  ): CursorPaginationState =>
+    nextCursor
+      ? { cursor: nextCursor, cursors: [...state.cursors, nextCursor] }
+      : state,
+  previous: (state: CursorPaginationState): CursorPaginationState => {
+    // drop the shown page; the one before it (or the first) is shown
+    const cursors = state.cursors.slice(0, -1);
+    return { cursor: cursors.at(-1) ?? null, cursors };
+  },
+  reset: (): CursorPaginationState => FIRST_PAGE,
+};
+
 export function useCursorPagination() {
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [cursorDirection, setCursorDirection] = useState<
-    "forward" | "backward"
-  >("forward");
-  const [cursors, setCursors] = useState<string[]>([]);
+  const [state, setState] = useState<CursorPaginationState>(FIRST_PAGE);
+  const cursorDirection = "forward" as const;
 
   const handleNext = ({ nextCursor }: { nextCursor?: string | null }) => {
-    if (nextCursor) {
-      setCursor(nextCursor);
-      setCursors((prev) => [...prev, nextCursor]);
-    }
+    setState((prev) => cursorPagination.next(prev, nextCursor));
   };
 
   const handlePrevious = () => {
-    // get the cursor before the current cursor
-    const previousCursor = cursors[cursors.length - 2];
-    if (previousCursor) {
-      setCursor(previousCursor);
-      setCursors((prev) => prev.filter((c) => c !== previousCursor));
-    } else {
-      setCursor(null);
-      setCursors([]);
-    }
+    setState(cursorPagination.previous);
   };
 
   const reset = () => {
-    setCursor(null);
-    setCursors([]);
+    setState(cursorPagination.reset());
   };
 
   return {
-    cursor: cursor ?? undefined,
+    cursor: state.cursor ?? undefined,
     cursorDirection,
     handleNext,
     handlePrevious,
-    hasPrevious: cursors.length > 0,
+    hasPrevious: state.cursors.length > 0,
     reset,
   };
 }

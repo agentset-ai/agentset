@@ -1,6 +1,6 @@
 import type { Session } from "@/lib/auth-types";
 
-import type { Namespace } from "@agentset/db";
+import type { Namespace } from "@agentset/db/types";
 import { AgentsetApiError } from "@agentset/api/errors";
 import { logRequestError } from "@agentset/api/log";
 import { ratelimit } from "@agentset/api/rate-limit";

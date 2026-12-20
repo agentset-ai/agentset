@@ -1,7 +1,7 @@
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Hosting } from "@agentset/db/browser";
+import type { Hosting } from "@agentset/db/types";
 
 // The package sources are compiled with the classic JSX runtime here
 vi.stubGlobal("React", React);
@@ -43,6 +43,7 @@ const hostingRow: Hosting = {
 };
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.doUnmock("@agentset/db/client");
   vi.doUnmock("@/features/hosting-site/components/header");
   vi.doUnmock("@/lib/metadata");
@@ -83,6 +84,9 @@ describe("hosted page layout", () => {
     member?: boolean;
   } = {}) => {
     vi.resetModules();
+    // app.agentset.ai is an app host whether or not env defaults apply (CI
+    // runs unit tests with SKIP_ENV_VALIDATION)
+    vi.stubEnv("NEXT_PUBLIC_APP_SHORT_DOMAIN", "agentset.ai");
     const getSessionForHost = vi.fn(() =>
       Promise.resolve(user && { user, session: {} }),
     );

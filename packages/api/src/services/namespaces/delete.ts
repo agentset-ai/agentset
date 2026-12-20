@@ -1,5 +1,5 @@
-import { NamespaceStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
+import { NamespaceStatus } from "@agentset/db/enums";
 import { triggerDeleteNamespace } from "@agentset/jobs";
 
 import { expireNamespaceCache } from "./cache";

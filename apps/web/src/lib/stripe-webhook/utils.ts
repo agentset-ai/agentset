@@ -1,4 +1,5 @@
-import type { Organization, Prisma } from "@agentset/db";
+import type { Prisma } from "@agentset/db";
+import type { Organization } from "@agentset/db/types";
 import type { Stripe } from "@agentset/stripe";
 import { log } from "@agentset/api/log";
 import { expireOrganizationCache } from "@agentset/api/services/organizations/cache";

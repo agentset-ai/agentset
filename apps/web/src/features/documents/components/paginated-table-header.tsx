@@ -1,6 +1,6 @@
 import { FilterIcon, RefreshCcwIcon } from "lucide-react";
 
-import { DocumentStatus } from "@agentset/db/browser";
+import { DocumentStatus } from "@agentset/db/enums";
 import { Button } from "@agentset/ui/button";
 import { cn } from "@agentset/ui/cn";
 import {

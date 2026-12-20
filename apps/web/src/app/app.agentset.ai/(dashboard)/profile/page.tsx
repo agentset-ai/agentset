@@ -1,10 +1,8 @@
-import type { Metadata } from "next";
 import DashboardPageWrapper from "@/components/dashboard-page-wrapper";
 import PageClient from "@/features/profile/components/profile-page";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: "Profile | General",
-};
+export const metadata = pageMetadata("profile");
 
 export default function ProfilePage() {
   return (

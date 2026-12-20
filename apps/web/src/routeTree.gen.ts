@@ -9,6 +9,10 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as DashboardRouteImport } from './routes/_dashboard'
+import { Route as CreateOrganizationRouteImport } from './routes/create-organization'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as OpenapiDotjsonRouteImport } from './routes/openapi[.]json'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -19,6 +23,8 @@ import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiHostingChatRouteImport } from './routes/api/hosting-chat'
 import { Route as ApiHostingSearchRouteImport } from './routes/api/hosting-search'
+import { Route as InvitationIdRouteImport } from './routes/invitation.$id'
+import { Route as DashboardSlugIndexRouteImport } from './routes/_dashboard/$slug/index'
 import { Route as HostingSiteDefaultRouteImport } from './routes/[_]hosting/$site/_default'
 import { Route as HostingSiteLoginRouteImport } from './routes/[_]hosting/$site/login'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -28,6 +34,25 @@ import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
 import { Route as HostingSiteDefaultIndexRouteImport } from './routes/[_]hosting/$site/_default/index'
 import { Route as HostingSiteDefaultSearchRouteImport } from './routes/[_]hosting/$site/_default/search'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/_dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreateOrganizationRoute = CreateOrganizationRouteImport.update({
+  id: '/create-organization',
+  path: '/create-organization',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
   id: '/manifest.webmanifest',
   path: '/manifest.webmanifest',
@@ -78,6 +103,16 @@ const ApiHostingSearchRoute = ApiHostingSearchRouteImport.update({
   path: '/api/hosting-search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InvitationIdRoute = InvitationIdRouteImport.update({
+  id: '/invitation/$id',
+  path: '/invitation/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardSlugIndexRoute = DashboardSlugIndexRouteImport.update({
+  id: '/$slug/',
+  path: '/$slug/',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const HostingSiteDefaultRoute = HostingSiteDefaultRouteImport.update({
   id: '/_default',
   getParentRoute: () => HostingSiteRouteRoute,
@@ -120,6 +155,9 @@ const HostingSiteDefaultSearchRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/create-organization': typeof CreateOrganizationRoute
+  '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/openapi.json': typeof OpenapiDotjsonRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -130,15 +168,20 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/api/hosting-chat': typeof ApiHostingChatRoute
   '/api/hosting-search': typeof ApiHostingSearchRoute
+  '/invitation/$id': typeof InvitationIdRoute
   '/_hosting/$site/login': typeof HostingSiteLoginRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/$slug/': typeof DashboardSlugIndexRoute
   '/_hosting/$site/search': typeof HostingSiteDefaultSearchRoute
   '/_hosting/$site/': typeof HostingSiteDefaultIndexRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/create-organization': typeof CreateOrganizationRoute
+  '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/openapi.json': typeof OpenapiDotjsonRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -149,15 +192,21 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/api/hosting-chat': typeof ApiHostingChatRoute
   '/api/hosting-search': typeof ApiHostingSearchRoute
+  '/invitation/$id': typeof InvitationIdRoute
   '/_hosting/$site/login': typeof HostingSiteLoginRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/$slug': typeof DashboardSlugIndexRoute
   '/_hosting/$site/search': typeof HostingSiteDefaultSearchRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/_dashboard': typeof DashboardRouteWithChildren
+  '/create-organization': typeof CreateOrganizationRoute
+  '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/openapi.json': typeof OpenapiDotjsonRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -168,18 +217,23 @@ export interface FileRoutesById {
   '/api/health': typeof ApiHealthRoute
   '/api/hosting-chat': typeof ApiHostingChatRoute
   '/api/hosting-search': typeof ApiHostingSearchRoute
+  '/invitation/$id': typeof InvitationIdRoute
   '/_hosting/$site/_default': typeof HostingSiteDefaultRouteWithChildren
   '/_hosting/$site/login': typeof HostingSiteLoginRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/_dashboard/$slug/': typeof DashboardSlugIndexRoute
   '/_hosting/$site/_default/search': typeof HostingSiteDefaultSearchRoute
   '/_hosting/$site/_default/': typeof HostingSiteDefaultIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/'
+    | '/create-organization'
+    | '/login'
     | '/manifest.webmanifest'
     | '/openapi.json'
     | '/robots.txt'
@@ -190,15 +244,20 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/hosting-chat'
     | '/api/hosting-search'
+    | '/invitation/$id'
     | '/_hosting/$site/login'
     | '/api/auth/$'
     | '/api/rpc/$'
     | '/api/stripe/webhook'
     | '/api/v1/$'
+    | '/$slug/'
     | '/_hosting/$site/search'
     | '/_hosting/$site/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
+    | '/create-organization'
+    | '/login'
     | '/manifest.webmanifest'
     | '/openapi.json'
     | '/robots.txt'
@@ -209,14 +268,20 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/hosting-chat'
     | '/api/hosting-search'
+    | '/invitation/$id'
     | '/_hosting/$site/login'
     | '/api/auth/$'
     | '/api/rpc/$'
     | '/api/stripe/webhook'
     | '/api/v1/$'
+    | '/$slug'
     | '/_hosting/$site/search'
   id:
     | '__root__'
+    | '/'
+    | '/_dashboard'
+    | '/create-organization'
+    | '/login'
     | '/manifest.webmanifest'
     | '/openapi.json'
     | '/robots.txt'
@@ -227,17 +292,23 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/hosting-chat'
     | '/api/hosting-search'
+    | '/invitation/$id'
     | '/_hosting/$site/_default'
     | '/_hosting/$site/login'
     | '/api/auth/$'
     | '/api/rpc/$'
     | '/api/stripe/webhook'
     | '/api/v1/$'
+    | '/_dashboard/$slug/'
     | '/_hosting/$site/_default/search'
     | '/_hosting/$site/_default/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  DashboardRoute: typeof DashboardRouteWithChildren
+  CreateOrganizationRoute: typeof CreateOrganizationRoute
+  LoginRoute: typeof LoginRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   OpenapiDotjsonRoute: typeof OpenapiDotjsonRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -248,6 +319,7 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   ApiHostingChatRoute: typeof ApiHostingChatRoute
   ApiHostingSearchRoute: typeof ApiHostingSearchRoute
+  InvitationIdRoute: typeof InvitationIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiRpcSplatRoute: typeof ApiRpcSplatRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
@@ -256,6 +328,34 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_dashboard': {
+      id: '/_dashboard'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/create-organization': {
+      id: '/create-organization'
+      path: '/create-organization'
+      fullPath: '/create-organization'
+      preLoaderRoute: typeof CreateOrganizationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/manifest.webmanifest': {
       id: '/manifest.webmanifest'
       path: '/manifest.webmanifest'
@@ -326,6 +426,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHostingSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invitation/$id': {
+      id: '/invitation/$id'
+      path: '/invitation/$id'
+      fullPath: '/invitation/$id'
+      preLoaderRoute: typeof InvitationIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_dashboard/$slug/': {
+      id: '/_dashboard/$slug/'
+      path: '/$slug'
+      fullPath: '/$slug/'
+      preLoaderRoute: typeof DashboardSlugIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/_hosting/$site/_default': {
       id: '/_hosting/$site/_default'
       path: ''
@@ -385,6 +499,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface DashboardRouteChildren {
+  DashboardSlugIndexRoute: typeof DashboardSlugIndexRoute
+}
+
+const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardSlugIndexRoute: DashboardSlugIndexRoute,
+}
+
+const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
+  DashboardRouteChildren,
+)
+
 interface HostingSiteDefaultRouteChildren {
   HostingSiteDefaultSearchRoute: typeof HostingSiteDefaultSearchRoute
   HostingSiteDefaultIndexRoute: typeof HostingSiteDefaultIndexRoute
@@ -412,6 +538,10 @@ const HostingSiteRouteRouteWithChildren =
   HostingSiteRouteRoute._addFileChildren(HostingSiteRouteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  DashboardRoute: DashboardRouteWithChildren,
+  CreateOrganizationRoute: CreateOrganizationRoute,
+  LoginRoute: LoginRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   OpenapiDotjsonRoute: OpenapiDotjsonRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
@@ -422,6 +552,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   ApiHostingChatRoute: ApiHostingChatRoute,
   ApiHostingSearchRoute: ApiHostingSearchRoute,
+  InvitationIdRoute: InvitationIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiRpcSplatRoute: ApiRpcSplatRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,

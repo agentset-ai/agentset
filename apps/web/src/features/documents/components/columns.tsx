@@ -5,7 +5,7 @@ import { formatDuration } from "@/lib/utils";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 
 import type { BadgeProps } from "@agentset/ui/badge";
-import { IngestJobStatus } from "@agentset/db/browser";
+import { IngestJobStatus } from "@agentset/db/enums";
 import { Badge } from "@agentset/ui/badge";
 import { Button } from "@agentset/ui/button";
 import { TimestampTooltip } from "@agentset/ui/timestamp-tooltip";

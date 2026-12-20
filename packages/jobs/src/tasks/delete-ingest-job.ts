@@ -1,6 +1,6 @@
 import { schemaTask } from "@trigger.dev/sdk";
 
-import { DocumentStatus, IngestJobStatus } from "@agentset/db";
+import { DocumentStatus, IngestJobStatus } from "@agentset/db/enums";
 import { chunkArray } from "@agentset/utils";
 
 import { getDb } from "../db";

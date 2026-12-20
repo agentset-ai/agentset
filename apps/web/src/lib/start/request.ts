@@ -5,6 +5,13 @@
  */
 import { decodePathname, internalPathname } from "../host-rewrite";
 
+/**
+ * `/api` and `/api/*` as the router matches them (any case, decoded,
+ * repeated slashes as one): the API routes, which answer for themselves.
+ */
+export const isApiPath = (pathname: string) =>
+  /^\/api(?:\/|$)/i.test(decodePathname(pathname).replace(/\/{2,}/g, "/"));
+
 const isRpcPath = (pathname: string) =>
   pathname === "/api/rpc" || pathname.startsWith("/api/rpc/");
 
@@ -50,7 +57,9 @@ export const trailingSlashRedirect = (requestUrl: string) => {
   if (pathname === "/" || !pathname.endsWith("/")) return undefined;
   if (pathname.startsWith("/_serverFn/")) return undefined;
 
-  const location = `${pathname.replace(/\/+$/, "") || "/"}${search}`;
+  // leading slashes as one too: the location is a path on this origin
+  const path = pathname.replace(/^\/{2,}/, "/").replace(/\/+$/, "") || "/";
+  const location = `${path}${search}`;
   return new Response(null, {
     status: 308,
     headers: { Location: location, Refresh: `0;url=${location}` },

@@ -1,7 +1,7 @@
 import { waitUntil } from "@vercel/functions";
 
-import { DocumentStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
+import { DocumentStatus } from "@agentset/db/enums";
 import { triggerDeleteDocument } from "@agentset/jobs";
 
 import { emitDocumentWebhook } from "../../webhook/emit";

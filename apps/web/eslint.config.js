@@ -1,5 +1,6 @@
 import baseConfig, {
   bannedImportPatterns,
+  dbImports,
   restrictEnvAccess,
 } from "@agentset/eslint-config/base";
 import nextjsConfig from "@agentset/eslint-config/nextjs";
@@ -108,12 +109,20 @@ export default [
       "src/lib/orpc-provider.tsx",
       "src/lib/query-client.ts",
       "src/app/providers.tsx",
+      "src/lib/start/providers.tsx",
       "src/app/api/**",
     ],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
-        { patterns: [apiClients, ...bannedImportPatterns] },
+        {
+          paths: dbImports.paths,
+          patterns: [
+            ...dbImports.patterns,
+            ...bannedImportPatterns,
+            apiClients,
+          ],
+        },
       ],
     },
   },

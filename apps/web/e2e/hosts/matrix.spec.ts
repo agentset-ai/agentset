@@ -3,10 +3,11 @@
  * recorded on the current Next proxy. HTTP rows use a raw request with a
  * `Host` header; N1/N2 drive the browser. Replayed on Start from L3-04
  * (E2E_TARGET=start); expected changes there are F-3/M-1/M-12, M-3 (an
- * unknown hosting is a 404) and R:SS§5.3b (a public hosting's `/login`
- * goes home with any query) only, each a row's `start` override. Rows of
- * routes Start doesn't serve yet are skipped there. X7: hosting updates
- * reach the next request.
+ * unknown hosting is a 404), R:SS§5.3b (a public hosting's `/login` goes
+ * home with any query) and F4 (the invitation page sends a visitor
+ * without a session to `/login` with a 307; Next streams its loading page
+ * first) only, each a row's `start` override. X7: hosting updates reach
+ * the next request.
  */
 import type { RawResponse } from "../support/http";
 import type { Tenant } from "../support/world";
@@ -48,8 +49,6 @@ interface Skip {
   skip: string;
 }
 
-/** Start serves the app shell and dashboard from L3-07 */
-const APP_SHELL: Skip = { skip: "app pages on Start: L3-07" };
 const HOSTING = ["@start"];
 
 const PAGE = {
@@ -156,7 +155,6 @@ const ROWS: Row[] = [
     headers: HTML,
     status: 307,
     location: "/login",
-    start: APP_SHELL,
   },
   {
     id: "H2",
@@ -170,7 +168,6 @@ const ROWS: Row[] = [
   // A1–A4 app host
   {
     id: "A1",
-    start: APP_SHELL,
     desc: "/ without cookie",
     host: app,
     path: "/",
@@ -181,7 +178,6 @@ const ROWS: Row[] = [
   },
   {
     id: "A1",
-    start: APP_SHELL,
     desc: "dashboard path without cookie",
     host: app,
     path: `/${WORLD.org.slug}`,
@@ -191,7 +187,6 @@ const ROWS: Row[] = [
   },
   {
     id: "A1",
-    start: APP_SHELL,
     desc: "/login without cookie",
     host: app,
     path: "/login",
@@ -201,17 +196,21 @@ const ROWS: Row[] = [
   },
   {
     id: "A1",
-    start: APP_SHELL,
     desc: "/invitation/* without cookie",
     host: app,
     path: "/invitation/unknown",
     headers: HTML,
     status: 200,
     contains: PAGE.invitation,
+    // F4: the loader redirects before the page renders
+    start: {
+      status: 307,
+      location: "/login?r=%2Finvitation%2Funknown",
+      contains: undefined,
+    },
   },
   {
     id: "A1",
-    start: APP_SHELL,
     desc: "/loginx counts as /login (prefix match, no redirect)",
     host: app,
     path: "/loginx",
@@ -220,7 +219,6 @@ const ROWS: Row[] = [
   },
   {
     id: "A2",
-    start: APP_SHELL,
     desc: "/login with cookie",
     host: app,
     path: "/login",
@@ -231,7 +229,6 @@ const ROWS: Row[] = [
   },
   {
     id: "A2",
-    start: APP_SHELL,
     desc: "/login?r= with cookie ignores r",
     host: app,
     path: "/login?r=%2Fprofile",
@@ -242,7 +239,6 @@ const ROWS: Row[] = [
   },
   {
     id: "A3",
-    start: APP_SHELL,
     desc: "/ → active org",
     host: app,
     path: "/",
@@ -254,7 +250,6 @@ const ROWS: Row[] = [
   },
   {
     id: "A3",
-    start: APP_SHELL,
     desc: "/ without membership → create org",
     host: app,
     path: "/",
@@ -265,7 +260,6 @@ const ROWS: Row[] = [
   },
   {
     id: "A3",
-    start: APP_SHELL,
     desc: "/ with an invalid session deletes the cookie",
     host: app,
     path: "/",
@@ -277,7 +271,6 @@ const ROWS: Row[] = [
   },
   {
     id: "A3",
-    start: APP_SHELL,
     desc: "/login with an invalid session renders login, deletes the cookie",
     host: app,
     path: "/login",
@@ -289,7 +282,6 @@ const ROWS: Row[] = [
   },
   {
     id: "A4",
-    start: APP_SHELL,
     desc: "dashboard path",
     host: app,
     path: `/${WORLD.org.slug}`,
@@ -299,7 +291,6 @@ const ROWS: Row[] = [
   },
   {
     id: "A4",
-    start: APP_SHELL,
     desc: "dashboard path on app.<short domain>",
     host: HOSTS.appProd,
     path: `/${WORLD.org.slug}`,
@@ -792,7 +783,6 @@ test.describe("client navigation @hosting", () => {
     page,
     loginAs,
   }) => {
-    test.skip(target === "start", APP_SHELL.skip);
     await loginAs(WORLD.owner.id, { activeOrganizationId: WORLD.org.id });
     await page.goto("/");
     await expect(page).toHaveURL(`/${WORLD.org.slug}`);

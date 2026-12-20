@@ -1,4 +1,4 @@
-import type { IngestJob } from "@agentset/db";
+import type { IngestJob } from "@agentset/db/types";
 import { db } from "@agentset/db/client";
 
 /** The namespace's ingest job, or null. Reads by id ignore the tenant. */
