@@ -1,6 +1,13 @@
 import { logger, schemaTask } from "@trigger.dev/sdk";
 import { Ratelimit } from "@upstash/ratelimit";
+import { eq, sql } from "drizzle-orm";
 
+import type { DbOrTx } from "@agentset/db/drizzle";
+import {
+  document as documentTable,
+  updateOrThrow,
+  whereOf,
+} from "@agentset/db/drizzle";
 import { DocumentStatus } from "@agentset/db/enums";
 import {
   deletePartitionTextSource,
@@ -13,11 +20,25 @@ import {
 } from "@agentset/storage";
 import { isEuRegion } from "@agentset/utils";
 
-import { getDb } from "../db";
+import {
+  updateNamespaceCounters,
+  updateOrganizationCounters,
+} from "../counters";
+import { getDrizzle } from "../db";
 import { sanitizeRunErrors } from "../errors";
 import { rateLimit } from "../rate-limit";
 import { DELETE_DOCUMENT_JOB_ID, deleteDocumentBodySchema } from "../schema";
 import { emitDocumentWebhook } from "../webhook";
+
+/** Prisma `document.delete`: a missing document throws (P2025 before). */
+const deleteDocumentRow = (db: DbOrTx, documentId: string) =>
+  updateOrThrow(
+    db
+      .delete(documentTable)
+      .where(eq(documentTable.id, documentId))
+      .returning({ id: documentTable.id }),
+    "Document not found",
+  );
 
 export const deleteDocument = schemaTask({
   id: DELETE_DOCUMENT_JOB_ID,
@@ -28,12 +49,12 @@ export const deleteDocument = schemaTask({
   schema: deleteDocumentBodySchema,
   run: sanitizeRunErrors(async (payload) => {
     const { documentId, skipWebhooks, updateCounters } = payload;
-    const db = getDb();
+    const db = getDrizzle();
 
     // Get document data
-    const document = await db.document.findUnique({
-      where: { id: documentId },
-      select: {
+    const document = await db.query.document.findFirst({
+      where: whereOf({ id: documentId }),
+      columns: {
         id: true,
         name: true,
         tenantId: true,
@@ -47,8 +68,10 @@ export const deleteDocument = schemaTask({
         createdAt: true,
         updatedAt: true,
         namespaceId: true,
+      },
+      with: {
         namespace: {
-          select: {
+          columns: {
             id: true,
             vectorStoreConfig: true,
             organizationId: true,
@@ -65,16 +88,17 @@ export const deleteDocument = schemaTask({
       };
     }
 
-    const namespace = document.namespace!;
+    const namespace = document.namespace;
 
     // Update status to deleting
-    await db.document.update({
-      where: { id: document.id },
-      data: {
-        status: DocumentStatus.DELETING,
-      },
-      select: { id: true },
-    });
+    await updateOrThrow(
+      db
+        .update(documentTable)
+        .set({ status: DocumentStatus.DELETING })
+        .where(eq(documentTable.id, document.id))
+        .returning({ id: documentTable.id }),
+      "Document not found",
+    );
 
     // Pinecone has a limit of 5 requests per second per namespace
     const vectorStoreProvider = namespace.vectorStoreConfig?.provider;
@@ -137,12 +161,16 @@ export const deleteDocument = schemaTask({
     // Delete document and update counters
     let pagesDeleted = 0;
     if (updateCounters) {
-      await db.$transaction(async (tx) => {
+      await db.transaction(async (tx) => {
+        // Prisma's run transactions timed out after 15 s; Drizzle's have no
+        // timeout of their own
+        await tx.execute(sql`set local statement_timeout = 15000`);
+
         // re-read right before deleting: totalPages may have changed since
         // the initial read (the vector store cleanup above can take minutes)
-        const freshDocument = await tx.document.findUnique({
-          where: { id: document.id },
-          select: { totalPages: true, completedAt: true },
+        const freshDocument = await tx.query.document.findFirst({
+          where: whereOf({ id: document.id }),
+          columns: { totalPages: true, completedAt: true },
         });
 
         if (!freshDocument) return;
@@ -152,38 +180,22 @@ export const deleteDocument = schemaTask({
         // "Pages limit exceeded" carry totalPages that was never counted)
         pagesDeleted = freshDocument.completedAt ? freshDocument.totalPages : 0;
 
-        await tx.document.delete({
-          where: { id: document.id },
-          select: { id: true },
-        });
+        await deleteDocumentRow(tx, document.id);
 
-        await tx.namespace.update({
-          where: { id: namespace.id },
-          data: {
-            totalDocuments: { decrement: 1 },
-            ...(pagesDeleted > 0 && {
-              totalPages: { decrement: pagesDeleted },
-            }),
-            organization: {
-              update: {
-                totalDocuments: { decrement: 1 },
-                // deleted pages keep counting towards the quota until the
-                // next billing cycle, so we don't decrement totalPages here
-                ...(pagesDeleted > 0 && {
-                  deletedPages: { increment: pagesDeleted },
-                }),
-              },
-            },
-          },
-          select: { id: true },
+        await updateNamespaceCounters(tx, namespace.id, {
+          totalDocuments: -1,
+          ...(pagesDeleted > 0 && { totalPages: -pagesDeleted }),
+        });
+        await updateOrganizationCounters(tx, namespace.organizationId, {
+          totalDocuments: -1,
+          // deleted pages keep counting towards the quota until the
+          // next billing cycle, so we don't decrement totalPages here
+          ...(pagesDeleted > 0 && { deletedPages: pagesDeleted }),
         });
       });
     } else {
       pagesDeleted = document.completedAt ? document.totalPages : 0;
-      await db.document.delete({
-        where: { id: document.id },
-        select: { id: true },
-      });
+      await deleteDocumentRow(db, document.id);
     }
 
     // Emit document.deleted webhook (skip if deleting namespace/org)

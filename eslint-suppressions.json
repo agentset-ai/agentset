@@ -419,11 +419,6 @@
       "count": 2
     }
   },
-  "packages/jobs/src/tasks/delete-document.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
   "packages/jobs/src/tasks/ingest.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 8
