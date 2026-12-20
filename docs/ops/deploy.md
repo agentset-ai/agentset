@@ -98,6 +98,8 @@ Checks `/api/health` (healthy, function in the right region via
 `x-vercel-id`), `/openapi.json` equal to `openapi/<region>.json` (skipped until
 that file exists), `/v1/namespace` and `/api/v1/namespace` without a key → 401
 error envelope with `Content-Type: application/json`, and the app login page.
+`--no-login` skips the login page (the Start build has no pages yet);
+`--function-region <id>` also requires the health check to run in that region.
 
 ## TanStack Start preview
 
@@ -116,6 +118,23 @@ It pulls the project's Preview env, builds locally with only that env plus
 `VERCEL=1 VERCEL_ENV=preview NITRO_PRESET=vercel` (env validation on), and
 runs `vercel deploy --prebuilt` (never `--prod`). It refuses a project whose
 Preview env is the other region.
+
+Before the upload it reads the region the project's production functions run
+in (`x-vercel-id` of `https://api.agentset.ai/api/health`, EU
+`https://api.eu.agentset.ai`; `PRODUCTION_URL` overrides) and checks the output
+with `scripts/vercel-output-check.sh`: Build Output API v3, one function,
+`nodejs24.x`, `maxDuration` 300, regions exactly the production region. When
+only the region differs, rerun with `FUNCTION_REGIONS=<region>` and set that
+variable on the project (Preview and Production) or change
+`DEFAULT_FUNCTION_REGIONS` in `apps/web/start-build.ts` before the switch.
+After the upload it runs `scripts/smoke.sh <preview-url> --no-login
+--function-region <region>` (set `VERCEL_AUTOMATION_BYPASS_SECRET` for a
+protected preview). The output summary, the preview URL and the smoke result go
+in the PR body. The output check also runs on its own:
+
+```bash
+scripts/vercel-output-check.sh apps/web/.vercel/output us [iad1]
+```
 
 ## Rollback
 

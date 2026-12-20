@@ -8,7 +8,9 @@
 #
 # Options: --region us|eu (default: eu when the host has an "eu" label, else
 # us), --app-url <url> (login page check; default: the base URL itself,
-# eu.<domain> for api.eu.<domain>, app.<domain> for api.<domain>).
+# eu.<domain> for api.eu.<domain>, app.<domain> for api.<domain>), --no-login
+# (skip the login page check: the Start build has no pages yet),
+# --function-region <id> (the health check must run in that Vercel region).
 #
 # Checks: /api/health healthy, in the right region; /openapi.json equals
 # openapi/<region>.json (canonical jq -S hash; OPENAPI_DIR overrides the
@@ -19,7 +21,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 <base-url> [--region us|eu] [--app-url <url>]" >&2
+  echo "usage: $0 <base-url> [--region us|eu] [--app-url <url>] [--no-login] [--function-region <id>]" >&2
   exit 2
 }
 
@@ -30,6 +32,8 @@ shift
 
 region=""
 app_url=""
+login=true
+function_region=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --region)
@@ -40,6 +44,15 @@ while [ $# -gt 0 ]; do
     --app-url)
       [ $# -ge 2 ] || usage
       app_url="${2%/}"
+      shift 2
+      ;;
+    --no-login)
+      login=false
+      shift
+      ;;
+    --function-region)
+      [ $# -ge 2 ] || usage
+      function_region="$2"
       shift 2
       ;;
     *) usage ;;
@@ -117,8 +130,12 @@ elif jq -e 'has("regionMismatch")' "$work/body" >/dev/null 2>&1; then
 else
   # x-vercel-id: <edge>::[<hops>::]<function region>::<request id>
   fn_region="$(header x-vercel-id | awk -F'::' 'NF >= 3 { print $(NF - 1) }')"
-  if [ -z "$fn_region" ]; then
+  if [ -z "$fn_region" ] && [ -n "$function_region" ]; then
+    fail health "function region unknown, expected $function_region"
+  elif [ -z "$fn_region" ]; then
     pass "health (function region unknown)"
+  elif [ -n "$function_region" ] && [ "$fn_region" != "$function_region" ]; then
+    fail health "function region $fn_region, expected $function_region"
   elif [ "$region" = eu ] && [[ "$EU_VERCEL_REGIONS" != *" $fn_region "* ]]; then
     fail health "function region $fn_region is not an EU region"
   elif [ "$region" = us ] && [[ "$EU_VERCEL_REGIONS" == *" $fn_region "* ]]; then
@@ -163,7 +180,9 @@ for path in $paths; do
 done
 
 # 4. app login page
-if [ -z "$app_url" ]; then
+if ! $login; then
+  skip login "--no-login"
+elif [ -z "$app_url" ]; then
   skip login "no app URL (pass --app-url)"
 else
   fetch "$app_url/login"
