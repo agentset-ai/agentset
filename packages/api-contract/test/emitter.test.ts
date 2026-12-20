@@ -9,6 +9,18 @@ import { buildPaths, specOperations } from "../src/openapi/emitter";
 
 const item = z.object({ id: z.string() });
 
+interface ErrorResponseObject {
+  content: {
+    "application/json": {
+      schema: {
+        properties: {
+          error: { properties: { code: { enum: string[]; example: string } } };
+        };
+      };
+    };
+  };
+}
+
 const op = (
   method: string,
   path: `/${string}`,
@@ -136,6 +148,7 @@ describe("createOpenApiDocument", () => {
   // the shape of the published JSON
   const doc = JSON.parse(JSON.stringify(createOpenApiDocument())) as {
     paths: Record<string, Record<string, { responses: object }>>;
+    components: { responses: Record<string, ErrorResponseObject> };
   };
   const operations = Object.values(doc.paths).flatMap((item) =>
     Object.entries(item),
@@ -158,5 +171,26 @@ describe("createOpenApiDocument", () => {
       expect(operation.responses).not.toHaveProperty("204");
     }
     expect(operations.some(([method]) => method === "put")).toBe(false);
+  });
+
+  it("lists every error code of a status, never-sent ones included (B-8)", () => {
+    const codes = Object.fromEntries(
+      Object.entries(doc.components.responses).map(([status, response]) => [
+        status,
+        response.content["application/json"].schema.properties.error.properties
+          .code,
+      ]),
+    );
+    expect(codes["403"]).toMatchObject({
+      enum: ["forbidden", "exceeded_limit"],
+      example: "forbidden",
+    });
+    expect(codes["409"]).toMatchObject({
+      enum: ["conflict", "invite_pending"],
+      example: "conflict",
+    });
+    for (const status of ["400", "401", "404", "410", "422", "429", "500"]) {
+      expect(codes[status]!.enum, status).toHaveLength(1);
+    }
   });
 });

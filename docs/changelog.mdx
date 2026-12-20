@@ -36,6 +36,7 @@ rss: true
 The OpenAPI spec served at `/openapi.json` now matches the responses the API sends. The next Python SDK release is generated from it; the TypeScript SDK needs no update.
 
 - The 4 `DELETE` endpoints (namespace, hosting, document, ingest job) are documented with `200` and the deleted resource, the response they send, instead of `204`. Python SDK 0.7.x accepts only `204`, so its `delete()` methods raise an unexpected-response error until that release
+- The `403` and `409` error responses also list the `exceeded_limit` and `invite_pending` codes, so generated clients accept them. The API does not return either code today: plan and quota limits still answer `429` with `rate_limit_exceeded`
 </Update>
 
 <Update label="July 2, 2026">

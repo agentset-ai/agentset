@@ -5671,7 +5671,8 @@
                     "code": {
                       "type": "string",
                       "enum": [
-                        "forbidden"
+                        "forbidden",
+                        "exceeded_limit"
                       ],
                       "description": "A short code indicating the error code returned.",
                       "example": "forbidden"
@@ -5769,7 +5770,8 @@
                     "code": {
                       "type": "string",
                       "enum": [
-                        "conflict"
+                        "conflict",
+                        "invite_pending"
                       ],
                       "description": "A short code indicating the error code returned.",
                       "example": "conflict"
