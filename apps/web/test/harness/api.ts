@@ -1,11 +1,10 @@
 /**
- * Runs the public API's Next route handler in-process: the oRPC catch-all
- * (`/api/v1/[[...rest]]`, the only public route file since L2-07) is called
- * with a NextRequest, as Next would after the api-host rewrite (`/v1/*` →
- * `/api/v1/*`). Every external service is faked
- * (@agentset/test-utils/fakes); Postgres and Redis are real.
+ * Runs the public API in-process as the Start route (src/routes/api/v1/$.ts)
+ * serves it: `createRestHandler(router)` called with the public URL,
+ * `/api/v1/*` on the app host and `/v1/*` on the api host. Every external
+ * service is faked (@agentset/test-utils/fakes); Postgres and Redis are
+ * real. The goldens replay the same way in packages/api/test/contract.
  */
-import { NextRequest } from "next/server";
 import { vi } from "vitest";
 
 import type { Region } from "@agentset/test-utils/region";
@@ -16,13 +15,6 @@ import {
   vercelFunctionsFake,
 } from "@agentset/test-utils/fakes";
 import { importForRegion } from "@agentset/test-utils/region";
-
-type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-
-/** The oRPC REST mount: every method, every path. */
-type CatchAllModule = Record<Method, (req: Request) => Promise<Response>>;
-
-const CATCH_ALL = () => import("@/app/api/(public-api)/v1/[[...rest]]/route");
 
 /** Where the API is reached: the app host's `/api/v1` or the api host's `/v1`. */
 export type Mount = "api" | "root";
@@ -36,12 +28,13 @@ export interface ApiRequest {
   body?: string | Record<string, unknown> | unknown[];
 }
 
-const MOUNT_ORIGINS: Record<Mount, string> = {
-  api: "http://localhost:3000",
-  root: "http://api.localhost:3000",
+const MOUNTS: Record<Mount, { origin: string; prefix: string }> = {
+  api: { origin: "http://localhost:3000", prefix: "/api" },
+  root: { origin: "http://api.localhost:3000", prefix: "" },
 };
 
-export const toNextRequest = (request: ApiRequest, mount: Mount) => {
+/** The request a client sends to the mount, at its public URL. */
+export const toRequest = (request: ApiRequest, mount: Mount) => {
   const headers = new Headers(request.headers);
   let body: string | undefined;
   if (typeof request.body === "string") body = request.body;
@@ -51,8 +44,8 @@ export const toNextRequest = (request: ApiRequest, mount: Mount) => {
       headers.set("content-type", "application/json");
     }
   }
-  // both mounts reach the handler as /api/v1/* (the api host is rewritten)
-  return new NextRequest(new URL(`/api${request.path}`, MOUNT_ORIGINS[mount]), {
+  const { origin, prefix } = MOUNTS[mount];
+  return new Request(new URL(`${prefix}${request.path}`, origin), {
     method: request.method,
     headers,
     body,
@@ -63,7 +56,7 @@ export interface ApiApp<M = undefined> {
   region: Region;
   /** Extra modules loaded in the same module graph (see loadApiApp). */
   modules: M;
-  /** Calls the catch-all; waits for after()/waitUntil work. */
+  /** Calls the REST handler; waits for waitUntil work. */
   fetch: (request: ApiRequest, mount?: Mount) => Promise<Response>;
   dispose: () => Promise<void>;
 }
@@ -77,13 +70,16 @@ export const loadApiApp = async <M = undefined>(
   loadModules?: () => Promise<M>,
 ): Promise<ApiApp<M>> => {
   installFakes();
-  const { catchAll, db, modules } = await importForRegion(
+  const { handleRest, db, modules } = await importForRegion(
     region,
     async () => {
-      const catchAll = (await CATCH_ALL()) as unknown as CatchAllModule;
-      const { db } = await import("@agentset/db/client");
+      const [{ createRestHandler }, { router }, { db }] = await Promise.all([
+        import("@agentset/api/orpc/handlers/rest"),
+        import("@agentset/api/router/index"),
+        import("@agentset/db/client"),
+      ]);
       const modules = (await loadModules?.()) as M;
-      return { catchAll, db, modules };
+      return { handleRest: createRestHandler(router), db, modules };
     },
     { env: "harness" },
   );
@@ -92,9 +88,7 @@ export const loadApiApp = async <M = undefined>(
     region,
     modules,
     fetch: async (request, mount = "api") => {
-      const response = await catchAll[request.method as Method](
-        toNextRequest(request, mount),
-      );
+      const response = await handleRest(toRequest(request, mount));
       await vercelFunctionsFake.drain();
       return response;
     },

@@ -24,7 +24,7 @@ import {
   vercelFunctionsFake,
 } from "@agentset/test-utils/fakes";
 
-import type { ApiRequest, Mount } from "../harness/api";
+import type { ApiRequest, Mount } from "./harness";
 import type {
   CaseRequest,
   ContractCase,
@@ -32,7 +32,7 @@ import type {
   KeyAlias,
   Recording,
 } from "./types";
-import { loadApiApp, resetState } from "../harness/api";
+import { loadApiApp, resetState } from "./harness";
 import { createNormalizer } from "./normalize";
 import { keyFor, seedWorld } from "./world";
 
@@ -55,8 +55,8 @@ export interface ContractTarget {
 }
 
 /**
- * What a case is replayed against: the oRPC REST mount (the Next catch-all
- * route), with the same request on both mounts.
+ * What a case is replayed against: the oRPC REST mount (the Start route's
+ * handler), with the same request on both mounts.
  */
 export const loadTarget = async (region: Region): Promise<ContractTarget> => {
   const app = await loadApiApp(region);

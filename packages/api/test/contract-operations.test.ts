@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { contract, listProcedures } from "@agentset/api-contract";
 
-import cutover from "./contract/cutover.json";
+import { operations } from "./contract/cases";
 
 describe("public API contract", () => {
   it("has a procedure for every operation the golden suite replays", () => {
@@ -10,6 +10,6 @@ describe("public API contract", () => {
       ({ procedure }) => procedure["~orpc"].route.operationId,
     );
 
-    expect(operationIds.sort()).toEqual(Object.keys(cutover).sort());
+    expect(operationIds.sort()).toEqual(operations.map((o) => o.op).sort());
   });
 });

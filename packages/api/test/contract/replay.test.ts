@@ -1,8 +1,8 @@
 /**
  * Public API contract: every case in ./cases is replayed against the oRPC
- * REST mount (cutover.json: every operation "orpc" since L2-07), via both
- * mounts (`/api/v1/…` on the app host and `/v1/…` on the api host), and
- * compared with its golden (response and side effects).
+ * REST mount (every operation since L2-07), via both mounts (`/api/v1/…` on
+ * the app host and `/v1/…` on the api host), and compared with its golden
+ * (response and side effects).
  *
  * The goldens were recorded from the legacy route handlers (Node 24), which
  * the cutover PRs deleted (L2-06, L2-07): they are the frozen baseline.
@@ -15,11 +15,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { Region } from "@agentset/test-utils/region";
 
-import type { Mount } from "../harness/api";
+import type { Mount } from "./harness";
 import type { ContractTarget } from "./record";
 import type { Golden, Recording } from "./types";
 import { operations } from "./cases";
-import cutover from "./cutover.json";
 import { stableJson } from "./normalize";
 import { APPROVED_DECISIONS, overrides } from "./overrides";
 import {
@@ -35,7 +34,6 @@ import {
 const ONLY = process.env.CONTRACT_OPS?.split(",").filter(Boolean);
 const REGIONS: Region[] = ["us", "eu"];
 const MOUNTS: Mount[] = ["api", "root"];
-const targets = cutover as Record<string, string>;
 
 /** Every override of the case, in list order (each carries its decision). */
 const overridesFor = (region: Region, op: string, name: string) =>
@@ -59,14 +57,6 @@ const expectedFor = (golden: Golden): Recording =>
   );
 
 describe("contract definition", () => {
-  it("maps every operation to a target", () => {
-    expect(Object.keys(targets).sort()).toEqual(
-      operations.map((o) => o.op).sort(),
-    );
-    // no legacy route file is left to replay against
-    for (const target of Object.values(targets)) expect(target).toBe("orpc");
-  });
-
   it("has unique case names per operation", () => {
     for (const { op, cases } of operations) {
       const names = cases.map((c) => c.name);
