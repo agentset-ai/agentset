@@ -132,6 +132,8 @@ export const createNamespace = (
     slug: string;
     name?: string;
     status?: string;
+    embeddingConfig?: Record<string, unknown>;
+    vectorStoreConfig?: Record<string, unknown>;
   },
 ) =>
   insertRow(
