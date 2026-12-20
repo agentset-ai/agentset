@@ -2,6 +2,7 @@ import { useState } from "react";
 import { logEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { useSearchParams } from "@/lib/navigation";
+import { returnPath } from "@/lib/return-path";
 import { useMutation } from "@tanstack/react-query";
 import { useIsClient } from "usehooks-ts";
 
@@ -12,11 +13,7 @@ const useRedirectParam = () => {
   const isClient = useIsClient();
   if (!isClient) return "/";
 
-  const redirectParam = params.get("r");
-  const value =
-    redirectParam && redirectParam.startsWith("/") ? redirectParam : "/";
-
-  return value;
+  return returnPath(params.get("r"), window.location.origin);
 };
 
 export const useLoginError = () => {
