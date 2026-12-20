@@ -1,0 +1,67 @@
+# Breaking spec changes accepted by decision id, read by oasdiff through
+# .oasdiff.yaml (see there). Lines without a path never match anything, so
+# these comments are inert.
+
+# B-1, B-2: the 4 deletes are documented with the status they send, 200 and
+# the deleted resource. The TypeScript SDK reads any 2xx; the Python SDK
+# accepts only the documented status, so it is regenerated from this spec.
+DELETE /v1/namespace/{namespaceId} removed the success response with the status `204` (B-1)
+DELETE /v1/namespace/{namespaceId}/hosting removed the success response with the status `204` (B-1)
+DELETE /v1/namespace/{namespaceId}/documents/{documentId} removed the success response with the status `204` (B-2)
+DELETE /v1/namespace/{namespaceId}/ingest-jobs/{jobId} removed the success response with the status `204` (B-2)
+
+# B-8: the 403 and 409 error codes list exceeded_limit and invite_pending, so
+# the regenerated Python SDK accepts them. The public API never sends either:
+# plan and quota limits stay 429 rate_limit_exceeded.
+GET /v1/namespace added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+GET /v1/namespace added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+POST /v1/namespace added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+POST /v1/namespace added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+DELETE /v1/namespace/{namespaceId} added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+DELETE /v1/namespace/{namespaceId} added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+GET /v1/namespace/{namespaceId} added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+GET /v1/namespace/{namespaceId} added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+PATCH /v1/namespace/{namespaceId} added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+PATCH /v1/namespace/{namespaceId} added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+GET /v1/namespace/{namespaceId}/documents added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+GET /v1/namespace/{namespaceId}/documents added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+DELETE /v1/namespace/{namespaceId}/documents/{documentId} added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+DELETE /v1/namespace/{namespaceId}/documents/{documentId} added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+GET /v1/namespace/{namespaceId}/documents/{documentId} added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+GET /v1/namespace/{namespaceId}/documents/{documentId} added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+POST /v1/namespace/{namespaceId}/documents/{documentId}/chunks-download-url added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+POST /v1/namespace/{namespaceId}/documents/{documentId}/chunks-download-url added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+POST /v1/namespace/{namespaceId}/documents/{documentId}/file-download-url added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+POST /v1/namespace/{namespaceId}/documents/{documentId}/file-download-url added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+DELETE /v1/namespace/{namespaceId}/hosting added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+DELETE /v1/namespace/{namespaceId}/hosting added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+GET /v1/namespace/{namespaceId}/hosting added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+GET /v1/namespace/{namespaceId}/hosting added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+PATCH /v1/namespace/{namespaceId}/hosting added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+PATCH /v1/namespace/{namespaceId}/hosting added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+POST /v1/namespace/{namespaceId}/hosting added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+POST /v1/namespace/{namespaceId}/hosting added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+GET /v1/namespace/{namespaceId}/ingest-jobs added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+GET /v1/namespace/{namespaceId}/ingest-jobs added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+POST /v1/namespace/{namespaceId}/ingest-jobs added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+POST /v1/namespace/{namespaceId}/ingest-jobs added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+DELETE /v1/namespace/{namespaceId}/ingest-jobs/{jobId} added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+DELETE /v1/namespace/{namespaceId}/ingest-jobs/{jobId} added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+GET /v1/namespace/{namespaceId}/ingest-jobs/{jobId} added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+GET /v1/namespace/{namespaceId}/ingest-jobs/{jobId} added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+POST /v1/namespace/{namespaceId}/ingest-jobs/{jobId}/re-ingest added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+POST /v1/namespace/{namespaceId}/ingest-jobs/{jobId}/re-ingest added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+POST /v1/namespace/{namespaceId}/search added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+POST /v1/namespace/{namespaceId}/search added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+POST /v1/namespace/{namespaceId}/uploads added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+POST /v1/namespace/{namespaceId}/uploads added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+POST /v1/namespace/{namespaceId}/uploads/batch added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+POST /v1/namespace/{namespaceId}/uploads/batch added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+POST /v1/namespace/{namespaceId}/warm-up added the new `exceeded_limit` enum value to the `error/code` response property for the response status `403` (B-8)
+POST /v1/namespace/{namespaceId}/warm-up added the new `invite_pending` enum value to the `error/code` response property for the response status `409` (B-8)
+
+# B-12: search results are documented as the engine returns them (never
+# validated): keyword results can lack a score, reranked results carry a
+# rerankScore. Python SDK 0.7.1 requires a score, so it is regenerated.
+POST /v1/namespace/{namespaceId}/search the response property `data/items/score` became optional for the status `200` (B-12)
+POST /v1/namespace/{namespaceId}/search added the optional property `data/items/rerankScore` to the response with the `200` status (B-12)

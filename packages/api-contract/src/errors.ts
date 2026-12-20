@@ -82,12 +82,25 @@ const _ErrorSchema = z.object({
 export type ErrorResponse = z.infer<typeof _ErrorSchema>;
 export type ErrorCodes = z.infer<typeof ErrorCode>;
 
+/**
+ * The error response of `code`'s status. Its `code` enum lists every code
+ * with that status, so SDKs generated from the spec accept `exceeded_limit`
+ * (403) and `invite_pending` (409), which the public API never sends (B-8).
+ */
 export const errorSchemaFactory = (
   code: z.infer<typeof ErrorCode>,
   description: string,
 ): ZodOpenApiResponseObject => {
+  const status = errorCodeToHttpStatus[code];
+  const codes = [
+    code,
+    ...ErrorCode.options.filter(
+      (other) => other !== code && errorCodeToHttpStatus[other] === status,
+    ),
+  ];
+
   return {
-    id: errorCodeToHttpStatus[code].toString(),
+    id: status.toString(),
     description,
     content: {
       "application/json": {
@@ -104,7 +117,7 @@ export const errorSchemaFactory = (
               properties: {
                 code: {
                   type: "string",
-                  enum: [code],
+                  enum: codes,
                   description:
                     "A short code indicating the error code returned.",
                   example: code,

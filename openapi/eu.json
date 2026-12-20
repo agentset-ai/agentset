@@ -426,7 +426,7 @@
           }
         ],
         "responses": {
-          "204": {
+          "200": {
             "description": "The deleted namespace",
             "content": {
               "application/json": {
@@ -925,7 +925,7 @@
           }
         ],
         "responses": {
-          "204": {
+          "200": {
             "description": "The deleted ingest job",
             "content": {
               "application/json": {
@@ -1401,7 +1401,7 @@
           }
         ],
         "responses": {
-          "204": {
+          "200": {
             "description": "The deleted document",
             "content": {
               "application/json": {
@@ -1774,6 +1774,9 @@
                             "minimum": 0,
                             "maximum": 1
                           },
+                          "rerankScore": {
+                            "type": "number"
+                          },
                           "text": {
                             "type": "string"
                           },
@@ -1793,8 +1796,7 @@
                           }
                         },
                         "required": [
-                          "id",
-                          "score"
+                          "id"
                         ],
                         "additionalProperties": false
                       }
@@ -2440,7 +2442,7 @@
           }
         ],
         "responses": {
-          "204": {
+          "200": {
             "description": "The deleted hosting configuration",
             "content": {
               "application/json": {
@@ -5639,7 +5641,8 @@
                     "code": {
                       "type": "string",
                       "enum": [
-                        "forbidden"
+                        "forbidden",
+                        "exceeded_limit"
                       ],
                       "description": "A short code indicating the error code returned.",
                       "example": "forbidden"
@@ -5737,7 +5740,8 @@
                     "code": {
                       "type": "string",
                       "enum": [
-                        "conflict"
+                        "conflict",
+                        "invite_pending"
                       ],
                       "description": "A short code indicating the error code returned.",
                       "example": "conflict"

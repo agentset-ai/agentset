@@ -173,7 +173,6 @@ const del = pub
     legacy: {
       envelope: "data",
       routeName: "DELETE /v1/namespace/[namespaceId]",
-      specSuccessStatus: 204,
       params: [namespaceIdPathSchema],
       extensions: {
         "x-speakeasy-name-override": "delete",

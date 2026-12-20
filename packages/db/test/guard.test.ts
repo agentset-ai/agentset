@@ -6,7 +6,7 @@ import { assertTls, clientConfig, parseTarget } from "../scripts/guard";
 const EU =
   "postgresql://u:p@aws-0-eu-central-1.pooler.supabase.com:5432/postgres";
 const US = "postgresql://u:p@aws-0-us-east-1.pooler.supabase.com:5432/postgres";
-const LOCAL = "postgresql://ci:ci@127.0.0.1:55132/agentset";
+const LOCAL = "postgresql://ci:ci@127.0.0.1:25132/agentset";
 
 afterEach(() => {
   vi.unstubAllEnvs();
