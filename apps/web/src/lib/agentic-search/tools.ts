@@ -18,22 +18,14 @@ export type SearchToolConfig = {
   rerank: false | { model?: RerankingModel; limit: number };
 };
 
-// passed out-of-band to the tools via `experimental_context`, so the model
-// can't influence retrieval configuration
+// passed out-of-band to the tools via `toolsContext`, so the model can't
+// influence retrieval configuration
 export type AgenticToolContext = {
   vectorStore: VectorStore;
   embeddingModel: EmbeddingModel;
   search: SearchToolConfig;
   /** called once per vector store query, used for usage metering */
   onQuery?: () => void;
-};
-
-const getContext = (experimental_context: unknown): AgenticToolContext => {
-  const context = experimental_context as AgenticToolContext | undefined;
-  if (!context?.vectorStore) {
-    throw new Error("Agentic search tools are missing their tool context");
-  }
-  return context;
 };
 
 const searchInputSchema = z.object({
@@ -52,13 +44,12 @@ const searchInputSchema = z.object({
 
 const searchKnowledgeBase = tool<
   z.infer<typeof searchInputSchema>,
-  FormattedChunk[]
+  FormattedChunk[],
+  AgenticToolContext
 >({
   description: "A tool for searching the knowledge base.",
   inputSchema: searchInputSchema,
-  execute: async ({ query, mode }, { experimental_context }) => {
-    const context = getContext(experimental_context);
-
+  execute: async ({ query, mode }, { context }) => {
     // some vector stores (e.g. Pinecone) don't support keyword search
     const finalMode = context.vectorStore.supportsKeyword() ? mode : "semantic";
 
@@ -78,7 +69,7 @@ const searchKnowledgeBase = tool<
     context.onQuery?.();
     return result.results.map(formatChunk);
   },
-  toModelOutput: (output) => ({
+  toModelOutput: ({ output }) => ({
     type: "json",
     value: output.map(formatChunkForModel),
   }),
@@ -99,17 +90,13 @@ const expandInputSchema = z.object({
 
 const expandChunkTool = tool<
   z.infer<typeof expandInputSchema>,
-  FormattedChunk[]
+  FormattedChunk[],
+  AgenticToolContext
 >({
   description:
     "A tool for expanding a chunk of text by getting the chunks around it in the same document.",
   inputSchema: expandInputSchema,
-  execute: async (
-    { documentId, sequence_number },
-    { experimental_context },
-  ) => {
-    const context = getContext(experimental_context);
-
+  execute: async ({ documentId, sequence_number }, { context }) => {
     // gets 10 chunks around the given chunk, 5 before and 5 after
     const results = await expandChunk({
       vectorStore: context.vectorStore,
@@ -121,7 +108,7 @@ const expandChunkTool = tool<
     context.onQuery?.();
     return results.map(formatChunk);
   },
-  toModelOutput: (output) => ({
+  toModelOutput: ({ output }) => ({
     type: "json",
     value: output.map(formatChunkForModel),
   }),

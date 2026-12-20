@@ -1,47 +1,31 @@
-import type { EmbeddingModelV2 } from "@ai-sdk/provider";
-import { VoyageEmbeddingOptions } from "voyage-ai-provider";
+import type { EmbeddingModelV4 } from "@ai-sdk/provider";
+import type { VoyageEmbeddingOptions } from "voyage-ai-provider";
+import { wrapEmbeddingModel } from "ai";
 
-export class WrapEmbeddingModel<VALUE> implements EmbeddingModelV2<VALUE> {
-  readonly specificationVersion = "v2";
-
-  get modelId() {
-    return this.baseModel.modelId;
-  }
-
-  get provider() {
-    return this.baseModel.provider;
-  }
-
-  get maxEmbeddingsPerCall() {
-    return this.baseModel.maxEmbeddingsPerCall;
-  }
-
-  get supportsParallelCalls() {
-    return this.baseModel.supportsParallelCalls;
-  }
-
-  constructor(
-    private readonly baseModel: EmbeddingModelV2<VALUE>,
-    private readonly type: "document" | "query",
-  ) {}
-
-  private getEmbeddingProviderOptions = () => {
-    return {
-      ...(this.baseModel.provider === "voyage.embedding" && {
-        voyage: {
-          inputType: this.type,
-        } satisfies VoyageEmbeddingOptions,
-      }),
-    };
-  };
-
-  doEmbed(
-    options: Parameters<EmbeddingModelV2<VALUE>["doEmbed"]>[0],
-  ): ReturnType<EmbeddingModelV2<VALUE>["doEmbed"]> {
-    options.providerOptions = {
-      ...options.providerOptions,
-      ...this.getEmbeddingProviderOptions(),
-    };
-    return this.baseModel.doEmbed(options);
-  }
-}
+/**
+ * Tells providers that embed queries and documents differently (Voyage's
+ * `input_type`) which one a model is for. Other providers pass through.
+ */
+export const withEmbeddingInputType = (
+  model: EmbeddingModelV4,
+  type: "document" | "query",
+): EmbeddingModelV4 =>
+  wrapEmbeddingModel({
+    model,
+    middleware: {
+      transformParams: ({ params, model }) =>
+        Promise.resolve(
+          model.provider === "voyage.embedding"
+            ? {
+                ...params,
+                providerOptions: {
+                  ...params.providerOptions,
+                  voyage: {
+                    inputType: type,
+                  } satisfies VoyageEmbeddingOptions,
+                },
+              }
+            : params,
+        ),
+    },
+  });

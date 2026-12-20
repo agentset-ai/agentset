@@ -1,12 +1,12 @@
-import { AzureOpenAIProviderSettings } from "@ai-sdk/azure";
-import { EmbeddingModel } from "ai";
+import type { AzureOpenAIProviderSettings } from "@ai-sdk/azure";
+import type { EmbeddingModelV4 } from "@ai-sdk/provider";
 
 import type { Namespace } from "@agentset/db/types";
 import { getEmbeddingRegionIssue } from "@agentset/validation";
 
 import { env } from "../env";
 import { ProviderUnavailableError } from "../errors";
-import { WrapEmbeddingModel } from "./wrap-model";
+import { withEmbeddingInputType } from "./wrap-model";
 
 // this maps the managed OpenAI model names to the actual model IDs in azure
 const managedOpenaiModelIds: Record<
@@ -24,7 +24,7 @@ const managedOpenaiModelIds: Record<
 export const getNamespaceEmbeddingModel = async (
   namespace: Pick<Namespace, "embeddingConfig">,
   type: "document" | "query" = "query",
-): Promise<EmbeddingModel> => {
+): Promise<EmbeddingModelV4> => {
   let config = structuredClone(namespace.embeddingConfig);
 
   // NOTE: this technically should never happen because we should always have a embedding config
@@ -40,7 +40,7 @@ export const getNamespaceEmbeddingModel = async (
     throw new ProviderUnavailableError(regionIssue);
   }
 
-  let model: EmbeddingModel;
+  let model: EmbeddingModelV4;
   switch (config.provider) {
     case "MANAGED_OPENAI":
     case "AZURE_OPENAI": {
@@ -56,11 +56,12 @@ export const getNamespaceEmbeddingModel = async (
           : {
               resourceName: config.resourceName,
               apiKey: config.apiKey,
-              apiVersion: config.apiVersion,
+              // the documented default (the SDK's own default is `v1`)
+              apiVersion: config.apiVersion ?? "preview",
             };
 
       const azure = createAzure(settings);
-      model = azure.textEmbeddingModel(
+      model = azure.embeddingModel(
         config.provider === "MANAGED_OPENAI"
           ? managedOpenaiModelIds[config.model]
           : config.deployment,
@@ -74,7 +75,7 @@ export const getNamespaceEmbeddingModel = async (
 
       const { apiKey, model: modelName } = config;
       const openai = createOpenAI({ apiKey });
-      model = openai.textEmbeddingModel(modelName);
+      model = openai.embeddingModel(modelName);
       break;
     }
 
@@ -83,16 +84,16 @@ export const getNamespaceEmbeddingModel = async (
 
       const { apiKey, model: modelName } = config;
       const voyage = createVoyage({ apiKey });
-      model = voyage.textEmbeddingModel(modelName);
+      model = voyage.embeddingModel(modelName);
       break;
     }
 
     case "GOOGLE": {
-      const { createGoogleGenerativeAI } = await import("@ai-sdk/google");
+      const { createGoogle } = await import("@ai-sdk/google");
 
       const { apiKey, model: modelName } = config;
-      const google = createGoogleGenerativeAI({ apiKey });
-      model = google.textEmbeddingModel(modelName);
+      const google = createGoogle({ apiKey });
+      model = google.embeddingModel(modelName);
       break;
     }
 
@@ -104,5 +105,5 @@ export const getNamespaceEmbeddingModel = async (
     }
   }
 
-  return new WrapEmbeddingModel(model, type);
+  return withEmbeddingInputType(model, type);
 };
