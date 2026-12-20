@@ -124,6 +124,20 @@ describe("REST boundary", () => {
       expect(properties).toEqual({ namespaceId: "nsA", tenantId: "t1" });
     });
 
+    it("records a HEAD call as HEAD, as Next ran GET with the HEAD request", async () => {
+      const response = await b.handleRest(
+        new Request(urlFor("api", DOCS), { method: "HEAD", headers: PRO }),
+      );
+      expect(response.status).toBe(200);
+      expect(fake.state.events).toHaveLength(1);
+      const [, { routeName, request }] = fake.state.events[0] as [
+        string,
+        { routeName: string; request: Request },
+      ];
+      expect(routeName).toBe("GET /v1/namespace/[namespaceId]/documents");
+      expect(request.method).toBe("HEAD");
+    });
+
     it("carries no namespace on organization-level procedures", async () => {
       await b.handleRest(
         new Request(urlFor("api", "/v1/namespace"), { headers: PRO }),
