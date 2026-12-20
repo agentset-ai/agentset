@@ -15,6 +15,8 @@ const loadRoute = async () => {
   vi.stubEnv("PORT", undefined);
   // the app router loads the packages' server env
   vi.stubEnv("SKIP_ENV_VALIDATION", "1");
+  // the Stripe client is made on import (organization deletion)
+  vi.stubEnv("STRIPE_API_KEY", "sk_test_rpc_route");
   mockWebEnv(() => ({
     env: {
       NEXT_PUBLIC_APP_NAME: "Agentset",

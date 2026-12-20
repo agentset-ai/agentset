@@ -1,32 +1,38 @@
 "use client";
 
-import type { RouterOutputs } from "@/trpc/react";
-import { useTRPC } from "@/trpc/react";
+import type { orpcClient } from "@/lib/orpc";
+import type { InferClientOutputs } from "@orpc/client";
+import { useORPC } from "@/lib/orpc-provider";
+import { organizationQuery } from "@/lib/orpc-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+type Outputs = InferClientOutputs<typeof orpcClient>["internal"]["apiKeys"];
+
 /** A key as the list shows it: never the key itself. */
-export type ApiKeyListItem = RouterOutputs["apiKey"]["getApiKeys"][number];
+export type ApiKeyListItem = Outputs["list"][number];
 
 /** The created key, with the key itself (shown once). */
-export type CreatedApiKey = RouterOutputs["apiKey"]["createApiKey"];
+export type CreatedApiKey = Outputs["create"];
 
 /** The organization's API keys (admins only). */
 export function useApiKeys(organizationId: string) {
-  const trpc = useTRPC();
-  return useQuery(
-    trpc.apiKey.getApiKeys.queryOptions({ orgId: organizationId }),
-  );
+  const orpc = useORPC();
+  const list = orpc.internal.apiKeys.list;
+  return useQuery(list.queryOptions(organizationQuery(list, organizationId)));
 }
 
 const useApiKeysCache = (organizationId: string) => {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const queryClient = useQueryClient();
-  const filter = trpc.apiKey.getApiKeys.queryFilter({ orgId: organizationId });
+  const { queryKey } = organizationQuery(
+    orpc.internal.apiKeys.list,
+    organizationId,
+  );
   return {
     update: (updater: (old: ApiKeyListItem[]) => ApiKeyListItem[]): void => {
-      queryClient.setQueryData(filter.queryKey, (old) => updater(old ?? []));
+      queryClient.setQueryData(queryKey, (old) => updater(old ?? []));
     },
-    invalidate: () => queryClient.invalidateQueries(filter),
+    invalidate: () => queryClient.invalidateQueries({ queryKey }),
   };
 };
 
@@ -40,12 +46,14 @@ export function useCreateApiKey(
     onError: (error: { message: string }) => void;
   },
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const cache = useApiKeysCache(organizationId);
   const mutation = useMutation(
-    trpc.apiKey.createApiKey.mutationOptions({
+    orpc.internal.apiKeys.create.mutationOptions({
+      context: { organizationId },
       onSuccess: (key) => {
         onSuccess(key);
+        // the list never carries the key: refetch it
         void cache.invalidate();
       },
       onError,
@@ -54,7 +62,7 @@ export function useCreateApiKey(
   return {
     ...mutation,
     createApiKey: (input: { label: string; scope: "all" }) =>
-      mutation.mutateAsync({ ...input, organizationId }),
+      mutation.mutateAsync(input),
   };
 }
 
@@ -65,10 +73,11 @@ export function useDeleteApiKey(
     onError,
   }: { onSuccess: () => void; onError: (error: { message: string }) => void },
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const cache = useApiKeysCache(organizationId);
   const { mutateAsync, isPending } = useMutation(
-    trpc.apiKey.deleteApiKey.mutationOptions({
+    orpc.internal.apiKeys.delete.mutationOptions({
+      context: { organizationId },
       onSuccess: (_, { id }) => {
         cache.update((old) => old.filter((key) => key.id !== id));
         void cache.invalidate();
@@ -78,7 +87,7 @@ export function useDeleteApiKey(
     }),
   );
   return {
-    deleteApiKey: (id: string) => mutateAsync({ orgId: organizationId, id }),
+    deleteApiKey: (id: string) => mutateAsync({ id }),
     isPending,
   };
 }
@@ -91,11 +100,12 @@ export function useDefaultApiKey(organization: {
   id: string;
   isLoading: boolean;
 }) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
+  const getDefault = orpc.internal.apiKeys.getDefault;
   return useQuery(
-    trpc.apiKey.getDefaultApiKey.queryOptions(
-      { orgId: organization.id },
-      { enabled: !organization.isLoading },
-    ),
+    getDefault.queryOptions({
+      ...organizationQuery(getDefault, organization.id),
+      enabled: !organization.isLoading,
+    }),
   );
 }

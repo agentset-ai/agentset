@@ -8,7 +8,7 @@ import { useRouter } from "@/lib/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@agentset/ui/button";
-import { sameId } from "@agentset/utils";
+import { normalizeId, sameId } from "@agentset/utils";
 
 import { useDeleteNamespace, useOrganizationNamespacesCache } from "../hooks";
 
@@ -21,7 +21,7 @@ export function DeleteNamespaceButton() {
   const { deleteNamespace, isPending } = useDeleteNamespace({
     onSuccess: () => {
       logEvent("namespace_deleted", {
-        id: namespace.id,
+        id: normalizeId(namespace.id, "ns_"),
         name: namespace.name,
         organizationId: organization.id,
       });

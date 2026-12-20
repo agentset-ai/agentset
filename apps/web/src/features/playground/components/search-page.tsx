@@ -24,9 +24,10 @@ import {
 } from "@agentset/ui/select";
 import { Skeleton } from "@agentset/ui/skeleton";
 import { Switch } from "@agentset/ui/switch";
+import { normalizeId } from "@agentset/utils";
 import { DEFAULT_RERANKER } from "@agentset/validation";
 
-import { useSearch } from "../hooks";
+import { searchLimitMessage, useSearch } from "../hooks";
 
 export default function ChunkExplorerPageClient() {
   const namespace = useNamespace();
@@ -52,7 +53,7 @@ export default function ChunkExplorerPageClient() {
     e.preventDefault();
     if (!query.trim()) return;
     logEvent("playground_search", {
-      namespaceId: namespace.id,
+      namespaceId: normalizeId(namespace.id, "ns_"),
       query,
       topK,
       rerank,
@@ -175,6 +176,11 @@ export default function ChunkExplorerPageClient() {
                 <CardContent>
                   <div className="text-center text-red-600">
                     <p className="font-medium">Error occurred</p>
+                    {searchLimitMessage(error) && (
+                      <p className="mt-1 text-sm">
+                        {searchLimitMessage(error)}
+                      </p>
+                    )}
                   </div>
                 </CardContent>
               </Card>

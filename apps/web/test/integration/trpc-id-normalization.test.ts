@@ -208,19 +208,6 @@ const CASES: Case[] = [
       }),
   },
   {
-    name: "search.search",
-    call: (c, { namespaceId }) =>
-      c.search.search({
-        namespaceId,
-        query: "idnorm",
-        topK: 5,
-        rerank: false,
-        rerankModel: "cohere:rerank-v4.0-fast",
-        rerankLimit: 5,
-      }),
-    check: (result) => expect(Array.isArray(result)).toBe(true),
-  },
-  {
     name: "upload.getPresignedUrls",
     call: (c, { namespaceId }) =>
       c.upload.getPresignedUrls({
@@ -233,14 +220,6 @@ const CASES: Case[] = [
       expect((result as { key: string }[])[0]?.key).toContain(
         `namespaces/${RAW.ns}/`,
       ),
-  },
-  {
-    name: "namespace.deleteNamespace",
-    call: (c, { namespaceId }) => c.namespace.deleteNamespace({ namespaceId }),
-    check: async (result) => {
-      expect(result).toEqual({ success: true });
-      expect(await rowStatus("namespace", RAW.ns)).toBe("DELETING");
-    },
   },
   {
     name: "webhook.create",
@@ -334,8 +313,6 @@ for (const region of ["us", "eu"] as const) {
           "domain",
           "hosting",
           "ingestJob",
-          "namespace",
-          "search",
           "upload",
           "webhook",
         ]),

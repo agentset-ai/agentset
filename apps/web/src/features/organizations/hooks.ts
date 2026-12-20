@@ -1,33 +1,35 @@
 "use client";
 
-import type { RouterOutputs } from "@/trpc/react";
+import type { orpcClient } from "@/lib/orpc";
+import type { InferClientOutputs } from "@orpc/client";
 import { useParams } from "@/lib/navigation";
-import { useTRPC } from "@/trpc/react";
+import { useORPC } from "@/lib/orpc-provider";
+import { organizationQuery } from "@/lib/orpc-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-/** The organizations the user belongs to (the org switcher). */
-export type OrganizationListItem = RouterOutputs["organization"]["all"][number];
+type Outputs = InferClientOutputs<
+  typeof orpcClient
+>["internal"]["organizations"];
 
-export type OrganizationMembers = NonNullable<
-  RouterOutputs["organization"]["members"]
->;
+/** The organizations the user belongs to (the org switcher). */
+export type OrganizationListItem = Outputs["list"][number];
+
+export type OrganizationMembers = Outputs["members"];
 
 /** The organization of the URL's `[slug]`, with the user's role in it. */
 export function useOrganization() {
   const params = useParams();
   const slug = params.slug as string;
 
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { data, isLoading, error } = useQuery(
-    trpc.organization.getBySlug.queryOptions(
-      { slug },
-      {
-        enabled: !!slug,
-        staleTime: Infinity,
-        refetchOnWindowFocus: true,
-        refetchOnMount: false,
-      },
-    ),
+    orpc.internal.organizations.getBySlug.queryOptions({
+      input: { orgSlug: slug },
+      enabled: !!slug,
+      staleTime: Infinity,
+      refetchOnWindowFocus: true,
+      refetchOnMount: false,
+    }),
   );
 
   return {
@@ -45,38 +47,42 @@ export function useOrganization() {
 
 /** Refetches the organization of `slug` (after a rename). */
 export function useInvalidateOrganization() {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const queryClient = useQueryClient();
   return (slug: string) =>
-    queryClient.invalidateQueries(
-      trpc.organization.getBySlug.queryFilter({ slug }),
-    );
+    queryClient.invalidateQueries({
+      queryKey: orpc.internal.organizations.getBySlug.queryKey({
+        input: { orgSlug: slug },
+      }),
+    });
 }
 
 export function useOrganizations() {
-  const trpc = useTRPC();
-  return useQuery(trpc.organization.all.queryOptions());
+  const orpc = useORPC();
+  return useQuery(orpc.internal.organizations.list.queryOptions());
 }
 
 export function useOrganizationMembers(organizationId: string) {
-  const trpc = useTRPC();
-  return useQuery(trpc.organization.members.queryOptions({ organizationId }));
+  const orpc = useORPC();
+  const members = orpc.internal.organizations.members;
+  return useQuery(
+    members.queryOptions(organizationQuery(members, organizationId)),
+  );
 }
 
 /** Optimistic edits of the members query, then a refetch. */
 export function useOrganizationMembersCache(organizationId: string) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const queryClient = useQueryClient();
-  const filter = trpc.organization.members.queryFilter({ organizationId });
+  const members = orpc.internal.organizations.members;
+  const { queryKey } = organizationQuery(members, organizationId);
   return {
     update: (
       updater: (old: OrganizationMembers) => OrganizationMembers,
     ): void => {
-      queryClient.setQueryData(filter.queryKey, (old) =>
-        old ? updater(old) : old,
-      );
+      queryClient.setQueryData(queryKey, (old) => (old ? updater(old) : old));
     },
-    invalidate: () => queryClient.invalidateQueries(filter),
+    invalidate: () => queryClient.invalidateQueries({ queryKey }),
   };
 }
 
@@ -87,12 +93,16 @@ export function useDeleteOrganization(
     onError,
   }: { onSuccess: () => void; onError: (error: { message: string }) => void },
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { mutate, isPending } = useMutation(
-    trpc.organization.delete.mutationOptions({ onSuccess, onError }),
+    orpc.internal.organizations.delete.mutationOptions({
+      context: { organizationId },
+      onSuccess,
+      onError,
+    }),
   );
   return {
-    deleteOrganization: () => mutate({ organizationId }),
+    deleteOrganization: () => mutate(undefined),
     isPending,
   };
 }

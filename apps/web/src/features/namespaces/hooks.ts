@@ -1,9 +1,11 @@
 "use client";
 
-import type { RouterOutputs } from "@/trpc/react";
+import type { InferClientOutputs } from "@orpc/client";
 import { useOrganization } from "@/features/organizations/hooks";
 import { useParams } from "@/lib/navigation";
-import { trpcClient, useTRPC } from "@/trpc/react";
+import { orpcClient } from "@/lib/orpc";
+import { useORPC } from "@/lib/orpc-provider";
+import { organizationQuery } from "@/lib/orpc-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type {
@@ -11,9 +13,17 @@ import type {
   EmbeddingConfig,
 } from "@agentset/validation";
 
-/** A namespace as the dashboard lists and shows it. */
+type Outputs = InferClientOutputs<typeof orpcClient>;
+
+/**
+ * A namespace as the dashboard lists and shows it (prefixed ids, masked
+ * configs, stats).
+ */
 export type DashboardNamespace =
-  RouterOutputs["namespace"]["getOrgNamespaces"][number];
+  Outputs["internal"]["namespaces"]["listForOrg"][number];
+
+/** A created namespace (the public schema: no stats). */
+export type CreatedNamespace = Outputs["public"]["namespaces"]["create"];
 
 /** Who the namespace calls act for: the URL's organization. */
 interface OrganizationRef {
@@ -21,27 +31,22 @@ interface OrganizationRef {
   slug: string;
 }
 
-/** The namespace of the URL's `[slug]/[namespaceSlug]`. */
+/** The namespace of the URL's `[slug]/[namespaceSlug]`; missing → `error` (404). */
 export function useNamespace() {
   const params = useParams();
   const slug = params.slug as string;
   const namespaceSlug = params.namespaceSlug as string;
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const org = useOrganization();
 
   const { data, isLoading, error } = useQuery(
-    trpc.namespace.getNamespaceBySlug.queryOptions(
-      {
-        slug: namespaceSlug,
-        orgSlug: slug,
-      },
-      {
-        enabled: !!slug && !!namespaceSlug,
-        staleTime: Infinity,
-        refetchOnWindowFocus: false,
-        refetchOnMount: false,
-      },
-    ),
+    orpc.internal.namespaces.getBySlug.queryOptions({
+      input: { orgSlug: slug, slug: namespaceSlug },
+      enabled: !!slug && !!namespaceSlug,
+      staleTime: Infinity,
+      refetchOnWindowFocus: false,
+      refetchOnMount: false,
+    }),
   );
 
   const isLoadingState = isLoading || !data || !!error || org.isLoading;
@@ -66,22 +71,24 @@ export function useNamespace() {
  * organization to load.
  */
 export function useOrganizationNamespaces(organization: OrganizationRef) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
+  const list = orpc.internal.namespaces.listForOrg;
   return useQuery(
-    trpc.namespace.getOrgNamespaces.queryOptions(
-      { slug: organization.slug },
-      { enabled: !!organization.slug },
-    ),
+    list.queryOptions({
+      ...organizationQuery(list, organization.id),
+      enabled: !!organization.id,
+    }),
   );
 }
 
 /** Optimistic edits of the namespaces list, then a refetch. */
 export function useOrganizationNamespacesCache(organization: OrganizationRef) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const queryClient = useQueryClient();
-  const queryKey = trpc.namespace.getOrgNamespaces.queryKey({
-    slug: organization.slug,
-  });
+  const { queryKey } = organizationQuery(
+    orpc.internal.namespaces.listForOrg,
+    organization.id,
+  );
   return {
     update: (
       updater: (old: DashboardNamespace[]) => DashboardNamespace[],
@@ -107,17 +114,20 @@ export function useCreateNamespace(
     onSuccess,
     onError,
   }: {
-    onSuccess: (namespace: DashboardNamespace) => void;
+    onSuccess: (namespace: CreatedNamespace) => void;
     onError: (error: { message: string }) => void;
   },
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { mutateAsync, isPending } = useMutation(
-    trpc.namespace.createNamespace.mutationOptions({ onSuccess, onError }),
+    orpc.public.namespaces.create.mutationOptions({
+      context: { organizationId: organization.id },
+      onSuccess,
+      onError,
+    }),
   );
   return {
-    createNamespace: (input: CreateNamespaceInput) =>
-      mutateAsync({ ...input, orgId: organization.id }),
+    createNamespace: (input: CreateNamespaceInput) => mutateAsync(input),
     isPending,
   };
 }
@@ -134,17 +144,17 @@ export function useCreateDemoNamespace(
     onSettled: () => void;
   },
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { mutate, isPending } = useMutation(
-    trpc.namespace.createDemoNamespace.mutationOptions({
+    orpc.internal.namespaces.createDemo.mutationOptions({
+      context: { organizationId: organization.id },
       onSuccess,
       onError,
       onSettled,
     }),
   );
   return {
-    createDemoNamespace: (templateId: string) =>
-      mutate({ orgId: organization.id, templateId }),
+    createDemoNamespace: (templateId: string) => mutate({ templateId }),
     isPending,
   };
 }
@@ -156,9 +166,9 @@ export function useDeleteNamespace({
   onSuccess: () => void;
   onError: (error: { message: string }) => void;
 }) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   const { mutate, isPending } = useMutation(
-    trpc.namespace.deleteNamespace.mutationOptions({ onSuccess, onError }),
+    orpc.public.namespaces.delete.mutationOptions({ onSuccess, onError }),
   );
   return {
     deleteNamespace: (namespaceId: string) => mutate({ namespaceId }),
@@ -173,24 +183,23 @@ export const isNamespaceSlugTaken = ({
 }: {
   organizationId: string;
   slug: string;
-}) => trpcClient.namespace.checkSlug.query({ orgId: organizationId, slug });
+}) =>
+  orpcClient.internal.namespaces.checkSlug(
+    { slug },
+    { context: { organizationId } },
+  );
 
 /** Which quick-start steps the namespace (`useNamespace()`) has done. */
 export function useOnboardingStatus(
   namespace: ReturnType<typeof useNamespace>,
 ) {
-  const trpc = useTRPC();
+  const orpc = useORPC();
   return useQuery(
-    trpc.namespace.getOnboardingStatus.queryOptions(
-      {
-        orgSlug: namespace.organization.slug,
-        slug: namespace.slug,
-      },
-      {
-        enabled: !namespace.isLoading,
-        refetchOnMount: true,
-        refetchOnWindowFocus: true,
-      },
-    ),
+    orpc.internal.namespaces.onboardingStatus.queryOptions({
+      input: { namespaceId: namespace.id },
+      enabled: !namespace.isLoading,
+      refetchOnMount: true,
+      refetchOnWindowFocus: true,
+    }),
   );
 }

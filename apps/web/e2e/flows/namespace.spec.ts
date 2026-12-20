@@ -2,7 +2,10 @@
  * Namespace flows in the dashboard: create a namespace, upload a file
  * (presigned PUT to the fake bucket), see the job and documents, search in
  * the playground, chat with the mock model; switch and delete namespaces,
- * taken slugs, onboarding progress, sample namespaces.
+ * taken slugs, onboarding progress, sample namespaces; the not-found page
+ * of a missing namespace and the playground's search limit. The namespace
+ * pages run on oRPC and hand prefixed ids (`ns_…`) to the pages still on
+ * tRPC (documents, jobs, uploads) and to the chat route.
  */
 import { eventually, fakes } from "../fakes/client";
 import { DEFAULT_CHAT_REPLY } from "../fakes/providers";
@@ -205,6 +208,54 @@ test("switch namespaces, delete one @namespace", async ({
   );
   expect(rows).toEqual([{ status: "DELETING" }]);
   expect(pageErrors).toEqual([]);
+});
+
+test("a missing or deleted namespace shows the not-found page @namespace", async ({
+  page,
+  tenant,
+  loginAs,
+}) => {
+  await createNamespace(getPool(), {
+    id: `nd${tenant.id}`,
+    slug: `gone-${tenant.id}`,
+    organizationId: tenant.organizationId,
+    status: "DELETING",
+  });
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+
+  // a 404 is final: the page appears without retries
+  for (const slug of [`nope-${tenant.id}`, `gone-${tenant.id}`]) {
+    await page.goto(`/${tenant.organizationSlug}/${slug}`);
+    await expect(
+      page.getByRole("heading", { name: "Page not found" }),
+    ).toBeVisible();
+  }
+});
+
+test("the playground search stops at the organization's search limit @namespace", async ({
+  page,
+  tenant,
+  loginAs,
+}) => {
+  await getPool().query(
+    `UPDATE organization SET "searchUsage" = "searchLimit" WHERE id = $1`,
+    [tenant.organizationId],
+  );
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+  await page.goto(
+    `/${tenant.organizationSlug}/${tenant.namespaceSlug}/playground/search`,
+  );
+  await page
+    .getByPlaceholder("Enter your search query to explore chunks...")
+    .fill("over the limit");
+  await page.getByRole("button", { name: "Explore" }).click();
+  await expect(
+    page.getByText(/You've reached your monthly limit of \d+ retrievals/),
+  ).toBeVisible();
 });
 
 test("the create dialog rejects a taken slug @namespace", async ({
