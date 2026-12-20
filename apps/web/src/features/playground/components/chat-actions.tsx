@@ -1,5 +1,6 @@
 "use client";
 
+import { useChatProperty } from "@/components/chat/chat-store";
 import { logEvent } from "@/lib/analytics";
 import {
   aiSdkExample,
@@ -7,7 +8,6 @@ import {
   pythonExample,
   tsSdkExample,
 } from "@/lib/code-examples/playground";
-import { useChatProperty } from "ai-sdk-zustand";
 import { Code2Icon, PlusIcon, Settings2Icon } from "lucide-react";
 
 import { Button } from "@agentset/ui/button";

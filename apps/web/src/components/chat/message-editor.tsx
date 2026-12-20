@@ -2,11 +2,11 @@ import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useRef, useState } from "react";
 import { extractTextFromParts } from "@/lib/string-utils";
 import { MyUIMessage } from "@/types/ai";
-import { useChatProperty } from "ai-sdk-zustand";
 
 import { Button } from "@agentset/ui/button";
 import { Textarea } from "@agentset/ui/textarea";
 
+import { useChatProperty } from "./chat-store";
 import { useAnchorMessage } from "./use-chat-scroll";
 
 export type MessageEditorProps = {

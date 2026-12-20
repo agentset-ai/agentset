@@ -1,12 +1,6 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { memo } from "react";
 import { logEvent } from "@/lib/analytics";
-import {
-  useChatMessageCount,
-  useChatProperty,
-  useChatSendMessage,
-  useChatStatus,
-} from "ai-sdk-zustand";
 
 import type { PromptInputMessage } from "@agentset/ui/ai/prompt-input";
 import {
@@ -20,6 +14,12 @@ import {
 
 import ChatInputModes from "./chat-input-modes";
 import ChatModel from "./chat-model";
+import {
+  useChatMessageCount,
+  useChatProperty,
+  useChatSendMessage,
+  useChatStatus,
+} from "./chat-store";
 
 function PureMultimodalInput({
   type,

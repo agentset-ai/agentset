@@ -96,7 +96,7 @@ export const createHostingChatRoute = ({
       });
     }
 
-    const converted = convertToModelMessages(body.messages, {
+    const converted = await convertToModelMessages(body.messages, {
       tools: agenticTools,
       ignoreIncompleteToolCalls: true,
     });
