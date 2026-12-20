@@ -1,3 +1,4 @@
+import type { ClientContext } from "@orpc/client";
 import type { RouterClient } from "@orpc/server";
 
 import { internalRouter } from "./internal";
@@ -16,5 +17,7 @@ export const router = {
  * The dashboard's client of `router`; `TContext` is the client context
  * the RPC link reads (apps/web/src/lib/orpc.ts).
  */
-export type AppRouterClient<TContext extends Record<PropertyKey, unknown>> =
-  RouterClient<typeof router, TContext>;
+export type AppRouterClient<TContext extends ClientContext> = RouterClient<
+  typeof router,
+  TContext
+>;
