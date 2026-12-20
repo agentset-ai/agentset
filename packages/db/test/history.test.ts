@@ -12,6 +12,7 @@ import {
   planMigrations,
   readLocal,
   readRecorded,
+  requirementsOf,
 } from "../scripts/history";
 import { DRIZZLE_MIGRATIONS_DIR } from "../scripts/utils";
 
@@ -31,13 +32,15 @@ const LATER = migration(
 const LOCAL = [BASELINE, LATER];
 
 const recorded = (
-  rows: { name: string | null; hash?: string }[],
+  rows: { name: string | null; hash?: string; appliedAt?: Date | null }[],
   prismaBuilt = false,
+  local = LOCAL,
 ): Recorded => ({
   rows: rows.map((row, index) => ({
     id: index + 1,
     name: row.name,
-    hash: row.hash ?? LOCAL.find((m) => m.name === row.name)?.hash ?? "unknown",
+    hash: row.hash ?? local.find((m) => m.name === row.name)?.hash ?? "unknown",
+    appliedAt: row.appliedAt === undefined ? new Date(0) : row.appliedAt,
   })),
   prismaBuilt,
 });
@@ -224,6 +227,117 @@ describe("planMigrations", () => {
   });
 });
 
+describe("requires lines", () => {
+  const STEP1 = migration("20270101000000_drop_y_step1");
+  const STEP2 = migration(
+    "20270110000000_drop_y",
+    `${TIMED}--> statement-breakpoint
+-- requires: ${STEP1.name} applied at least 7 days ago
+ALTER TABLE x DROP COLUMN IF EXISTS y;`,
+  );
+  const DROPS = [BASELINE, STEP1, STEP2];
+  const NOW = new Date("2027-01-20T12:00:00Z");
+  const daysAgo = (days: number) =>
+    new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000);
+  const plan = (
+    rows: { name: string; appliedAt?: Date | null }[],
+    target: "us" | "eu" | "local" | "self-host",
+  ) =>
+    planMigrations(
+      DROPS,
+      recorded([{ name: BASELINE.name }, ...rows], false, DROPS),
+      target,
+      NOW,
+    );
+
+  it("reads them", () => {
+    expect(requirementsOf(STEP2.sql)).toEqual([
+      { folder: STEP1.name, days: 7 },
+    ]);
+    expect(requirementsOf(TIMED)).toEqual([]);
+    expect(requirementsOf("-- requires: step 1 first")).toBeNull();
+  });
+
+  it.each(["us", "eu"] as const)(
+    "%s: waits while the required folder is pending",
+    (target) => {
+      expect(plan([], target)).toEqual({
+        pending: [STEP1.name, STEP2.name],
+        problems: [
+          `${STEP2.name} waits until ${STEP1.name} has been applied for 7 days: it is not applied yet (docs/ops/migrations.md#rules)`,
+        ],
+      });
+    },
+  );
+
+  it.each(["us", "eu"] as const)(
+    "%s: waits until the required folder is old enough",
+    (target) => {
+      expect(
+        plan([{ name: STEP1.name, appliedAt: daysAgo(6.9) }], target).problems,
+      ).toEqual([
+        `${STEP2.name} waits until ${STEP1.name} has been applied for 7 days: applied 2027-01-13, not before 2027-01-20T14:24:00.000Z`,
+      ]);
+      expect(
+        plan([{ name: STEP1.name, appliedAt: null }], target).problems,
+      ).toEqual([
+        `${STEP2.name} waits until ${STEP1.name} has been applied for 7 days: its applied_at is unknown`,
+      ]);
+      expect(
+        plan([{ name: STEP1.name, appliedAt: daysAgo(7) }], target),
+      ).toEqual({ pending: [STEP2.name], problems: [] });
+    },
+  );
+
+  it.each(["local", "self-host"] as const)(
+    "%s: applies both steps together",
+    (target) => {
+      expect(plan([], target)).toEqual({
+        pending: [STEP1.name, STEP2.name],
+        problems: [],
+      });
+    },
+  );
+
+  it.each(["us", "local"] as const)(
+    "%s: refuses requires lines it can't follow",
+    (target) => {
+      const bad = (line: string) =>
+        planMigrations(
+          [BASELINE, STEP1, migration(STEP2.name, `${TIMED}${line}\n`)],
+          recorded([{ name: BASELINE.name }]),
+          target,
+          NOW,
+        ).problems;
+      expect(bad(`-- requires: ${STEP1.name} first`)).toEqual([
+        `${STEP2.name}: unreadable requires line (want: -- requires: <folder> applied at least <n> days ago)`,
+      ]);
+      expect(
+        bad("-- requires: 20270102000000_missing applied at least 7 days ago"),
+      ).toEqual([
+        `${STEP2.name}: requires 20270102000000_missing, no earlier folder of drizzle/`,
+      ]);
+      expect(
+        bad(`-- requires: ${STEP2.name} applied at least 7 days ago`),
+      ).toEqual([
+        `${STEP2.name}: requires ${STEP2.name}, no earlier folder of drizzle/`,
+      ]);
+    },
+  );
+
+  it("checks pending migrations only", () => {
+    expect(
+      plan(
+        [
+          { name: STEP1.name, appliedAt: daysAgo(1) },
+          { name: STEP2.name, appliedAt: daysAgo(0) },
+        ],
+        "us",
+      ),
+    ).toEqual({ pending: [], problems: [] });
+  });
+});
+
 describe("readLocal", () => {
   let dir: string | undefined;
   afterEach(() => {
@@ -298,7 +412,9 @@ describe("readRecorded", () => {
   });
 
   it("RLS with a policy that shows rows: read", async () => {
-    const rows = [{ id: 1, hash: "h", name: BASELINE.name }];
+    const rows = [
+      { id: 1, hash: "h", name: BASELINE.name, appliedAt: new Date(0) },
+    ];
     await expect(
       readRecorded(client({ rls: true, prisma: true }, rows)),
     ).resolves.toEqual({ rows, prismaBuilt: true });

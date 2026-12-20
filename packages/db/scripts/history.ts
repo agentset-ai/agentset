@@ -18,7 +18,12 @@
  *     error, never "nothing recorded";
  *   - every pending migration except the baseline must start with
  *     `SET lock_timeout` and `SET statement_timeout` (non-zero): the
- *     Supabase pooler drops startup options, so a migration brings its own.
+ *     Supabase pooler drops startup options, so a migration brings its own;
+ *   - a migration may declare `-- requires: <folder> applied at least <n>
+ *     days ago` (drop step 2 of a two-step drop names its step 1). On us/eu
+ *     it stays pending, as a problem, until that folder's row is at least
+ *     that old; every target refuses a requires line it can't read or that
+ *     names no earlier folder.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -62,6 +67,8 @@ export interface RecordedRow {
   id: number;
   hash: string;
   name: string | null;
+  /** when it was recorded; NULL for rows older than the applied_at column */
+  appliedAt: Date | null;
 }
 
 export interface Recorded {
@@ -110,7 +117,8 @@ export const readRecorded = async (
   }
   const recorded = state.table
     ? await client.query<RecordedRow>(
-        "SELECT id, hash, name FROM drizzle.__drizzle_migrations ORDER BY id",
+        `SELECT id, hash, name, applied_at AS "appliedAt"
+           FROM drizzle.__drizzle_migrations ORDER BY id`,
       )
     : { rows: [] };
   // RLS without a policy for this role hides every row: never read that as
@@ -133,10 +141,83 @@ export interface Plan {
 const isBaseline = (local: LocalMigration[], name: string) =>
   local[0]?.name === name && name.endsWith("_baseline");
 
+const REQUIRES_LINE = /^--\s*requires:.*$/gim;
+const REQUIRES =
+  /^--\s*requires:\s*(\d{14}_\w+)\s+applied at least\s+(\d+)\s+days? ago\s*$/i;
+
+export interface Requirement {
+  folder: string;
+  days: number;
+}
+
+/**
+ * The `-- requires: <folder> applied at least <n> days ago` lines of a
+ * migration; null when one of its requires lines doesn't read that way.
+ */
+export const requirementsOf = (sql: string): Requirement[] | null => {
+  const requirements: Requirement[] = [];
+  for (const [line] of sql.matchAll(REQUIRES_LINE)) {
+    const match = REQUIRES.exec(line);
+    if (!match?.[1] || !match[2]) return null;
+    requirements.push({ folder: match[1], days: Number(match[2]) });
+  }
+  return requirements;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Problems with the requires lines of pending migrations (see the header). */
+const requirementProblems = (
+  local: LocalMigration[],
+  pending: string[],
+  appliedAt: Map<string, Date | null>,
+  target: Target,
+  now: Date,
+) => {
+  const problems: string[] = [];
+  for (const { name, sql } of local) {
+    if (!pending.includes(name)) continue;
+    const requirements = requirementsOf(sql);
+    if (!requirements) {
+      problems.push(
+        `${name}: unreadable requires line (want: -- requires: <folder> applied at least <n> days ago)`,
+      );
+      continue;
+    }
+    for (const { folder, days } of requirements) {
+      if (folder >= name || !local.some((m) => m.name === folder)) {
+        problems.push(
+          `${name}: requires ${folder}, no earlier folder of drizzle/`,
+        );
+        continue;
+      }
+      if (target !== "us" && target !== "eu") continue;
+      const wait = `${name} waits until ${folder} has been applied for ${days} days`;
+      if (!appliedAt.has(folder)) {
+        problems.push(
+          `${wait}: it is not applied yet (docs/ops/migrations.md#rules)`,
+        );
+        continue;
+      }
+      const at = appliedAt.get(folder);
+      if (!at) {
+        problems.push(`${wait}: its applied_at is unknown`);
+      } else if (now.getTime() - at.getTime() < days * DAY_MS) {
+        const ready = new Date(at.getTime() + days * DAY_MS);
+        problems.push(
+          `${wait}: applied ${at.toISOString().slice(0, 10)}, not before ${ready.toISOString()}`,
+        );
+      }
+    }
+  }
+  return problems;
+};
+
 export const planMigrations = (
   local: LocalMigration[],
   recorded: Recorded,
   target: Target,
+  now = new Date(),
 ): Plan => {
   const problems: string[] = [];
   const baseline = local[0];
@@ -146,6 +227,7 @@ export const planMigrations = (
 
   const byName = new Map(local.map((migration) => [migration.name, migration]));
   const seen = new Set<string>();
+  const appliedAt = new Map<string, Date | null>();
   for (const row of recorded.rows) {
     if (row.name === null) {
       problems.push(`recorded row ${row.id} has no name`);
@@ -153,6 +235,7 @@ export const planMigrations = (
     }
     if (seen.has(row.name)) problems.push(`recorded twice: ${row.name}`);
     seen.add(row.name);
+    appliedAt.set(row.name, row.appliedAt);
     const file = byName.get(row.name);
     if (!file) problems.push(`recorded but not in drizzle/: ${row.name}`);
     else if (file.hash !== row.hash) {
@@ -175,6 +258,7 @@ export const planMigrations = (
       );
     }
   }
+  problems.push(...requirementProblems(local, pending, appliedAt, target, now));
 
   return { pending, problems };
 };
