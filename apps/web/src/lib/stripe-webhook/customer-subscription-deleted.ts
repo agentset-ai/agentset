@@ -1,7 +1,11 @@
 import type { Stripe } from "@agentset/stripe";
 import { log } from "@agentset/api/log";
+import {
+  disableOrganizationWebhooks,
+  downgradeOrganization,
+  findCustomerOrganization,
+} from "@agentset/api/services/billing/stripe-events";
 import { expireOrganizationCache } from "@agentset/api/services/organizations/cache";
-import { db } from "@agentset/db/client";
 import { planToOrganizationFields, stripe } from "@agentset/stripe";
 import { FREE_PLAN } from "@agentset/stripe/plans";
 import { webhookCache } from "@agentset/webhooks/server";
@@ -17,30 +21,10 @@ export async function customerSubscriptionDeleted(event: Stripe.Event) {
       : subscriptionDeleted.customer.id;
 
   // If a organization deletes their subscription, reset their usage limit in the database to the free plan limits.
-  const organization = await db.organization.findUnique({
-    where: {
-      stripeId,
-    },
-    select: {
-      id: true,
-      slug: true,
-      plan: true,
-      paymentFailedAt: true,
-      members: {
-        select: {
-          user: {
-            select: {
-              name: true,
-              email: true,
-            },
-          },
-        },
-        where: {
-          OR: [{ role: "owner" }, { role: "admin" }],
-        },
-      },
-    },
-  });
+  const organization = await findCustomerOrganization(
+    stripeId,
+    "owners-and-admins",
+  );
 
   if (!organization) {
     console.log(
@@ -70,25 +54,12 @@ export async function customerSubscriptionDeleted(event: Stripe.Event) {
   }
 
   await Promise.allSettled([
-    db.organization.update({
-      where: {
-        id: organization.id,
-      },
-      data: {
-        ...planToOrganizationFields(FREE_PLAN),
-        paymentFailedAt: null,
-        webhookEnabled: false,
-      },
+    downgradeOrganization({
+      organizationId: organization.id,
+      plan: planToOrganizationFields(FREE_PLAN),
     }),
     // Disable the webhooks
-    db.webhook.updateMany({
-      where: {
-        organizationId: organization.id,
-      },
-      data: {
-        disabledAt: new Date(),
-      },
-    }),
+    disableOrganizationWebhooks(organization.id),
     webhookCache.invalidateOrg(organization.id),
     log({
       message:

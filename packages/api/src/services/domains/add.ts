@@ -1,4 +1,5 @@
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { domain as domainTable } from "@agentset/db/drizzle";
 import { isEuRegion } from "@agentset/utils";
 
 import { addDomainToVercel } from "../../domains/add-domain";
@@ -60,13 +61,13 @@ export const addDomain = async ({
     });
   }
 
-  const created = await db.domain.create({
-    data: { hostingId: hosting.id, slug: domain },
-    select: { slug: true, verified: true },
-  });
+  const [created] = await drizzleDb
+    .insert(domainTable)
+    .values({ hostingId: hosting.id, slug: domain })
+    .returning({ slug: domainTable.slug, verified: domainTable.verified });
 
   // K10 (misses aren't cached, so the new domain resolves either way)
   await expireHostingCache(hosting.id, { domains: [domain] });
 
-  return created;
+  return created!;
 };

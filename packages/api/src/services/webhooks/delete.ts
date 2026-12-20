@@ -1,4 +1,11 @@
-import { db } from "@agentset/db/client";
+import { eq } from "drizzle-orm";
+
+import { drizzleDb } from "@agentset/db/client";
+import {
+  updateOrThrow,
+  webhook as webhookTable,
+  whereOf,
+} from "@agentset/db/drizzle";
 
 import { webhookNotFound } from "./list";
 import { toggleWebhooksForOrganization } from "./toggle";
@@ -11,13 +18,19 @@ export const deleteWebhook = async ({
   id: string;
   organizationId: string;
 }) => {
-  const webhook = await db.webhook.findUnique({
-    where: { id, organizationId },
-    select: { id: true },
+  const webhook = await drizzleDb.query.webhook.findFirst({
+    where: whereOf({ id, organizationId }),
+    columns: { id: true },
   });
   if (!webhook) throw webhookNotFound();
 
-  await db.webhook.delete({ where: { id: webhook.id } });
+  await updateOrThrow(
+    drizzleDb
+      .delete(webhookTable)
+      .where(eq(webhookTable.id, webhook.id))
+      .returning({ id: webhookTable.id }),
+    "Webhook not found",
+  );
 
   await toggleWebhooksForOrganization({ organizationId });
 };

@@ -1,8 +1,7 @@
 /**
- * `@agentset/db/client`: the web process has one pg.Pool, shared by Prisma
- * (`@prisma/adapter-pg`) and Drizzle. If the adapter did not take the pool
- * (it builds its own from anything that isn't a `pg.Pool` instance), the
- * process would hold two pools against the pooler's connection budget.
+ * `@agentset/db/client`: the web process has one pg.Pool, with Drizzle on
+ * it and nothing else. A second pool would double the process's share of
+ * the pooler's connection budget (docs/ops/drizzle.md).
  */
 import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -14,27 +13,29 @@ import { organization } from "../../src/drizzle/client";
 const attachDatabasePool = vi.hoisted(() => vi.fn());
 vi.mock("@vercel/functions", () => ({ attachDatabasePool }));
 
-const { db, drizzleDb, pool } = await import("../../src/client");
+const client = await import("../../src/client");
+const { drizzleDb, pool } = client;
 // mock calls are cleared before each test
 const attachCalls = attachDatabasePool.mock.calls.slice();
 
 afterAll(async () => {
-  await db.$disconnect();
   await pool.end();
   await truncateAll();
 });
 
-describe("web clients", () => {
+describe("web client", () => {
   it("builds one pool, attached for Vercel Fluid, and no connection yet", () => {
     expect(attachCalls).toEqual([[pool]]);
     expect(drizzleDb.$client).toBe(pool);
     expect(pool.totalCount).toBe(0);
+    // Prisma is gone from the web process
+    expect(Object.keys(client).sort()).toEqual(["drizzleDb", "pool"]);
   });
 
-  it("runs Prisma and Drizzle on that pool", async () => {
-    await db.organization.create({
-      data: { id: "org_web", name: "web", slug: "web" },
-    });
+  it("runs Drizzle on that pool", async () => {
+    await drizzleDb
+      .insert(organization)
+      .values({ id: "org_web", name: "web", slug: "web" });
     expect(pool.totalCount).toBe(1);
 
     const [row] = await drizzleDb
@@ -45,25 +46,19 @@ describe("web clients", () => {
     expect(row).toEqual({ name: "web + drizzle" });
     expect(pool.totalCount).toBe(1);
 
-    // concurrent queries from both grow the one pool
-    const [prismaRow, drizzleRow] = await Promise.all([
-      db.$transaction(async (tx) => {
-        await tx.$executeRaw`select pg_sleep(0.05)`;
-        return tx.organization.findUnique({
-          where: { id: "org_web" },
-          select: { name: true },
-        });
-      }),
+    // concurrent transactions grow the one pool
+    const read = () =>
       drizzleDb.transaction(async (tx) => {
         await tx.execute(sql`select pg_sleep(0.05)`);
         return tx.query.organization.findFirst({
           where: { id: "org_web" },
           columns: { name: true },
         });
-      }),
+      });
+    expect(await Promise.all([read(), read()])).toEqual([
+      { name: "web + drizzle" },
+      { name: "web + drizzle" },
     ]);
-    expect(prismaRow).toEqual({ name: "web + drizzle" });
-    expect(drizzleRow).toEqual({ name: "web + drizzle" });
     expect(pool.totalCount).toBe(2);
   });
 
@@ -71,7 +66,6 @@ describe("web clients", () => {
     vi.resetModules();
     const again = await import("../../src/client");
     expect(again.pool).toBe(pool);
-    expect(again.db).toBe(db);
     expect(again.drizzleDb).toBe(drizzleDb);
   });
 });

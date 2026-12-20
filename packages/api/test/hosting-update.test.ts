@@ -13,9 +13,12 @@ type Region = "us" | "eu";
 
 const mocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
-  update: vi.fn((args: { data: Record<string, unknown> }) =>
-    Promise.resolve({ id: "hosting1", ...args.data }),
-  ),
+  // drizzleDb.update(hosting).set(values).where(...).returning()
+  set: vi.fn((values: Record<string, unknown>) => ({
+    where: () => ({
+      returning: () => Promise.resolve([{ id: "hosting1", ...values }]),
+    }),
+  })),
 }));
 
 const load = (region: Region) =>
@@ -24,7 +27,10 @@ const load = (region: Region) =>
     async () => {
       vi.doMock("@vercel/functions", vercelFunctionsMock);
       vi.doMock("@agentset/db/client", () => ({
-        db: { hosting: { findFirst: mocks.findFirst, update: mocks.update } },
+        drizzleDb: {
+          query: { hosting: { findFirst: mocks.findFirst } },
+          update: () => ({ set: mocks.set }),
+        },
       }));
       vi.doMock("@agentset/storage", () => ({
         uploadImage: vi.fn(),
@@ -34,7 +40,6 @@ const load = (region: Region) =>
       return {
         ...(await import("../src/services/hosting/update")),
         ...(await import("@agentset/api-contract/schemas/hosting")),
-        ...(await import("@agentset/db")),
         ...(await import("@agentset/validation")),
       };
     },
@@ -60,8 +65,7 @@ const stored = (rerankConfig: unknown) => {
 };
 
 const writtenRerankConfig = () =>
-  (mocks.update.mock.calls[0]![0] as { data: { rerankConfig: unknown } }).data
-    .rerankConfig;
+  (mocks.set.mock.calls[0]![0] as { rerankConfig: unknown }).rerankConfig;
 
 describe.each<Region>(["us", "eu"])("mergeRerankConfig (%s)", (region) => {
   it("puts the default model under a limit set on a missing config", async () => {
@@ -136,11 +140,12 @@ describe.each<Region>(["us", "eu"])("updateHosting (%s)", (region) => {
   });
 
   it("writes SQL NULL when no config was stored and none is set", async () => {
-    const { updateHosting, Prisma } = await load(region);
+    const { updateHosting } = await load(region);
     stored(null);
 
     await updateHosting({ namespaceId: "ns1", input: { title: "Docs" } });
 
-    expect(writtenRerankConfig()).toBe(Prisma.DbNull);
+    // Drizzle writes null to a jsonb column as SQL NULL (Prisma.DbNull)
+    expect(writtenRerankConfig()).toBeNull();
   });
 });

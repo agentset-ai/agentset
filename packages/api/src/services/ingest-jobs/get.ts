@@ -1,27 +1,28 @@
 import type { IngestJob } from "@agentset/db/types";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 
 /** The namespace's ingest job, or null. Reads by id ignore the tenant. */
-export const getIngestJob = ({
+export const getIngestJob = async ({
   jobId,
   namespaceId,
 }: {
   jobId: string;
   namespaceId: string;
 }): Promise<IngestJob | null> =>
-  db.ingestJob.findUnique({
-    where: { id: jobId, namespaceId },
-  });
+  (await drizzleDb.query.ingestJob.findFirst({
+    where: whereOf({ id: jobId, namespaceId }),
+  })) ?? null;
 
 /** Only the id and status of the namespace's ingest job, or null. */
-export const getIngestJobStatus = ({
+export const getIngestJobStatus = async ({
   jobId,
   namespaceId,
 }: {
   jobId: string;
   namespaceId: string;
 }): Promise<Pick<IngestJob, "id" | "status"> | null> =>
-  db.ingestJob.findUnique({
-    where: { id: jobId, namespaceId },
-    select: { id: true, status: true },
-  });
+  (await drizzleDb.query.ingestJob.findFirst({
+    where: whereOf({ id: jobId, namespaceId }),
+    columns: { id: true, status: true },
+  })) ?? null;

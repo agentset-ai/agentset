@@ -1,7 +1,8 @@
 import { nanoid } from "nanoid";
 
 import type { WebhookTrigger } from "@agentset/webhooks";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 import { triggerSendWebhook } from "@agentset/jobs";
 import {
   WEBHOOK_EVENT_ID_PREFIX,
@@ -21,9 +22,9 @@ export const sendTestWebhook = async ({
   organizationId: string;
   trigger: WebhookTrigger;
 }) => {
-  const webhook = await db.webhook.findUnique({
-    where: { id, organizationId },
-    select: { id: true, url: true, secret: true },
+  const webhook = await drizzleDb.query.webhook.findFirst({
+    where: whereOf({ id, organizationId }),
+    columns: { id: true, url: true, secret: true },
   });
   if (!webhook) throw webhookNotFound();
 

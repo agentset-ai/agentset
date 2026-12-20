@@ -70,16 +70,15 @@ export const loadApiApp = async <M = undefined>(
   loadModules?: () => Promise<M>,
 ): Promise<ApiApp<M>> => {
   installFakes();
-  const { handleRest, db, modules } = await importForRegion(
+  const { handleRest, modules } = await importForRegion(
     region,
     async () => {
-      const [{ createRestHandler }, { router }, { db }] = await Promise.all([
+      const [{ createRestHandler }, { router }] = await Promise.all([
         import("@agentset/api/orpc/handlers/rest"),
         import("@agentset/api/router/index"),
-        import("@agentset/db/client"),
       ]);
       const modules = (await loadModules?.()) as M;
-      return { handleRest: createRestHandler(router), db, modules };
+      return { handleRest: createRestHandler(router), modules };
     },
     { env: "harness" },
   );
@@ -94,7 +93,6 @@ export const loadApiApp = async <M = undefined>(
     },
     dispose: async () => {
       await vercelFunctionsFake.drain();
-      await db.$disconnect();
       vi.unstubAllEnvs();
     },
   };

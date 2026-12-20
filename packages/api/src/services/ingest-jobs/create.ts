@@ -1,10 +1,20 @@
 import type { z } from "zod/v4";
 import { waitUntil } from "@vercel/functions";
+import { eq } from "drizzle-orm";
 
 import type { createIngestJobSchema } from "@agentset/api-contract/schemas/ingest-job";
 import type { IngestJobPayload } from "@agentset/db/types";
 import type { IngestJobBatchItem } from "@agentset/validation";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import {
+  arrayAppend,
+  firstOrThrow,
+  increment,
+  ingestJob as ingestJobTable,
+  namespace as namespaceTable,
+  organization as organizationTable,
+  updateOrThrow,
+} from "@agentset/db/drizzle";
 import { IngestJobStatus } from "@agentset/db/enums";
 import { triggerIngestionJob } from "@agentset/jobs";
 import { checkFileExists } from "@agentset/storage";
@@ -152,31 +162,43 @@ export const createIngestJob = async ({
   if (config?.forceOcr !== undefined) delete config.forceOcr;
   if (config?.useLlm !== undefined) delete config.useLlm;
 
-  const [job] = await db.$transaction([
-    db.ingestJob.create({
-      data: {
-        namespace: { connect: { id: namespaceId } },
-        tenantId,
-        status: IngestJobStatus.QUEUED,
-        name: data.name,
-        config: config,
-        externalId: data.externalId,
-        payload: finalPayload,
-      },
-    }),
-    db.namespace.update({
-      where: { id: namespaceId },
-      data: {
-        totalIngestJobs: { increment: 1 },
-        organization: {
-          update: {
-            totalIngestJobs: { increment: 1 },
-          },
-        },
-      },
-      select: { id: true },
-    }),
-  ]);
+  const payload = finalPayload;
+  // the counters first: a namespace deleted meanwhile → 404 (NotFoundError),
+  // as Prisma's nested connect did, not a foreign key error
+  const job = await drizzleDb.transaction(async (tx) => {
+    const namespace = await updateOrThrow(
+      tx
+        .update(namespaceTable)
+        .set({ totalIngestJobs: increment(namespaceTable.totalIngestJobs) })
+        .where(eq(namespaceTable.id, namespaceId))
+        .returning({ organizationId: namespaceTable.organizationId }),
+      "Namespace not found",
+    );
+    await updateOrThrow(
+      tx
+        .update(organizationTable)
+        .set({ totalIngestJobs: increment(organizationTable.totalIngestJobs) })
+        .where(eq(organizationTable.id, namespace.organizationId))
+        .returning({ id: organizationTable.id }),
+      "Organization not found",
+    );
+    return firstOrThrow(
+      (
+        await tx
+          .insert(ingestJobTable)
+          .values({
+            namespaceId,
+            tenantId,
+            status: IngestJobStatus.QUEUED,
+            name: data.name,
+            config,
+            externalId: data.externalId,
+            payload,
+          })
+          .returning()
+      )[0],
+    );
+  });
 
   const handle = await triggerIngestionJob(
     {
@@ -186,11 +208,16 @@ export const createIngestJob = async ({
     plan,
   );
 
-  await db.ingestJob.update({
-    where: { id: job.id },
-    data: { workflowRunsIds: { push: handle.id } },
-    select: { id: true },
-  });
+  await updateOrThrow(
+    drizzleDb
+      .update(ingestJobTable)
+      .set({
+        workflowRunsIds: arrayAppend(ingestJobTable.workflowRunsIds, handle.id),
+      })
+      .where(eq(ingestJobTable.id, job.id))
+      .returning({ id: ingestJobTable.id }),
+    "Ingest job not found",
+  );
 
   // Emit ingest_job.queued webhook
   waitUntil(

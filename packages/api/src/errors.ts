@@ -8,6 +8,7 @@ import {
   docErrorUrl,
   errorCodeToHttpStatus,
 } from "@agentset/api-contract/errors";
+import { NotFoundError } from "@agentset/db/drizzle";
 import { isProviderUnavailableError } from "@agentset/engine/errors";
 import { capitalize, isEuRegion, logError } from "@agentset/utils";
 
@@ -19,6 +20,8 @@ export {
   httpStatusToErrorCode,
 } from "@agentset/api-contract/errors";
 export type { ErrorCodes, ErrorResponse } from "@agentset/api-contract/errors";
+
+const NOT_FOUND_MESSAGE = "The requested resource was not found.";
 
 export class AgentsetApiError extends Error {
   public readonly code: z.infer<typeof ErrorCode>;
@@ -127,15 +130,14 @@ export function toApiError(
     };
   }
 
-  // Prisma record not found error
-  if (error.code === "P2025") {
+  // A row a Drizzle write needed is gone (R8: updateOrThrow, firstOrThrow),
+  // which Prisma reported as P2025. Its message is internal: the response
+  // carries the generic one.
+  if (error instanceof NotFoundError) {
     return {
       error: {
         code: "not_found",
-        message:
-          error?.meta?.cause ||
-          error.message ||
-          "The requested resource was not found.",
+        message: NOT_FOUND_MESSAGE,
         doc_url: `${docErrorUrl}#not-found`,
       },
       status: 404,

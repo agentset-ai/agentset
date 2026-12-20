@@ -1,13 +1,15 @@
+import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { waitUntil } from "@vercel/functions";
 import { betterAuth } from "better-auth";
-import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, emailOTP, magicLink, organization } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { nanoid } from "nanoid";
 
 import { createApiKey } from "@agentset/api/services/api-key/create";
-import { db } from "@agentset/db/client";
+import { getNewestOrganizationId } from "@agentset/api/services/organizations/newest";
+import { drizzleDb } from "@agentset/db/client";
+import * as tables from "@agentset/db/drizzle";
 import {
   InviteUserEmail,
   LoginEmail,
@@ -29,7 +31,25 @@ import { getBaseUrl } from "./utils";
  * through `tanstackStartCookies()` (last plugin); work after the response,
  * better-auth's deferred work included, goes to the platform's `waitUntil`.
  * `session.cookieCache` stays off until the auth secret is rotated (LS-2).
+ *
+ * Storage: the Drizzle adapter (`relations-v2`, the entry for drizzle-orm
+ * 1.x) on the process's pool. Model and field names are the schema's keys
+ * (no `usePlural`, no `camelCase`); plugin fields (admin, organization,
+ * `session.host`, `user.referrerDomain`) are columns of these tables. Joins
+ * stay off: related rows load with separate queries, as with Prisma. No
+ * `transaction` (Prisma's adapter ran without one too).
  */
+
+/** The tables better-auth reads and writes, by model name. */
+const authSchema = {
+  user: tables.user,
+  session: tables.session,
+  account: tables.account,
+  verification: tables.verification,
+  organization: tables.organization,
+  member: tables.member,
+  invitation: tables.invitation,
+};
 
 /** Runs work once the response is sent. */
 const afterResponse = (task: () => Promise<void>) => {
@@ -52,10 +72,12 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
 
   return betterAuth({
     appName: "Agentset",
-    database: prismaAdapter(db, {
-      provider: "postgresql",
+    database: drizzleAdapter(drizzleDb, {
+      provider: "pg",
+      schema: authSchema,
     }),
     advanced: {
+      database: { joins: false },
       useSecureCookies: true,
       backgroundTasks: {
         handler: (promise: Promise<unknown>) => void waitUntil(promise),
@@ -213,23 +235,12 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
       session: {
         create: {
           async before(session) {
-            // get the newest org for the user
-            const org = await db.organization.findFirst({
-              where: {
-                members: {
-                  some: { userId: session.userId },
-                },
-              },
-              select: { id: true },
-              orderBy: {
-                createdAt: "desc",
-              },
-            });
-
             return {
               data: {
                 ...session,
-                activeOrganizationId: org?.id,
+                activeOrganizationId: await getNewestOrganizationId(
+                  session.userId,
+                ),
               },
             };
           },

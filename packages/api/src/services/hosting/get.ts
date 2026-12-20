@@ -1,12 +1,9 @@
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 
-export const getHosting = async ({ namespaceId }: { namespaceId: string }) => {
-  return await db.hosting.findFirst({
-    where: {
-      namespaceId,
-    },
-    include: {
-      domain: true,
-    },
-  });
-};
+/** The namespace's hosting with its custom domain, or null. */
+export const getHosting = async ({ namespaceId }: { namespaceId: string }) =>
+  (await drizzleDb.query.hosting.findFirst({
+    where: whereOf({ namespaceId }),
+    with: { domain: true },
+  })) ?? null;

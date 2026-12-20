@@ -1,4 +1,7 @@
-import { db } from "@agentset/db/client";
+import { eq } from "drizzle-orm";
+
+import { drizzleDb } from "@agentset/db/client";
+import { domain as domainTable, updateOrThrow } from "@agentset/db/drizzle";
 
 import { getConfigResponse } from "../../domains/get-config-response";
 import { getDomainResponse } from "../../domains/get-domain-response";
@@ -64,10 +67,16 @@ export const checkDomainStatus = async ({
   }
 
   const verified = !configJson.misconfigured;
-  const prismaResponse = await db.domain.update({
-    where: { id: domain.id },
-    data: { verified, lastChecked: new Date() },
-  });
+  // the stored row (the key keeps its Prisma-era name: the dashboard's
+  // response shape)
+  const prismaResponse = await updateOrThrow(
+    drizzleDb
+      .update(domainTable)
+      .set({ verified, lastChecked: new Date() })
+      .where(eq(domainTable.id, domain.id))
+      .returning(),
+    "Domain not found",
+  );
 
   return result(verified ? "Valid Configuration" : "Invalid Configuration", {
     configJson,

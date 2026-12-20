@@ -1,6 +1,8 @@
+import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { hosting as hostingTable, whereOf } from "@agentset/db/drizzle";
 
 import { AgentsetApiError } from "../../errors";
 
@@ -9,16 +11,10 @@ export const enableHosting = async ({
 }: {
   namespaceId: string;
 }) => {
-  const namespace = await db.namespace.findUnique({
-    where: {
-      id: namespaceId,
-    },
-    select: {
-      id: true,
-      slug: true,
-      name: true,
-      hosting: { select: { id: true } },
-    },
+  const namespace = await drizzleDb.query.namespace.findFirst({
+    where: whereOf({ id: namespaceId }),
+    columns: { id: true, slug: true, name: true },
+    with: { hosting: { columns: { id: true } } },
   });
 
   if (!namespace) {
@@ -36,18 +32,22 @@ export const enableHosting = async ({
   }
 
   let slug = `${namespace.slug}-${nanoid(10)}`;
-  while ((await db.hosting.count({ where: { slug } })) > 0) {
+  while (
+    (await drizzleDb.$count(hostingTable, eq(hostingTable.slug, slug))) > 0
+  ) {
     slug = `${namespace.slug}-${nanoid(10)}`;
   }
 
-  return db.hosting.create({
-    data: {
+  const [hosting] = await drizzleDb
+    .insert(hostingTable)
+    .values({
       namespaceId: namespace.id,
       title: namespace.name,
       slug,
       // null = track Agentset's default prompt; pinning the default text
       // verbatim would freeze a snapshot that misses future prompt updates
       systemPrompt: null,
-    },
-  });
+    })
+    .returning();
+  return hosting!;
 };

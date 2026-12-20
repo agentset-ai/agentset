@@ -1,4 +1,5 @@
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 
 /** The label of the key made with the organization (the API examples use it). */
 export const DEFAULT_API_KEY_LABEL = "Default API Key";
@@ -9,9 +10,9 @@ export const listApiKeys = async ({
 }: {
   organizationId: string;
 }) =>
-  await db.organizationApiKey.findMany({
-    where: { organizationId },
-    omit: { key: true },
+  await drizzleDb.query.organizationApiKey.findMany({
+    where: whereOf({ organizationId }),
+    columns: { key: false },
   });
 
 /** The organization's default key (the raw secret), or null. */
@@ -20,9 +21,9 @@ export const getDefaultApiKey = async ({
 }: {
   organizationId: string;
 }) => {
-  const apiKey = await db.organizationApiKey.findFirst({
-    where: { organizationId, label: DEFAULT_API_KEY_LABEL },
-    select: { key: true },
+  const apiKey = await drizzleDb.query.organizationApiKey.findFirst({
+    where: whereOf({ organizationId, label: DEFAULT_API_KEY_LABEL }),
+    columns: { key: true },
   });
   return apiKey?.key ?? null;
 };

@@ -38,6 +38,7 @@
     "@upstash/redis": "^1.41.1",
     "@vercel/functions": "^3.3.6",
     "ai": "catalog:",
+    "drizzle-orm": "1.0.0-rc.6",
     "nanoid": "^5.1.16",
     "posthog-node": "^5.21.1",
     "zod": "catalog:",

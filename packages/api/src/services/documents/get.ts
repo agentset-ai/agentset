@@ -1,5 +1,6 @@
 import type { Document } from "@agentset/db/types";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 
 interface DocumentRef {
   documentId: string;
@@ -7,30 +8,30 @@ interface DocumentRef {
 }
 
 /** The namespace's document, or null. Reads by id ignore the tenant. */
-export const getDocument = ({
+export const getDocument = async ({
   documentId,
   namespaceId,
 }: DocumentRef): Promise<Document | null> =>
-  db.document.findUnique({
-    where: { id: documentId, namespaceId },
-  });
+  (await drizzleDb.query.document.findFirst({
+    where: whereOf({ id: documentId, namespaceId }),
+  })) ?? null;
 
 /** Only the id and status of the namespace's document, or null. */
-export const getDocumentStatus = ({
+export const getDocumentStatus = async ({
   documentId,
   namespaceId,
 }: DocumentRef): Promise<Pick<Document, "id" | "status"> | null> =>
-  db.document.findUnique({
-    where: { id: documentId, namespaceId },
-    select: { id: true, status: true },
-  });
+  (await drizzleDb.query.document.findFirst({
+    where: whereOf({ id: documentId, namespaceId }),
+    columns: { id: true, status: true },
+  })) ?? null;
 
 /** Only the id, name and source of the namespace's document, or null. */
-export const getDocumentSource = ({
+export const getDocumentSource = async ({
   documentId,
   namespaceId,
 }: DocumentRef): Promise<Pick<Document, "id" | "name" | "source"> | null> =>
-  db.document.findUnique({
-    where: { id: documentId, namespaceId },
-    select: { id: true, name: true, source: true },
-  });
+  (await drizzleDb.query.document.findFirst({
+    where: whereOf({ id: documentId, namespaceId }),
+    columns: { id: true, name: true, source: true },
+  })) ?? null;

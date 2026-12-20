@@ -104,10 +104,13 @@ describe("hosting page", () => {
       }),
     );
     vi.doMock("@agentset/db/client", () => ({
-      db: {
-        hosting: { findFirst },
-        member: {
-          findFirst: () => Promise.resolve(member ? { id: "member-1" } : null),
+      drizzleDb: {
+        query: {
+          hosting: { findFirst },
+          member: {
+            findFirst: () =>
+              Promise.resolve(member ? { id: "member-1" } : undefined),
+          },
         },
       },
     }));

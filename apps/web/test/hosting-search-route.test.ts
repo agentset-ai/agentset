@@ -56,8 +56,11 @@ const loadRoute = async ({
   }));
   vi.doMock("@agentset/api/usage", () => ({ incrementSearchUsage }));
   vi.doMock("@/lib/agentic/search", () => ({ agenticSearch }));
-  vi.doMock("@agentset/db/client", () => ({
-    db: { hosting: { findFirst: vi.fn(() => Promise.resolve(hosting)) } },
+  const findHostingForVisitor = vi.fn((_namespaceId: string) =>
+    Promise.resolve(hosting),
+  );
+  vi.doMock("@agentset/api/hosting/visitor", () => ({
+    findHostingForVisitor,
   }));
   vi.doMock("@agentset/engine", () => ({
     getNamespaceLanguageModel: vi.fn(() => ({})),
@@ -91,7 +94,14 @@ const loadRoute = async ({
     };
   };
 
-  return { search, limit, ratelimit, agenticSearch, incrementSearchUsage };
+  return {
+    search,
+    limit,
+    ratelimit,
+    agenticSearch,
+    incrementSearchUsage,
+    findHostingForVisitor,
+  };
 };
 
 afterEach(() => {
@@ -102,7 +112,7 @@ afterEach(() => {
     "@/lib/api/hosting-auth",
     "@agentset/api/usage",
     "@/lib/agentic/search",
-    "@agentset/db/client",
+    "@agentset/api/hosting/visitor",
     "@agentset/engine",
   ]) {
     vi.doUnmock(path);
@@ -111,12 +121,18 @@ afterEach(() => {
 
 describe("hosting search route", () => {
   it("searches and counts usage within the limits", async () => {
-    const { search, limit, agenticSearch, incrementSearchUsage } =
-      await loadRoute();
+    const {
+      search,
+      limit,
+      agenticSearch,
+      incrementSearchUsage,
+      findHostingForVisitor,
+    } = await loadRoute();
 
     const { status, body } = await search();
 
     expect(status).toBe(200);
+    expect(findHostingForVisitor).toHaveBeenCalledExactlyOnceWith("ns_1");
     expect(body).toMatchObject({
       success: true,
       data: { totalQueries: 2, chunks: [{ id: "chunk_1" }] },

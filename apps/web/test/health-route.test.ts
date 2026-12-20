@@ -17,19 +17,19 @@ const loadRoute = async ({
 
   const log = vi.fn(() => Promise.resolve(undefined));
   const waitUntil = vi.fn();
-  const executeRaw = dbError
+  const execute = dbError
     ? vi.fn(() => Promise.reject(dbError))
-    : vi.fn(() => Promise.resolve(1));
+    : vi.fn(() => Promise.resolve({ rows: [{ "?column?": 1 }] }));
 
   mockWebEnv(() => ({ env: { VERCEL_REGION: vercelRegion } }));
   vi.doMock("@agentset/api/log", () => ({ log }));
   vi.doMock("@vercel/functions", () => ({ waitUntil }));
-  vi.doMock("@agentset/db/client", () => ({ db: { $executeRaw: executeRaw } }));
+  vi.doMock("@agentset/db/client", () => ({ drizzleDb: { execute } }));
 
   const { Route } = await import("@/routes/api/health");
   const GET = () =>
     callRoute(Route, new Request("https://api.agentset.ai/api/health"));
-  return { GET, log, waitUntil };
+  return { GET, log, waitUntil, execute };
 };
 
 afterEach(() => {
@@ -43,7 +43,7 @@ afterEach(() => {
 
 describe("health route", () => {
   it("returns today's payload on us, even outside the EU regions", async () => {
-    const { GET, log } = await loadRoute({
+    const { GET, log, execute } = await loadRoute({
       region: undefined,
       vercelRegion: "iad1",
     });
@@ -52,6 +52,7 @@ describe("health route", () => {
     const body = (await res.json()) as Record<string, unknown>;
 
     expect(res.status).toBe(200);
+    expect(execute).toHaveBeenCalledTimes(1);
     expect(Object.keys(body)).toEqual(["status", "timing", "timestamp"]);
     expect(body.status).toBe("healthy");
     expect(log).not.toHaveBeenCalled();

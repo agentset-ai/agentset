@@ -1,4 +1,12 @@
+/**
+ * deleteOrganization, the database (Drizzle) and the cache faked: the
+ * organization's API keys are expired before anything changes and again
+ * after their rows go, and only that organization's keys are deleted.
+ */
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { FakeWrite } from "./drizzle-fake";
+import { createDrizzleFake } from "./drizzle-fake";
 
 const load = async ({ expires = true } = {}) => {
   vi.resetModules();
@@ -8,31 +16,27 @@ const load = async ({ expires = true } = {}) => {
     { key: "agentset_KeyTwo", organizationId: "org_1" },
     { key: "agentset_Other", organizationId: "org_2" },
   ];
-  const db = {
-    organization: {
-      update: vi.fn(() => {
-        calls.push("status");
-        return Promise.resolve({
-          id: "org_1",
-          stripeId: "cus_1",
-          namespaces: [],
-        });
-      }),
-    },
-    organizationApiKey: {
-      findMany: vi.fn(({ where }: { where: { organizationId: string } }) =>
-        Promise.resolve(
-          keys
-            .filter((k) => k.organizationId === where.organizationId)
-            .map(({ key }) => ({ key })),
+  const db = createDrizzleFake({
+    query: {
+      organizationApiKey: {
+        findMany: vi.fn(({ where }: { where: { organizationId: string } }) =>
+          Promise.resolve(
+            keys
+              .filter((k) => k.organizationId === where.organizationId)
+              .map(({ key }) => ({ key })),
+          ),
         ),
-      ),
-      deleteMany: vi.fn(() => {
-        calls.push("delete keys");
-        return Promise.resolve({ count: 2 });
-      }),
+      },
     },
-  };
+    onWrite: (write: FakeWrite) => {
+      if (write.op === "update") {
+        calls.push("status");
+        return [{ id: "org_1", stripeId: "cus_1" }];
+      }
+      calls.push("delete keys");
+      return [];
+    },
+  });
   const expireOrganizationCache = vi.fn(
     (organizationId: string, options: { apiKeys: string[] }) => {
       calls.push(`expire ${organizationId} ${options.apiKeys.join(",")}`);
@@ -43,33 +47,29 @@ const load = async ({ expires = true } = {}) => {
     calls.push("job");
     return Promise.resolve();
   });
-  vi.doMock("@agentset/api/services/organizations/cache", () => ({
+  const cancelSubscription = vi.fn(() => Promise.resolve());
+  vi.doMock("../src/services/organizations/cache", () => ({
     expireOrganizationCache,
   }));
-  vi.doMock("@agentset/db", () => ({
-    OrganizationStatus: { DELETING: "DELETING" },
-  }));
-  vi.doMock("@agentset/db/client", () => ({ db }));
+  vi.doMock("@agentset/db/client", () => ({ drizzleDb: db }));
   vi.doMock("@agentset/jobs", () => ({ triggerDeleteOrganization }));
-  vi.doMock("@agentset/stripe", () => ({
-    cancelSubscription: vi.fn(() => Promise.resolve()),
-  }));
+  vi.doMock("@agentset/stripe", () => ({ cancelSubscription }));
 
   const { deleteOrganization } =
-    await import("@agentset/api/services/organizations/delete");
+    await import("../src/services/organizations/delete");
   return {
     deleteOrganization,
     db,
     expireOrganizationCache,
     triggerDeleteOrganization,
+    cancelSubscription,
     calls,
   };
 };
 
 afterEach(() => {
   for (const path of [
-    "@agentset/api/services/organizations/cache",
-    "@agentset/db",
+    "../src/services/organizations/cache",
     "@agentset/db/client",
     "@agentset/jobs",
     "@agentset/stripe",
@@ -80,14 +80,32 @@ afterEach(() => {
 
 describe("deleteOrganization", () => {
   it("removes the organization's API keys and expires their cache before the job", async () => {
-    const { deleteOrganization, db, expireOrganizationCache, calls } =
-      await load();
+    const {
+      deleteOrganization,
+      db,
+      expireOrganizationCache,
+      cancelSubscription,
+      calls,
+    } = await load();
 
     await deleteOrganization({ organizationId: "org_1" });
 
-    expect(db.organizationApiKey.deleteMany).toHaveBeenCalledWith({
-      where: { organizationId: "org_1" },
-    });
+    expect(db.writes).toEqual([
+      {
+        op: "update",
+        table: "organization",
+        values: { status: "DELETING" },
+        where: { sql: '"organization"."id" = $1', params: ["org_1"] },
+      },
+      {
+        op: "delete",
+        table: "OrganizationApiKey",
+        where: {
+          sql: '"OrganizationApiKey"."organizationId" = $1',
+          params: ["org_1"],
+        },
+      },
+    ]);
     // by key and by the org tag (namespaces too): before anything changes,
     // and again after the delete for entries stored in between
     const expire = [
@@ -102,6 +120,7 @@ describe("deleteOrganization", () => {
       "expire org_1 agentset_KeyOne,agentset_KeyTwo",
       "job",
     ]);
+    expect(cancelSubscription).toHaveBeenCalledWith("cus_1");
   });
 
   it("changes nothing when the cache can't be expired", async () => {
@@ -113,8 +132,7 @@ describe("deleteOrganization", () => {
       deleteOrganization({ organizationId: "org_1" }),
     ).rejects.toThrow();
 
-    expect(db.organization.update).not.toHaveBeenCalled();
-    expect(db.organizationApiKey.deleteMany).not.toHaveBeenCalled();
+    expect(db.writes).toEqual([]);
     expect(triggerDeleteOrganization).not.toHaveBeenCalled();
   });
 });

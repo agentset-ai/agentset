@@ -1,5 +1,5 @@
 import type { Stripe } from "@agentset/stripe";
-import { db } from "@agentset/db/client";
+import { findCustomerPlan } from "@agentset/api/services/billing/stripe-events";
 import { triggerMeterOrgDocuments } from "@agentset/jobs";
 import { isFreePlan } from "@agentset/stripe/plans";
 
@@ -16,10 +16,7 @@ export async function invoicePaymentSucceeded(event: Stripe.Event) {
 
   if (!stripeId) return;
 
-  const organization = await db.organization.findUnique({
-    where: { stripeId },
-    select: { id: true, plan: true },
-  });
+  const organization = await findCustomerPlan(stripeId);
 
   if (!organization || isFreePlan(organization.plan)) return;
 

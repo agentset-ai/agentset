@@ -27,7 +27,6 @@ const loadModules = async () => {
     { createRestHandler, restHandlerOptions },
     { assertEager },
     { router },
-    { db },
     { NamespaceSchema },
   ] = await Promise.all([
     import("@orpc/server"),
@@ -37,7 +36,6 @@ const loadModules = async () => {
     import("../../src/orpc/handlers/rest"),
     import("../../src/orpc/handlers/routes"),
     import("../../src/router/index"),
-    import("@agentset/db/client"),
     import("@agentset/api-contract/schemas/namespace"),
   ]);
   return {
@@ -51,7 +49,6 @@ const loadModules = async () => {
     router: router as AnyRouter,
     /** The contract's namespace output, as this module graph loaded it. */
     NamespaceSchema: NamespaceSchema as unknown,
-    disconnect: () => db.$disconnect(),
   };
 };
 
@@ -174,10 +171,10 @@ export const loadAuthz = async <T = undefined>(
   return {
     modules,
     extra,
-    dispose: async () => {
-      await modules.disconnect();
+    dispose: () => {
       uninstallFakeModules();
       vi.unstubAllEnvs();
+      return Promise.resolve();
     },
   };
 };

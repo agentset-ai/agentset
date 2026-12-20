@@ -1,4 +1,12 @@
-import { db } from "@agentset/db/client";
+import { eq } from "drizzle-orm";
+
+import { drizzleDb } from "@agentset/db/client";
+import {
+  domain as domainTable,
+  escapeLike,
+  updateOrThrow,
+  whereOf,
+} from "@agentset/db/drizzle";
 
 import { removeDomainFromVercel } from "../../domains/remove-domain";
 import { AgentsetApiError } from "../../errors";
@@ -19,12 +27,12 @@ export const removeDomain = async ({
 
   // the project's entry stays while another row has the name in another
   // case (stored before names were lowercased)
-  const shared = await db.domain.findFirst({
-    where: {
-      id: { not: domain.id },
-      slug: { equals: domain.slug, mode: "insensitive" },
-    },
-    select: { id: true },
+  const shared = await drizzleDb.query.domain.findFirst({
+    where: whereOf({
+      id: { ne: domain.id },
+      slug: { ilike: escapeLike(domain.slug) },
+    }),
+    columns: { id: true },
   });
   if (!shared) {
     const vercelResponse = await removeDomainFromVercel(domain.slug);
@@ -37,7 +45,13 @@ export const removeDomain = async ({
     }
   }
 
-  await db.domain.delete({ where: { id: domain.id } });
+  await updateOrThrow(
+    drizzleDb
+      .delete(domainTable)
+      .where(eq(domainTable.id, domain.id))
+      .returning({ id: domainTable.id }),
+    "Domain not found",
+  );
 
   // K10: a removed domain stops serving the hosting on the next request
   await expireHostingCache(hosting.id, { domains: [domain.slug] });

@@ -1,11 +1,16 @@
 import { waitUntil } from "@vercel/functions";
+import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod/v4";
 
 import type { HostingRerankConfig } from "@agentset/db/types";
 import { updateHostingSchema } from "@agentset/api-contract/schemas/hosting";
-import { Prisma } from "@agentset/db";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import {
+  hosting as hostingTable,
+  updateOrThrow,
+  whereOf,
+} from "@agentset/db/drizzle";
 import { deleteAsset, uploadImage } from "@agentset/storage";
 import { prefixId } from "@agentset/utils";
 import { DEFAULT_RERANKER } from "@agentset/validation";
@@ -14,6 +19,7 @@ import { isKnownDefaultPrompt } from "../../agentic-search/prompts";
 import { env } from "../../env";
 import { AgentsetApiError } from "../../errors";
 import { expireHostingCache } from "../../hosting/cache";
+import { isUniqueViolation } from "../unique-violation";
 
 type UpdateHostingInput = z.infer<typeof updateHostingSchema>;
 
@@ -46,17 +52,17 @@ export const updateHosting = async ({
   namespaceId: string;
   input: UpdateHostingInput;
 }) => {
-  const hosting = await db.hosting.findFirst({
-    where: { namespaceId },
-    select: {
+  const hosting = await drizzleDb.query.hosting.findFirst({
+    where: whereOf({ namespaceId }),
+    columns: {
       id: true,
       namespaceId: true,
       slug: true,
       logo: true,
       ogImage: true,
       rerankConfig: true,
-      domain: { select: { slug: true } },
     },
+    with: { domain: { columns: { slug: true } } },
   });
 
   if (!hosting) {
@@ -87,44 +93,49 @@ export const updateHosting = async ({
   const newRerankConfig = mergeRerankConfig(hosting.rerankConfig, input);
 
   try {
-    const updatedHosting = await db.hosting.update({
-      where: {
-        id: hosting.id,
-      },
-      data: {
-        title: input.title,
-        ...(input.slug && { slug: input.slug }),
-        ...(newLogo !== undefined && {
-          logo: newLogo ? newLogo.url : null,
-        }),
-        ogTitle: input.ogTitle,
-        ogDescription: input.ogDescription,
-        ...(newOgImage !== undefined && {
-          ogImage: newOgImage ? newOgImage.url : null,
-        }),
-        protected: input.protected,
-        allowedEmails: input.allowedEmails ?? undefined,
-        allowedEmailDomains: input.allowedEmailDomains ?? undefined,
-        // default-shaped prompts (incl. re-saves of the prefilled default and
-        // "" via the public API) store null = track Agentset's default
-        systemPrompt:
-          input.systemPrompt === undefined
-            ? undefined
-            : isKnownDefaultPrompt(input.systemPrompt)
-              ? null
-              : input.systemPrompt,
-        exampleQuestions: input.exampleQuestions,
-        exampleSearchQueries: input.exampleSearchQueries,
-        welcomeMessage: input.welcomeMessage,
-        citationMetadataPath: input.citationMetadataPath,
-        searchEnabled: input.searchEnabled,
-        rerankConfig: newRerankConfig ?? Prisma.DbNull,
-        ...(input.llmModel && {
-          llmConfig: { model: input.llmModel },
-        }),
-        ...(input.topK && { topK: input.topK }),
-      },
-    });
+    // undefined values are left as they are (as Prisma did); the rerank
+    // config is always written, so there is always something to set
+    const updatedHosting = await updateOrThrow(
+      drizzleDb
+        .update(hostingTable)
+        .set({
+          title: input.title,
+          ...(input.slug && { slug: input.slug }),
+          ...(newLogo !== undefined && {
+            logo: newLogo ? newLogo.url : null,
+          }),
+          ogTitle: input.ogTitle,
+          ogDescription: input.ogDescription,
+          ...(newOgImage !== undefined && {
+            ogImage: newOgImage ? newOgImage.url : null,
+          }),
+          protected: input.protected,
+          allowedEmails: input.allowedEmails ?? undefined,
+          allowedEmailDomains: input.allowedEmailDomains ?? undefined,
+          // default-shaped prompts (incl. re-saves of the prefilled default and
+          // "" via the public API) store null = track Agentset's default
+          systemPrompt:
+            input.systemPrompt === undefined
+              ? undefined
+              : isKnownDefaultPrompt(input.systemPrompt)
+                ? null
+                : input.systemPrompt,
+          exampleQuestions: input.exampleQuestions,
+          exampleSearchQueries: input.exampleSearchQueries,
+          welcomeMessage: input.welcomeMessage,
+          citationMetadataPath: input.citationMetadataPath,
+          searchEnabled: input.searchEnabled,
+          // null: SQL NULL (Prisma.DbNull)
+          rerankConfig: newRerankConfig,
+          ...(input.llmModel && {
+            llmConfig: { model: input.llmModel },
+          }),
+          ...(input.topK && { topK: input.topK }),
+        })
+        .where(eq(hostingTable.id, hosting.id))
+        .returning(),
+      "Hosting not found",
+    );
 
     // K6/K7: the next request is routed with the new state, by the old
     // slug too
@@ -147,10 +158,7 @@ export const updateHosting = async ({
 
     return updatedHosting;
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (isUniqueViolation(error)) {
       throw new AgentsetApiError({
         code: "conflict",
         message: `The slug "${input.slug}" is already in use.`,

@@ -42,8 +42,7 @@ const MOCKED = [
   "@agentset/api/log",
   "@/lib/bottleneck",
   "@/lib/constants",
-  "@agentset/db",
-  "@agentset/db/client",
+  "@agentset/api/services/billing/stripe-events",
   "@agentset/emails",
   "@agentset/jobs",
   "@agentset/stripe",
@@ -276,21 +275,17 @@ const loadCheckoutHandler = async (
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
 
-  const db = {
-    organization: {
-      findUnique: vi.fn(() => Promise.resolve(organization)),
-      update: vi.fn(() =>
-        Promise.resolve({
-          slug: "acme",
-          deletedPages: 0,
-          members: [
-            { user: { name: "m1", email: "m1" } },
-            { user: { name: "m2", email: "m2" } },
-          ],
-        }),
-      ),
-      updateMany: vi.fn(),
-    },
+  const events = {
+    organizationExists: vi.fn((_id: string) => Promise.resolve(!!organization)),
+    subscribeOrganization: vi.fn((_input: object) =>
+      Promise.resolve({
+        slug: "acme",
+        members: [
+          { user: { name: "m1", email: "m1" } },
+          { user: { name: "m2", email: "m2" } },
+        ],
+      }),
+    ),
   };
   const log = vi.fn(() => Promise.resolve());
   const triggerMeterOrgDocuments = vi.fn(() => Promise.resolve());
@@ -301,8 +296,7 @@ const loadCheckoutHandler = async (
     limiter: { schedule: (fn: () => unknown) => fn() },
   }));
   vi.doMock("@/lib/constants", () => ({ APP_DOMAIN: "https://app.test" }));
-  vi.doMock("@agentset/db", () => ({ Prisma: {} }));
-  vi.doMock("@agentset/db/client", () => ({ db }));
+  vi.doMock("@agentset/api/services/billing/stripe-events", () => events);
   vi.doMock("@agentset/emails", () => ({
     sendEmail: vi.fn(() => Promise.resolve()),
     UpgradeEmail: vi.fn(() => null),
@@ -335,7 +329,7 @@ const loadCheckoutHandler = async (
   }));
   const expireOrganizationCache = vi.fn(() => {
     // the plan is already stored when the cache is expired
-    expect(db.organization.update).toHaveBeenCalled();
+    expect(events.subscribeOrganization).toHaveBeenCalled();
     return Promise.resolve(true);
   });
   vi.doMock("@agentset/api/services/organizations/cache", () => ({
@@ -347,7 +341,7 @@ const loadCheckoutHandler = async (
 
   return {
     checkoutSessionCompleted,
-    db,
+    events,
     log,
     triggerMeterOrgDocuments,
     expireOrganizationCache,
@@ -359,13 +353,14 @@ describe("checkout.session.completed", () => {
     "does nothing on %s when the organization isn't in this database",
     async (region) => {
       vi.spyOn(console, "log").mockImplementation(() => undefined);
-      const { checkoutSessionCompleted, db, triggerMeterOrgDocuments } =
+      const { checkoutSessionCompleted, events, triggerMeterOrgDocuments } =
         await loadCheckoutHandler(region, null);
 
       await expect(
         checkoutSessionCompleted(checkoutEvent() as never),
       ).resolves.toBeUndefined();
-      expect(db.organization.update).not.toHaveBeenCalled();
+      expect(events.organizationExists).toHaveBeenCalledWith("org_1");
+      expect(events.subscribeOrganization).not.toHaveBeenCalled();
       expect(triggerMeterOrgDocuments).not.toHaveBeenCalled();
     },
   );
@@ -377,40 +372,36 @@ describe("checkout.session.completed", () => {
   ])(
     "reports missing items on %s for events tagged %j",
     async (region, metadata) => {
-      const { checkoutSessionCompleted, db, log } = await loadCheckoutHandler(
-        region,
-        { id: "org_1" },
-      );
+      const { checkoutSessionCompleted, events, log } =
+        await loadCheckoutHandler(region, { id: "org_1" });
 
       await checkoutSessionCompleted(
         incompleteCheckoutEvent("client_reference_id", metadata) as never,
       );
 
       expect(log).toHaveBeenCalledExactlyOnceWith(MISSING_ITEMS_ALERT);
-      expect(db.organization.findUnique).not.toHaveBeenCalled();
+      expect(events.organizationExists).not.toHaveBeenCalled();
     },
   );
 
   it.each(["client_reference_id", "customer"] as const)(
     "leaves untagged events without %s to the us deployment on eu",
     async (missing) => {
-      const { checkoutSessionCompleted, db, log } = await loadCheckoutHandler(
-        "eu",
-        { id: "org_1" },
-      );
+      const { checkoutSessionCompleted, events, log } =
+        await loadCheckoutHandler("eu", { id: "org_1" });
 
       await expect(
         checkoutSessionCompleted(incompleteCheckoutEvent(missing) as never),
       ).resolves.toBeUndefined();
       expect(log).not.toHaveBeenCalled();
-      expect(db.organization.findUnique).not.toHaveBeenCalled();
+      expect(events.organizationExists).not.toHaveBeenCalled();
     },
   );
 
   it("keeps the us subscriber alert", async () => {
     const {
       checkoutSessionCompleted,
-      db,
+      events,
       log,
       triggerMeterOrgDocuments,
       expireOrganizationCache,
@@ -418,7 +409,11 @@ describe("checkout.session.completed", () => {
 
     await checkoutSessionCompleted(checkoutEvent() as never);
 
-    expect(db.organization.update).toHaveBeenCalled();
+    expect(events.subscribeOrganization).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org_1",
+      stripeId: "cus_1",
+      plan: { plan: "pro" },
+    });
     expect(expireOrganizationCache).toHaveBeenCalledExactlyOnceWith("org_1");
     expect(triggerMeterOrgDocuments).toHaveBeenCalledWith({
       organizationId: "org_1",
