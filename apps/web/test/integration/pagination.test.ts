@@ -2,8 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createSeeder, seedDate } from "@agentset/test-utils";
 
-import type { LegacyApp } from "../harness/legacy";
-import { loadLegacyApp, readJson, resetState } from "../harness/legacy";
+import type { ApiApp } from "../harness/api";
+import { loadApiApp, readJson, resetState } from "../harness/api";
 
 const KEY = "agentset_paginationkey";
 
@@ -20,7 +20,7 @@ const decode = (cursor: string | null) =>
   cursor && Buffer.from(cursor, "base64").toString("utf8");
 
 describe("cursor pagination", () => {
-  let app: LegacyApp;
+  let app: ApiApp;
 
   const list = async (resource: "ingest-jobs" | "documents", query: string) => {
     const res = await app.fetch({
@@ -40,7 +40,7 @@ describe("cursor pagination", () => {
   };
 
   beforeAll(async () => {
-    app = await loadLegacyApp("us");
+    app = await loadApiApp("us");
   });
   afterAll(() => app.dispose());
 

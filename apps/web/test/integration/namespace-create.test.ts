@@ -3,8 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createSeeder, getTestPool } from "@agentset/test-utils";
 import { engineProviders } from "@agentset/test-utils/fakes";
 
-import type { LegacyApp } from "../harness/legacy";
-import { loadLegacyApp, readJson, resetState } from "../harness/legacy";
+import type { ApiApp } from "../harness/api";
+import { loadApiApp, readJson, resetState } from "../harness/api";
 
 const KEYS = { us: "agentset_nscreateus", eu: "agentset_eu_nscreateeu" };
 
@@ -43,7 +43,7 @@ const namespaceRows = async () =>
 
 for (const region of ["us", "eu"] as const) {
   describe(`namespace create (${region})`, () => {
-    let app: LegacyApp<Awaited<ReturnType<typeof loadServices>>>;
+    let app: ApiApp<Awaited<ReturnType<typeof loadServices>>>;
     const createNamespace = (body: unknown) =>
       app.fetch({
         method: "POST",
@@ -53,7 +53,7 @@ for (const region of ["us", "eu"] as const) {
       });
 
     beforeAll(async () => {
-      app = await loadLegacyApp(region, loadServices);
+      app = await loadApiApp(region, loadServices);
     });
     afterAll(() => app.dispose());
 

@@ -5,6 +5,7 @@
  * Synthetic data only.
  */
 import type { MemberRole } from "@agentset/api-contract";
+import type { Region } from "@agentset/test-utils/region";
 import {
   createSeeder,
   flushWorkerRedis,
@@ -12,7 +13,10 @@ import {
 } from "@agentset/test-utils";
 import { resetFakes, vercelFunctionsFake } from "@agentset/test-utils/fakes";
 
-/** BYO provider credentials: sessions see them masked (S-4). */
+/**
+ * BYO provider credentials: sessions see them masked (S-4). EU offers no
+ * BYO embeddings, so there only the vector store key is seeded.
+ */
 export const PROVIDER_KEY = "sk-authz-provider-key-0001";
 export const VECTOR_STORE_KEY = "tpuf-authz-store-key-0002";
 /** A CRAWL request header value: admins only (S-8). */
@@ -47,16 +51,26 @@ const ROLES: Record<Exclude<UserAlias, "outsider">, MemberRole> = {
   member: "member",
 };
 
-const namespace = (id: string, organizationId: string, status = "ACTIVE") => ({
-  id,
-  organizationId,
-  status,
-  slug: id,
-  embeddingConfig: {
+const EMBEDDING_CONFIG: Record<Region, Record<string, string>> = {
+  us: {
     provider: "OPENAI",
     model: "text-embedding-3-large",
     apiKey: PROVIDER_KEY,
   },
+  eu: { provider: "MANAGED_OPENAI", model: "text-embedding-3-large" },
+};
+
+const namespace = (
+  region: Region,
+  id: string,
+  organizationId: string,
+  status = "ACTIVE",
+) => ({
+  id,
+  organizationId,
+  status,
+  slug: id,
+  embeddingConfig: EMBEDDING_CONFIG[region],
   vectorStoreConfig: {
     provider: "TURBOPUFFER",
     apiKey: VECTOR_STORE_KEY,
@@ -66,8 +80,8 @@ const namespace = (id: string, organizationId: string, status = "ACTIVE") => ({
 
 export type Seeder = ReturnType<typeof createSeeder>;
 
-/** Empty database, Redis and fakes, then the world. */
-export const seedWorld = async () => {
+/** Empty database, Redis and fakes, then the region's world. */
+export const seedWorld = async (region: Region = "us") => {
   await vercelFunctionsFake.drain();
   await truncateAll();
   await flushWorkerRedis();
@@ -93,9 +107,11 @@ export const seedWorld = async () => {
     role: "owner",
   });
 
-  await seed.namespace(namespace(WORLD.namespace, WORLD.org));
-  await seed.namespace(namespace(WORLD.deleting, WORLD.org, "DELETING"));
-  await seed.namespace(namespace(WORLD.otherNamespace, WORLD.otherOrg));
+  await seed.namespace(namespace(region, WORLD.namespace, WORLD.org));
+  await seed.namespace(
+    namespace(region, WORLD.deleting, WORLD.org, "DELETING"),
+  );
+  await seed.namespace(namespace(region, WORLD.otherNamespace, WORLD.otherOrg));
   await seed.ingestJob({
     id: WORLD.crawlJob,
     namespaceId: WORLD.namespace,

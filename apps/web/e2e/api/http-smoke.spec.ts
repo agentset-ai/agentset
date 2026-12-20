@@ -4,9 +4,10 @@
  * both mounts (`/api/v1/*` on the app host, `/v1/*` on the API host).
  * Handler behaviour (bodies, errors, side effects) is pinned by the
  * in-process goldens (test/contract). The same table replays on Start from
- * L3-04/L3-05; expected diffs there are M-16 (405 + Allow) and M-17 (API
- * trailing slash) only, listed in `LEGACY` below. M-1 (JSON 404) shipped
- * with the oRPC catch-all (`/api/v1/[[...rest]]`, L2-05).
+ * L3-04/L3-05; the expected diff there is M-17 (API trailing slash) only,
+ * listed in `LEGACY` below. M-1 (JSON 404) shipped with the oRPC catch-all
+ * (`/api/v1/[[...rest]]`, L2-05); M-16 (405 + Allow) holds on every path
+ * since the catch-all serves them all (L2-06, L2-07).
  */
 import type { Tenant } from "../support/world";
 import { HOSTS } from "../support/config";
@@ -45,10 +46,8 @@ const MOUNTS = [
   { name: "api host /v1", host: HOSTS.api, prefix: "" },
 ] as const;
 
-/** Current Next behaviour that later targets change (by decision id). */
+/** Next behaviour that later targets change (by decision id). */
 const LEGACY = {
-  /** M-16: 405 has an empty body and no Allow header today */
-  unsupportedMethod: { status: 405, body: "", allow: undefined },
   /** M-17: trailing slash → 308 to the slashless path on both mounts */
   trailingSlash: { status: 308 },
 };
@@ -215,9 +214,10 @@ test.describe("public API over HTTP @api", () => {
                   body: "{}",
                 },
               );
-              expect(res.status).toBe(LEGACY.unsupportedMethod.status);
-              expect(res.body).toBe(LEGACY.unsupportedMethod.body);
-              expect(res.headers.allow).toBe(LEGACY.unsupportedMethod.allow);
+              // M-16: 405, empty body, Allow
+              expect(res.status).toBe(405);
+              expect(res.body).toBe("");
+              expect(res.headers.allow).toBe(allowFor(methods));
             });
           }
 

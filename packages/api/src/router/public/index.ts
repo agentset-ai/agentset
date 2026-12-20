@@ -1,8 +1,21 @@
+import { documents } from "./documents";
+import { hosting } from "./hosting";
+import { ingestJobs } from "./ingest-jobs";
+import { namespaces } from "./namespaces";
+import { search } from "./search";
+import { uploads } from "./uploads";
+
 /**
  * The public procedures served over REST (and, from L2-11, RPC), built with
- * `pub` (orpc/base.ts). Empty until the cutover PRs (L2-06, L2-07) move each
- * operation here and delete its legacy route file. While a legacy route file
- * exists, Next routes its path there, so the REST catch-all only answers
- * what legacy doesn't (unknown paths: M-1).
+ * `pub` (orpc/base.ts): all 25 of the contract (L2-06: namespaces + search;
+ * L2-07: the rest). No legacy route file is left, so the REST catch-all
+ * serves every public path.
  */
-export const publicRouter = {};
+export const publicRouter = {
+  namespaces,
+  search,
+  ingestJobs,
+  documents,
+  uploads,
+  hosting,
+};
