@@ -4,17 +4,13 @@ requires-python = ">=3.10"
 
 [[package]]
 name = "agentset"
-version = "0.7.1"
-source = { registry = "https://pypi.org/simple" }
+version = "0.8.0"
+source = { git = "https://github.com/agentset-ai/agentset-python?rev=18dc7c86d231eeec719ca5510e50450fc286da35#18dc7c86d231eeec719ca5510e50450fc286da35" }
 dependencies = [
     { name = "httpcore" },
     { name = "httpx" },
     { name = "jsonpath-python" },
     { name = "pydantic" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/a1/ae/462f1ba5f917cec7490466ede904b4c3189308d4dd24f32301cbbd5d77a7/agentset-0.7.1.tar.gz", hash = "sha256:c1aa6477af3cea3077162f29c2d7c9e42bea6c95e2881dbf12080b1785bda0b7", size = 89445, upload-time = "2026-03-05T02:20:42.569Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/24/21/5caa726a2b1b8a0b0a54df3cca8910fdb9e851cedf1a520b38a425cd57ee/agentset-0.7.1-py3-none-any.whl", hash = "sha256:4dfef6a3eb293e58663086cb1447e5d9126d9421b733f3aca1e41a89fbd65ba2", size = 162719, upload-time = "2026-03-05T02:20:43.999Z" },
 ]
 
 [[package]]
@@ -28,7 +24,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "agentset", specifier = "==0.7.1" },
+    { name = "agentset", git = "https://github.com/agentset-ai/agentset-python?rev=18dc7c86d231eeec719ca5510e50450fc286da35" },
     { name = "pytest", specifier = "==8.4.2" },
 ]
 
