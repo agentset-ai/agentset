@@ -1,5 +1,5 @@
 /**
- * TanStack Start scaffold (L3-04, E2E_TARGET=start only): host rewrite of
+ * TanStack Start scaffold (L3-04): host rewrite of
  * the API mounts, JSON 404s (M-1), the API trailing-slash 308 (M-17), 405 +
  * Allow on hand-written routes (M-16) and the CSRF scope (server functions
  * and `/api/rpc/*`, never the public API). Raw requests with a `Host`
@@ -13,7 +13,6 @@ import { createHash } from "node:crypto";
 
 import { login } from "../support/auth";
 import { HOSTS, region } from "../support/config";
-import { target } from "../support/env";
 import { expect, test } from "../support/fixtures";
 import { bearer, hostRequest, HTML, JSON_ACCEPT } from "../support/http";
 import { WORLD } from "../support/world";
@@ -501,9 +500,7 @@ const CASES: Case[] = [
   },
 ];
 
-test.describe("Start scaffold @start", () => {
-  test.skip(target !== "start", "TanStack Start build only");
-
+test.describe("Start scaffold", () => {
   let cookie = "";
   test.beforeAll(async () => {
     cookie = (

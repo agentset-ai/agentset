@@ -177,7 +177,7 @@ test("members see the hosting but only admins enable or change it, or its domain
   expect(pageErrors).toEqual([]);
 });
 
-test("chat on a custom domain answers with the mock model @hosting @start", async ({
+test("chat on a custom domain answers with the mock model @hosting", async ({
   page,
   pageErrors,
 }) => {
@@ -193,7 +193,7 @@ test("chat on a custom domain answers with the mock model @hosting @start", asyn
   expect(pageErrors).toEqual([]);
 });
 
-test.describe("protected hosting on a custom domain @hosting @start", () => {
+test.describe("protected hosting on a custom domain @hosting", () => {
   const signIn = async (page: Page, email: string) => {
     await page.goto(`http://${HOSTS.protectedDomain}/`);
     await expect(page).toHaveURL(/\/login/);
