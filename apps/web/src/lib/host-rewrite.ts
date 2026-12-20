@@ -4,7 +4,8 @@
  * the browser, so only client-safe imports here.
  * - API host: `/v1/*` → `/api/v1/*` (every path gets the `/api` prefix);
  * - app hosts (`*.vercel.app` too, F-3): `/a/<slug>/*` →
- *   `/_hosting/s.<slug>/*`; the internal `/_hosting` subtree is blocked;
+ *   `/_hosting/s.<slug>/*`; the internal `/_hosting` subtree is blocked
+ *   (a direct 404, in any case or percent-encoding);
  * - any other host is a custom domain: `/*` → `/_hosting/d.<host>/*`.
  * Server routes match the internal path; `request.url` keeps the public one.
  */
@@ -17,6 +18,22 @@ import { API_HOSTNAMES, APP_HOSTNAMES } from "./constants";
 /** Never rewritten, on any host (src/proxy.ts matcher exclusions + Start/Vite internals). */
 const PASSTHROUGH =
   /^\/(?:api\/|_serverFn\/|_proxy\/|assets\/|icons\/|favicon\.ico$|robots\.txt$|sitemap\.xml$|manifest\.webmanifest$|openapi\.json$)/;
+
+/** Percent-decoded pathname, or the pathname itself when malformed. */
+export const decodePathname = (pathname: string) => {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+};
+
+/** Route matching ignores case and runs on the decoded path: so does this. */
+const isHostingSubtree = (pathname: string) =>
+  /^\/_hosting/i.test(decodePathname(pathname));
+
+/** Prefix no route matches: blocked paths are nested under it. */
+const BLOCKED = "/__blocked";
 
 const isAppHost = (host: string) =>
   APP_HOSTNAMES.has(host) || host.endsWith(".vercel.app");
@@ -37,9 +54,11 @@ export const hostRewrite = {
         url.pathname = `/_hosting/s.${pathMode[1]}${pathMode[2] ?? ""}`;
         return url;
       }
-      if (url.pathname.startsWith("/_hosting")) {
-        // the internal subtree is not reachable directly on the app host
-        url.pathname = "/__blocked";
+      if (isHostingSubtree(url.pathname)) {
+        // the internal subtree is not reachable directly on the app host;
+        // output() maps it back, so the router's canonical check does not
+        // redirect to the internal path first
+        url.pathname = `${BLOCKED}${url.pathname}`;
         return url;
       }
       return undefined;
@@ -48,6 +67,11 @@ export const hostRewrite = {
     return url;
   },
   output: ({ url }) => {
+    const blocked = url.pathname.slice(BLOCKED.length);
+    if (url.pathname.startsWith(`${BLOCKED}/`) && isHostingSubtree(blocked)) {
+      url.pathname = blocked;
+      return url;
+    }
     const internal = /^\/_hosting\/([ds])\.([^/]+)(\/.*)?$/.exec(url.pathname);
     if (!internal) return undefined;
     url.pathname =

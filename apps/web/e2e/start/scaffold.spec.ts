@@ -3,17 +3,20 @@
  * the API mounts, JSON 404s (M-1), the API trailing-slash 308 (M-17), 405 +
  * Allow on hand-written routes (M-16) and the CSRF scope (server functions
  * and `/api/rpc/*`, never the public API). Raw requests with a `Host`
- * header. The REST handler serves the public procedures (L2-06, L2-07): a
- * known `/v1` path with an unknown key gets the JSON 401 of the API key
- * check, the other API rows the JSON 404 of unmatched paths. The RPC route
- * lands in L3-05, so allowed RPC requests expect "not 403".
+ * header. The REST handler serves the procedures cut over to oRPC
+ * (test/contract/cutover.json, L2-06/L2-07): a known `/v1` path with an
+ * unknown key gets the JSON 401 of the API key check once its procedure is
+ * on oRPC, else the JSON 404 of unmatched paths. The RPC route lands in
+ * L3-05, so allowed RPC requests expect "not 403".
  */
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { HOSTS, region } from "../support/config";
-import { target } from "../support/env";
+import { target, webRoot } from "../support/env";
 import { expect, test } from "../support/fixtures";
-import { bearer, hostRequest, JSON_ACCEPT } from "../support/http";
+import { bearer, hostRequest, HTML, JSON_ACCEPT } from "../support/http";
 
 const { app, api, apiProd, publicDomain } = HOSTS;
 
@@ -53,6 +56,11 @@ const jsonNotFound: Case["expect"] = (res) => {
   expect(res.json()).toEqual(NOT_FOUND);
 };
 
+/** Procedures the REST handler serves (`"orpc"`) or legacy route files serve. */
+const cutover = JSON.parse(
+  readFileSync(join(webRoot, "test/contract/cutover.json"), "utf8"),
+) as Record<string, "legacy" | "orpc">;
+
 /** An unknown `agentset_` key: EU points it to the US API before any lookup. */
 const invalidApiKey: Case["expect"] = (res) => {
   expect(res.status).toBe(401);
@@ -68,6 +76,12 @@ const invalidApiKey: Case["expect"] = (res) => {
       doc_url: "https://docs.agentset.ai/api-reference/errors#unauthorized",
     },
   });
+};
+
+/** A direct 404, no redirect to an internal path first. */
+const pageNotFound: Case["expect"] = (res) => {
+  expect(res.status).toBe(404);
+  expect(res.headers.location).toBeUndefined();
 };
 
 const forbidden: Case["expect"] = (res) => {
@@ -107,7 +121,7 @@ const CASES: Case[] = [
     host: api,
     path: "/v1/namespace/ns_1/search?x=1",
     ...post(bearer("agentset_e2e_unknown_key")),
-    expect: invalidApiKey,
+    expect: cutover.search === "orpc" ? invalidApiKey : jsonNotFound,
   },
   {
     id: "API1",
@@ -298,7 +312,7 @@ const CASES: Case[] = [
     expect: methodNotAllowed,
   },
 
-  // BLK: the internal hosting subtree is not reachable on the API host
+  // BLK: the internal hosting subtree is not reachable directly
   {
     id: "BLK",
     desc: "api host /_hosting/*",
@@ -307,6 +321,16 @@ const CASES: Case[] = [
     headers: JSON_ACCEPT,
     expect: jsonNotFound,
   },
+  ...["/_hosting/x", "/_HOSTING/x", "/%5Fhosting/x", "/_hosting"].map(
+    (path): Case => ({
+      id: "BLK",
+      desc: "app host internal hosting path: direct 404",
+      host: app,
+      path,
+      headers: HTML,
+      expect: pageNotFound,
+    }),
+  ),
 
   // CSRF (R:SS §8): server functions and /api/rpc/* on every host
   {
