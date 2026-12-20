@@ -162,7 +162,7 @@ describe("REST boundary", () => {
     });
   });
 
-  it("masks the provider key for API keys, keeping the key (S-4)", async () => {
+  it("returns namespace configs in display form", async () => {
     const response = await b.handleRest(
       new Request(urlFor("api", NS), { headers: PRO }),
     );
