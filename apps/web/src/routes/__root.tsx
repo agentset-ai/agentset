@@ -2,6 +2,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { constructHead } from "@/lib/seo";
+import { NotFound } from "@/lib/start/not-found";
 import { Providers } from "@/lib/start/providers";
 import {
   createRootRouteWithContext,
@@ -46,6 +47,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     },
     shellComponent: RootDocument,
     component: Outlet,
+    // the 404 of every path no route matches (bar a hosting's own) and of
+    // the navigation adapter's notFound(), as Next's app/not-found.tsx: the
+    // page alone, never inside a layout such as the dashboard's
+    notFoundComponent: NotFound,
   },
 );
 

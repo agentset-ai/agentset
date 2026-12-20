@@ -202,9 +202,10 @@ describe("navigation adapter (tanstack)", () => {
     });
   });
 
-  it("throws the router's redirect and not-found", async () => {
+  it("throws the router's redirect, and the root's not-found", async () => {
     const { nav } = await load("https://docs.acme.com", "/");
-    const { isRedirect, isNotFound } = await import("@tanstack/react-router");
+    const { isRedirect, isNotFound, rootRouteId } =
+      await import("@tanstack/react-router");
 
     let thrown: unknown;
     try {
@@ -220,5 +221,7 @@ describe("navigation adapter (tanstack)", () => {
       thrown = error;
     }
     expect(isNotFound(thrown)).toBe(true);
+    // Next's only not-found page is the root's (app/not-found.tsx)
+    expect(thrown).toMatchObject({ routeId: rootRouteId });
   });
 });
