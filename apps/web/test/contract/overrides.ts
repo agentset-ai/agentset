@@ -156,6 +156,67 @@ const storesUnderDefaultModel =
     };
   };
 
+// S-4 (L2-09, PO Q3): API keys get BYO provider credentials masked, as
+// sessions do: `apiKey` in a namespace's embeddingConfig/vectorStoreConfig
+// becomes "••••" + its last 4 characters ("••••" alone under 12
+// characters); the key stays, so SDK models still parse.
+const maskedKey = (key: string) =>
+  key.length >= 12 ? `••••${key.slice(-4)}` : "••••";
+const masksProviderKeys = (golden: Recording): Recording => {
+  const mask = (namespace: Record<string, unknown>) => {
+    for (const column of ["embeddingConfig", "vectorStoreConfig"]) {
+      const config = namespace[column] as { apiKey?: unknown } | null;
+      if (typeof config?.apiKey === "string") {
+        namespace[column] = { ...config, apiKey: maskedKey(config.apiKey) };
+      }
+    }
+  };
+  const { data } = golden.response.body as {
+    data: Record<string, unknown> | Record<string, unknown>[];
+  };
+  for (const namespace of Array.isArray(data) ? data : [data]) mask(namespace);
+  return golden;
+};
+
+/** Cases whose namespace output carries a provider apiKey (US creates drop configs, B-6). */
+const S4_CASES: Record<Region, Record<string, string[]>> = {
+  us: {
+    listNamespaces: ["ok", "remaining-counts-down", "tenant-64-chars"],
+    getNamespace: ["own-store-config"],
+    deleteNamespace: ["prefixed-id"],
+  },
+  eu: {
+    listNamespaces: [
+      "ok",
+      "free-org",
+      "remaining-counts-down",
+      "tenant-64-chars",
+    ],
+    getNamespace: ["ok", "cache-hit", "own-store-config", "prefixed-id"],
+    createNamespace: [
+      "own-turbopuffer",
+      "own-pinecone",
+      "form-content-type",
+      "slug-normalized",
+      "unknown-keys-stripped",
+    ],
+    updateNamespace: [
+      "rename",
+      "empty-object",
+      "slug-normalized",
+      "after-cached-read",
+    ],
+    updateNamespacePut: ["rename", "empty-object"],
+    deleteNamespace: [
+      "ok",
+      "after-cached-read",
+      "junk-body-ignored",
+      "sdk-options-body-ignored",
+      "prefixed-id",
+    ],
+  },
+};
+
 /** deleteNamespace cases that reach the delete, and the GET golden of their namespace. */
 const B1_NAMESPACE_CASES = {
   ok: "ok",
@@ -225,4 +286,14 @@ export const overrides: Override[] = [
     decision: "B-11",
     patch: storesUnderDefaultModel(region),
   })),
+  // last: masks the bodies the B-4 and B-1 overrides above produce
+  ...Object.entries(S4_CASES).flatMap(([region, ops]) =>
+    Object.entries(ops).flatMap(([op, names]) =>
+      names.map((name) => ({
+        case: `${region}/${op}/${name}`,
+        decision: "S-4",
+        patch: masksProviderKeys,
+      })),
+    ),
+  ),
 ];

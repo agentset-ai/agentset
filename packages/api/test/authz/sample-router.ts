@@ -88,7 +88,7 @@ export const loadSampleModules = async () => {
               },
               orderBy: { id: "asc" },
             });
-            return namespaces.map((n) => toNamespaceOutput(n, context));
+            return namespaces.map((n) => toNamespaceOutput(n));
           }),
           get: pub.namespaces.get.handler(({ context }) => {
             const namespace = context.namespace!;
@@ -98,14 +98,14 @@ export const loadSampleModules = async () => {
                   id: prefixId(namespace.id, "ns_"),
                   organizationId: prefixId(namespace.organizationId, "org_"),
                 }
-              : toNamespaceOutput(namespace, context);
+              : toNamespaceOutput(namespace);
           }),
           delete: pub.namespaces.delete.handler(async ({ context }) => {
             const namespace = await db.namespace.update({
               where: { id: context.namespace!.id },
               data: { status: "DELETING" },
             });
-            return toNamespaceOutput(namespace, context);
+            return toNamespaceOutput(namespace);
           }),
         },
         ingestJobs: {
