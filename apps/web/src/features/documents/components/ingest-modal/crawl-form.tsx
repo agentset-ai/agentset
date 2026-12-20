@@ -19,7 +19,7 @@ import { Textarea } from "@agentset/ui/textarea";
 import { configSchema } from "@agentset/validation";
 
 import type { BaseIngestFormProps } from "./shared";
-import { useIngest } from "../../hooks/use-ingest";
+import { useIngest } from "../../hooks";
 import IngestConfig from "./config";
 import { DynamicArrayField, extractConfig } from "./shared";
 
@@ -41,7 +41,7 @@ const schema = z
   .extend(configSchema.shape);
 
 export default function CrawlForm({ onSuccess }: BaseIngestFormProps) {
-  const { mutateAsync, isPending, namespace } = useIngest({
+  const { ingest, isPending, namespace } = useIngest({
     type: "CRAWL",
     onSuccess,
   });
@@ -62,7 +62,7 @@ export default function CrawlForm({ onSuccess }: BaseIngestFormProps) {
     const excludePaths = data.excludePaths?.filter(Boolean);
     const hasHeaders = data.headers && Object.keys(data.headers).length > 0;
 
-    await mutateAsync({
+    await ingest({
       namespaceId: namespace.id,
       name: data.name,
       payload: {

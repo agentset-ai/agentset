@@ -7,7 +7,7 @@ import { DataTable } from "@agentset/ui/data-table";
 interface PaginatedTableProps<T> {
   columns: ColumnDef<T>[];
   data?: {
-    records: T[];
+    data: T[];
     pagination: {
       hasMore?: boolean;
       nextCursor?: string | null;
@@ -39,7 +39,7 @@ export function PaginatedTable<T>({
       <div className={cn("w-full", isDialog && "min-h-[450px]")}>
         <DataTable
           columns={columns}
-          data={data?.records}
+          data={data?.data}
           isLoading={isLoading}
           meta={meta}
           emptyMessage={emptyMessage}

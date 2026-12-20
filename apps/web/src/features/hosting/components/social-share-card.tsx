@@ -4,7 +4,7 @@ import { ImageIcon } from "lucide-react";
 
 import { canLoadImage } from "@agentset/utils";
 
-import type { HostingFormValues } from "../hooks/use-hosting-form";
+import type { HostingFormValues } from "../form";
 
 interface SocialShareCardProps {
   form: UseFormReturn<HostingFormValues>;

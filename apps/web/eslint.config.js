@@ -55,9 +55,8 @@ const apiClients = {
     "Call the API through the feature's hooks (src/features/<feature>/hooks.ts).",
 };
 
-// Components of the dashboard features still on tRPC (L2-13: documents,
-// uploads, hosting, domains; L2-14: billing, webhooks). Each of those PRs
-// moves its calls into hooks and drops its files from this list.
+// Components of the dashboard features still on tRPC (L2-14: billing,
+// webhooks). That PR moves their calls into hooks and drops this list.
 const LEGACY_API_CALLERS = [
   "src/components/webhooks/add-edit-webhook-form.tsx",
   "src/components/webhooks/send-test-webhook-modal.tsx",
@@ -67,14 +66,6 @@ const LEGACY_API_CALLERS = [
   "src/features/billing/components/payment-methods/index.tsx",
   "src/features/billing/components/upgrade/upgrade-button.tsx",
   "src/features/billing/components/usage/subscription-menu.tsx",
-  "src/features/documents/components/actions.tsx",
-  "src/features/documents/components/chunks-drawer.tsx",
-  "src/features/documents/components/config-modal.tsx",
-  "src/features/documents/components/document-actions.tsx",
-  "src/features/documents/components/ingest-modal/index.tsx",
-  "src/features/hosting/components/domain-card/index.tsx",
-  "src/features/hosting/components/empty-state.tsx",
-  "src/features/hosting/components/hosting-page.tsx",
   "src/features/webhooks/components/edit-webhook-page.tsx",
 ];
 

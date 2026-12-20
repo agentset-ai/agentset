@@ -1,29 +1,25 @@
 "use client";
 
-import { useNamespace } from "@/hooks/use-namespace";
-import { useTRPC } from "@/trpc/react";
-import { useQuery } from "@tanstack/react-query";
-
 import { Skeleton } from "@agentset/ui/skeleton";
 
+import { useHosting } from "../hooks";
 import { EmptyState } from "./empty-state";
 import { HostingLayout } from "./hosting-layout";
 
 export default function HostingPageClient() {
-  const namespace = useNamespace();
-  const trpc = useTRPC();
-  const { data, isLoading } = useQuery(
-    trpc.hosting.get.queryOptions({
-      namespaceId: namespace.id,
-    }),
-  );
+  const { data, isLoading, isNotFound, error } = useHosting();
 
   if (isLoading) {
     return <LoadingSkeleton />;
   }
 
-  if (!data) {
+  // not enabled yet (RT-C14)
+  if (isNotFound) {
     return <EmptyState />;
+  }
+
+  if (!data) {
+    return <p className="text-sm text-destructive">{error?.message}</p>;
   }
 
   return <HostingLayout data={data} />;

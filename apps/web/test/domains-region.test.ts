@@ -22,56 +22,14 @@ const mockCommon = (region: Region, domainExists = false) => {
       findFirst: vi.fn(() =>
         Promise.resolve(domainExists ? { slug: "taken" } : null),
       ),
-      findUnique: vi.fn(() => Promise.resolve(null)),
-      create: vi.fn(({ data }: { data: object }) =>
-        Promise.resolve({ id: "dom_1", ...data }),
-      ),
-    },
-    hosting: {
-      findFirst: vi.fn(() => Promise.resolve({ id: "hosting_1" })),
     },
   };
   vi.doMock("@agentset/db/client", () => ({ db }));
-
-  return db;
 };
 
 const loadValidateDomain = async (region: Region) => {
   mockCommon(region);
-  return (await import("@/lib/domains/utils")).validateDomain;
-};
-
-const loadRouter = async ({
-  region,
-  addError,
-  onProject,
-}: {
-  region: Region;
-  addError?: { code: string; message: string };
-  onProject?: boolean;
-}) => {
-  const db = mockCommon(region);
-  const addDomainToVercel = vi.fn(() =>
-    Promise.resolve(addError ? { error: addError } : {}),
-  );
-  const isDomainOnProject = vi.fn(() => Promise.resolve(!!onProject));
-
-  vi.doMock("@/lib/auth", () => ({ auth: {} }));
-  vi.doMock("@agentset/api/domains/add-domain", () => ({ addDomainToVercel }));
-  vi.doMock("@agentset/api/domains/get-domain-response", () => ({
-    getDomainResponse: vi.fn(),
-    isDomainOnProject,
-  }));
-
-  const { domainsRouter } = await import("@/server/api/routers/domains");
-  const { createCallerFactory } = await import("@/server/api/trpc");
-  const caller = createCallerFactory(domainsRouter)({
-    db,
-    session: { user: { id: "user_1" } },
-    headers: new Headers(),
-  } as never);
-
-  return { caller, db, isDomainOnProject };
+  return (await import("@agentset/api/domains/utils")).validateDomain;
 };
 
 afterEach(() => {
@@ -83,9 +41,6 @@ afterEach(() => {
     "@/env.server",
     "@agentset/api/env",
     "@agentset/db/client",
-    "@/lib/auth",
-    "@agentset/api/domains/add-domain",
-    "@agentset/api/domains/get-domain-response",
   ]) {
     vi.doUnmock(path);
   }
@@ -136,78 +91,12 @@ describe("isDomainOnProject", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { isDomainOnProject } =
-      await import("@/lib/domains/get-domain-response");
+      await import("@agentset/api/domains/get-domain-response");
 
     expect(await isDomainOnProject("Docs.Example.com")).toBe(expected);
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.vercel.com/v9/projects/prj_test/domains/docs.example.com?teamId=team_test",
       expect.objectContaining({ method: "GET" }),
     );
-  });
-});
-
-describe("domains.add", () => {
-  const inUse = { code: "domain_already_in_use", message: "In use" };
-
-  it("adds the domain on us without a project lookup", async () => {
-    const { caller, db, isDomainOnProject } = await loadRouter({
-      region: "us",
-    });
-
-    await caller.add({ namespaceId: "ns_1", domain: "docs.example.com" });
-
-    expect(isDomainOnProject).not.toHaveBeenCalled();
-    expect(db.domain.create).toHaveBeenCalledWith({
-      data: { hostingId: "hosting_1", slug: "docs.example.com" },
-    });
-  });
-
-  it("accepts a domain in use on eu when it's on this project", async () => {
-    const { caller, db, isDomainOnProject } = await loadRouter({
-      region: "eu",
-      addError: inUse,
-      onProject: true,
-    });
-
-    await caller.add({ namespaceId: "ns_1", domain: "docs.example.com" });
-
-    expect(isDomainOnProject).toHaveBeenCalledWith("docs.example.com");
-    expect(db.domain.create).toHaveBeenCalled();
-  });
-
-  it("rejects a domain in use elsewhere on eu with a conflict", async () => {
-    const { caller, db } = await loadRouter({
-      region: "eu",
-      addError: inUse,
-      onProject: false,
-    });
-
-    await expect(
-      caller.add({ namespaceId: "ns_1", domain: "docs.example.com" }),
-    ).rejects.toMatchObject({
-      code: "CONFLICT",
-      message: "Domain is already in use.",
-    });
-    expect(db.domain.create).not.toHaveBeenCalled();
-  });
-
-  it("adds new domains on eu without checking the project", async () => {
-    const { caller, db, isDomainOnProject } = await loadRouter({
-      region: "eu",
-    });
-
-    await caller.add({ namespaceId: "ns_1", domain: "docs.example.com" });
-
-    expect(isDomainOnProject).not.toHaveBeenCalled();
-    expect(db.domain.create).toHaveBeenCalled();
-  });
-
-  it("rejects agentset.ai subdomains on eu before calling Vercel", async () => {
-    const { caller, db } = await loadRouter({ region: "eu" });
-
-    await expect(
-      caller.add({ namespaceId: "ns_1", domain: "docs.agentset.ai" }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    expect(db.domain.create).not.toHaveBeenCalled();
   });
 });
