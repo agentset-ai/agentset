@@ -296,8 +296,6 @@ jobs:
 
       - name: Install
         if: steps.commit.outputs.current == 'true'
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci # dummy, for prisma generate
         run: bun install --frozen-lockfile
 
       # env vars stay managed in each Trigger.dev project (no sync extension)

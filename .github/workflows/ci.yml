@@ -27,8 +27,6 @@ jobs:
     permissions:
       contents: read
     env:
-      # prisma generate runs on install and needs a URL; nothing connects to it
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       # the env modules validate on import unless this is "1"; only the static
       # and unit jobs skip (e2e builds validate, like Vercel builds)
       SKIP_ENV_VALIDATION: "1"
@@ -68,7 +66,7 @@ jobs:
           bun scripts/lint-ratchet.ts "$base"
 
       # trigger build: bundles the tasks like deploy, no Trigger.dev
-      # credentials or API; fails on Prisma in the bundle (L4-06)
+      # credentials or API; fails when pg is bundled instead of external
       - name: Jobs bundle
         if: ${{ !cancelled() }}
         working-directory: packages/jobs
@@ -99,7 +97,6 @@ jobs:
     permissions:
       contents: read
     env:
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       SKIP_ENV_VALIDATION: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -149,7 +146,6 @@ jobs:
       matrix:
         tz: [UTC, Africa/Cairo]
     env:
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       AGENTSET_TEST_SLOT: a
       TZ: ${{ matrix.tz }}
     steps:
@@ -173,7 +169,6 @@ jobs:
     permissions:
       contents: read
     env:
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       AGENTSET_TEST_SLOT: a
       TZ: UTC
     steps:
@@ -198,7 +193,6 @@ jobs:
     permissions:
       contents: read
     env:
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       AGENTSET_TEST_SLOT: a
       TZ: UTC
     steps:
@@ -216,8 +210,9 @@ jobs:
 
   # G-db (packages/db/scripts/check.ts): drizzle-kit check, nothing left to
   # generate, Drizzle migrations from zero, schema fingerprint equal to the
-  # Prisma-built database, baseline rehearsal. Scratch databases on the
-  # harness Postgres; the runner's psql reads the catalog.
+  # committed packages/db/test/schema.fingerprint, baseline rehearsal.
+  # Scratch databases on the harness Postgres; the runner's psql reads the
+  # catalog.
   db:
     name: db
     runs-on: ubuntu-latest
@@ -225,7 +220,6 @@ jobs:
     permissions:
       contents: read
     env:
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       AGENTSET_TEST_SLOT: a
       TZ: UTC
     steps:
@@ -251,7 +245,6 @@ jobs:
     permissions:
       contents: read
     env:
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       AGENTSET_TEST_SLOT: a
       TZ: UTC
     steps:
@@ -309,8 +302,6 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-    env:
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -379,9 +370,6 @@ jobs:
         region: [us, eu]
     env:
       E2E: "1"
-      # prisma generate runs on install and needs a URL; the e2e servers get
-      # their own (apps/web/e2e/support/env.ts)
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       # harness slot a: PG 25132, Redis 26179, SRH 27180 (tooling/test-utils)
       AGENTSET_TEST_SLOT: a
       E2E_PORT: "3100"
@@ -435,7 +423,6 @@ jobs:
       contents: read
     env:
       E2E: "1"
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       AGENTSET_TEST_SLOT: a
       E2E_PORT: "3100"
       E2E_REGION: us
@@ -468,14 +455,12 @@ jobs:
         working-directory: apps/web
         run: bunx playwright test --project sdk
 
-  # PRs touching packages/db/prisma/** or packages/db/drizzle/**:
-  #   - packages/db/prisma/migrations is frozen (GR13, L4-02 until L4-10):
-  #     schema changes are Drizzle migrations, mirrored in prisma/schema;
+  # PRs touching packages/db/drizzle/**:
   #   - the Drizzle baseline is recorded in production: never edited;
   #   - squawk on added/changed Drizzle migration SQL (.squawk.toml);
   #   - require the `migration` label: such PRs ship with the migration-first
   #     hold (docs/ops/migrations.md).
-  # Passes when nothing under those paths changed.
+  # Passes when nothing under that path changed.
   migration-lint:
     name: migration-lint
     if: github.event_name == 'pull_request'
@@ -495,23 +480,16 @@ jobs:
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
           # --no-renames: a moved folder shows as deleted + added
-          changes() { git diff --name-only --no-renames "$@" HEAD^1 HEAD -- packages/db/prisma packages/db/drizzle; }
+          changes() { git diff --name-only --no-renames "$@" HEAD^1 HEAD -- packages/db/drizzle; }
           mapfile -t changed < <(changes)
           if [ "${#changed[@]}" -eq 0 ]; then
-            echo "No changes under packages/db/prisma or packages/db/drizzle"
+            echo "No changes under packages/db/drizzle"
             exit 0
           fi
-          echo "Schema/migration changes:"
+          echo "Migration changes:"
           printf '  %s\n' "${changed[@]}"
 
           status=0
-          mapfile -t frozen < <(printf '%s\n' "${changed[@]}" | grep '^packages/db/prisma/migrations/' || true)
-          if [ "${#frozen[@]}" -gt 0 ]; then
-            echo "::error::packages/db/prisma/migrations is frozen (GR13): write a Drizzle migration and mirror it in prisma/schema (docs/ops/migrations.md)"
-            printf '  %s\n' "${frozen[@]}"
-            status=1
-          fi
-
           baseline='^packages/db/drizzle/[0-9]{14}_baseline/'
           mapfile -t rewritten < <(changes --diff-filter=DMT | grep -E "$baseline" || true)
           if [ "${#rewritten[@]}" -gt 0 ]; then
@@ -527,7 +505,7 @@ jobs:
           fi
 
           if ! jq -e 'any(. == "migration")' <<<"$LABELS" >/dev/null; then
-            echo "::error::Schema/migration change: add the 'migration' label and release with the migration-first hold (docs/ops/migrations.md)"
+            echo "::error::Migration change: add the 'migration' label and release with the migration-first hold (docs/ops/migrations.md)"
             status=1
           fi
           exit "$status"
