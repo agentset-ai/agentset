@@ -12,7 +12,8 @@
     "./ssl": "./src/ssl.ts",
     "./timezone": "./src/timezone.ts",
     "./drizzle": "./src/drizzle/client.ts",
-    "./drizzle-trigger": "./src/drizzle/trigger.ts"
+    "./drizzle-trigger": "./src/drizzle/trigger.ts",
+    "./script-guard": "./scripts/guard.ts"
   },
   "scripts": {
     "postinstall": "bun run db:generate",

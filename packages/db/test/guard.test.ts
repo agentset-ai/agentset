@@ -91,6 +91,15 @@ describe("clientConfig", () => {
     expect(() => clientConfig("local", url)).toThrow(message);
   });
 
+  it.each<[Target, string | undefined, string]>([
+    ["local", undefined, "DATABASE_URL is required"],
+    ["local", EU, "local: DATABASE_URL must point to a loopback host"],
+    ["eu", US, "eu: DATABASE_URL does not point to an EU region host"],
+    ["us", `${US}?sslmode=disable`, "DATABASE_URL must not have query"],
+  ])("names the variable the script reads (%s %s)", (target, url, message) => {
+    expect(() => clientConfig(target, url, "DATABASE_URL")).toThrow(message);
+  });
+
   it.each([
     LOCAL,
     "postgres://ci:ci@localhost:5432/agentset",

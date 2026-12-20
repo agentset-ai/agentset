@@ -5,6 +5,6 @@
     "jsx": "preserve",
     "module": "esnext"
   },
-  "include": ["src", "test"],
+  "include": ["src", "scripts", "test"],
   "exclude": ["node_modules"]
 }
