@@ -4,7 +4,7 @@ import {
   createStart,
 } from "@tanstack/react-start";
 
-import { logUnhandledError } from "./lib/start/errors";
+import { logUnhandledError, sanitizeServerFnError } from "./lib/start/errors";
 import { needsCsrfCheck, trailingSlashRedirect } from "./lib/start/request";
 
 /**
@@ -43,7 +43,22 @@ const hostMiddleware = createMiddleware({ type: "request" }).server(
   },
 );
 
+/**
+ * Every server function, called from the browser or by SSR for a route:
+ * an error it throws reaches the browser as a bare 500 error, logged here
+ * (src/lib/start/errors.ts).
+ */
+const serverFnErrorMiddleware = createMiddleware({ type: "function" }).server(
+  async ({ next }) => {
+    try {
+      return await next();
+    } catch (error) {
+      throw sanitizeServerFnError(error);
+    }
+  },
+);
+
 export const startInstance = createStart(() => ({
   requestMiddleware: [errorLogMiddleware, csrfMiddleware, hostMiddleware],
-  functionMiddleware: [],
+  functionMiddleware: [serverFnErrorMiddleware],
 }));

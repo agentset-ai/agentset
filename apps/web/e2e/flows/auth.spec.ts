@@ -1,6 +1,6 @@
 /** Magic-link sign-in on the app host. */
 import { HOSTS } from "../support/config";
-import { expect, test } from "../support/fixtures";
+import { expect, settle, test } from "../support/fixtures";
 import { magicLink } from "../support/mail";
 
 test("magic link signs an existing member into their org @auth", async ({
@@ -9,6 +9,8 @@ test("magic link signs an existing member into their org @auth", async ({
   pageErrors,
 }) => {
   await page.goto("/login");
+  // hydrated: a submit before that sends the form as a page load
+  await settle(page);
   await page.getByLabel("Email").fill(tenant.user.email);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
@@ -32,6 +34,8 @@ test("a used magic link does not sign in again @auth", async ({
   tenant,
 }) => {
   await page.goto("/login");
+  // hydrated: a submit before that sends the form as a page load
+  await settle(page);
   await page.getByLabel("Email").fill(tenant.user.email);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
