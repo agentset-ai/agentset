@@ -123,6 +123,7 @@
       "dependencies": {
         "@agentset/api-contract": "workspace:*",
         "@agentset/db": "workspace:*",
+        "@agentset/demo": "workspace:*",
         "@agentset/emails": "workspace:*",
         "@agentset/engine": "workspace:*",
         "@agentset/jobs": "workspace:*",

@@ -40,6 +40,26 @@ export const getMembership = async ({
 };
 
 /**
+ * The organization of `slug` with the user's role there, or null when the
+ * user is not a member (or no organization has the slug).
+ */
+export const getMembershipBySlug = async ({
+  slug,
+  userId,
+}: {
+  slug: string;
+  userId: string;
+}) => {
+  const member = await db.member.findFirst({
+    where: { userId, organization: { slug } },
+    select: { role: true, organization: { select: organizationSelect } },
+  });
+  return member
+    ? { organization: member.organization, role: toMemberRole(member.role) }
+    : null;
+};
+
+/**
  * An ACTIVE namespace of an organization the user is a member of, with the
  * user's role there; null otherwise (missing, other org, not ACTIVE).
  */

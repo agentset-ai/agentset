@@ -1,3 +1,4 @@
+import type { ProcedureScope } from "@agentset/api-contract";
 import { normalizeId } from "@agentset/utils";
 
 import type { AuthContext, BaseContext, ScopeContext } from "../context";
@@ -5,16 +6,34 @@ import { AgentsetApiError } from "../../errors";
 import { getCachedNamespace } from "../../services/namespaces/cache";
 import {
   getMembership,
+  getMembershipBySlug,
   getNamespaceForMember,
 } from "../../services/organizations/membership";
 import { mw, scopeOf } from "./meta";
 
+const organizationNotFound = () =>
+  new AgentsetApiError({
+    code: "not_found",
+    message: "Organization not found",
+  });
+
+const missingOrganization = () =>
+  new AgentsetApiError({
+    code: "bad_request",
+    message: "Missing organization",
+  });
+
 const resolveScope = async (
   { principal, reqHeaders }: BaseContext & AuthContext,
-  namespaceScoped: boolean,
+  scope: ProcedureScope,
   input: unknown,
 ): Promise<ScopeContext> => {
-  if (namespaceScoped) {
+  if (scope === "user") {
+    // fail closed: user procedures are built with `internalUser`
+    throw new Error("user-scoped procedure behind the scope middleware");
+  }
+
+  if (scope === "namespace") {
     const raw = (input as { namespaceId?: unknown } | undefined)?.namespaceId;
     const namespaceId = normalizeId(typeof raw === "string" ? raw : "", "ns_");
     if (!namespaceId) {
@@ -56,6 +75,21 @@ const resolveScope = async (
     return found;
   }
 
+  if (scope === "organizationSlug") {
+    // internal procedures only, which serve sessions only
+    if (principal.kind !== "session") {
+      throw new Error("organizationSlug scope without a session");
+    }
+    const slug = (input as { orgSlug?: unknown } | undefined)?.orgSlug;
+    if (typeof slug !== "string" || !slug) throw missingOrganization();
+    const membership = await getMembershipBySlug({
+      slug,
+      userId: principal.user.id,
+    });
+    if (!membership) throw organizationNotFound();
+    return { ...membership, namespace: undefined };
+  }
+
   if (principal.kind === "apiKey") {
     return {
       namespace: undefined,
@@ -66,22 +100,12 @@ const resolveScope = async (
 
   const header = reqHeaders?.get("x-organization-id");
   const organizationId = header ? normalizeId(header, "org_") : "";
-  if (!organizationId) {
-    throw new AgentsetApiError({
-      code: "bad_request",
-      message: "Missing organization",
-    });
-  }
+  if (!organizationId) throw missingOrganization();
   const membership = await getMembership({
     organizationId,
     userId: principal.user.id,
   });
-  if (!membership) {
-    throw new AgentsetApiError({
-      code: "not_found",
-      message: "Organization not found",
-    });
-  }
+  if (!membership) throw organizationNotFound();
   return { ...membership, namespace: undefined };
 };
 
@@ -93,15 +117,12 @@ const resolveScope = async (
  *   → 401 (legacy).
  * - Session: the namespace's organization when the user is a member, else
  *   404 `not_found`. Organization-level procedures take the organization
- *   from `x-organization-id`: missing → 400, not a member → 404.
+ *   from `x-organization-id`, `organizationSlug` ones from `orgSlug` in
+ *   their input: missing → 400, not a member → 404.
  */
 export const namespaceMiddleware = mw<AuthContext>().middleware(
   async ({ context, next, procedure }, input) => {
-    const scope = await resolveScope(
-      context,
-      scopeOf(procedure) === "namespace",
-      input,
-    );
+    const scope = await resolveScope(context, scopeOf(procedure), input);
     context.requestLog.organization = scope.organization;
     context.requestLog.namespaceId = scope.namespace?.id;
     return next({ context: scope });

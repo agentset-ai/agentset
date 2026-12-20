@@ -63,14 +63,17 @@ export interface ContractMeta {
   minRole?: MemberRole;
   /**
    * What a procedure without a REST route acts on (default `organization`):
-   * `namespace` takes `namespaceId` from its input. REST procedures act on a
-   * namespace when their path has `{namespaceId}`. Never inferred from the
-   * input. Not in the spec.
+   * `namespace` takes `namespaceId` from its input; `organizationSlug` the
+   * organization of `orgSlug` in its input (dashboard pages addressed by
+   * slug); `user` only the signed-in user (no organization). REST
+   * procedures act on a namespace when their path has `{namespaceId}`.
+   * Never inferred from the input. Not in the spec.
    */
   scope?: ProcedureScope;
 }
 
-export type ProcedureScope = "namespace" | "organization";
+export type ProcedureScope =
+  "namespace" | "organization" | "organizationSlug" | "user";
 
 export const pub = oc.$meta<ContractMeta>({});
 

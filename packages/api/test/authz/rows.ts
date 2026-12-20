@@ -4,13 +4,13 @@
  * without a row, a row without a procedure, and a row whose minRole or
  * scope differs from the procedure's.
  *
- * P1–P8 (L2-06), P9–P25 (L2-07).
+ * P1–P8 (L2-06), P9–P25 (L2-07), I1–I13 (L2-12).
  */
 import { s3Fake } from "@agentset/test-utils/fakes";
 
 import type { Rows } from "./matrix";
 import type { Seeder } from "./world";
-import { VECTOR_STORE_KEY, WORLD } from "./world";
+import { DEFAULT_API_KEY, VECTOR_STORE_KEY, WORLD } from "./world";
 
 const namespaceInput = ({ namespaceId }: { namespaceId: string }) => ({
   namespaceId,
@@ -53,6 +53,27 @@ const seedDocument = async (seed: Seeder) => {
 
 const seedHosting = (seed: Seeder) =>
   seed.hosting({ namespaceId: WORLD.namespace, title: "Authz hosting" });
+
+/** The organization's default key, which only admins may read (S-6). */
+const seedDefaultApiKey = (seed: Seeder) =>
+  seed.organizationApiKey({
+    organizationId: WORLD.org,
+    key: DEFAULT_API_KEY,
+    label: "Default API Key",
+  });
+
+const DELETED_API_KEY = "authzkeydel";
+
+const seedDeletableApiKey = (seed: Seeder) =>
+  seed.organizationApiKey({
+    id: DELETED_API_KEY,
+    organizationId: WORLD.org,
+    key: "agentset_authzkeydel0006",
+  });
+
+const orgSlugInput = ({ organizationSlug }: { organizationSlug: string }) => ({
+  orgSlug: organizationSlug,
+});
 
 const UPLOAD = {
   fileName: "authz.md",
@@ -231,5 +252,85 @@ export const rows: Rows = {
     minRole: "admin",
     input: namespaceInput,
     seed: seedHosting,
+  },
+  // I1: the user's own organizations; any signed-in user
+  "internal.organizations.list": { scope: "user", minRole: "member" },
+  // I2
+  "internal.organizations.getBySlug": {
+    scope: "organizationSlug",
+    minRole: "member",
+    input: orgSlugInput,
+  },
+  // I3
+  "internal.organizations.members": {
+    scope: "organization",
+    minRole: "member",
+  },
+  // I4
+  "internal.organizations.delete": {
+    scope: "organization",
+    minRole: "admin",
+  },
+  // I5: masked configs (S-4)
+  "internal.namespaces.listForOrg": {
+    scope: "organization",
+    minRole: "member",
+  },
+  // I6: masked configs (S-4)
+  "internal.namespaces.getBySlug": {
+    scope: "organizationSlug",
+    minRole: "member",
+    input: (ids) => ({ ...orgSlugInput(ids), slug: WORLD.namespace }),
+  },
+  // I7
+  "internal.namespaces.onboardingStatus": {
+    scope: "namespace",
+    minRole: "member",
+    input: namespaceInput,
+  },
+  // I8 (members only, S-5)
+  "internal.namespaces.checkSlug": {
+    scope: "organization",
+    minRole: "member",
+    input: () => ({ slug: WORLD.namespace }),
+  },
+  // I9: no demo templates on EU
+  "internal.namespaces.createDemo": {
+    scope: "organization",
+    minRole: "admin",
+    input: () => ({ templateId: "academic-research" }),
+    unavailableIn: {
+      eu: {
+        code: "bad_request",
+        status: 400,
+        message: "Sample namespaces aren't available in this region",
+      },
+    },
+  },
+  // I10: never the key itself
+  "internal.apiKeys.list": {
+    scope: "organization",
+    minRole: "admin",
+    seed: seedDefaultApiKey,
+  },
+  // I11: the raw default key for admins, null for members (S-6)
+  "internal.apiKeys.getDefault": {
+    scope: "organization",
+    minRole: "member",
+    seed: seedDefaultApiKey,
+    revealsToAdmins: ["apiKey"],
+  },
+  // I12
+  "internal.apiKeys.create": {
+    scope: "organization",
+    minRole: "admin",
+    input: () => ({ label: "Authz key", scope: "all" }),
+  },
+  // I13
+  "internal.apiKeys.delete": {
+    scope: "organization",
+    minRole: "admin",
+    input: () => ({ id: DELETED_API_KEY }),
+    seed: seedDeletableApiKey,
   },
 };

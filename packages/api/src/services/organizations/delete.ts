@@ -3,6 +3,7 @@ import { db } from "@agentset/db/client";
 import { triggerDeleteOrganization } from "@agentset/jobs";
 import { cancelSubscription } from "@agentset/stripe";
 
+import { AgentsetApiError } from "../../errors";
 import { expireOrganizationCache } from "./cache";
 
 export async function deleteOrganization({
@@ -52,4 +53,29 @@ export async function deleteOrganization({
   await triggerDeleteOrganization({
     organizationId,
   });
+}
+
+/** The dashboard's delete: once (400 while a deletion runs). */
+export async function startOrganizationDeletion({
+  organizationId,
+}: {
+  organizationId: string;
+}) {
+  const org = await db.organization.findUnique({
+    where: { id: organizationId },
+    select: { status: true },
+  });
+  if (!org) {
+    throw new AgentsetApiError({
+      code: "not_found",
+      message: "Organization not found",
+    });
+  }
+  if (org.status === OrganizationStatus.DELETING) {
+    throw new AgentsetApiError({
+      code: "bad_request",
+      message: "Organization is already being deleted",
+    });
+  }
+  await deleteOrganization({ organizationId });
 }
