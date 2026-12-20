@@ -1,9 +1,11 @@
 /**
  * Organization flows: create an org, switch orgs, see the team, delete the
  * org, manage API keys (admins only) and read the default key (admins only).
+ * The default key shows on a namespace page: on Start from L3-09.
  */
 import { eventually, fakes } from "../fakes/client";
 import { API_KEY_PREFIX, HOSTS } from "../support/config";
+import { target } from "../support/env";
 import { expect, test } from "../support/fixtures";
 import { bearer, hostRequest, JSON_ACCEPT } from "../support/http";
 import {
@@ -193,11 +195,22 @@ test("an admin deletes the organization @org", async ({
   expect(runs).toHaveLength(1);
 });
 
-test("members see neither API keys nor the default key @org", async ({
+test("members get no API keys page @org", async ({ page, tenant, loginAs }) => {
+  const member = await addTenantUser(tenant.organizationId, "member");
+  await loginAs(member.id, { activeOrganizationId: tenant.organizationId });
+
+  await page.goto(`/${tenant.organizationSlug}/settings/api-keys`);
+  await expect(
+    page.getByText("You are not authorized to view this page"),
+  ).toBeVisible();
+});
+
+test("only admins read the default key in the API examples @org", async ({
   page,
   tenant,
   loginAs,
 }) => {
+  test.skip(target === "start", "namespace pages on Start: L3-09");
   const defaultKey = await createApiKey(getPool(), {
     organizationId: tenant.organizationId,
     label: "Default API Key",
@@ -228,10 +241,5 @@ test("members see neither API keys nor the default key @org", async ({
   await expect(dialog).not.toContainText(defaultKey);
   await expect(
     dialog.getByRole("link", { name: "Create API Key" }),
-  ).toBeVisible();
-
-  await page.goto(`/${tenant.organizationSlug}/settings/api-keys`);
-  await expect(
-    page.getByText("You are not authorized to view this page"),
   ).toBeVisible();
 });

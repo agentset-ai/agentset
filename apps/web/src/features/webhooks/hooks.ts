@@ -1,8 +1,11 @@
 "use client";
 
-import type { orpcClient } from "@/lib/orpc";
+import type { orpcClient, ORPCUtils } from "@/lib/orpc";
 import type { InferClientOutputs } from "@orpc/client";
+import type { QueryClient } from "@tanstack/react-query";
 import type { z } from "zod/v4";
+// route loaders run outside React, without useORPC()
+import { orpc as loaderOrpc } from "@/lib/orpc";
 import { useORPC } from "@/lib/orpc-provider";
 import { organizationInputQuery, organizationQuery } from "@/lib/orpc-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,39 +31,81 @@ interface Callbacks<T = unknown> {
   onError: (error: { message: string }) => void;
 }
 
+const webhooksOptions = (orpc: ORPCUtils, organizationId: string) => {
+  const list = orpc.internal.webhooks.list;
+  return list.queryOptions({
+    ...organizationQuery(list, organizationId),
+    enabled: !!organizationId,
+    staleTime: 60000, // 1 minute
+  });
+};
+
 /** The organization's webhooks, newest first. */
 export function useWebhooks(organizationId: string) {
   const orpc = useORPC();
-  const list = orpc.internal.webhooks.list;
   const { data, isLoading, error } = useQuery(
-    list.queryOptions({
-      ...organizationQuery(list, organizationId),
-      enabled: !!organizationId,
-      staleTime: 60000, // 1 minute
-    }),
+    webhooksOptions(orpc, organizationId),
   );
   return { webhooks: data, isLoading, error };
 }
 
+/** Route loaders: starts `useWebhooks()`'s query. */
+export const prefetchWebhooks = (
+  queryClient: QueryClient,
+  organizationId: string,
+) => queryClient.prefetchQuery(webhooksOptions(loaderOrpc, organizationId));
+
+const webhookOptions = (
+  orpc: ORPCUtils,
+  organizationId: string,
+  webhookId: string,
+) => {
+  const get = orpc.internal.webhooks.get;
+  return get.queryOptions(
+    organizationInputQuery(get, organizationId, { webhookId }),
+  );
+};
+
 export function useWebhook(organizationId: string, webhookId: string) {
   const orpc = useORPC();
-  const get = orpc.internal.webhooks.get;
-  return useQuery(
-    get.queryOptions(
-      organizationInputQuery(get, organizationId, { webhookId }),
-    ),
-  );
+  return useQuery(webhookOptions(orpc, organizationId, webhookId));
 }
+
+/** Route loaders: starts `useWebhook()`'s query. */
+export const prefetchWebhook = (
+  queryClient: QueryClient,
+  organizationId: string,
+  webhookId: string,
+) =>
+  queryClient.prefetchQuery(
+    webhookOptions(loaderOrpc, organizationId, webhookId),
+  );
+
+const webhookEventsOptions = (
+  orpc: ORPCUtils,
+  organizationId: string,
+  webhookId: string,
+) => {
+  const events = orpc.internal.webhooks.events;
+  return events.queryOptions(
+    organizationInputQuery(events, organizationId, { webhookId }),
+  );
+};
 
 export function useWebhookEvents(organizationId: string, webhookId: string) {
   const orpc = useORPC();
-  const events = orpc.internal.webhooks.events;
-  return useQuery(
-    events.queryOptions(
-      organizationInputQuery(events, organizationId, { webhookId }),
-    ),
-  );
+  return useQuery(webhookEventsOptions(orpc, organizationId, webhookId));
 }
+
+/** Route loaders: starts `useWebhookEvents()`'s query. */
+export const prefetchWebhookEvents = (
+  queryClient: QueryClient,
+  organizationId: string,
+  webhookId: string,
+) =>
+  queryClient.prefetchQuery(
+    webhookEventsOptions(loaderOrpc, organizationId, webhookId),
+  );
 
 /** The namespaces a webhook can be limited to (ACTIVE, by name). */
 export function useWebhookNamespaces(organizationId: string) {

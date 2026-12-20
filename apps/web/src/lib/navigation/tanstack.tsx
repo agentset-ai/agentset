@@ -9,6 +9,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { useMemo } from "react";
 import {
+  rootRouteId,
   Link as RouterLink,
   notFound as routerNotFound,
   redirect as routerRedirect,
@@ -163,7 +164,12 @@ export const redirect = (href: string): never => {
   throw routerRedirect({ href });
 };
 
+/**
+ * The app's 404 page, as Next's only not-found boundary (app/not-found.tsx):
+ * the root's, whichever route renders the caller. Without a route id the
+ * caller's route would take it, and it has no not-found page of its own.
+ */
 export const notFound = (): never => {
   // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router catches its own not-found
-  throw routerNotFound();
+  throw routerNotFound({ routeId: rootRouteId });
 };
