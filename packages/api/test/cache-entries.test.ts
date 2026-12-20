@@ -40,16 +40,18 @@ const NAMESPACE = {
 const load = async () => {
   vi.resetModules();
   const redis = createFakeRedis();
-  const db = {
-    organizationApiKey: {
-      findUnique: vi.fn(({ where }: { where: { key: string } }) =>
-        Promise.resolve(where.key === API_KEY ? API_KEY_INFO : null),
-      ),
-    },
-  };
   // Drizzle RQB: findFirst resolves undefined when nothing matches
   const drizzleDb = {
     query: {
+      organizationApiKey: {
+        findFirst: vi.fn<
+          (args: {
+            where: { key: string };
+          }) => Promise<typeof API_KEY_INFO | undefined>
+        >(({ where }) =>
+          Promise.resolve(where.key === API_KEY ? API_KEY_INFO : undefined),
+        ),
+      },
       namespace: {
         findFirst: vi.fn<() => Promise<typeof NAMESPACE | undefined>>(() =>
           Promise.resolve(NAMESPACE),
@@ -58,14 +60,21 @@ const load = async () => {
     },
   };
   vi.doMock("../src/redis", () => ({ redis }));
-  vi.doMock("@agentset/db/client", () => ({ db, drizzleDb }));
+  vi.doMock("@agentset/db/client", () => ({ drizzleDb }));
   vi.doMock("@agentset/db", () => ({
     NamespaceStatus: { ACTIVE: "ACTIVE", DELETING: "DELETING" },
   }));
   const apiKey = await import("../src/api-key");
   const namespaces = await import("../src/services/namespaces/cache");
   const organizations = await import("../src/services/organizations/cache");
-  return { redis, db, drizzleDb, ...apiKey, ...namespaces, ...organizations };
+  return {
+    redis,
+    db: drizzleDb.query,
+    drizzleDb,
+    ...apiKey,
+    ...namespaces,
+    ...organizations,
+  };
 };
 
 afterEach(() => {
@@ -82,7 +91,7 @@ describe("API key info (K1)", () => {
     expect(await getApiKeyInfo(API_KEY)).toEqual(API_KEY_INFO);
     expect(await getApiKeyInfo(API_KEY)).toEqual(API_KEY_INFO);
 
-    expect(db.organizationApiKey.findUnique).toHaveBeenCalledTimes(1);
+    expect(db.organizationApiKey.findFirst).toHaveBeenCalledTimes(1);
     const [entry] = redis.keys().filter((key) => key.startsWith("apiKey:"));
     expect(entry).toMatch(/^apiKey:[0-9a-f]{64}$/);
     expect(redis.raw("tag:org:org_1")).toEqual([entry]);
@@ -95,7 +104,7 @@ describe("API key info (K1)", () => {
     expect(await getApiKeyInfo("agentset_unknown")).toBeNull();
     expect(await getApiKeyInfo("agentset_unknown")).toBeNull();
 
-    expect(db.organizationApiKey.findUnique).toHaveBeenCalledTimes(2);
+    expect(db.organizationApiKey.findFirst).toHaveBeenCalledTimes(2);
     expect(redis.keys()).toEqual([]);
   });
 
@@ -103,7 +112,7 @@ describe("API key info (K1)", () => {
     const { getApiKeyInfo, expireApiKeys, db } = await load();
     await getApiKeyInfo(API_KEY);
 
-    db.organizationApiKey.findUnique.mockResolvedValue(null);
+    db.organizationApiKey.findFirst.mockResolvedValue(undefined);
     expect(await expireApiKeys([API_KEY])).toBe(true);
 
     expect(await getApiKeyInfo(API_KEY)).toBeNull();
@@ -117,7 +126,7 @@ describe("API key info (K1)", () => {
       ...API_KEY_INFO,
       organization: { ...API_KEY_INFO.organization, apiRatelimit: 6000 },
     };
-    db.organizationApiKey.findUnique.mockResolvedValue(upgraded);
+    db.organizationApiKey.findFirst.mockResolvedValue(upgraded);
     await expireOrganizationCache("org_1");
 
     expect(await getApiKeyInfo(API_KEY)).toEqual(upgraded);

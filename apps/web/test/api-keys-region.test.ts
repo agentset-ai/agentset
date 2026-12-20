@@ -36,12 +36,13 @@ describe("API key prefix", () => {
   ])("creates %s keys with the region prefix", async (region, prefix) => {
     vi.resetModules();
     vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-    const create = vi.fn(({ data }: { data: { key: string } }) =>
-      Promise.resolve({ id: "key_1", ...data }),
-    );
-    vi.doMock("@agentset/db/client", () => ({
-      db: { organizationApiKey: { create } },
-    }));
+    // drizzleDb.insert(table).values(row).returning()
+    const insert = () => ({
+      values: (row: { key: string }) => ({
+        returning: () => Promise.resolve([{ id: "key_1", ...row }]),
+      }),
+    });
+    vi.doMock("@agentset/db/client", () => ({ drizzleDb: { insert } }));
 
     const { createApiKey } =
       await import("@agentset/api/services/api-key/create");
