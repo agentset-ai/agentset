@@ -43,8 +43,6 @@ export default defineConfig(async () => {
         },
       ],
     },
-    // postcss.config.js is Next's Tailwind; Vite uses @tailwindcss/vite
-    css: { postcss: { plugins: [] } },
     server: { port: Number(env.PORT ?? 3000) },
     plugins: [
       tailwindcss(),

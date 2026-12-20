@@ -38,7 +38,7 @@ const integration = {
  * integration needs the slot's services, see tooling/test-utils/README.md.
  */
 export default defineConfig({
-  // tsconfig sets jsx: preserve for Next; tests need JSX compiled
+  // JSX with the automatic runtime, as the app build
   oxc: { jsx: { runtime: "automatic" } },
   resolve: { alias },
   test: {

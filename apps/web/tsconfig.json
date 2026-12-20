@@ -2,26 +2,15 @@
   "extends": "@agentset/tsconfig/base.json",
   "compilerOptions": {
     "lib": ["ES2022", "dom", "dom.iterable"],
-    "jsx": "preserve",
+    "jsx": "react-jsx",
+    "module": "esnext",
+    "types": ["node", "vite/client"],
+    // the generated route tree imports ./router.tsx and ./start.ts
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./src/*"]
-    },
-    "plugins": [{ "name": "next" }],
-    "module": "esnext"
+    }
   },
-  "include": [".", "@agentset/db/types"],
-  "exclude": [
-    "node_modules",
-    // TanStack Start: tsconfig.start.json
-    "vite.config.ts",
-    "src/start.ts",
-    "src/server.ts",
-    "src/router.tsx",
-    "src/client.tsx",
-    "src/routeTree.gen.ts",
-    "src/routes",
-    "src/lib/start",
-    "test",
-    "e2e/start"
-  ]
+  "include": ["."],
+  "exclude": ["node_modules", ".output", ".nitro", ".tanstack", ".vercel"]
 }
