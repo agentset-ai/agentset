@@ -143,7 +143,9 @@ and decides the connection rules (`scripts/guard.ts`):
   TLS.
 - `self-host` (`migrate.ts` and `baseline.ts` only, behind `bun db:deploy`
   and `bun db:baseline`): any host, the URL as given (query parameters
-  included), TLS as the URL asks. Never for the Agentset regions.
+  included), TLS as the URL asks. A Supabase host is the exception: TLS
+  verified against the Supabase root CA, no query parameters, and the same
+  `pg_stat_ssl` check as `us`/`eu`. Never for the Agentset regions.
 - `us`, `eu`, `local`: a `postgresql://` URL with no query parameters, since
   pg applies them over the TLS config and the host (`?sslmode=`, `?host=`).
 - Every target: never port 6543 (the transaction pooler drops the session's

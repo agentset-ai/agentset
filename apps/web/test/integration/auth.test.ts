@@ -660,6 +660,27 @@ for (const region of ["us", "eu"] as const) {
           ]),
         ).toEqual([{ status: "accepted" }]);
       });
+
+      it("leave deletion to the app", async () => {
+        const cookie = await signIn(appHost);
+        const user = (await userByEmail(EMAIL))!;
+        const { organizationId } = (await membershipsOf(user.id))[0]!;
+
+        const res = await call(appHost, "/organization/delete", {
+          method: "POST",
+          cookie,
+          body: { organizationId },
+        });
+        expect(res.status).toBe(404);
+        expect(await res.json()).toMatchObject({
+          code: "ORGANIZATION_DELETION_DISABLED",
+        });
+        expect(
+          await query(`SELECT id FROM organization WHERE id = $1`, [
+            organizationId,
+          ]),
+        ).toEqual([{ id: organizationId }]);
+      });
     });
 
     describe("the admin plugin", () => {

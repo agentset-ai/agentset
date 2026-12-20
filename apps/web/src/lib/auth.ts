@@ -118,6 +118,8 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
       sessionHost({ host: params ? new URL(params.baseUrl).host : null }),
       admin(),
       organization({
+        // organizations are deleted through the app (organizations.delete)
+        disableOrganizationDeletion: true,
         organizationHooks: {
           async afterCreateOrganization(data) {
             // create default api key

@@ -12,7 +12,7 @@
  * need the region's session pooler URL (port 5432) and get TLS verified
  * against the Supabase CA, checked on the live connection; local (harness,
  * db:check) is loopback only; self-host is your own database, TLS as its
- * URL says.
+ * URL says (a Supabase host gets the Supabase CA, checked like us/eu).
  *
  * Before anything runs, the same checks as status.ts (scripts/history.ts):
  * no history problems, the baseline never runs on us/eu (production records
@@ -47,7 +47,7 @@ const client = new pg.Client(config);
 try {
   const dir = migrationsDir(target, process.argv.slice(3));
   await client.connect();
-  await assertTls(target, client);
+  await assertTls(target, client, config);
   await client.query("SET lock_timeout = '10s'");
   await client.query("SET statement_timeout = '15min'");
 

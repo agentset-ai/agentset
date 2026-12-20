@@ -52,7 +52,7 @@ const tmp = mkdtempSync(join(tmpdir(), "drizzle-baseline-"));
 
 try {
   await client.connect();
-  await assertTls(target, client);
+  await assertTls(target, client, config);
   await client.query("SET lock_timeout = '10s'");
   await client.query("SET statement_timeout = '60s'");
 
