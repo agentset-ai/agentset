@@ -37,6 +37,19 @@ export const restrictEnvAccess = tseslint.config(
   },
 );
 
+/**
+ * Imports no package may use. A config that sets its own
+ * `@typescript-eslint/no-restricted-imports` spreads these into its patterns.
+ */
+export const bannedImportPatterns = [
+  {
+    // L2-15 replaced tRPC with oRPC
+    group: ["@trpc/*"],
+    message:
+      "tRPC is gone: add an oRPC procedure (packages/api/src/router) and call it through the feature's hooks.",
+  },
+];
+
 export default tseslint.config(
   // Ignore files not tracked by VCS and any config files
   includeIgnoreFile(path.join(import.meta.dirname, "../../.gitignore")),
@@ -76,6 +89,10 @@ export default tseslint.config(
       "@typescript-eslint/restrict-template-expressions": "off",
       "@typescript-eslint/no-unsafe-assignment": "off",
       "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        { patterns: bannedImportPatterns },
+      ],
     },
   },
   {
