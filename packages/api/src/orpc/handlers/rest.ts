@@ -110,22 +110,11 @@ export const createRestHandler = (
   const handler = new OpenAPIHandler<BaseContext>(router, options);
   const routes = restRoutes(router);
 
-  const handleRest = async (request: Request): Promise<Response> => {
-    if (request.method === "HEAD") {
-      const response = await handleRest(
-        new Request(request.url, {
-          method: "GET",
-          headers: request.headers,
-          signal: request.signal,
-        }),
-      );
-      return new Response(null, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-      });
-    }
-
+  /** `tracked` is the client's request (a HEAD runs as GET, logs HEAD). */
+  const dispatch = async (
+    request: Request,
+    tracked: Request,
+  ): Promise<Response> => {
     const { pathname } = new URL(request.url);
     const prefix = pathname.startsWith("/api/") ? "/api" : undefined;
     const context: BaseContext = {
@@ -141,7 +130,7 @@ export const createRestHandler = (
       context,
     });
     if (matched) {
-      trackApiRequest(request, response, context.requestLog);
+      trackApiRequest(tracked, response, context.requestLog);
       return response;
     }
 
@@ -156,6 +145,24 @@ export const createRestHandler = (
       });
     }
     return notFoundResponse();
+  };
+
+  const handleRest = async (request: Request): Promise<Response> => {
+    if (request.method !== "HEAD") return dispatch(request, request);
+
+    const response = await dispatch(
+      new Request(request.url, {
+        method: "GET",
+        headers: request.headers,
+        signal: request.signal,
+      }),
+      request,
+    );
+    return new Response(null, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
   };
 
   return handleRest;
