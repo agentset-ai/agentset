@@ -98,6 +98,8 @@ Checks `/api/health` (healthy, function in the right region via
 `x-vercel-id`), `/openapi.json` equal to `openapi/<region>.json` (skipped until
 that file exists), `/v1/namespace` and `/api/v1/namespace` without a key → 401
 error envelope with `Content-Type: application/json`, and the app login page.
+`--no-login` skips the login page (the Start build has no pages yet);
+`--function-region <id>` also requires the health check to run in that region.
 
 ## TanStack Start preview
 
