@@ -795,7 +795,7 @@ describe.each(FRAMEWORKS)("auth instances for hosts (%s)", (framework) => {
       lib.auth,
       lib.makeAuth({ baseUrl: `https://${HOSTING_HOST}`, isHosting: true }),
     ]) {
-      const ids = (auth.options.plugins ?? []).map((plugin) => plugin.id);
+      const ids = auth.options.plugins.map((plugin) => plugin.id);
       expect(ids[0]).toBe("session-host");
       expect(ids.at(-1)).toBe(
         framework === "next" ? "next-cookies" : "tanstack-start-cookies",
