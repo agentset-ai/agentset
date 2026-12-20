@@ -11,7 +11,7 @@ let posthogPromise: Promise<PostHog> | undefined;
 
 // posthog-js is only loaded in regions with product analytics. All callers
 // share one promise, so calls run in order (init first, from the client
-// entry: instrumentation-client on Next, src/client.tsx on Start).
+// the client entry, src/client.tsx).
 export const loadPosthog = () => {
   if (!REGION_FEATURES.productAnalytics) return;
 

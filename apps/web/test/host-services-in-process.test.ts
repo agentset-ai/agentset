@@ -1,8 +1,12 @@
 /**
  * Start page loads resolve hostings, sessions, hosting access and the
  * default organization in process (test/helpers/start-visit.ts). They never
- * call back into the app over HTTP.
+ * call back into the app over HTTP, and the internal routes the Next proxy
+ * once fetched (`/api/middleware/*`) are gone.
  */
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mockWebEnv } from "./helpers/env";
@@ -157,5 +161,27 @@ describe.each(REGIONS)("page loads on %s", (region, appHost, env) => {
     // the visitor's cookies are what the lookup reads
     const [headers] = loadSessionForHost.mock.calls[0]!;
     expect(headers.get("cookie")).toBe(COOKIE);
+  });
+});
+
+describe("internal middleware routes", () => {
+  const roots = ["../src", "../../../packages/api/src"].map((dir) =>
+    fileURLToPath(new URL(dir, import.meta.url)),
+  );
+  const sources = (root: string) =>
+    readdirSync(root, { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.tsx?$/.test(file))
+      .map((file) => path.join(root, file));
+
+  it("are gone, with their shared secret", () => {
+    const callers = roots
+      .flatMap(sources)
+      .filter((file) =>
+        /\/api\/middleware|middleware-secret|INTERNAL_MIDDLEWARE_SECRET|internal-api|isInternalMiddlewareRequest|export const findHosting\b/.test(
+          readFileSync(file, "utf8"),
+        ),
+      );
+
+    expect(callers).toEqual([]);
   });
 });

@@ -9,7 +9,7 @@
     "plugins": [{ "name": "next" }],
     "module": "esnext"
   },
-  "include": [".", ".next/types/**/*.ts", "@agentset/db/types"],
+  "include": [".", "@agentset/db/types"],
   "exclude": [
     "node_modules",
     // TanStack Start: tsconfig.start.json

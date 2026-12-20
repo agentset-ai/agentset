@@ -8,8 +8,8 @@ import { orpc } from "./orpc";
 const ORPCContext = createContext<ORPCUtils | null>(null);
 
 /**
- * The oRPC query utils for the tree, on its QueryClient
- * (src/app/providers.tsx). Dashboard hooks reach them with `useORPC()`;
+ * The oRPC query utils for the tree, on its QueryClient (the router
+ * context, src/router.tsx). Dashboard hooks reach them with `useORPC()`;
  * tests and SSR can pass their own.
  */
 export function ORPCProvider({

@@ -60,7 +60,7 @@ const LOCAL_IMAGE_PROTOCOLS = ["blob:", "data:"];
 /**
  * Whether the dashboard may load an image from `src`. On EU only local
  * (same-origin, blob: or data:) images and images on the assets host
- * (NEXT_PUBLIC_ASSETS_HOSTNAME, set from ASSETS_S3_URL in next.config.ts)
+ * (NEXT_PUBLIC_ASSETS_HOSTNAME, set from ASSETS_S3_URL by the build)
  * load. On US any non-empty `src` does.
  */
 export const canLoadImage = (src: string | null | undefined): src is string => {

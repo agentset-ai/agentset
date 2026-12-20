@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "turbo run build",
-    "ci:static": "bun run fmt:check && bun run typegen && bun run routes:check && bun run lockfile:floors && bun run lint && bun run lint:ws && bun run lint:ast && bun run typecheck",
+    "ci:static": "bun run fmt:check && bun run routes:check && bun run lockfile:floors && bun run lint && bun run lint:ws && bun run lint:ast && bun run typecheck",
     "clean": "git clean -xdf node_modules",
     "clean:workspaces": "turbo run clean",
     "db:check": "cd packages/db && bun run db:check",
@@ -39,7 +39,6 @@
     "test:integration": "cd apps/web && bun run test:integration && cd ../../packages/db && bun run test:integration && cd ../api && bun run test:integration",
     "test:services": "docker compose -f tooling/test-utils/compose.yml up -d --wait",
     "typecheck": "turbo run typecheck",
-    "typegen": "cd apps/web && bun run typegen:ci",
     "ui-add": "turbo run ui-add"
   },
   "devDependencies": {

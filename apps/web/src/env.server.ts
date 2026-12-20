@@ -15,7 +15,7 @@ import { env as clientEnv } from "./env.client";
 
 /**
  * Server-only (no clientPrefix: every read throws in the browser). Validated
- * on import, by `next build` too (next.config.ts), unless
+ * on import, by the build too (vite.config.ts), unless
  * SKIP_ENV_VALIDATION=1.
  */
 const skipValidation = process.env.SKIP_ENV_VALIDATION === "1";
@@ -32,16 +32,6 @@ export const env = createEnv({
 
     BETTER_AUTH_SECRET: z.string(),
     BETTER_AUTH_URL: z.url(),
-
-    // compat only: the /api/middleware/* routes the previous deployment's
-    // proxy calls; optional, deleted with those routes in the follow-up
-    INTERNAL_MIDDLEWARE_SECRET: z
-      .string()
-      .min(32)
-      .refine((value) => value !== process.env.BETTER_AUTH_SECRET, {
-        message: "must differ from BETTER_AUTH_SECRET",
-      })
-      .optional(),
 
     GITHUB_CLIENT_ID: z.string(),
     GITHUB_CLIENT_SECRET: z.string(),
@@ -61,7 +51,6 @@ export const env = createEnv({
 
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
-    INTERNAL_MIDDLEWARE_SECRET: process.env.INTERNAL_MIDDLEWARE_SECRET,
 
     GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID,
     GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET,

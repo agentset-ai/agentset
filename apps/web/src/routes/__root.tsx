@@ -21,9 +21,8 @@ import appCss from "@/styles/globals.css?url";
 const HOSTING_PAGES: string = "/_hosting/$site/_default";
 
 /**
- * Document shell, with the body and providers of src/app/layout.tsx. The
- * head: what Next adds by itself (charset, viewport, the manifest link of
- * app/manifest.ts), then `constructMetadata()`'s defaults, which a route's
+ * Document shell: body and providers. The head: charset, viewport, the
+ * manifest link, then `constructHead()`'s defaults, which a route's
  * `head()` replaces tag by tag (src/lib/seo.ts).
  */
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
