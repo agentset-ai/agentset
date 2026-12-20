@@ -21,7 +21,7 @@
 ## Changing the public API
 
 1. Change the schemas, then `bun run openapi:gen` and commit `openapi/`.
-2. A breaking change needs a decision id and a docs changelog entry, and an `err-ignore` entry wired up in `.oasdiff.yaml` (see the comment there).
+2. A breaking change needs a decision id, a docs changelog entry and one line per change in `.oasdiff-err-ignore.txt` (format in `.oasdiff.yaml`). `oasdiff breaking origin/main:openapi/us.json openapi/us.json` from the repo root lists the changes not accepted yet (same for `eu`).
 
 `scripts/openapi-hash.sh` prints a key-order independent hash, to compare a served `/openapi.json` with `openapi/<region>.json`.
 

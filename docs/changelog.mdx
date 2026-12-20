@@ -29,6 +29,14 @@ rss: true
 - After `DELETE /v1/namespace/{namespaceId}`, the next API request to that namespace answers `401` instead of being served for up to 5 more minutes
 - Requests to an unknown `/v1/*` endpoint answer a JSON `not_found` error instead of an HTML page
 - An unsupported method on any `/v1/*` endpoint answers `405` with an `Allow` header listing the supported methods
+
+### OpenAPI spec
+
+The OpenAPI spec served at `/openapi.json` now matches the responses the API sends. The next Python SDK release is generated from it; the TypeScript SDK needs no update.
+
+- The 4 `DELETE` endpoints (namespace, hosting, document, ingest job) are documented with `200` and the deleted resource, the response they send, instead of `204`. Python SDK 0.7.x accepts only `204`, so its `delete()` methods raise an unexpected-response error until that release
+- The `403` and `409` error responses also list the `exceeded_limit` and `invite_pending` codes, so generated clients accept them. The API does not return either code today: plan and quota limits still answer `429` with `rate_limit_exceeded`
+- Search results document `score` as optional, since keyword search can return results without one, and add the `rerankScore` that reranked results carry. Python SDK 0.7.x requires a `score`, so keyword searches without one raise a response validation error until that release
 </Update>
 
 <Update label="July 2, 2026">
