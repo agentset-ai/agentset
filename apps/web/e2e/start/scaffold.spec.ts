@@ -12,7 +12,7 @@ import { createHash } from "node:crypto";
 import { HOSTS } from "../support/config";
 import { target } from "../support/env";
 import { expect, test } from "../support/fixtures";
-import { bearer, hostRequest, JSON_ACCEPT } from "../support/http";
+import { bearer, hostRequest, HTML, JSON_ACCEPT } from "../support/http";
 
 const { app, api, apiProd, publicDomain } = HOSTS;
 
@@ -50,6 +50,12 @@ const jsonNotFound: Case["expect"] = (res) => {
   expect(res.status).toBe(404);
   expect(res.headers["content-type"]).toBe("application/json");
   expect(res.json()).toEqual(NOT_FOUND);
+};
+
+/** A direct 404, no redirect to an internal path first. */
+const pageNotFound: Case["expect"] = (res) => {
+  expect(res.status).toBe(404);
+  expect(res.headers.location).toBeUndefined();
 };
 
 const forbidden: Case["expect"] = (res) => {
@@ -280,7 +286,7 @@ const CASES: Case[] = [
     expect: methodNotAllowed,
   },
 
-  // BLK: the internal hosting subtree is not reachable on the API host
+  // BLK: the internal hosting subtree is not reachable directly
   {
     id: "BLK",
     desc: "api host /_hosting/*",
@@ -289,6 +295,16 @@ const CASES: Case[] = [
     headers: JSON_ACCEPT,
     expect: jsonNotFound,
   },
+  ...["/_hosting/x", "/_HOSTING/x", "/%5Fhosting/x", "/_hosting"].map(
+    (path): Case => ({
+      id: "BLK",
+      desc: "app host internal hosting path: direct 404",
+      host: app,
+      path,
+      headers: HTML,
+      expect: pageNotFound,
+    }),
+  ),
 
   // CSRF (R:SS §8): server functions and /api/rpc/* on every host
   {

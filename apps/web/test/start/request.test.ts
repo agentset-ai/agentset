@@ -73,8 +73,15 @@ describe("hostRewrite.input", () => {
     [APP, "/a/acme", "/_hosting/s.acme"],
     [APP, "/a/acme/search?q=1", "/_hosting/s.acme/search?q=1"],
     ["agentset-git-x.vercel.app", "/a/acme", "/_hosting/s.acme"],
-    [APP, "/_hosting/d.other.com", "/__blocked"],
-    [APP, "/_hosting", "/__blocked"],
+    // the internal hosting subtree: nested under a path no route matches
+    [APP, "/_hosting/d.other.com", "/__blocked/_hosting/d.other.com"],
+    [APP, "/_hosting", "/__blocked/_hosting"],
+    [APP, "/_hostingfoo", "/__blocked/_hostingfoo"],
+    [APP, "/_HOSTING/s.acme", "/__blocked/_HOSTING/s.acme"],
+    [APP, "/_Hosting/x?q=1", "/__blocked/_Hosting/x?q=1"],
+    [APP, "/%5Fhosting/x", "/__blocked/%5Fhosting/x"],
+    [APP, "/%5fHOSTING/x", "/__blocked/%5fHOSTING/x"],
+    [APP, "/__blocked/x", undefined],
     // custom domains
     [CUSTOM, "/", `/_hosting/d.${CUSTOM}`],
     [CUSTOM, "/search", `/_hosting/d.${CUSTOM}/search`],
@@ -93,10 +100,28 @@ describe("hostRewrite.output", () => {
     [CUSTOM, `/_hosting/d.${CUSTOM}/search`, "/search"],
     [APP, "/acme", undefined],
     [API, "/api/v1/x", undefined],
+    // blocked paths map back to the public path (no canonical redirect)
+    [APP, "/__blocked/_hosting/d.other.com", "/_hosting/d.other.com"],
+    [APP, "/__blocked/_HOSTING/x?q=1", "/_HOSTING/x?q=1"],
+    [APP, "/__blocked/%5Fhosting/x", "/%5Fhosting/x"],
+    [APP, "/__blocked/x", undefined],
+    [APP, "/__blocked", undefined],
   ])("%s %s → %s", (host, path, expected) => {
     expect(output(host, path)).toBe(expected);
   });
 });
+
+it.each(["/_hosting/x", "/_HOSTING/s.acme/", "/%5Fhosting/x", "/_hosting"])(
+  "app host %s: input and output round-trip",
+  (path) => {
+    const url = new URL(`https://${APP}${path}`);
+    const internal = mod.hostRewrite.input({ url: new URL(url) });
+    expect(internal?.pathname.startsWith("/__blocked/")).toBe(true);
+    expect(mod.hostRewrite.output({ url: new URL(internal!) })?.href).toBe(
+      url.href,
+    );
+  },
+);
 
 describe("internalPathname", () => {
   it("is the rewritten path, or the path itself", () => {

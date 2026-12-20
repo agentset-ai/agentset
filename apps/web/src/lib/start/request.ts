@@ -3,18 +3,10 @@
  * sees the public path, so every path rule here goes through
  * internalPathname(): on the API host `/rpc/x` is `/api/rpc/x`.
  */
-import { internalPathname } from "../host-rewrite";
+import { decodePathname, internalPathname } from "../host-rewrite";
 
 const isRpcPath = (pathname: string) =>
   pathname === "/api/rpc" || pathname.startsWith("/api/rpc/");
-
-const decode = (pathname: string) => {
-  try {
-    return decodeURIComponent(pathname);
-  } catch {
-    return pathname;
-  }
-};
 
 /**
  * The internal path the CSRF rule compares, folded so it errs towards
@@ -23,7 +15,7 @@ const decode = (pathname: string) => {
  */
 const csrfPathname = (requestUrl: string, pathname: string) => {
   const url = new URL(requestUrl);
-  url.pathname = decode(pathname)
+  url.pathname = decodePathname(pathname)
     .toLowerCase()
     .replace(/\/{2,}/g, "/");
   return internalPathname(url.href);
