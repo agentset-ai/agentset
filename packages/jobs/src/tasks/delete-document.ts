@@ -1,7 +1,7 @@
 import { logger, schemaTask } from "@trigger.dev/sdk";
 import { Ratelimit } from "@upstash/ratelimit";
 
-import { DocumentStatus } from "@agentset/db";
+import { DocumentStatus } from "@agentset/db/enums";
 import {
   deletePartitionTextSource,
   getNamespaceVectorStore,

@@ -1,7 +1,7 @@
 import { AzureOpenAIProviderSettings } from "@ai-sdk/azure";
 import { EmbeddingModel } from "ai";
 
-import type { Namespace } from "@agentset/db";
+import type { Namespace } from "@agentset/db/types";
 import { getEmbeddingRegionIssue } from "@agentset/validation";
 
 import { env } from "../env";

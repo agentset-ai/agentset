@@ -1,4 +1,4 @@
-import type { Hosting } from "@agentset/db";
+import type { Hosting } from "@agentset/db/types";
 import { db } from "@agentset/db/client";
 
 import type { Session } from "../auth-types";
@@ -40,8 +40,9 @@ export const hostingAuth = async (
 
   const email = session.user.email;
   const emailDomain = email.split("@")[1] ?? "";
-  const allowedEmailDomains = hosting.allowedEmailDomains;
-  const allowedEmails = hosting.allowedEmails;
+  // a NULL text[] reads as [] (as Prisma reads it)
+  const allowedEmailDomains = hosting.allowedEmailDomains ?? [];
+  const allowedEmails = hosting.allowedEmails ?? [];
 
   if (allowedEmails.includes(email)) return true;
   if (allowedEmailDomains.includes(emailDomain)) return true;

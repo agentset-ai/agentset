@@ -1,6 +1,6 @@
 import type { z } from "zod/v4";
 
-import type { Webhook } from "@agentset/db";
+import type { Webhook } from "@agentset/db/types";
 import type { createWebhookSchema } from "@agentset/webhooks";
 import { db } from "@agentset/db/client";
 
@@ -17,7 +17,7 @@ export async function validateWebhook({
 }: {
   input: Partial<z.infer<typeof createWebhookSchema>>;
   organizationId: string;
-  webhook?: Webhook;
+  webhook?: Pick<Webhook, "id">;
 }) {
   const { url, namespaceIds } = input;
 

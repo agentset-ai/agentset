@@ -1,7 +1,7 @@
 import type { z } from "zod/v4";
 
 import type { getDocumentsSchema } from "@agentset/api-contract/schemas/document";
-import type { Document } from "@agentset/db";
+import type { Document } from "@agentset/db/types";
 import { db } from "@agentset/db/client";
 import { normalizeId } from "@agentset/utils";
 

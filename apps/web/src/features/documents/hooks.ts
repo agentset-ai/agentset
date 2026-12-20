@@ -19,7 +19,7 @@ import { toast } from "sonner";
 
 import type { ChunksFile } from "@agentset/engine";
 import type { IngestJobConfig, IngestJobPayload } from "@agentset/validation";
-import { DocumentStatus, IngestJobStatus } from "@agentset/db/browser";
+import { DocumentStatus, IngestJobStatus } from "@agentset/db/enums";
 import { capitalize } from "@agentset/utils";
 
 type Outputs = InferClientOutputs<typeof orpcClient>["public"];

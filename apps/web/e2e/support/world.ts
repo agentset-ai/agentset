@@ -174,6 +174,7 @@ export const createHosting = async (
     namespaceId: string;
     slug: string;
     title?: string;
+    logo?: string;
     protected?: boolean;
     allowedEmails?: string[];
     allowedEmailDomains?: string[];

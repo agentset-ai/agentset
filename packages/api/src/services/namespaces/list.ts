@@ -1,6 +1,6 @@
-import type { Namespace } from "@agentset/db";
-import { NamespaceStatus } from "@agentset/db";
+import type { Namespace } from "@agentset/db/types";
 import { db } from "@agentset/db/client";
+import { NamespaceStatus } from "@agentset/db/enums";
 
 /** The organization's ACTIVE namespaces, oldest first (B-5: no DELETING). */
 export const listNamespaces = ({

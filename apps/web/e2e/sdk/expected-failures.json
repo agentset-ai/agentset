@@ -7,5 +7,6 @@
     "documents.delete": "B-2: runtime 200, SDK 0.7.1 only accepts 204",
     "ingest_jobs.delete": "B-2: runtime 200, SDK 0.7.1 only accepts 204",
     "search.keyword": "B-12: keyword results carry no score, SDK 0.7.1 requires it"
-  }
+  },
+  "py-0.8.0": {}
 }

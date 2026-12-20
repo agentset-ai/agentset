@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 
-import { DocumentStatus, IngestJobStatus } from "../generated/enums";
+import { DocumentStatus, IngestJobStatus } from "./schema/enums";
 
 export const DocumentStatusSchema = z
   .enum(DocumentStatus)

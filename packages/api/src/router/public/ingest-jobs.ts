@@ -1,5 +1,5 @@
 import { IngestJobSchema } from "@agentset/api-contract/schemas/ingest-job";
-import { IngestJobStatus } from "@agentset/db";
+import { IngestJobStatus } from "@agentset/db/enums";
 import { isFreePlan } from "@agentset/stripe/plans";
 import { normalizeId, prefixId } from "@agentset/utils";
 

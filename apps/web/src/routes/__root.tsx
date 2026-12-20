@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import type { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { APP_NAME } from "@/lib/constants";
+import { constructHead } from "@/lib/seo";
 import { Providers } from "@/lib/start/providers";
 import {
   createRootRouteWithContext,
@@ -16,23 +16,34 @@ import "@/lib/start/ping";
 import fontsCss from "@/styles/fonts.css?url";
 import appCss from "@/styles/globals.css?url";
 
+/** A hosting's chat and search pages bring their icons (its logo). */
+const HOSTING_PAGES: string = "/_hosting/$site/_default";
+
 /**
- * Document shell, with the body and providers of src/app/layout.tsx;
- * metadata arrives in L3-07.
+ * Document shell, with the body and providers of src/app/layout.tsx. The
+ * head: what Next adds by itself (charset, viewport, the manifest link of
+ * app/manifest.ts), then `constructMetadata()`'s defaults, which a route's
+ * `head()` replaces tag by tag (src/lib/seo.ts).
  */
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
-    head: () => ({
-      meta: [
-        { charSet: "utf-8" },
-        { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: APP_NAME },
-      ],
-      links: [
-        { rel: "stylesheet", href: appCss },
-        { rel: "stylesheet", href: fontsCss },
-      ],
-    }),
+    head: ({ matches }) => {
+      const defaults = constructHead();
+      const ownIcons = matches.some((match) => match.routeId === HOSTING_PAGES);
+      return {
+        meta: [
+          { charSet: "utf-8" },
+          { name: "viewport", content: "width=device-width, initial-scale=1" },
+          ...defaults.meta,
+        ],
+        links: [
+          { rel: "stylesheet", href: appCss },
+          { rel: "stylesheet", href: fontsCss },
+          { rel: "manifest", href: "/manifest.webmanifest" },
+          ...(ownIcons ? [] : defaults.links),
+        ],
+      };
+    },
     shellComponent: RootDocument,
     component: Outlet,
   },

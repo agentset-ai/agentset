@@ -1,7 +1,7 @@
 import { DeleteOrgButton } from "@/features/organizations/components/delete-org-button";
-import { constructMetadata } from "@/lib/metadata";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata = constructMetadata({ title: "Danger" });
+export const metadata = pageMetadata("organizationDanger");
 
 export default function DangerSettingsPage() {
   return (
