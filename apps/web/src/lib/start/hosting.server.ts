@@ -38,13 +38,17 @@ const NOT_FOUND: HostingPageResult = { status: "not-found" };
 /**
  * The hosting a `$site` param names: `d.<host>` only on that host (the host
  * rewrite builds it from the request host; a server function call could
- * name any), `s.<slug>` only on app hosts.
+ * name any), `s.<slug>` only on app hosts. The host is normalized once, as
+ * the Next proxy did: `www.www.docs.acme.com` is not `docs.acme.com`
+ * (findHostingPage would strip a second `www.`).
  */
 const lookupFor = (site: string, host: string): HostingPageLookup | null => {
   const value = site.slice(2);
   if (!value) return null;
   if (site.startsWith("d.")) {
-    return value === host ? { mode: "domain", value } : null;
+    return value === host && normalizeHost(value) === value
+      ? { mode: "domain", value }
+      : null;
   }
   if (site.startsWith("s.")) {
     return isAppHost(host) ? { mode: "slug", value } : null;

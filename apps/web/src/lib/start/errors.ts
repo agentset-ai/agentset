@@ -5,6 +5,8 @@
  * through logRequestError (EU: summary only), and handed back to Start
  * marked as a 500: the same response, no raw log.
  */
+import { isNotFound, isRedirect } from "@tanstack/react-router";
+
 import { logRequestError } from "@agentset/api/log";
 
 const httpStatus = (value: unknown) =>
@@ -38,4 +40,25 @@ export const logUnhandledError = (error: unknown, request: Request) => {
     method: request.method,
   });
   return Object.assign(new Error("Internal Server Error"), { status: 500 });
+};
+
+/**
+ * What a server function's caller gets for an error it threw: Start sends
+ * the thrown value to the browser, own properties and stack included
+ * (serialized into the response, or into the page when SSR ran the
+ * function for a route), so an unexpected error, whose message can carry
+ * database or provider details, is logged here and replaced with a bare
+ * 500 error without a stack. Redirects, not-founds and thrown Responses
+ * pass unchanged: the router handles them.
+ */
+export const sanitizeServerFnError = (error: unknown) => {
+  if (error instanceof Response || isRedirect(error) || isNotFound(error)) {
+    return error;
+  }
+  logRequestError("Server function error", error);
+  const sanitized = Object.assign(new Error("Internal Server Error"), {
+    status: 500,
+  });
+  delete sanitized.stack;
+  return sanitized;
 };
