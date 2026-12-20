@@ -237,7 +237,7 @@ interface UseIngestOptions {
 
 /**
  * Creates an ingest job in the namespace; the job lists refetch. A refusal
- * (over the plan's pages, RT-C7) toasts its message.
+ * (over the plan's pages, RT-C7) toasts its message: `ingest` never rejects.
  */
 export function useIngest({
   type,
@@ -270,7 +270,12 @@ export function useIngest({
   );
 
   return {
-    ...mutation,
+    ingest: (input: Parameters<typeof mutation.mutateAsync>[0]) =>
+      mutation.mutateAsync(input).then(
+        () => undefined,
+        () => undefined,
+      ),
+    isPending: mutation.isPending,
     namespace,
   };
 }

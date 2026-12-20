@@ -178,7 +178,7 @@ export default function FilesForm({ onSuccess }: BaseIngestFormProps) {
   const sourceType = form.watch("sourceType");
 
   const {
-    mutateAsync,
+    ingest,
     isPending: isMutating,
     namespace,
   } = useIngest({
@@ -208,7 +208,7 @@ export default function FilesForm({ onSuccess }: BaseIngestFormProps) {
       const uploaded = await onUpload(data.files);
       if (uploaded.length === 0) return;
 
-      await mutateAsync({
+      await ingest({
         namespaceId: namespace.id,
         name: data.name,
         payload: {
@@ -222,7 +222,7 @@ export default function FilesForm({ onSuccess }: BaseIngestFormProps) {
         config: extractConfig(data),
       });
     } else {
-      await mutateAsync({
+      await ingest({
         namespaceId: namespace.id,
         name: data.name,
         payload: {

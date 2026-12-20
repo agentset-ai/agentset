@@ -28,7 +28,7 @@ const schema = z
   .extend(configSchema.shape);
 
 export default function TextForm({ onSuccess }: BaseIngestFormProps) {
-  const { mutateAsync, isPending, namespace } = useIngest({
+  const { ingest, isPending, namespace } = useIngest({
     type: "TEXT",
     onSuccess,
   });
@@ -38,7 +38,7 @@ export default function TextForm({ onSuccess }: BaseIngestFormProps) {
   });
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
-    await mutateAsync({
+    await ingest({
       namespaceId: namespace.id,
       name: data.name,
       payload: {

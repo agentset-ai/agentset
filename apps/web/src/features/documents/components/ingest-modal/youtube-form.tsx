@@ -40,7 +40,7 @@ const schema = z
   .extend(configSchema.shape);
 
 export default function YoutubeForm({ onSuccess }: BaseIngestFormProps) {
-  const { mutateAsync, isPending, namespace } = useIngest({
+  const { ingest, isPending, namespace } = useIngest({
     type: "YOUTUBE",
     onSuccess,
   });
@@ -54,7 +54,7 @@ export default function YoutubeForm({ onSuccess }: BaseIngestFormProps) {
     const transcriptLanguages = data.transcriptLanguages?.filter(Boolean);
     const includeMetadata = data.includeMetadata;
 
-    await mutateAsync({
+    await ingest({
       namespaceId: namespace.id,
       name: data.name,
       payload: {
