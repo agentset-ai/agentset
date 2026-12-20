@@ -1,10 +1,10 @@
 "use client";
 
-import type { ColumnDef } from "@tanstack/react-table";
 import { formatDuration } from "@/lib/utils";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 
 import type { BadgeProps } from "@agentset/ui/badge";
+import type { DataTableColumnDef } from "@agentset/ui/data-table";
 import { IngestJobStatus } from "@agentset/db/enums";
 import { Badge } from "@agentset/ui/badge";
 import { Button } from "@agentset/ui/button";
@@ -39,7 +39,7 @@ const statusToBadgeVariant = (
   }
 };
 
-export const columns: ColumnDef<JobCol>[] = [
+export const columns: DataTableColumnDef<JobCol>[] = [
   {
     id: "expand",
     header: "",
@@ -68,7 +68,6 @@ export const columns: ColumnDef<JobCol>[] = [
         </Tooltip>
       );
     },
-    size: 32,
   },
   {
     id: "name",

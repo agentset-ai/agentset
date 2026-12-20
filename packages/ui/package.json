@@ -69,7 +69,7 @@
     "@shadcn/react": "^0.2.1",
     "@streamdown/code": "^1.1.1",
     "@streamdown/math": "^1.1.0",
-    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-table": "^9.3.1",
     "browser-image-compression": "^2.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
