@@ -4,7 +4,7 @@ import {
   createStart,
 } from "@tanstack/react-start";
 
-import { apiTrailingSlashRedirect, needsCsrfCheck } from "./lib/start/request";
+import { needsCsrfCheck, trailingSlashRedirect } from "./lib/start/request";
 
 /**
  * A custom start.ts turns off Start's default CSRF middleware, so it is
@@ -17,7 +17,7 @@ const csrfMiddleware = createCsrfMiddleware({ filter: needsCsrfCheck });
  * redirects (skipping static files, `/api/*` and `/_serverFn/*`).
  */
 const hostMiddleware = createMiddleware({ type: "request" }).server(
-  ({ request, next }) => apiTrailingSlashRedirect(request.url) ?? next(),
+  ({ request, next }) => trailingSlashRedirect(request.url) ?? next(),
 );
 
 export const startInstance = createStart(() => ({
