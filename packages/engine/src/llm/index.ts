@@ -1,6 +1,6 @@
+import type { OpenAILanguageModelResponsesOptions } from "@ai-sdk/openai";
+import type { LanguageModel } from "ai";
 import { createAzure } from "@ai-sdk/azure";
-import { OpenAIResponsesProviderOptions } from "@ai-sdk/openai";
-import { LanguageModel } from "ai";
 
 import { isEuRegion } from "@agentset/utils";
 import { DEFAULT_LLM, isLLMAvailable, LLM } from "@agentset/validation";
@@ -11,6 +11,8 @@ import { ProviderUnavailableError } from "../errors";
 const openaiAzure = createAzure({
   apiKey: env.DEFAULT_AZURE_API_KEY,
   resourceName: env.DEFAULT_AZURE_RESOURCE_NAME,
+  // the SDK's default was `preview` until AI SDK 6 (now `v1`)
+  apiVersion: "preview",
 });
 
 // this maps the model names to the actual model IDs in azure
@@ -38,7 +40,7 @@ const EU_REASONING_MODELS = new Set<LLM>([
 
 export type NamespaceLanguageModel = {
   model: LanguageModel;
-  providerOptions?: { openai: OpenAIResponsesProviderOptions };
+  providerOptions?: { openai: OpenAILanguageModelResponsesOptions };
 };
 
 /**
@@ -66,7 +68,7 @@ export const getNamespaceLanguageModel = (
         openai: EU_REASONING_MODELS.has(model)
           ? { store: false, include: ["reasoning.encrypted_content"] }
           : { store: false },
-      } satisfies { openai: OpenAIResponsesProviderOptions },
+      } satisfies { openai: OpenAILanguageModelResponsesOptions },
     };
   }
 
@@ -77,7 +79,7 @@ export const getNamespaceLanguageModel = (
         openai: {
           store: false,
           include: ["reasoning.encrypted_content"],
-        } satisfies OpenAIResponsesProviderOptions,
+        } satisfies OpenAILanguageModelResponsesOptions,
       },
     }),
   };
