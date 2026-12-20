@@ -6,26 +6,29 @@
  *     (schema.ts and drizzle/*\/snapshot.json agree, nothing to generate).
  *     The first drizzle/ folder is the baseline; every later one starts with
  *     its own lock_timeout and statement_timeout (scripts/history.ts).
- *  2. fingerprint.sql's Prisma name list = scripts/prisma-history.ts =
- *     prisma/migrations (frozen, GR13).
- *  3. Scratch database P built by `prisma migrate deploy`, D by migrate.ts
- *     from zero (run twice: the second applies nothing).
- *  4. fingerprint.sql on P: matches the committed expectations, passes
- *     every gate.
- *  5. The production path on P (L4-02): baseline.ts records the baseline
- *     (public unchanged, a second run refuses), then migrate.ts applies the
- *     later folders, then nothing.
- *  6. FP|schema and COUNT of P, baselined and migrated, equal D's: a fresh
+ *  2. fingerprint.sql's Prisma name list = scripts/prisma-history.ts.
+ *  3. Scratch database D built by migrate.ts from zero (run twice: the
+ *     second applies nothing).
+ *  4. D's schema (fingerprint.sql catalog lines, COUNT, FP|schema) equals
+ *     the committed test/schema.fingerprint. A migration PR regenerates it:
+ *     `bun run db:check --write` (from packages/db), then commit the file.
+ *  5. Scratch database P, a production database as Prisma left it: the
+ *     baseline SQL run as is (it builds what the Prisma history built) plus
+ *     Prisma's history table with the rows of scripts/prisma-history.ts.
+ *     fingerprint.sql on P: FP|schema matches the Prisma-built expectation,
+ *     every baseline gate passes (L4-02).
+ *  6. The production path on P: baseline.ts records the baseline (public
+ *     unchanged, a second run refuses), then migrate.ts applies the later
+ *     folders, then nothing.
+ *  7. FP|schema and COUNT of P, baselined and migrated, equal D's: a fresh
  *     database and a production one end up with the same schema.
- *  7. schema.prisma mirrors D (`prisma migrate diff`): the Prisma client
- *     reads every column until L4-10, so DDL during the GR13 freeze is
- *     authored in Drizzle and mirrored in schema.prisma.
  *
- * Until L4-10 the reference is the Prisma-built database; after it, a
- * committed fingerprint.
+ * Until L4-10 the reference was a database built by `prisma migrate
+ * deploy`; Prisma is gone, so the reference is the committed fingerprint.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 
@@ -33,21 +36,21 @@ import { getHarnessConfig, repoRoot } from "@agentset/test-utils/config";
 import { databaseUrl } from "@agentset/test-utils/pg";
 
 import { missingTimeouts, readLocal } from "./history";
-import { PRISMA_MIGRATION_NAMES } from "./prisma-history";
-import {
-  DRIZZLE_MIGRATIONS_DIR,
-  migrationFolders,
-  PRISMA_MIGRATIONS_DIR,
-} from "./utils";
+import { PRISMA_HISTORY, PRISMA_MIGRATION_NAMES } from "./prisma-history";
+import { DRIZZLE_MIGRATIONS_DIR, migrationFolders } from "./utils";
 
 const DB_DIR = fileURLToPath(new URL("..", import.meta.url));
 const FINGERPRINT_SQL = fileURLToPath(
   new URL("./fingerprint.sql", import.meta.url),
 );
+const SCHEMA_FINGERPRINT = fileURLToPath(
+  new URL("../test/schema.fingerprint", import.meta.url),
+);
 const COMPOSE_FILE = `${repoRoot}tooling/test-utils/compose.yml`;
+const write = process.argv.includes("--write");
 
 const config = getHarnessConfig();
-const prismaDb = `agentset_dbcheck_${config.slot}_prisma`;
+const productionDb = `agentset_dbcheck_${config.slot}_production`;
 const drizzleDb = `agentset_dbcheck_${config.slot}_drizzle`;
 
 const failures: string[] = [];
@@ -92,22 +95,70 @@ const drizzleKit = (args: string[]) => {
   }
 };
 
-const admin = async (sql: string) => {
+const withClient = async (
+  database: string,
+  use: (client: pg.Client) => Promise<void>,
+) => {
   const client = new pg.Client({
-    connectionString: databaseUrl(config, "postgres"),
+    connectionString: databaseUrl(config, database),
   });
   await client.connect();
   try {
-    await client.query(sql);
+    await use(client);
   } finally {
     await client.end();
   }
 };
 
+const admin = (sql: string) =>
+  withClient("postgres", async (client) => {
+    await client.query(sql);
+  });
+
 const recreate = async (name: string) => {
   await admin(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
   await admin(`CREATE DATABASE "${name}"`);
 };
+
+/**
+ * A production database before L4-02: the schema the 46 Prisma migrations
+ * built (= the baseline SQL, which FP|schema checks below) and Prisma's
+ * history table as `prisma migrate deploy` 7 left it.
+ */
+const buildPrismaEra = (name: string, baselineFolder: string) =>
+  withClient(name, async (client) => {
+    const sql = readFileSync(
+      join(DRIZZLE_MIGRATIONS_DIR, baselineFolder, "migration.sql"),
+      "utf8",
+    );
+    await client.query("BEGIN");
+    for (const statement of sql.split("--> statement-breakpoint")) {
+      if (statement.trim()) await client.query(statement);
+    }
+    await client.query(`
+      CREATE TABLE public._prisma_migrations (
+        id character varying(36) NOT NULL,
+        checksum character varying(64) NOT NULL,
+        finished_at timestamp with time zone,
+        migration_name character varying(255) NOT NULL,
+        logs text,
+        rolled_back_at timestamp with time zone,
+        started_at timestamp with time zone DEFAULT now() NOT NULL,
+        applied_steps_count integer DEFAULT 0 NOT NULL,
+        CONSTRAINT _prisma_migrations_pkey PRIMARY KEY (id)
+      )`);
+    await client.query(
+      `INSERT INTO public._prisma_migrations
+         (id, checksum, finished_at, migration_name, applied_steps_count)
+       SELECT gen_random_uuid()::text, h.checksum, now(), h.name, 1
+         FROM unnest($1::text[], $2::text[]) AS h(name, checksum)`,
+      [
+        PRISMA_HISTORY.map(([migration]) => migration),
+        PRISMA_HISTORY.map(([, checksum]) => checksum),
+      ],
+    );
+    await client.query("COMMIT");
+  });
 
 const fingerprint = (name: string) => {
   const args = ["-X", "-q", "-v", "ON_ERROR_STOP=1"];
@@ -157,14 +208,30 @@ const countOf = (lines: string[]) =>
 const hashOf = (lines: string[], key: string) =>
   field(lines, `FP|${key}|`)?.split("|")[2];
 
-const hashedLines = (lines: string[]) =>
-  new Set(
-    lines.filter((line) =>
-      /^(TABLE|COLUMN|CONSTRAINT|FK|INDEX|ENUM|TYPE|FUNCTION|TRIGGER|POLICY|RULE)\|/.test(
-        line,
-      ),
-    ),
-  );
+const CATALOG_LINE =
+  /^(TABLE|COLUMN|CONSTRAINT|FK|INDEX|ENUM|TYPE|FUNCTION|TRIGGER|POLICY|RULE)\|/;
+
+/** What test/schema.fingerprint holds: COUNT, FP|schema, catalog lines. */
+const schemaLines = (lines: string[]) => [
+  field(lines, "COUNT|") ?? "COUNT|missing",
+  `FP|schema|${hashOf(lines, "schema") ?? "missing"}`,
+  ...lines.filter((line) => CATALOG_LINE.test(line)),
+];
+
+const lineDiff = (before: string[], after: string[]) => {
+  const a = new Set(before);
+  const b = new Set(after);
+  return [
+    ...before.filter((line) => !b.has(line)).map((line) => `- ${line}`),
+    ...after.filter((line) => !a.has(line)).map((line) => `+ ${line}`),
+  ];
+};
+
+const FINGERPRINT_HEADER = `# Schema fingerprint of packages/db: scripts/fingerprint.sql on a database
+# built by scripts/migrate.ts from zero (postgres:17). \`bun run db:check\`
+# (G-db) compares; regenerate with \`bun run db:check --write\` in
+# packages/db and commit it with the migration.
+`;
 
 const expectGate = (lines: string[], gate: string, db: string) => {
   const line = field(lines, `GATE|${gate}|`);
@@ -206,36 +273,23 @@ if (untimed.length === 0) {
 }
 
 // ---------------------------------------------------------------- 2. Prisma names
-const prismaFolders = migrationFolders(PRISMA_MIGRATIONS_DIR);
 const listed = [
   ...readFileSync(FINGERPRINT_SQL, "utf8").matchAll(/\('(\d{14}_\w+)'\)/g),
-].map((match) => match[1]);
-for (const [what, names] of [
-  ["fingerprint.sql", listed],
-  ["scripts/prisma-history.ts", PRISMA_MIGRATION_NAMES],
-] as const) {
-  if (names.join("\n") === prismaFolders.join("\n")) {
-    pass(`${what} lists the ${prismaFolders.length} Prisma migrations`);
-  } else {
-    fail(`${what} Prisma names differ from prisma/migrations`, [
-      `missing: ${prismaFolders.filter((name) => !names.includes(name)).join(", ") || "-"}`,
-      `extra: ${names.filter((name) => name && !prismaFolders.includes(name)).join(", ") || "-"}`,
-    ]);
-  }
+].map((match) => match[1] ?? "");
+if (listed.join("\n") === PRISMA_MIGRATION_NAMES.join("\n")) {
+  pass(`fingerprint.sql lists the ${listed.length} Prisma migrations`);
+} else {
+  fail(
+    "fingerprint.sql Prisma names differ from scripts/prisma-history.ts",
+    lineDiff([...PRISMA_MIGRATION_NAMES], listed),
+  );
 }
 
-// ---------------------------------------------------------------- 3. build both
+// ---------------------------------------------------------------- 3. D from zero
 try {
-  await recreate(prismaDb);
+  if (!baselineFolder) throw new Error("no baseline folder in drizzle/");
+  await recreate(productionDb);
   await recreate(drizzleDb);
-
-  const prisma = run(
-    "bun",
-    ["x", "prisma", "migrate", "deploy"],
-    childEnv(databaseUrl(config, prismaDb)),
-  );
-  if (!prisma.ok) throw new Error(`prisma migrate deploy:\n${prisma.output}`);
-  pass(`${prismaDb}: prisma migrate deploy (${prismaFolders.length})`);
 
   const migrateArgs = ["scripts/migrate.ts", "local"];
   const drizzleEnv = childEnv(databaseUrl(config, drizzleDb));
@@ -251,15 +305,38 @@ try {
     } else fail(`${drizzleDb}: migrate.ts ${attempt}`, [migrated.output]);
   }
 
-  // -------------------------------------------------------------- 4. P as production
-  const fpPrisma = fingerprint(prismaDb);
-  const schemaPrisma = hashOf(fpPrisma, "schema");
+  // -------------------------------------------------------------- 4. committed fingerprint
+  const fpDrizzle = fingerprint(drizzleDb);
+  const actual = schemaLines(fpDrizzle);
+  if (write) {
+    writeFileSync(
+      SCHEMA_FINGERPRINT,
+      `${FINGERPRINT_HEADER}${actual.join("\n")}\n`,
+    );
+    pass(`wrote test/schema.fingerprint: ${actual[0]}`);
+  }
+  const committed = readFileSync(SCHEMA_FINGERPRINT, "utf8")
+    .split("\n")
+    .filter((line) => line && !line.startsWith("#"));
+  if (committed.join("\n") === actual.join("\n")) {
+    pass(`${drizzleDb}: schema = test/schema.fingerprint (${actual[1]})`);
+  } else {
+    fail(
+      `${drizzleDb}: schema differs from test/schema.fingerprint (a migration changed it: bun run db:check --write in packages/db, review the diff, commit it)`,
+      lineDiff(committed, actual),
+    );
+  }
+
+  // -------------------------------------------------------------- 5. P as production
+  await buildPrismaEra(productionDb, baselineFolder);
+  const fpPrismaEra = fingerprint(productionDb);
+  const schemaPrismaEra = hashOf(fpPrismaEra, "schema");
   for (const key of ["schema", "prisma_names", "prisma_checksums"]) {
-    const line = field(fpPrisma, `FP|${key}|`);
-    if (line?.includes("|MATCH")) pass(`${prismaDb}: FP|${key} MATCH`);
+    const line = field(fpPrismaEra, `FP|${key}|`);
+    if (line?.includes("|MATCH")) pass(`${productionDb}: FP|${key} MATCH`);
     else
       fail(
-        `${prismaDb}: FP|${key} does not match fingerprint.sql (Prisma's history is frozen: nothing may change it)`,
+        `${productionDb}: FP|${key} does not match fingerprint.sql (the baseline and Prisma's history never change)`,
         [`${line}`],
       );
   }
@@ -268,47 +345,46 @@ try {
     "drizzle_not_baselined",
     "no_unexpected_objects",
   ]) {
-    expectGate(fpPrisma, gate, prismaDb);
+    expectGate(fpPrismaEra, gate, productionDb);
   }
 
-  // -------------------------------------------------------------- 5. production path
-  const prismaEnv = childEnv(databaseUrl(config, prismaDb));
-  const baseline = run("bun", ["scripts/baseline.ts", "local"], prismaEnv);
+  // -------------------------------------------------------------- 6. production path
+  const productionEnv = childEnv(databaseUrl(config, productionDb));
+  const baseline = run("bun", ["scripts/baseline.ts", "local"], productionEnv);
   if (
     baseline.ok &&
     baseline.output === `baseline: recorded ${baselineFolder}`
   ) {
-    pass(`${prismaDb}: ${baseline.output}`);
-  } else fail(`${prismaDb}: baseline.ts`, [baseline.output]);
+    pass(`${productionDb}: ${baseline.output}`);
+  } else fail(`${productionDb}: baseline.ts`, [baseline.output]);
 
-  const again = run("bun", ["scripts/baseline.ts", "local"], prismaEnv);
+  const again = run("bun", ["scripts/baseline.ts", "local"], productionEnv);
   if (!again.ok && again.output.includes("refused: databaseMigrations")) {
-    pass(`${prismaDb}: baseline.ts refuses a second run`);
-  } else fail(`${prismaDb}: second baseline.ts run`, [again.output]);
+    pass(`${productionDb}: baseline.ts refuses a second run`);
+  } else fail(`${productionDb}: second baseline.ts run`, [again.output]);
 
-  const fpBaselined = fingerprint(prismaDb);
-  if (hashOf(fpBaselined, "schema") === schemaPrisma) {
-    pass(`${prismaDb}: FP|schema unchanged by baseline.ts`);
-  } else fail(`${prismaDb}: FP|schema changed by baseline.ts`);
+  const fpBaselined = fingerprint(productionDb);
+  if (hashOf(fpBaselined, "schema") === schemaPrismaEra) {
+    pass(`${productionDb}: FP|schema unchanged by baseline.ts`);
+  } else fail(`${productionDb}: FP|schema changed by baseline.ts`);
   const baselined = field(fpBaselined, "GATE|drizzle_not_baselined|");
   if (baselined === "GATE|drizzle_not_baselined|FAIL|rows=1") {
-    pass(`${prismaDb}: ${baselined} (expected once baselined)`);
-  } else fail(`${prismaDb}: ${baselined}`);
+    pass(`${productionDb}: ${baselined} (expected once baselined)`);
+  } else fail(`${productionDb}: ${baselined}`);
 
-  // what deploy.yml's migrate-apply does after L4-02: the later folders
+  // what deploy.yml's migrate-apply does: the later folders
   for (const [attempt, applied] of [
     ["after baseline", laterFolders.length],
     ["again", 0],
   ] as const) {
-    const migrated = run("bun", migrateArgs, prismaEnv);
+    const migrated = run("bun", migrateArgs, productionEnv);
     if (migrated.ok && migrated.output === migrateOutput(applied)) {
-      pass(`${prismaDb}: migrate.ts ${attempt}: ${migrated.output}`);
-    } else fail(`${prismaDb}: migrate.ts ${attempt}`, [migrated.output]);
+      pass(`${productionDb}: migrate.ts ${attempt}: ${migrated.output}`);
+    } else fail(`${productionDb}: migrate.ts ${attempt}`, [migrated.output]);
   }
 
-  // -------------------------------------------------------------- 6. parity
-  const fpProduction = fingerprint(prismaDb);
-  const fpDrizzle = fingerprint(drizzleDb);
+  // -------------------------------------------------------------- 7. parity
+  const fpProduction = fingerprint(productionDb);
   const schemaProduction = hashOf(fpProduction, "schema");
   const schemaDrizzle = hashOf(fpDrizzle, "schema");
   if (schemaProduction && schemaProduction === schemaDrizzle) {
@@ -316,14 +392,9 @@ try {
   } else if (!countOf(fpProduction) || !countOf(fpDrizzle)) {
     fail("FP|schema: a database has no tables (migrate.ts failed above)");
   } else {
-    const a = hashedLines(fpProduction);
-    const b = hashedLines(fpDrizzle);
     fail(
       `FP|schema differs: production path ${schemaProduction}, from zero ${schemaDrizzle}`,
-      [
-        ...[...a].filter((line) => !b.has(line)).map((line) => `- ${line}`),
-        ...[...b].filter((line) => !a.has(line)).map((line) => `+ ${line}`),
-      ],
+      lineDiff(schemaLines(fpProduction), actual),
     );
   }
 
@@ -336,11 +407,11 @@ try {
       `${field(fpDrizzle, "COUNT|")}`,
     ]);
   }
-  expectGate(fpProduction, "no_unexpected_objects", prismaDb);
+  expectGate(fpProduction, "no_unexpected_objects", productionDb);
   expectGate(fpDrizzle, "no_unexpected_objects", drizzleDb);
 
   for (const [db, lines] of [
-    [prismaDb, fpProduction],
+    [productionDb, fpProduction],
     [drizzleDb, fpDrizzle],
   ] as const) {
     const rows = lines
@@ -350,32 +421,10 @@ try {
       pass(`${db}: drizzle rows = drizzle/ folders`);
     } else fail(`${db}: drizzle rows ${rows.join(",")}`);
   }
-
-  // -------------------------------------------------------------- 7. schema.prisma
-  const diff = run(
-    "bun",
-    [
-      "x",
-      "prisma",
-      "migrate",
-      "diff",
-      "--from-config-datasource",
-      "--to-schema",
-      "prisma/schema",
-      "--exit-code",
-    ],
-    drizzleEnv,
-  );
-  if (diff.ok) pass(`schema.prisma mirrors ${drizzleDb}`);
-  else
-    fail(
-      `schema.prisma differs from ${drizzleDb} (mirror the Drizzle change in prisma/schema, docs/ops/migrations.md)`,
-      [diff.output],
-    );
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));
 } finally {
-  await admin(`DROP DATABASE IF EXISTS "${prismaDb}" WITH (FORCE)`).catch(
+  await admin(`DROP DATABASE IF EXISTS "${productionDb}" WITH (FORCE)`).catch(
     () => undefined,
   );
   await admin(`DROP DATABASE IF EXISTS "${drizzleDb}" WITH (FORCE)`).catch(

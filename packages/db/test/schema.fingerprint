@@ -1,0 +1,323 @@
+# Schema fingerprint of packages/db: scripts/fingerprint.sql on a database
+# built by scripts/migrate.ts from zero (postgres:17). `bun run db:check`
+# (G-db) compares; regenerate with `bun run db:check --write` in
+# packages/db and commit it with the migration.
+COUNT|tables=16|columns=193|constraints=33|fks=17|indexes=52|enums=6|other=0
+FP|schema|cec415173f1f011cd3d5121ed426a850
+COLUMN|"Domain"."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|"Domain"."hostingId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Domain"."lastChecked"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|"Domain"."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Domain".id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Domain".slug|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Domain".verified|boolean|notnull=true|default=false|identity=|generated=|collation=
+COLUMN|"Hosting"."allowedEmailDomains"|text[]|notnull=false|default=ARRAY[]::text[]|identity=|generated=|collation=
+COLUMN|"Hosting"."allowedEmails"|text[]|notnull=false|default=ARRAY[]::text[]|identity=|generated=|collation=
+COLUMN|"Hosting"."citationMetadataPath"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"Hosting"."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|"Hosting"."exampleQuestions"|text[]|notnull=false|default=ARRAY[]::text[]|identity=|generated=|collation=
+COLUMN|"Hosting"."exampleSearchQueries"|text[]|notnull=false|default=ARRAY[]::text[]|identity=|generated=|collation=
+COLUMN|"Hosting"."llmConfig"|jsonb|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"Hosting"."namespaceId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Hosting"."ogDescription"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"Hosting"."ogImage"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"Hosting"."ogTitle"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"Hosting"."rerankConfig"|jsonb|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"Hosting"."searchEnabled"|boolean|notnull=true|default=true|identity=|generated=|collation=
+COLUMN|"Hosting"."systemPrompt"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"Hosting"."topK"|integer|notnull=true|default=50|identity=|generated=|collation=
+COLUMN|"Hosting"."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Hosting"."welcomeMessage"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"Hosting".id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Hosting".logo|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"Hosting".protected|boolean|notnull=true|default=true|identity=|generated=|collation=
+COLUMN|"Hosting".slug|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"Hosting".title|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"NamespaceWebhook"."namespaceId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"NamespaceWebhook"."webhookId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"NamespaceWebhook".id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"OrganizationApiKey"."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|"OrganizationApiKey"."organizationId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"OrganizationApiKey"."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"OrganizationApiKey".id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"OrganizationApiKey".key|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"OrganizationApiKey".label|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"OrganizationApiKey".scope|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Webhook"."consecutiveFailures"|integer|notnull=true|default=0|identity=|generated=|collation=
+COLUMN|"Webhook"."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|"Webhook"."disabledAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"Webhook"."lastFailedAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"Webhook"."organizationId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Webhook"."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Webhook".id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Webhook".name|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Webhook".secret|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Webhook".triggers|jsonb|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"Webhook".url|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"user"."banExpires"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"user"."banReason"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"user"."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|"user"."emailVerified"|boolean|notnull=true|default=false|identity=|generated=|collation=
+COLUMN|"user"."referrerDomain"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"user"."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"user".banned|boolean|notnull=false|default=false|identity=|generated=|collation=
+COLUMN|"user".email|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"user".id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"user".image|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|"user".name|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|"user".role|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|account."accessToken"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|account."accessTokenExpiresAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|account."accountId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|account."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|account."idToken"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|account."providerId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|account."refreshToken"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|account."refreshTokenExpiresAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|account."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|account."userId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|account.id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|account.password|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|account.scope|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|connection."clientRedirectUrl"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|connection."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|connection."namespaceId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|connection."statusDetails"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|connection."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|connection.config|jsonb|notnull=false|default=|identity=|generated=|collation=
+COLUMN|connection.id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|connection.name|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|connection.status|public."ConnectionStatus"|notnull=true|default='PENDING'::public."ConnectionStatus"|identity=|generated=|collation=
+COLUMN|connection.type|public."ConnectionType"|notnull=true|default=|identity=|generated=|collation=
+COLUMN|document."completedAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|document."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|document."documentProperties"|jsonb|notnull=false|default=|identity=|generated=|collation=
+COLUMN|document."externalId"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|document."failedAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|document."ingestJobId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|document."namespaceId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|document."preProcessingAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|document."processingAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|document."queuedAt"|timestamp(3) without time zone|notnull=false|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|document."tenantId"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|document."totalCharacters"|integer|notnull=true|default=0|identity=|generated=|collation=
+COLUMN|document."totalChunks"|integer|notnull=true|default=0|identity=|generated=|collation=
+COLUMN|document."totalPages"|double precision|notnull=true|default=0.0|identity=|generated=|collation=
+COLUMN|document."totalTokens"|integer|notnull=true|default=0|identity=|generated=|collation=
+COLUMN|document."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|document."workflowRunsIds"|text[]|notnull=false|default=ARRAY[]::text[]|identity=|generated=|collation=
+COLUMN|document.config|jsonb|notnull=false|default=|identity=|generated=|collation=
+COLUMN|document.error|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|document.id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|document.name|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|document.source|jsonb|notnull=true|default=|identity=|generated=|collation=
+COLUMN|document.status|public."DocumentStatus"|notnull=true|default='BACKLOG'::public."DocumentStatus"|identity=|generated=|collation=
+COLUMN|ingest_job."completedAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|ingest_job."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|ingest_job."externalId"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|ingest_job."failedAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|ingest_job."namespaceId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|ingest_job."preProcessingAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|ingest_job."processingAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|ingest_job."queuedAt"|timestamp(3) without time zone|notnull=false|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|ingest_job."tenantId"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|ingest_job."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|ingest_job."workflowRunsIds"|text[]|notnull=false|default=ARRAY[]::text[]|identity=|generated=|collation=
+COLUMN|ingest_job.config|jsonb|notnull=false|default=|identity=|generated=|collation=
+COLUMN|ingest_job.error|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|ingest_job.id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|ingest_job.name|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|ingest_job.payload|jsonb|notnull=true|default=|identity=|generated=|collation=
+COLUMN|ingest_job.status|public."IngestJobStatus"|notnull=true|default='BACKLOG'::public."IngestJobStatus"|identity=|generated=|collation=
+COLUMN|invitation."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|invitation."expiresAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|invitation."inviterId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|invitation."organizationId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|invitation.email|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|invitation.id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|invitation.role|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|invitation.status|text|notnull=true|default='pending'::text|identity=|generated=|collation=
+COLUMN|member."createdAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|member."organizationId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|member."userId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|member.id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|member.role|text|notnull=true|default='member'::text|identity=|generated=|collation=
+COLUMN|namespace."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|namespace."demoId"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|namespace."embeddingConfig"|jsonb|notnull=false|default=|identity=|generated=|collation=
+COLUMN|namespace."fileStoreConfig"|jsonb|notnull=false|default=|identity=|generated=|collation=
+COLUMN|namespace."keywordEnabled"|boolean|notnull=true|default=false|identity=|generated=|collation=
+COLUMN|namespace."organizationId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|namespace."totalDocuments"|integer|notnull=true|default=0|identity=|generated=|collation=
+COLUMN|namespace."totalIngestJobs"|integer|notnull=true|default=0|identity=|generated=|collation=
+COLUMN|namespace."totalPages"|double precision|notnull=true|default=0.0|identity=|generated=|collation=
+COLUMN|namespace."totalPlaygroundUsage"|integer|notnull=true|default=0|identity=|generated=|collation=
+COLUMN|namespace."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|namespace."vectorStoreConfig"|jsonb|notnull=false|default=|identity=|generated=|collation=
+COLUMN|namespace.id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|namespace.name|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|namespace.slug|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|namespace.status|public."NamespaceStatus"|notnull=true|default='ACTIVE'::public."NamespaceStatus"|identity=|generated=|collation=
+COLUMN|organization."apiRatelimit"|integer|notnull=true|default=60|identity=|generated=|collation=
+COLUMN|organization."billingCycleStart"|integer|notnull=false|default=|identity=|generated=|collation=
+COLUMN|organization."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|organization."deletedPages"|double precision|notnull=true|default=0.0|identity=|generated=|collation=
+COLUMN|organization."pagesLimit"|integer|notnull=true|default=1000|identity=|generated=|collation=
+COLUMN|organization."paymentFailedAt"|timestamp(3) without time zone|notnull=false|default=|identity=|generated=|collation=
+COLUMN|organization."searchLimit"|integer|notnull=true|default=10000|identity=|generated=|collation=
+COLUMN|organization."searchUsage"|integer|notnull=true|default=0|identity=|generated=|collation=
+COLUMN|organization."stripeId"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|organization."totalDocuments"|integer|notnull=true|default=0|identity=|generated=|collation=
+COLUMN|organization."totalIngestJobs"|integer|notnull=true|default=0|identity=|generated=|collation=
+COLUMN|organization."totalNamespaces"|integer|notnull=true|default=0|identity=|generated=|collation=
+COLUMN|organization."totalPages"|double precision|notnull=true|default=0.0|identity=|generated=|collation=
+COLUMN|organization."usageLastChecked"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|organization."webhookEnabled"|boolean|notnull=true|default=false|identity=|generated=|collation=
+COLUMN|organization.id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|organization.logo|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|organization.metadata|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|organization.name|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|organization.plan|text|notnull=true|default='free'::text|identity=|generated=|collation=
+COLUMN|organization.slug|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|organization.status|public."OrganizationStatus"|notnull=true|default='ACTIVE'::public."OrganizationStatus"|identity=|generated=|collation=
+COLUMN|session."activeOrganizationId"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|session."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|session."expiresAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|session."impersonatedBy"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|session."ipAddress"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|session."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|session."userAgent"|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|session."userId"|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|session.host|text|notnull=false|default=|identity=|generated=|collation=
+COLUMN|session.id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|session.token|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|verification."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
+COLUMN|verification."expiresAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|verification."updatedAt"|timestamp(3) without time zone|notnull=true|default=|identity=|generated=|collation=
+COLUMN|verification.identifier|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|verification.id|text|notnull=true|default=|identity=|generated=|collation=
+COLUMN|verification.value|text|notnull=true|default=|identity=|generated=|collation=
+CONSTRAINT|"Domain"|"Domain_hostingId_fkey"|type=f|FOREIGN KEY ("hostingId") REFERENCES public."Hosting"(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|"Domain"|"Domain_pkey"|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|"Hosting"|"Hosting_namespaceId_fkey"|type=f|FOREIGN KEY ("namespaceId") REFERENCES public.namespace(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|"Hosting"|"Hosting_pkey"|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|"NamespaceWebhook"|"NamespaceWebhook_namespaceId_fkey"|type=f|FOREIGN KEY ("namespaceId") REFERENCES public.namespace(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|"NamespaceWebhook"|"NamespaceWebhook_pkey"|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|"NamespaceWebhook"|"NamespaceWebhook_webhookId_fkey"|type=f|FOREIGN KEY ("webhookId") REFERENCES public."Webhook"(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|"OrganizationApiKey"|"OrganizationApiKey_organizationId_fkey"|type=f|FOREIGN KEY ("organizationId") REFERENCES public.organization(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|"OrganizationApiKey"|"OrganizationApiKey_pkey"|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|"Webhook"|"Webhook_organizationId_fkey"|type=f|FOREIGN KEY ("organizationId") REFERENCES public.organization(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|"Webhook"|"Webhook_pkey"|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|"user"|user_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|account|"account_userId_fkey"|type=f|FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|account|account_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|connection|"connection_namespaceId_fkey"|type=f|FOREIGN KEY ("namespaceId") REFERENCES public.namespace(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|connection|connection_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|document|"document_ingestJobId_fkey"|type=f|FOREIGN KEY ("ingestJobId") REFERENCES public.ingest_job(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|document|"document_namespaceId_fkey"|type=f|FOREIGN KEY ("namespaceId") REFERENCES public.namespace(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|document|document_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|ingest_job|"ingest_job_namespaceId_fkey"|type=f|FOREIGN KEY ("namespaceId") REFERENCES public.namespace(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|ingest_job|ingest_job_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|invitation|"invitation_inviterId_fkey"|type=f|FOREIGN KEY ("inviterId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|invitation|"invitation_organizationId_fkey"|type=f|FOREIGN KEY ("organizationId") REFERENCES public.organization(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|invitation|invitation_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|member|"member_organizationId_fkey"|type=f|FOREIGN KEY ("organizationId") REFERENCES public.organization(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|member|"member_userId_fkey"|type=f|FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|member|member_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|namespace|"namespace_organizationId_fkey"|type=f|FOREIGN KEY ("organizationId") REFERENCES public.organization(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|namespace|namespace_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|organization|organization_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|session|"session_userId_fkey"|type=f|FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
+CONSTRAINT|session|session_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+CONSTRAINT|verification|verification_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
+ENUM|"ConnectionStatus"|PENDING,CONNECTED,FAILED,REVOKED
+ENUM|"ConnectionType"|NOTION,GOOGLE_DRIVE,DROPBOX,ONE_DRIVE
+ENUM|"DocumentStatus"|BACKLOG,QUEUED,PRE_PROCESSING,PROCESSING,COMPLETED,FAILED,CANCELLED,QUEUED_FOR_RESYNC,QUEUED_FOR_DELETE,DELETING,CANCELLING
+ENUM|"IngestJobStatus"|QUEUED,PRE_PROCESSING,PROCESSING,COMPLETED,FAILED,CANCELLED,BACKLOG,QUEUED_FOR_RESYNC,QUEUED_FOR_DELETE,DELETING,CANCELLING
+ENUM|"NamespaceStatus"|ACTIVE,DELETING
+ENUM|"OrganizationStatus"|ACTIVE,DELETING
+FK|"Domain"."Domain_hostingId_fkey"|cols="hostingId"|ref="Hosting"(id)|on_update=c|on_delete=c|match=s
+FK|"Hosting"."Hosting_namespaceId_fkey"|cols="namespaceId"|ref=namespace(id)|on_update=c|on_delete=c|match=s
+FK|"NamespaceWebhook"."NamespaceWebhook_namespaceId_fkey"|cols="namespaceId"|ref=namespace(id)|on_update=c|on_delete=c|match=s
+FK|"NamespaceWebhook"."NamespaceWebhook_webhookId_fkey"|cols="webhookId"|ref="Webhook"(id)|on_update=c|on_delete=c|match=s
+FK|"OrganizationApiKey"."OrganizationApiKey_organizationId_fkey"|cols="organizationId"|ref=organization(id)|on_update=c|on_delete=c|match=s
+FK|"Webhook"."Webhook_organizationId_fkey"|cols="organizationId"|ref=organization(id)|on_update=c|on_delete=c|match=s
+FK|account."account_userId_fkey"|cols="userId"|ref="user"(id)|on_update=c|on_delete=c|match=s
+FK|connection."connection_namespaceId_fkey"|cols="namespaceId"|ref=namespace(id)|on_update=c|on_delete=c|match=s
+FK|document."document_ingestJobId_fkey"|cols="ingestJobId"|ref=ingest_job(id)|on_update=c|on_delete=c|match=s
+FK|document."document_namespaceId_fkey"|cols="namespaceId"|ref=namespace(id)|on_update=c|on_delete=c|match=s
+FK|ingest_job."ingest_job_namespaceId_fkey"|cols="namespaceId"|ref=namespace(id)|on_update=c|on_delete=c|match=s
+FK|invitation."invitation_inviterId_fkey"|cols="inviterId"|ref="user"(id)|on_update=c|on_delete=c|match=s
+FK|invitation."invitation_organizationId_fkey"|cols="organizationId"|ref=organization(id)|on_update=c|on_delete=c|match=s
+FK|member."member_organizationId_fkey"|cols="organizationId"|ref=organization(id)|on_update=c|on_delete=c|match=s
+FK|member."member_userId_fkey"|cols="userId"|ref="user"(id)|on_update=c|on_delete=c|match=s
+FK|namespace."namespace_organizationId_fkey"|cols="organizationId"|ref=organization(id)|on_update=c|on_delete=c|match=s
+FK|session."session_userId_fkey"|cols="userId"|ref="user"(id)|on_update=c|on_delete=c|match=s
+INDEX|"Domain"|"Domain_hostingId_key"|CREATE UNIQUE INDEX "Domain_hostingId_key" ON public."Domain" USING btree ("hostingId")|unique=true|primary=false|valid=true|ready=true
+INDEX|"Domain"|"Domain_lastChecked_idx"|CREATE INDEX "Domain_lastChecked_idx" ON public."Domain" USING btree ("lastChecked")|unique=false|primary=false|valid=true|ready=true
+INDEX|"Domain"|"Domain_pkey"|CREATE UNIQUE INDEX "Domain_pkey" ON public."Domain" USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|"Domain"|"Domain_slug_key"|CREATE UNIQUE INDEX "Domain_slug_key" ON public."Domain" USING btree (slug)|unique=true|primary=false|valid=true|ready=true
+INDEX|"Hosting"|"Hosting_namespaceId_key"|CREATE UNIQUE INDEX "Hosting_namespaceId_key" ON public."Hosting" USING btree ("namespaceId")|unique=true|primary=false|valid=true|ready=true
+INDEX|"Hosting"|"Hosting_pkey"|CREATE UNIQUE INDEX "Hosting_pkey" ON public."Hosting" USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|"Hosting"|"Hosting_slug_key"|CREATE UNIQUE INDEX "Hosting_slug_key" ON public."Hosting" USING btree (slug)|unique=true|primary=false|valid=true|ready=true
+INDEX|"NamespaceWebhook"|"NamespaceWebhook_namespaceId_webhookId_key"|CREATE UNIQUE INDEX "NamespaceWebhook_namespaceId_webhookId_key" ON public."NamespaceWebhook" USING btree ("namespaceId", "webhookId")|unique=true|primary=false|valid=true|ready=true
+INDEX|"NamespaceWebhook"|"NamespaceWebhook_pkey"|CREATE UNIQUE INDEX "NamespaceWebhook_pkey" ON public."NamespaceWebhook" USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|"NamespaceWebhook"|"NamespaceWebhook_webhookId_idx"|CREATE INDEX "NamespaceWebhook_webhookId_idx" ON public."NamespaceWebhook" USING btree ("webhookId")|unique=false|primary=false|valid=true|ready=true
+INDEX|"OrganizationApiKey"|"OrganizationApiKey_key_key"|CREATE UNIQUE INDEX "OrganizationApiKey_key_key" ON public."OrganizationApiKey" USING btree (key)|unique=true|primary=false|valid=true|ready=true
+INDEX|"OrganizationApiKey"|"OrganizationApiKey_pkey"|CREATE UNIQUE INDEX "OrganizationApiKey_pkey" ON public."OrganizationApiKey" USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|"Webhook"|"Webhook_organizationId_idx"|CREATE INDEX "Webhook_organizationId_idx" ON public."Webhook" USING btree ("organizationId")|unique=false|primary=false|valid=true|ready=true
+INDEX|"Webhook"|"Webhook_pkey"|CREATE UNIQUE INDEX "Webhook_pkey" ON public."Webhook" USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|"user"|user_email_key|CREATE UNIQUE INDEX user_email_key ON public."user" USING btree (email)|unique=true|primary=false|valid=true|ready=true
+INDEX|"user"|user_pkey|CREATE UNIQUE INDEX user_pkey ON public."user" USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|account|"account_userId_idx"|CREATE INDEX "account_userId_idx" ON public.account USING btree ("userId")|unique=false|primary=false|valid=true|ready=true
+INDEX|account|account_pkey|CREATE UNIQUE INDEX account_pkey ON public.account USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|connection|connection_pkey|CREATE UNIQUE INDEX connection_pkey ON public.connection USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|document|"document_ingestJobId_createdAt_id_idx"|CREATE INDEX "document_ingestJobId_createdAt_id_idx" ON public.document USING btree ("ingestJobId", "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
+INDEX|document|"document_ingestJobId_status_createdAt_id_idx"|CREATE INDEX "document_ingestJobId_status_createdAt_id_idx" ON public.document USING btree ("ingestJobId", status, "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
+INDEX|document|"document_ingestJobId_tenantId_createdAt_id_idx"|CREATE INDEX "document_ingestJobId_tenantId_createdAt_id_idx" ON public.document USING btree ("ingestJobId", "tenantId", "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
+INDEX|document|"document_namespaceId_createdAt_id_idx"|CREATE INDEX "document_namespaceId_createdAt_id_idx" ON public.document USING btree ("namespaceId", "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
+INDEX|document|"document_namespaceId_externalId_key"|CREATE UNIQUE INDEX "document_namespaceId_externalId_key" ON public.document USING btree ("namespaceId", "externalId")|unique=true|primary=false|valid=true|ready=true
+INDEX|document|"document_namespaceId_status_createdAt_id_idx"|CREATE INDEX "document_namespaceId_status_createdAt_id_idx" ON public.document USING btree ("namespaceId", status, "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
+INDEX|document|"document_namespaceId_tenantId_createdAt_id_idx"|CREATE INDEX "document_namespaceId_tenantId_createdAt_id_idx" ON public.document USING btree ("namespaceId", "tenantId", "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
+INDEX|document|document_pkey|CREATE UNIQUE INDEX document_pkey ON public.document USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|ingest_job|"ingest_job_namespaceId_createdAt_id_idx"|CREATE INDEX "ingest_job_namespaceId_createdAt_id_idx" ON public.ingest_job USING btree ("namespaceId", "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
+INDEX|ingest_job|"ingest_job_namespaceId_externalId_key"|CREATE UNIQUE INDEX "ingest_job_namespaceId_externalId_key" ON public.ingest_job USING btree ("namespaceId", "externalId")|unique=true|primary=false|valid=true|ready=true
+INDEX|ingest_job|"ingest_job_namespaceId_status_createdAt_id_idx"|CREATE INDEX "ingest_job_namespaceId_status_createdAt_id_idx" ON public.ingest_job USING btree ("namespaceId", status, "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
+INDEX|ingest_job|"ingest_job_namespaceId_tenantId_createdAt_id_idx"|CREATE INDEX "ingest_job_namespaceId_tenantId_createdAt_id_idx" ON public.ingest_job USING btree ("namespaceId", "tenantId", "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
+INDEX|ingest_job|ingest_job_pkey|CREATE UNIQUE INDEX ingest_job_pkey ON public.ingest_job USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|invitation|"invitation_organizationId_idx"|CREATE INDEX "invitation_organizationId_idx" ON public.invitation USING btree ("organizationId")|unique=false|primary=false|valid=true|ready=true
+INDEX|invitation|invitation_email_idx|CREATE INDEX invitation_email_idx ON public.invitation USING btree (email)|unique=false|primary=false|valid=true|ready=true
+INDEX|invitation|invitation_pkey|CREATE UNIQUE INDEX invitation_pkey ON public.invitation USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|member|"member_organizationId_userId_key"|CREATE UNIQUE INDEX "member_organizationId_userId_key" ON public.member USING btree ("organizationId", "userId")|unique=true|primary=false|valid=true|ready=true
+INDEX|member|"member_userId_idx"|CREATE INDEX "member_userId_idx" ON public.member USING btree ("userId")|unique=false|primary=false|valid=true|ready=true
+INDEX|member|member_pkey|CREATE UNIQUE INDEX member_pkey ON public.member USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|namespace|"namespace_organizationId_slug_key"|CREATE UNIQUE INDEX "namespace_organizationId_slug_key" ON public.namespace USING btree ("organizationId", slug)|unique=true|primary=false|valid=true|ready=true
+INDEX|namespace|"namespace_organizationId_status_idx"|CREATE INDEX "namespace_organizationId_status_idx" ON public.namespace USING btree ("organizationId", status)|unique=false|primary=false|valid=true|ready=true
+INDEX|namespace|namespace_pkey|CREATE UNIQUE INDEX namespace_pkey ON public.namespace USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|namespace|namespace_status_idx|CREATE INDEX namespace_status_idx ON public.namespace USING btree (status)|unique=false|primary=false|valid=true|ready=true
+INDEX|organization|"organization_stripeId_key"|CREATE UNIQUE INDEX "organization_stripeId_key" ON public.organization USING btree ("stripeId")|unique=true|primary=false|valid=true|ready=true
+INDEX|organization|"organization_usageLastChecked_idx"|CREATE INDEX "organization_usageLastChecked_idx" ON public.organization USING btree ("usageLastChecked")|unique=false|primary=false|valid=true|ready=true
+INDEX|organization|organization_pkey|CREATE UNIQUE INDEX organization_pkey ON public.organization USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|organization|organization_slug_key|CREATE UNIQUE INDEX organization_slug_key ON public.organization USING btree (slug)|unique=true|primary=false|valid=true|ready=true
+INDEX|organization|organization_status_idx|CREATE INDEX organization_status_idx ON public.organization USING btree (status)|unique=false|primary=false|valid=true|ready=true
+INDEX|session|"session_userId_idx"|CREATE INDEX "session_userId_idx" ON public.session USING btree ("userId")|unique=false|primary=false|valid=true|ready=true
+INDEX|session|session_pkey|CREATE UNIQUE INDEX session_pkey ON public.session USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|session|session_token_key|CREATE UNIQUE INDEX session_token_key ON public.session USING btree (token)|unique=true|primary=false|valid=true|ready=true
+INDEX|verification|verification_identifier_idx|CREATE INDEX verification_identifier_idx ON public.verification USING btree (identifier)|unique=false|primary=false|valid=true|ready=true
+INDEX|verification|verification_pkey|CREATE UNIQUE INDEX verification_pkey ON public.verification USING btree (id)|unique=true|primary=true|valid=true|ready=true
+TABLE|"Domain"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|"Hosting"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|"NamespaceWebhook"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|"OrganizationApiKey"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|"Webhook"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|"user"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|account|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|connection|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|document|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|ingest_job|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|invitation|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|member|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|namespace|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|organization|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|session|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|verification|kind=r|rls=false|forcerls=false|persistence=p|partition=false
