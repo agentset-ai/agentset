@@ -490,8 +490,9 @@ jobs:
           status=0
           # the Drizzle baseline only ever runs on empty databases (prod
           # records it with scripts/baseline.ts); db:check proves it equal
-          # to the Prisma migrations, so squawk skips it
-          mapfile -t sql < <(git diff --name-only --diff-filter=AM HEAD^1 HEAD -- packages/db/prisma/migrations packages/db/drizzle | grep '\.sql$' | grep -v '_baseline/migration\.sql$' || true)
+          # to the Prisma migrations, so squawk skips it (only it: anchored
+          # to drizzle-kit's <14-digit ts>_baseline folder)
+          mapfile -t sql < <(git diff --name-only --diff-filter=AM HEAD^1 HEAD -- packages/db/prisma/migrations packages/db/drizzle | grep '\.sql$' | grep -Ev '^packages/db/drizzle/[0-9]{14}_baseline/migration\.sql$' || true)
           if [ "${#sql[@]}" -gt 0 ]; then
             npx --yes squawk-cli@2.75.0 --config .squawk.toml "${sql[@]}" || status=1
           fi
