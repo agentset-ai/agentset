@@ -25,7 +25,7 @@ import {
   vercelFunctionsFake,
 } from "@agentset/test-utils/fakes";
 
-import type { ApiRequest, LegacyApp, Mount } from "../harness/legacy";
+import type { ApiRequest, Mount } from "../harness/api";
 import type {
   CaseRequest,
   ContractCase,
@@ -34,7 +34,7 @@ import type {
   Recording,
   Target,
 } from "./types";
-import { loadLegacyApp, resetState } from "../harness/legacy";
+import { loadApiApp, resetState } from "../harness/api";
 import { createNormalizer, stableJson } from "./normalize";
 import { keyFor, seedWorld } from "./world";
 
@@ -74,17 +74,17 @@ export interface ContractTarget {
   dispose: () => Promise<void>;
 }
 
-/** The implementation a case is replayed against (cutover.json). */
+/**
+ * The implementation a case is replayed against (cutover.json): the legacy
+ * route files, or the oRPC REST mount (the Next catch-all route), with the
+ * same request on both mounts.
+ */
 export const loadTarget = async (
   target: Target,
   region: Region,
 ): Promise<ContractTarget> => {
-  if (target === "legacy") {
-    const app: LegacyApp = await loadLegacyApp(region);
-    return { region, fetch: app.fetch, dispose: app.dispose };
-  }
-  // L2-03 adds the oRPC OpenAPIHandler here (same request, both mounts)
-  throw new Error(`contract target "${target}" is not wired yet`);
+  const app = await loadApiApp(region, undefined, { dispatch: target });
+  return { region, fetch: app.fetch, dispose: app.dispose };
 };
 
 export const toApiRequest = (

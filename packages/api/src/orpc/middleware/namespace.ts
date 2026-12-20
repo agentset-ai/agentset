@@ -107,3 +107,13 @@ export const namespaceMiddleware = mw<AuthContext>().middleware(
     return next({ context: scope });
   },
 );
+
+/** The namespace of a namespace-scoped procedure (set by namespaceMiddleware). */
+export const scopedNamespace = ({
+  namespace,
+}: Pick<ScopeContext, "namespace">) => {
+  if (!namespace) {
+    throw new Error("namespace-scoped procedure without a namespace");
+  }
+  return namespace;
+};

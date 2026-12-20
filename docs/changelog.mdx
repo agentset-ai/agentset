@@ -10,11 +10,14 @@ rss: true
 ### Fixed
 
 - `GET /v1/namespace/{namespaceId}` no longer answers `422` when the namespace was read in the last few minutes
+- `DELETE /v1/namespace/{namespaceId}` answers `200` with the deleted namespace instead of a `500` error after the deletion was queued. The TypeScript SDK's `namespaces.delete()` now resolves; the Python SDK (0.7.x) raises an unexpected-response error instead of an internal server error until its next release
 
 ### Improved
 
 - Namespace renames and plan changes apply to API requests right away
+- After `DELETE /v1/namespace/{namespaceId}`, the next API request to that namespace answers `401` instead of being served for up to 5 more minutes
 - Requests to an unknown `/v1/*` endpoint answer a JSON `not_found` error instead of an HTML page
+- An unsupported method on the namespace, warm-up and search endpoints answers `405` with an `Allow` header listing the supported methods
 </Update>
 
 <Update label="July 2, 2026">

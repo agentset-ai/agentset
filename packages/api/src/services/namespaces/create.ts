@@ -11,6 +11,7 @@ import {
 } from "@agentset/validation";
 
 import { AgentsetApiError } from "../../errors";
+import { isUniqueViolation } from "../unique-violation";
 
 // EU namespaces must bring their own vector store
 const getEuNamespaceConfig = ({
@@ -50,9 +51,17 @@ export const createNamespace = async ({
     ? getEuNamespaceConfig({ embeddingConfig, vectorStoreConfig })
     : {};
 
-  const namespace = await db.namespace.create({
-    data: { name, slug, organizationId, ...regionConfig },
-  });
-
-  return namespace;
+  try {
+    return await db.namespace.create({
+      data: { name, slug, organizationId, ...regionConfig },
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new AgentsetApiError({
+        code: "conflict",
+        message: `The slug "${slug}" is already in use.`,
+      });
+    }
+    throw error;
+  }
 };

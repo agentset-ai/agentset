@@ -1,8 +1,10 @@
 /**
- * Runs the legacy Next route handlers of the public API in-process: the
- * route module exports are called with a NextRequest, as Next would after
- * the api-host rewrite (`/v1/*` → `/api/v1/*`). Every external service is
- * faked (@agentset/test-utils/fakes); Postgres and Redis are real.
+ * Runs the public API's Next route handlers in-process: the route module
+ * exports are called with a NextRequest, as Next would after the api-host
+ * rewrite (`/v1/*` → `/api/v1/*`). A path goes to its legacy route file
+ * when one serves it, else to the oRPC catch-all (`/api/v1/[[...rest]]`),
+ * as Next routes them. Every external service is faked
+ * (@agentset/test-utils/fakes); Postgres and Redis are real.
  */
 import { NextRequest } from "next/server";
 import { vi } from "vitest";
@@ -16,9 +18,11 @@ import {
 } from "@agentset/test-utils/fakes";
 import { importForRegion } from "@agentset/test-utils/region";
 
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
 type RouteModule = Partial<
   Record<
-    "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+    Method,
     (
       req: NextRequest,
       ctx: { params: Promise<Record<string, string>> },
@@ -26,10 +30,13 @@ type RouteModule = Partial<
   >
 >;
 
+/** The oRPC REST mount: every method, whatever path legacy doesn't serve. */
+type CatchAllModule = Record<Method, (req: Request) => Promise<Response>>;
+
+const CATCH_ALL = () => import("@/app/api/(public-api)/v1/[[...rest]]/route");
+
+/** Legacy route files left (L2-06 moved namespaces, warm-up and search). */
 const ROUTE_MODULES = {
-  "/v1/namespace": () => import("@/app/api/(public-api)/v1/namespace/route"),
-  "/v1/namespace/:namespaceId": () =>
-    import("@/app/api/(public-api)/v1/namespace/[namespaceId]/route"),
   "/v1/namespace/:namespaceId/ingest-jobs": () =>
     import("@/app/api/(public-api)/v1/namespace/[namespaceId]/ingest-jobs/route"),
   "/v1/namespace/:namespaceId/ingest-jobs/:jobId": () =>
@@ -44,16 +51,12 @@ const ROUTE_MODULES = {
     import("@/app/api/(public-api)/v1/namespace/[namespaceId]/documents/[documentId]/chunks-download-url/route"),
   "/v1/namespace/:namespaceId/documents/:documentId/file-download-url": () =>
     import("@/app/api/(public-api)/v1/namespace/[namespaceId]/documents/[documentId]/file-download-url/route"),
-  "/v1/namespace/:namespaceId/search": () =>
-    import("@/app/api/(public-api)/v1/namespace/[namespaceId]/search/route"),
   "/v1/namespace/:namespaceId/uploads": () =>
     import("@/app/api/(public-api)/v1/namespace/[namespaceId]/uploads/route"),
   "/v1/namespace/:namespaceId/uploads/batch": () =>
     import("@/app/api/(public-api)/v1/namespace/[namespaceId]/uploads/batch/route"),
   "/v1/namespace/:namespaceId/hosting": () =>
     import("@/app/api/(public-api)/v1/namespace/[namespaceId]/hosting/route"),
-  "/v1/namespace/:namespaceId/warm-up": () =>
-    import("@/app/api/(public-api)/v1/namespace/[namespaceId]/warm-up/route"),
 } satisfies Record<string, () => Promise<RouteModule>>;
 
 type RoutePattern = keyof typeof ROUTE_MODULES;
@@ -112,55 +115,83 @@ export const toNextRequest = (request: ApiRequest, mount: Mount) => {
   });
 };
 
-export interface LegacyApp<M = undefined> {
+export interface ApiApp<M = undefined> {
   region: Region;
-  /** Extra modules loaded in the same module graph (see loadLegacyApp). */
+  /** Extra modules loaded in the same module graph (see loadApiApp). */
   modules: M;
-  /** Dispatches like Next's router; waits for after()/waitUntil work. */
+  /** Dispatches per `dispatch`; waits for after()/waitUntil work. */
   fetch: (request: ApiRequest, mount?: Mount) => Promise<Response>;
   dispose: () => Promise<void>;
 }
 
 /**
- * Loads the legacy API as the region's deployment runs it. Keep the env
+ * - `next`: a legacy route file when one serves the path, else the oRPC
+ *   catch-all, as Next routes them;
+ * - `legacy`: legacy route files only (contract goldens are recorded from
+ *   them); a path without one throws;
+ * - `orpc`: the oRPC catch-all only.
+ */
+export type Dispatch = "next" | "legacy" | "orpc";
+
+/**
+ * Loads the public API as the region's deployment runs it. Keep the env
  * stubbed (no vi.unstubAllEnvs) until dispose: some modules read it lazily.
  */
-export const loadLegacyApp = async <M = undefined>(
+export const loadApiApp = async <M = undefined>(
   region: Region,
   loadModules?: () => Promise<M>,
-): Promise<LegacyApp<M>> => {
+  { dispatch = "next" }: { dispatch?: Dispatch } = {},
+): Promise<ApiApp<M>> => {
   installFakes();
-  const { routes, db, modules } = await importForRegion(
+  const { routes, catchAll, db, modules } = await importForRegion(
     region,
     async () => {
-      const entries = await Promise.all(
-        Object.entries(ROUTE_MODULES).map(
-          async ([pattern, load]) =>
-            [pattern, (await load()) as RouteModule] as const,
-        ),
-      );
+      const entries =
+        dispatch === "orpc"
+          ? []
+          : await Promise.all(
+              Object.entries(ROUTE_MODULES).map(
+                async ([pattern, load]) =>
+                  [pattern, (await load()) as RouteModule] as const,
+              ),
+            );
+      const catchAll =
+        dispatch === "legacy"
+          ? undefined
+          : ((await CATCH_ALL()) as unknown as CatchAllModule);
       const { db } = await import("@agentset/db/client");
       const modules = (await loadModules?.()) as M;
-      return { routes: Object.fromEntries(entries), db, modules };
+      return { routes: Object.fromEntries(entries), catchAll, db, modules };
     },
     { env: "harness" },
   );
+
+  const handle = (request: ApiRequest, mount: Mount) => {
+    const pathname = request.path.split("?")[0]!;
+    const method = request.method as Method;
+    const match = dispatch === "orpc" ? null : matchRoute(pathname);
+    if (match) {
+      const handler = routes[match.pattern]?.[method];
+      if (!handler) {
+        throw new Error(
+          `${method} ${pathname}: the legacy route file has no ${method} (framework-level cases belong to L1-04)`,
+        );
+      }
+      return handler(toNextRequest(request, mount), {
+        params: Promise.resolve(match.params),
+      });
+    }
+    if (!catchAll) {
+      throw new Error(`No legacy handler for ${method} ${pathname}`);
+    }
+    return catchAll[method](toNextRequest(request, mount));
+  };
 
   return {
     region,
     modules,
     fetch: async (request, mount = "api") => {
-      const pathname = request.path.split("?")[0]!;
-      const match = matchRoute(pathname);
-      const handler = match && routes[match.pattern]?.[request.method as "GET"];
-      if (!match || !handler) {
-        throw new Error(
-          `No legacy handler for ${request.method} ${pathname} (framework-level cases belong to L1-04)`,
-        );
-      }
-      const response = await handler(toNextRequest(request, mount), {
-        params: Promise.resolve(match.params),
-      });
+      const response = await handle(request, mount);
       await vercelFunctionsFake.drain();
       return response;
     },

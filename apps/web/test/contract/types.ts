@@ -1,6 +1,6 @@
 import type { Region } from "@agentset/test-utils/region";
 
-import type { ApiRequest } from "../harness/legacy";
+import type { ApiRequest } from "../harness/api";
 
 /** API keys of the contract world (see world.ts), one per seeded org. */
 export type KeyAlias =

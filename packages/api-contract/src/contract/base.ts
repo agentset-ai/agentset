@@ -25,8 +25,8 @@ export interface LegacyMeta {
    * Documented 2xx status when it differs from `route.successStatus`, the
    * runtime status after cutover (the 4 deletes: documented 204, sent
    * 200 + body). Legacy deleteDocument / deleteIngestJob send 200 today;
-   * namespaces.delete and hosting.delete answer 500 on legacy (B-1) until
-   * L2-06 / L2-07 switch them to 200 with a B-1 override.
+   * namespaces.delete sends 200 since its cutover (L2-06, B-1);
+   * hosting.delete answers 500 on legacy (B-1) until L2-07.
    */
   specSuccessStatus?: number;
 
