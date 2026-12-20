@@ -1,11 +1,9 @@
 /**
  * Organization flows: create an org, switch orgs, see the team, delete the
  * org, manage API keys (admins only) and read the default key (admins only).
- * The default key shows on a namespace page: on Start from L3-09.
  */
 import { eventually, fakes } from "../fakes/client";
 import { API_KEY_PREFIX, HOSTS } from "../support/config";
-import { target } from "../support/env";
 import { expect, test } from "../support/fixtures";
 import { bearer, hostRequest, JSON_ACCEPT } from "../support/http";
 import {
@@ -210,7 +208,6 @@ test("only admins read the default key in the API examples @org", async ({
   tenant,
   loginAs,
 }) => {
-  test.skip(target === "start", "namespace pages on Start: L3-09");
   const defaultKey = await createApiKey(getPool(), {
     organizationId: tenant.organizationId,
     label: "Default API Key",
