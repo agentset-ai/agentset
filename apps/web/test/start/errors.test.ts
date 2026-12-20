@@ -129,7 +129,7 @@ describe("sanitizeServerFnError", () => {
       status: 500,
     });
     // Start serializes an error's own properties, the stack included
-    expect(Object.keys(sanitized as object)).toEqual(["status"]);
+    expect(Object.keys(sanitized)).toEqual(["status"]);
     expect(sanitized).not.toHaveProperty("stack");
   });
 
@@ -150,8 +150,10 @@ describe("server function middleware", () => {
     expect(functionMiddleware).toHaveLength(1);
     const server = functionMiddleware[0]?.options.server;
     if (!server) throw new Error("no server middleware");
-    return (next: () => Promise<unknown>) =>
-      server({ next } as unknown as Parameters<typeof server>[0]);
+    return (next: () => Promise<unknown>): Promise<unknown> =>
+      Promise.resolve(
+        server({ next } as unknown as Parameters<typeof server>[0]),
+      );
   };
 
   it("runs for every server function and answers a failure with a bare 500", async () => {
@@ -171,6 +173,7 @@ describe("server function middleware", () => {
     await expect(run(() => Promise.resolve(result))).resolves.toBe(result);
 
     const thrown = redirect({ href: "/login" });
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a redirect is not an Error
     await expect(run(() => Promise.reject(thrown))).rejects.toBe(thrown);
     expect(logRequestError).not.toHaveBeenCalled();
   });
