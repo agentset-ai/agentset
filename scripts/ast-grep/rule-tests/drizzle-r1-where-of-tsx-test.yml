@@ -1,0 +1,13 @@
+id: drizzle-r1-where-of-tsx
+valid:
+  - "db.query.document.findMany({ where: whereOf({ namespaceId, tenantId: opt(tenantId) }) })"
+  - "db.query.document.findFirst({ where: filter })"
+  - "db.query.document.findMany({ where: EmptyFilter })"
+  - "db.query.namespace.findMany({ where: whereOf({ id }), with: { documents: { where: whereOf({ status }) } } })"
+  - "db.select().from(document).where(eq(document.id, id))"
+  - "prisma.document.findMany({ where: { namespaceId, tenantId } })"
+invalid:
+  - "db.query.document.findMany({ where: { namespaceId: 'ns', tenantId } })"
+  - "tx.query.session.findFirst({ where: { token } })"
+  - "db.query.namespace.findMany({ where: whereOf({ id }), with: { documents: { where: { status } } } })"
+  - "getDb().query.ingestJob.findFirst({ where: { OR: [{ id }, { externalId }] } })"

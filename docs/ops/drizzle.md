@@ -15,14 +15,31 @@ The Drizzle side is checked in CI and used by tests only.
 | `src/drizzle/trigger.ts`              | `@agentset/db/drizzle-trigger`: `createTriggerDb(getPool)`, a stable proxy over the run's current pool                    |
 | `src/timezone.ts`                     | `@agentset/db/timezone`: the GR11 runtime time zone check                                                                 |
 | `drizzle/<ts>_baseline/`              | baseline migration = the 46 Prisma migrations; the only Drizzle migration until L4-02                                     |
-| `scripts/migrate.ts`                  | applies pending Drizzle migrations (`DIRECT_URL`), `lock_timeout` 10 s, `statement_timeout` 15 min                        |
+| `scripts/migrate.ts`                  | applies pending Drizzle migrations (`DIRECT_URL`, `us\|eu\|local`), `lock_timeout` 10 s, `statement_timeout` 15 min       |
 | `scripts/baseline.ts`                 | records the baseline as applied on a Prisma-built database (L4-02, per region)                                            |
+| `scripts/guard.ts`                    | connection rules of both scripts per target (below)                                                                       |
 | `scripts/fingerprint.sql`             | read-only catalog fingerprint of schema `public` plus migration-table gates                                               |
 | `scripts/check.ts`                    | `bun run db:check` (G-db, CI job `db`)                                                                                    |
 
 Importing either entry point has no side effects; nothing connects until a
 caller passes a pool. The test harness template database is built with
-`scripts/migrate.ts`.
+`scripts/migrate.ts local`.
+
+## Running migrate.ts and baseline.ts
+
+`DIRECT_URL=postgresql://... bun scripts/migrate.ts <us|eu|local>` (same for
+`baseline.ts`). The target is an argument, never read from
+`NEXT_PUBLIC_DEPLOYMENT_REGION`, and decides the connection rules
+(`scripts/guard.ts`, the same as `scripts/ci/db-migrate.ts` for Prisma):
+
+- `eu`: the host must be an EU region host; `us`: it must not be. Both get
+  TLS verified against the Supabase root CA (`src/ssl.ts`, host name
+  checked); a host without a CA there is refused. After connecting, the
+  script checks `pg_stat_ssl` for the session and stops unless it uses TLS.
+- `local` (test harness, `db:check`): loopback hosts only, no TLS.
+- Every target: a `postgresql://` URL on the direct or session port (never
+  the 6543 transaction pooler) and no query parameters, since pg applies
+  them over the TLS config and the host (`?sslmode=`, `?host=`).
 
 ## Schema changes until L4-02
 
@@ -77,7 +94,9 @@ Enforced by:
   (52 and 40 type errors in code the port doesn't touch: engine, storage,
   emails, webhooks, test-utils), so ports wrap filters in `whereOf(...)`,
   which rejects any key that may hold `undefined`. Optional filters:
-  `opt(value)`.
+  `opt(value)`. The ast-grep rule `drizzle-r1-where-of` fails `lint:ast` on
+  an object literal `where` in a `db.query.<table>.findMany/findFirst`
+  call under `packages/api/src` and `packages/jobs/src`.
 - **R2** (Date shorthand dropped) and **R8** (no P2025): ast-grep rules
   `drizzle-r2-date-shorthand` and `drizzle-r8-returning`
   (`scripts/ast-grep/`, `bun run lint:ast`, part of `ci:static`). An

@@ -11,7 +11,10 @@
  * Works after later Drizzle migrations exist too: only the baseline folder is
  * copied to a temp dir, so migrate({ init: true }) sees one local migration.
  *
- *   DIRECT_URL=postgresql://... bun scripts/baseline.ts
+ *   DIRECT_URL=postgresql://... bun scripts/baseline.ts <us|eu|local>
+ *
+ * Connection rules per target as in migrate.ts (scripts/guard.ts): us and eu
+ * get TLS verified against the Supabase CA, checked on the live connection.
  *
  * Rollback (no DDL ran):
  *   DELETE FROM drizzle.__drizzle_migrations WHERE name = '<ts>_baseline';
@@ -23,7 +26,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 
-import { getDatabaseSslConfig } from "../src/ssl";
+import { assertTls, scriptConnection } from "./guard";
 import {
   DRIZZLE_MIGRATIONS_DIR,
   errorSummary,
@@ -32,11 +35,7 @@ import {
   ScriptError,
 } from "./utils";
 
-const url = process.env.DIRECT_URL;
-if (!url) {
-  console.error("baseline: DIRECT_URL is required");
-  process.exit(1);
-}
+const { target, config } = scriptConnection("baseline");
 
 const [baseline] = migrationFolders(DRIZZLE_MIGRATIONS_DIR);
 if (!baseline?.endsWith("_baseline")) {
@@ -44,14 +43,12 @@ if (!baseline?.endsWith("_baseline")) {
   process.exit(1);
 }
 
-const client = new pg.Client({
-  connectionString: url,
-  ssl: getDatabaseSslConfig(url),
-});
+const client = new pg.Client(config);
 const tmp = mkdtempSync(join(tmpdir(), "drizzle-baseline-"));
 
 try {
   await client.connect();
+  await assertTls(target, client);
   await client.query("SET lock_timeout = '10s'");
   await client.query("SET statement_timeout = '60s'");
 

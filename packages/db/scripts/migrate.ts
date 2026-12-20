@@ -5,33 +5,28 @@
  * zero; databases built by Prisma must be baselined first (baseline.ts).
  * Prisma stays the migration authority in production until L4-02.
  *
- *   DIRECT_URL=postgresql://... bun scripts/migrate.ts
+ *   DIRECT_URL=postgresql://... bun scripts/migrate.ts <us|eu|local>
  *
- * Use the direct/session URL, never the 6543 transaction pooler. TLS comes
- * from src/ssl.ts (EU: Supabase CA, host name verified). The pooler drops
- * startup options, so the timeouts are SET on the session. Prints migration
- * names and SQLSTATE codes only (Actions logs are public).
+ * The target decides the connection rules (scripts/guard.ts): us and eu need
+ * the region's direct/session URL (never the 6543 transaction pooler) and
+ * get TLS verified against the Supabase CA, checked on the live connection;
+ * local (harness, db:check) is loopback only. The pooler drops startup
+ * options, so the timeouts are SET on the session. Prints migration names
+ * and SQLSTATE codes only (Actions logs are public).
  */
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 
-import { getDatabaseSslConfig } from "../src/ssl";
+import { assertTls, scriptConnection } from "./guard";
 import { DRIZZLE_MIGRATIONS_DIR, errorSummary, ScriptError } from "./utils";
 
-const url = process.env.DIRECT_URL;
-if (!url) {
-  console.error("migrate: DIRECT_URL is required");
-  process.exit(1);
-}
-
-const client = new pg.Client({
-  connectionString: url,
-  ssl: getDatabaseSslConfig(url),
-});
+const { target, config } = scriptConnection("migrate");
+const client = new pg.Client(config);
 
 try {
   await client.connect();
+  await assertTls(target, client);
   await client.query("SET lock_timeout = '10s'");
   await client.query("SET statement_timeout = '15min'");
 
