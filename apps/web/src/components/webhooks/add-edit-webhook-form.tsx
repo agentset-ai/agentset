@@ -22,6 +22,7 @@ import {
 } from "@agentset/ui/form";
 import { Input } from "@agentset/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@agentset/ui/tooltip";
+import { sameId } from "@agentset/utils";
 import {
   DOCUMENT_LEVEL_WEBHOOK_TRIGGERS,
   INGEST_JOB_LEVEL_WEBHOOK_TRIGGERS,
@@ -161,8 +162,8 @@ export default function AddEditWebhookForm({
 
   const toggleNamespace = (namespaceId: string) => {
     const current = form.getValues("namespaceIds") || [];
-    const updated = current.includes(namespaceId)
-      ? current.filter((id) => id !== namespaceId)
+    const updated = current.some((id) => sameId(id, namespaceId))
+      ? current.filter((id) => !sameId(id, namespaceId))
       : [...current, namespaceId];
     form.setValue("namespaceIds", updated);
   };
@@ -337,7 +338,9 @@ export default function AddEditWebhookForm({
                       <div key={namespace.id} className="group flex gap-2">
                         <Checkbox
                           id={`ns-${namespace.id}`}
-                          checked={selectedNamespaces.includes(namespace.id)}
+                          checked={selectedNamespaces.some((id) =>
+                            sameId(id, namespace.id),
+                          )}
                           onCheckedChange={() => toggleNamespace(namespace.id)}
                         />
                         <label

@@ -6,7 +6,9 @@ type Role = "owner" | "admin" | "member";
 type MemberFilter = { userId: string; role?: { in: string[] } };
 
 const ORG_ID = "org_1";
+// the dashboard sends the prefixed id; the db holds the raw one
 const NAMESPACE_ID = "ns_1";
+const NAMESPACE_DB_ID = "1";
 const USER_ID = "user_1";
 
 const WEBHOOK = {
@@ -69,9 +71,9 @@ const createDb = (role: Role | null) => {
           };
         }) =>
           Promise.resolve(
-            where.id === NAMESPACE_ID &&
+            where.id === NAMESPACE_DB_ID &&
               matches(where.organization.members.some)
-              ? { id: NAMESPACE_ID, organizationId: ORG_ID }
+              ? { id: NAMESPACE_DB_ID, organizationId: ORG_ID }
               : null,
           ),
       ),
@@ -90,7 +92,7 @@ const createDb = (role: Role | null) => {
           };
         }) =>
           Promise.resolve(
-            where.namespace.id === NAMESPACE_ID &&
+            where.namespace.id === NAMESPACE_DB_ID &&
               matches(where.namespace.organization.members.some)
               ? { id: "hosting_1" }
               : null,

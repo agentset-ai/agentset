@@ -10,6 +10,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@agentset/ui/button";
+import { sameId } from "@agentset/utils";
 
 export function DeleteNamespaceButton() {
   const namespace = useNamespace();
@@ -32,7 +33,7 @@ export function DeleteNamespaceButton() {
         });
         queryClient.setQueryData(queryKey, (old) => {
           if (!old) return old;
-          return old.filter((ns) => ns.id !== namespace.id);
+          return old.filter((ns) => !sameId(ns.id, namespace.id));
         });
         void queryClient.invalidateQueries({ queryKey });
         router.push(`/${organization.slug}`);

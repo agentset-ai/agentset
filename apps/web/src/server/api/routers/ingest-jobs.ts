@@ -1,4 +1,5 @@
 import { emitIngestJobWebhook } from "@/lib/webhook/emit";
+import { jobIdInput, namespaceIdInput } from "@/server/api/ids";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { createIngestJob } from "@/services/ingest-jobs/create";
 import { deleteIngestJob } from "@/services/ingest-jobs/delete";
@@ -19,7 +20,7 @@ import { getNamespaceByUser } from "../auth";
 
 export const ingestJobRouter = createTRPCRouter({
   all: protectedProcedure
-    .input(getIngestionJobsSchema.extend({ namespaceId: z.string() }))
+    .input(getIngestionJobsSchema.extend({ namespaceId: namespaceIdInput }))
     .query(async ({ ctx, input }) => {
       const namespace = await getNamespaceByUser(ctx, {
         id: input.namespaceId,
@@ -64,7 +65,7 @@ export const ingestJobRouter = createTRPCRouter({
       return paginateResults(input, ingestJobs);
     }),
   getConfig: protectedProcedure
-    .input(z.object({ jobId: z.string(), namespaceId: z.string() }))
+    .input(z.object({ jobId: jobIdInput, namespaceId: namespaceIdInput }))
     .query(async ({ ctx, input }) => {
       const namespace = await getNamespaceByUser(ctx, {
         id: input.namespaceId,
@@ -93,7 +94,7 @@ export const ingestJobRouter = createTRPCRouter({
   ingest: protectedProcedure
     .input(
       createIngestJobSchema.extend({
-        namespaceId: z.string(),
+        namespaceId: namespaceIdInput,
       }),
     )
     .mutation(async ({ ctx, input: { namespaceId, ...input } }) => {
@@ -133,7 +134,7 @@ export const ingestJobRouter = createTRPCRouter({
       });
     }),
   delete: protectedProcedure
-    .input(z.object({ jobId: z.string(), namespaceId: z.string() }))
+    .input(z.object({ jobId: jobIdInput, namespaceId: namespaceIdInput }))
     .mutation(async ({ ctx, input }) => {
       const namespace = await getNamespaceByUser(ctx, {
         id: input.namespaceId,
@@ -170,7 +171,7 @@ export const ingestJobRouter = createTRPCRouter({
       return updatedIngestJob;
     }),
   reIngest: protectedProcedure
-    .input(z.object({ jobId: z.string(), namespaceId: z.string() }))
+    .input(z.object({ jobId: jobIdInput, namespaceId: namespaceIdInput }))
     .mutation(async ({ ctx, input }) => {
       const namespace = await getNamespaceByUser(ctx, {
         id: input.namespaceId,
