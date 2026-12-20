@@ -590,20 +590,27 @@ describe("L4-12 on production: drop step 2", () => {
     expect(await dropped(db)).toEqual(GONE);
   });
 
-  it("no CASCADE: an object that depends on them fails it; nothing changes", async () => {
-    const db = await productionAfterL411();
-    await admin(
+  it.each([
+    [
+      "the column",
       `CREATE VIEW namespace_keywords AS SELECT id, "keywordEnabled" FROM namespace`,
-      db,
-    );
-    const failed = migrate(db);
-    expect(failed.code).toBe(1);
-    // dependent_objects_still_exist
-    expect(failed.output).toContain("code 2BP01");
-    expect(await recordedNames(db)).toEqual(throughL411);
-    // one transaction: the table dropped before the column is back too
-    expect(await dropped(db)).toEqual(STILL_THERE);
-  });
+    ],
+    ["the table", "CREATE VIEW connections AS SELECT id FROM connection"],
+    ["an enum", `CREATE TABLE connection_audit (status "ConnectionStatus")`],
+  ])(
+    "no CASCADE: an object that depends on %s fails it; nothing changes",
+    async (_, dependent) => {
+      const db = await productionAfterL411();
+      await admin(dependent, db);
+      const failed = migrate(db);
+      expect(failed.code).toBe(1);
+      // dependent_objects_still_exist
+      expect(failed.output).toContain("code 2BP01");
+      expect(await recordedNames(db)).toEqual(throughL411);
+      // one transaction: the table dropped before the column is back too
+      expect(await dropped(db)).toEqual(STILL_THERE);
+    },
+  );
 
   it("waits at most its lock_timeout behind a transaction on namespace", async () => {
     const db = await productionAfterL411();
