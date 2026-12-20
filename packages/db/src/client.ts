@@ -1,14 +1,11 @@
 /**
- * `@agentset/db/client`: the web process's database clients. One pg.Pool
- * serves both ORMs until L4-10: Prisma through `@prisma/adapter-pg`, Drizzle
- * through `createDb(pool)`. A second pool would double the process's share
- * of the pooler's connections (docs/ops/drizzle.md, connection budget).
+ * `@agentset/db/client`: the web process's database client, Drizzle
+ * (`createDb`) on one pg.Pool. Trigger.dev runs use `@agentset/db/trigger`
+ * instead (docs/ops/drizzle.md, connection budget).
  */
-import { PrismaPg } from "@prisma/adapter-pg";
 import { attachDatabasePool } from "@vercel/functions";
 import { Pool } from "pg";
 
-import { PrismaClient } from "../generated/client";
 import { createDb } from "./drizzle/client";
 import { getDatabaseSslConfig } from "./ssl";
 
@@ -20,22 +17,11 @@ const createClients = () => {
   });
   // pg emits idle-client errors (server closed the connection) on the pool,
   // and an unhandled 'error' event crashes the process; the pool drops the
-  // client and the next query opens a new one. Prisma's adapter adds the
-  // same kind of listener, but only once Prisma connects.
+  // client and the next query opens a new one
   pool.on("error", () => undefined);
   attachDatabasePool(pool);
 
-  return {
-    pool,
-    prisma: new PrismaClient({
-      adapter: new PrismaPg(pool),
-      log:
-        process.env.NODE_ENV === "development"
-          ? ["query", "error", "warn"]
-          : ["error"],
-    }),
-    drizzle: createDb(pool),
-  };
+  return { pool, drizzle: createDb(pool) };
 };
 
 const globalForDb = globalThis as unknown as {
@@ -46,11 +32,8 @@ const clients = globalForDb.agentsetDb ?? createClients();
 
 if (process.env.NODE_ENV !== "production") globalForDb.agentsetDb = clients;
 
-/** The one pg.Pool behind both clients. */
+/** The process's pg.Pool. */
 export const pool = clients.pool;
 
-/** Prisma, for code not yet ported (L4-07..L4-09). */
-export const db = clients.prisma;
-
-/** Drizzle (`@agentset/db/drizzle`) on the same pool. */
+/** Drizzle (`@agentset/db/drizzle`) on that pool. */
 export const drizzleDb = clients.drizzle;
