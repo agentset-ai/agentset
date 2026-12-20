@@ -1,0 +1,11 @@
+# Breaking spec changes accepted by decision id, read by oasdiff through
+# .oasdiff.yaml (see there). Lines without a path never match anything, so
+# these comments are inert.
+
+# B-1, B-2: the 4 deletes are documented with the status they send, 200 and
+# the deleted resource. The TypeScript SDK reads any 2xx; the Python SDK
+# accepts only the documented status, so it is regenerated from this spec.
+DELETE /v1/namespace/{namespaceId} removed the success response with the status `204` (B-1)
+DELETE /v1/namespace/{namespaceId}/hosting removed the success response with the status `204` (B-1)
+DELETE /v1/namespace/{namespaceId}/documents/{documentId} removed the success response with the status `204` (B-2)
+DELETE /v1/namespace/{namespaceId}/ingest-jobs/{jobId} removed the success response with the status `204` (B-2)

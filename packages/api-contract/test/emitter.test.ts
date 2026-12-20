@@ -64,17 +64,14 @@ describe("buildPaths", () => {
     expect(Object.keys(paths["/b"]!)).toEqual(["patch"]);
   });
 
-  it("documents specSuccessStatus over the runtime status", () => {
+  it("documents the runtime success status", () => {
     const paths = buildPaths(
-      [
-        op("DELETE", "/a", { specSuccessStatus: 204 }),
-        op("POST", "/a", {}, 201),
-      ],
+      [op("DELETE", "/a"), op("POST", "/a", {}, 201)],
       ORDER,
     );
-    expect(Object.keys(paths["/a"]!.delete!.responses)).toContain("204");
-    expect(Object.keys(paths["/a"]!.delete!.responses)).not.toContain("200");
-    expect(Object.keys(paths["/a"]!.post!.responses)).toContain("201");
+    expect(Object.keys(paths["/a"]!.delete!.responses)[0]).toBe("200");
+    expect(Object.keys(paths["/a"]!.post!.responses)[0]).toBe("201");
+    expect(Object.keys(paths["/a"]!.post!.responses)).not.toContain("200");
   });
 
   it("refuses paths missing from the order and duplicate operations", () => {
@@ -153,11 +150,12 @@ describe("createOpenApiDocument", () => {
     expect(operations).toHaveLength(23);
   });
 
-  it("documents the 4 deletes as 204 and no PUT alias", () => {
+  it("documents the 4 deletes as 200 and no PUT alias", () => {
     const deletes = operations.filter(([method]) => method === "delete");
     expect(deletes).toHaveLength(4);
     for (const [, operation] of deletes) {
-      expect(Object.keys(operation.responses)[0]).toBe("204");
+      expect(Object.keys(operation.responses)[0]).toBe("200");
+      expect(operation.responses).not.toHaveProperty("204");
     }
     expect(operations.some(([method]) => method === "put")).toBe(false);
   });

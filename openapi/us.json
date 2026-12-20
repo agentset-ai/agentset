@@ -428,7 +428,7 @@
           }
         ],
         "responses": {
-          "204": {
+          "200": {
             "description": "The deleted namespace",
             "content": {
               "application/json": {
@@ -927,7 +927,7 @@
           }
         ],
         "responses": {
-          "204": {
+          "200": {
             "description": "The deleted ingest job",
             "content": {
               "application/json": {
@@ -1403,7 +1403,7 @@
           }
         ],
         "responses": {
-          "204": {
+          "200": {
             "description": "The deleted document",
             "content": {
               "application/json": {
@@ -2457,7 +2457,7 @@
           }
         ],
         "responses": {
-          "204": {
+          "200": {
             "description": "The deleted hosting configuration",
             "content": {
               "application/json": {
