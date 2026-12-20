@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
-import { drizzleDb } from "@agentset/db/client";
-import { domain as domainTable, updateOrThrow } from "@agentset/db/drizzle";
+import { domain as domainTable, updateOrThrow } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 import { getConfigResponse } from "../../domains/get-config-response";
 import { getDomainResponse } from "../../domains/get-domain-response";
@@ -70,7 +70,7 @@ export const checkDomainStatus = async ({
   // the stored row (the key keeps its Prisma-era name: the dashboard's
   // response shape)
   const prismaResponse = await updateOrThrow(
-    drizzleDb
+    db
       .update(domainTable)
       .set({ verified, lastChecked: new Date() })
       .where(eq(domainTable.id, domain.id))

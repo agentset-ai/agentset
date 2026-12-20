@@ -8,7 +8,7 @@ import {
   docErrorUrl,
   errorCodeToHttpStatus,
 } from "@agentset/api-contract/errors";
-import { NotFoundError } from "@agentset/db/drizzle";
+import { NotFoundError } from "@agentset/db";
 import { isProviderUnavailableError } from "@agentset/engine/errors";
 import { capitalize, isEuRegion, logError } from "@agentset/utils";
 

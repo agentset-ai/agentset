@@ -35,7 +35,7 @@ const load = () =>
         import("../../src/services/organizations/newest"),
         import("../../src/services/billing/stripe-events"),
       ]);
-      const drizzle = await import("@agentset/db/drizzle");
+      const drizzle = await import("@agentset/db");
       return {
         ...(Object.assign({}, ...modules) as UnionToIntersection<
           (typeof modules)[number]

@@ -2,12 +2,12 @@ import { logger, schemaTask } from "@trigger.dev/sdk";
 import { Ratelimit } from "@upstash/ratelimit";
 import { eq, sql } from "drizzle-orm";
 
-import type { DbOrTx } from "@agentset/db/drizzle";
+import type { DbOrTx } from "@agentset/db";
 import {
   document as documentTable,
   updateOrThrow,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
 import { DocumentStatus } from "@agentset/db/enums";
 import {
   deletePartitionTextSource,

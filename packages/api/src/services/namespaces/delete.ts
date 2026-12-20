@@ -1,10 +1,7 @@
 import { eq } from "drizzle-orm";
 
-import { drizzleDb } from "@agentset/db/client";
-import {
-  namespace as namespaceTable,
-  updateOrThrow,
-} from "@agentset/db/drizzle";
+import { namespace as namespaceTable, updateOrThrow } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { NamespaceStatus } from "@agentset/db/enums";
 import { triggerDeleteNamespace } from "@agentset/jobs";
 
@@ -20,7 +17,7 @@ export const deleteNamespace = async ({
   namespaceId: string;
 }) => {
   const namespace = await updateOrThrow(
-    drizzleDb
+    db
       .update(namespaceTable)
       .set({ status: NamespaceStatus.DELETING })
       .where(eq(namespaceTable.id, namespaceId))

@@ -1,6 +1,6 @@
 import type { Document } from "@agentset/db/types";
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 interface DocumentRef {
   documentId: string;
@@ -12,7 +12,7 @@ export const getDocument = async ({
   documentId,
   namespaceId,
 }: DocumentRef): Promise<Document | null> =>
-  (await drizzleDb.query.document.findFirst({
+  (await db.query.document.findFirst({
     where: whereOf({ id: documentId, namespaceId }),
   })) ?? null;
 
@@ -21,7 +21,7 @@ export const getDocumentStatus = async ({
   documentId,
   namespaceId,
 }: DocumentRef): Promise<Pick<Document, "id" | "status"> | null> =>
-  (await drizzleDb.query.document.findFirst({
+  (await db.query.document.findFirst({
     where: whereOf({ id: documentId, namespaceId }),
     columns: { id: true, status: true },
   })) ?? null;
@@ -31,7 +31,7 @@ export const getDocumentSource = async ({
   documentId,
   namespaceId,
 }: DocumentRef): Promise<Pick<Document, "id" | "name" | "source"> | null> =>
-  (await drizzleDb.query.document.findFirst({
+  (await db.query.document.findFirst({
     where: whereOf({ id: documentId, namespaceId }),
     columns: { id: true, name: true, source: true },
   })) ?? null;

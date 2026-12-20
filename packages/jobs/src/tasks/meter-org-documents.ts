@@ -1,6 +1,6 @@
 import { schemaTask } from "@trigger.dev/sdk";
 
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
 import { DocumentStatus } from "@agentset/db/enums";
 import {
   createMeterEventSessionToken,

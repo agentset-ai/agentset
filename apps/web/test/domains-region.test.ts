@@ -24,7 +24,7 @@ const mockCommon = (region: Region, domainExists = false) => {
       ),
     },
   };
-  vi.doMock("@agentset/db/client", () => ({ drizzleDb: { query } }));
+  vi.doMock("@agentset/db/client", () => ({ db: { query } }));
 };
 
 const loadValidateDomain = async (region: Region) => {

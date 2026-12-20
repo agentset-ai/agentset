@@ -1,6 +1,5 @@
 import baseConfig, {
   bannedImportPatterns,
-  dbImports,
   restrictEnvAccess,
 } from "@agentset/eslint-config/base";
 import reactConfig from "@agentset/eslint-config/react";
@@ -68,10 +67,7 @@ export default [
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
-        {
-          paths: dbImports.paths,
-          patterns: [...bannedImportPatterns, apiClients],
-        },
+        { patterns: [...bannedImportPatterns, apiClients] },
       ],
     },
   },

@@ -50,41 +50,6 @@ export const bannedImportPatterns = [
   },
 ];
 
-/**
- * Database imports outside packages/db: row and JSON column types come from
- * @agentset/db/types (type-only), enums from @agentset/db/enums
- * (browser-safe); tables, query helpers and `createDb` from
- * @agentset/db/drizzle.
- * A config that sets `@typescript-eslint/no-restricted-imports` again
- * replaces these options, so it spreads them back in (apps/web).
- */
-export const dbImports = {
-  paths: [
-    {
-      name: "@agentset/db",
-      importNames: [
-        "Account",
-        "Connection",
-        "Document",
-        "Domain",
-        "Hosting",
-        "IngestJob",
-        "Invitation",
-        "Member",
-        "Namespace",
-        "NamespaceWebhook",
-        "Organization",
-        "OrganizationApiKey",
-        "Session",
-        "User",
-        "Verification",
-        "Webhook",
-      ],
-      message: "Row types come from @agentset/db/types.",
-    },
-  ],
-};
-
 export default tseslint.config(
   // Ignore files not tracked by VCS and any config files
   includeIgnoreFile(path.join(import.meta.dirname, "../../.gitignore")),
@@ -126,10 +91,7 @@ export default tseslint.config(
       "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
       "@typescript-eslint/no-restricted-imports": [
         "error",
-        {
-          paths: dbImports.paths,
-          patterns: bannedImportPatterns,
-        },
+        { patterns: bannedImportPatterns },
       ],
     },
   },

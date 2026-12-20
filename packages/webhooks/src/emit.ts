@@ -1,7 +1,7 @@
 import type { z } from "zod/v4";
 import { nanoid } from "nanoid";
 
-import type { DbOrTx } from "@agentset/db/drizzle";
+import type { DbOrTx } from "@agentset/db";
 import { prefixId } from "@agentset/utils";
 
 import type { CachedWebhook } from "./cache";

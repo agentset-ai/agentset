@@ -1,8 +1,8 @@
 import { waitUntil } from "@vercel/functions";
 import { eq } from "drizzle-orm";
 
-import { drizzleDb } from "@agentset/db/client";
-import { hosting as hostingTable, whereOf } from "@agentset/db/drizzle";
+import { hosting as hostingTable, whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { deleteAsset } from "@agentset/storage";
 
 import { env } from "../../env";
@@ -25,7 +25,7 @@ export const deleteHosting = async ({
 }: {
   namespaceId: string;
 }) => {
-  const hosting = await drizzleDb.transaction(async (tx) => {
+  const hosting = await db.transaction(async (tx) => {
     const found = await tx.query.hosting.findFirst({
       where: whereOf({ namespaceId }),
       columns: { id: true, slug: true, logo: true },

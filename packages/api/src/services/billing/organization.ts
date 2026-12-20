@@ -1,5 +1,5 @@
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 import { AgentsetApiError } from "../../errors";
 
@@ -14,7 +14,7 @@ export interface BillingOrganization {
 export const getBillingOrganization = async (
   organizationId: string,
 ): Promise<BillingOrganization> => {
-  const organization = await drizzleDb.query.organization.findFirst({
+  const organization = await db.query.organization.findFirst({
     where: whereOf({ id: organizationId }),
     columns: { id: true, slug: true, stripeId: true },
   });

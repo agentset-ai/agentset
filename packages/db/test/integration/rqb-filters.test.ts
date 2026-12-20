@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { getTestPool, truncateAll } from "@agentset/test-utils/pg";
 
-import type { Db } from "../../src/drizzle/client";
+import type { Db } from "../../src";
 import {
   createDb,
   document,
@@ -18,7 +18,7 @@ import {
   namespace,
   organization,
   user,
-} from "../../src/drizzle/client";
+} from "../../src";
 
 let db: Db;
 

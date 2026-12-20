@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    ".": "./src/index.ts",
     "./types": "./src/types/index.ts",
     "./enums": "./src/schema/enums.ts",
     "./trigger": "./src/trigger.ts",
@@ -10,8 +11,6 @@
     "./schemas": "./src/schemas.ts",
     "./ssl": "./src/ssl.ts",
     "./timezone": "./src/timezone.ts",
-    "./drizzle": "./src/drizzle/client.ts",
-    "./drizzle-trigger": "./src/drizzle/trigger.ts",
     "./script-guard": "./scripts/guard.ts"
   },
   "scripts": {

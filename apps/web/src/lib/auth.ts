@@ -8,8 +8,8 @@ import { nanoid } from "nanoid";
 
 import { createApiKey } from "@agentset/api/services/api-key/create";
 import { getNewestOrganizationId } from "@agentset/api/services/organizations/newest";
-import { drizzleDb } from "@agentset/db/client";
-import * as tables from "@agentset/db/drizzle";
+import * as tables from "@agentset/db";
+import { db } from "@agentset/db/client";
 import {
   InviteUserEmail,
   LoginEmail,
@@ -72,7 +72,7 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
 
   return betterAuth({
     appName: "Agentset",
-    database: drizzleAdapter(drizzleDb, {
+    database: drizzleAdapter(db, {
       provider: "pg",
       schema: authSchema,
     }),

@@ -103,7 +103,7 @@ const load = async (
     drizzleAdapter: () => memoryAdapter(store),
   }));
   vi.doMock("@agentset/db/client", () => ({
-    drizzleDb: { query: fakeDb(hosting) },
+    db: { query: fakeDb(hosting) },
   }));
   vi.doMock("@agentset/api/services/api-key/create", () => ({
     createApiKey: vi.fn(),

@@ -24,7 +24,7 @@ const loadRoute = async ({
   mockWebEnv(() => ({ env: { VERCEL_REGION: vercelRegion } }));
   vi.doMock("@agentset/api/log", () => ({ log }));
   vi.doMock("@vercel/functions", () => ({ waitUntil }));
-  vi.doMock("@agentset/db/client", () => ({ drizzleDb: { execute } }));
+  vi.doMock("@agentset/db/client", () => ({ db: { execute } }));
 
   const { Route } = await import("@/routes/api/health");
   const GET = () =>

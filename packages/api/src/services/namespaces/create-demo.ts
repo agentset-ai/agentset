@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 
-import { drizzleDb } from "@agentset/db/client";
 import {
   firstOrThrow,
   increment,
@@ -8,7 +7,8 @@ import {
   organization as organizationTable,
   updateOrThrow,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { getDemoTemplate } from "@agentset/demo";
 import { triggerSeedDemoNamespace } from "@agentset/jobs";
 import { REGION_FEATURES } from "@agentset/utils";
@@ -19,7 +19,7 @@ import { AgentsetApiError } from "../../errors";
 const freeSlug = async (organizationId: string, base: string) => {
   let slug = base;
   for (let suffix = 2; ; suffix += 1) {
-    const existing = await drizzleDb.query.namespace.findFirst({
+    const existing = await db.query.namespace.findFirst({
       where: whereOf({ organizationId, slug }),
       columns: { id: true },
     });
@@ -58,7 +58,7 @@ export const createDemoNamespace = async ({
   }
 
   const slug = await freeSlug(organizationId, template.id);
-  const namespace = await drizzleDb.transaction(async (tx) => {
+  const namespace = await db.transaction(async (tx) => {
     const created = firstOrThrow(
       (
         await tx

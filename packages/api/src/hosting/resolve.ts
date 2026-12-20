@@ -1,8 +1,8 @@
 import { z } from "zod/v4";
 
 import type { Hosting } from "@agentset/db/types";
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { isEuRegion, logError } from "@agentset/utils";
 
 import { cacheKeys, cacheTags, redisCache } from "../cache/redis-cache";
@@ -58,7 +58,7 @@ const findHosting = async ({
   value,
 }: HostingLookup): Promise<ResolvedHosting | null> => {
   try {
-    const row = await drizzleDb.query.hosting.findFirst({
+    const row = await db.query.hosting.findFirst({
       where: whereOf(
         mode === "domain" ? { domain: { slug: value } } : { slug: value },
       ),

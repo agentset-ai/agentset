@@ -5,12 +5,8 @@ import { z } from "zod/v4";
 
 import type { HostingRerankConfig } from "@agentset/db/types";
 import { updateHostingSchema } from "@agentset/api-contract/schemas/hosting";
-import { drizzleDb } from "@agentset/db/client";
-import {
-  hosting as hostingTable,
-  updateOrThrow,
-  whereOf,
-} from "@agentset/db/drizzle";
+import { hosting as hostingTable, updateOrThrow, whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { deleteAsset, uploadImage } from "@agentset/storage";
 import { prefixId } from "@agentset/utils";
 import { DEFAULT_RERANKER } from "@agentset/validation";
@@ -52,7 +48,7 @@ export const updateHosting = async ({
   namespaceId: string;
   input: UpdateHostingInput;
 }) => {
-  const hosting = await drizzleDb.query.hosting.findFirst({
+  const hosting = await db.query.hosting.findFirst({
     where: whereOf({ namespaceId }),
     columns: {
       id: true,
@@ -96,7 +92,7 @@ export const updateHosting = async ({
     // undefined values are left as they are (as Prisma did); the rerank
     // config is always written, so there is always something to set
     const updatedHosting = await updateOrThrow(
-      drizzleDb
+      db
         .update(hostingTable)
         .set({
           title: input.title,

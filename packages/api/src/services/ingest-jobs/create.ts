@@ -5,7 +5,6 @@ import { eq } from "drizzle-orm";
 import type { createIngestJobSchema } from "@agentset/api-contract/schemas/ingest-job";
 import type { IngestJobPayload } from "@agentset/db/types";
 import type { IngestJobBatchItem } from "@agentset/validation";
-import { drizzleDb } from "@agentset/db/client";
 import {
   arrayAppend,
   firstOrThrow,
@@ -14,7 +13,8 @@ import {
   namespace as namespaceTable,
   organization as organizationTable,
   updateOrThrow,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { IngestJobStatus } from "@agentset/db/enums";
 import { triggerIngestionJob } from "@agentset/jobs";
 import { checkFileExists } from "@agentset/storage";
@@ -165,7 +165,7 @@ export const createIngestJob = async ({
   const payload = finalPayload;
   // the counters first: a namespace deleted meanwhile → 404 (NotFoundError),
   // as Prisma's nested connect did, not a foreign key error
-  const job = await drizzleDb.transaction(async (tx) => {
+  const job = await db.transaction(async (tx) => {
     const namespace = await updateOrThrow(
       tx
         .update(namespaceTable)
@@ -209,7 +209,7 @@ export const createIngestJob = async ({
   );
 
   await updateOrThrow(
-    drizzleDb
+    db
       .update(ingestJobTable)
       .set({
         workflowRunsIds: arrayAppend(ingestJobTable.workflowRunsIds, handle.id),

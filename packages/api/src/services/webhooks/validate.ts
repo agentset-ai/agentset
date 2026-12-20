@@ -2,8 +2,8 @@ import type { z } from "zod/v4";
 
 import type { Webhook } from "@agentset/db/types";
 import type { createWebhookSchema } from "@agentset/webhooks";
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 import { AgentsetApiError } from "../../errors";
 
@@ -24,7 +24,7 @@ export async function validateWebhook({
 
   // Check for duplicate URL in the organization
   if (url) {
-    const webhookUrlExists = await drizzleDb.query.webhook.findFirst({
+    const webhookUrlExists = await db.query.webhook.findFirst({
       where: whereOf({
         organizationId,
         url,
@@ -43,7 +43,7 @@ export async function validateWebhook({
 
   // Validate namespace IDs belong to this organization
   if (namespaceIds && namespaceIds.length > 0) {
-    const namespaces = await drizzleDb.query.namespace.findMany({
+    const namespaces = await db.query.namespace.findMany({
       where: whereOf({ id: { in: namespaceIds }, organizationId }),
       columns: { id: true },
     });

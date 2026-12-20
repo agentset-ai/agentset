@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 
 import type { Namespace } from "@agentset/db/types";
-import { drizzleDb } from "@agentset/db/client";
 import {
   firstOrThrow,
   namespace as namespaceTable,
   updateOrThrow,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 import { AgentsetApiError } from "../../errors";
 import { isUniqueViolation } from "../unique-violation";
@@ -26,12 +26,12 @@ const writeNamespace = async (
 ) => {
   if (Object.keys(changes).length === 0) {
     return firstOrThrow(
-      await drizzleDb.query.namespace.findFirst({ where: whereOf({ id }) }),
+      await db.query.namespace.findFirst({ where: whereOf({ id }) }),
       NOT_FOUND,
     );
   }
   return updateOrThrow(
-    drizzleDb
+    db
       .update(namespaceTable)
       .set(changes)
       .where(eq(namespaceTable.id, id))

@@ -3,8 +3,8 @@ import { EmptyFilter } from "drizzle-orm";
 
 import type { getIngestionJobsSchema } from "@agentset/api-contract/schemas/ingest-job";
 import type { IngestJob } from "@agentset/db/types";
-import { drizzleDb } from "@agentset/db/client";
-import { opt, whereOf } from "@agentset/db/drizzle";
+import { opt, whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 import { getPaginationArgs } from "../pagination";
 
@@ -27,7 +27,7 @@ export const listIngestJobs = ({
     "job_",
   );
 
-  return drizzleDb.query.ingestJob.findMany({
+  return db.query.ingestJob.findMany({
     where: whereOf({
       // AND keeps the cursor's OR apart from the filters
       AND: [

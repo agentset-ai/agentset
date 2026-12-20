@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { truncateAll } from "@agentset/test-utils/pg";
 
 import type { TriggerRunDb } from "../../src/trigger";
-import { organization } from "../../src/drizzle/client";
+import { organization } from "../../src";
 import { createTriggerRunDb } from "../../src/trigger";
 
 const opened: TriggerRunDb[] = [];

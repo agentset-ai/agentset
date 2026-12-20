@@ -4,7 +4,6 @@ import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import type { createWebhookSchema } from "@agentset/webhooks";
-import { drizzleDb } from "@agentset/db/client";
 import {
   firstOrThrow,
   namespaceWebhook as namespaceWebhookTable,
@@ -12,7 +11,8 @@ import {
   updateOrThrow,
   webhook as webhookTable,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { sendEmail, WebhookAddedEmail } from "@agentset/emails";
 import { logError } from "@agentset/utils";
 import { WEBHOOK_ID_PREFIX } from "@agentset/webhooks";
@@ -36,7 +36,7 @@ export async function createWebhook({
   organizationId: string;
 }) {
   // the webhook and its namespace filter together (Prisma's nested create)
-  const webhook = await drizzleDb.transaction(async (tx) => {
+  const webhook = await db.transaction(async (tx) => {
     const id = `${WEBHOOK_ID_PREFIX}${nanoid(24)}`;
     await tx.insert(webhookTable).values({
       id,
@@ -64,7 +64,7 @@ export async function createWebhook({
 
   // Update organization webhookEnabled flag and get org details
   const organization = await updateOrThrow(
-    drizzleDb
+    db
       .update(organizationTable)
       .set({ webhookEnabled: true })
       .where(eq(organizationTable.id, organizationId))
@@ -74,7 +74,7 @@ export async function createWebhook({
       }),
     "Organization not found",
   );
-  const owner = await drizzleDb.query.member.findFirst({
+  const owner = await db.query.member.findFirst({
     where: whereOf({ organizationId, role: "owner" }),
     columns: {},
     with: { user: { columns: { email: true } } },

@@ -4,7 +4,7 @@
  * an RQBv2 `where` is a type error (R1) in any shape the ast-grep rules
  * can't see. If the flag goes, these `@ts-expect-error`s fail.
  */
-import type { Db } from "@agentset/db/drizzle";
+import type { Db } from "@agentset/db";
 
 export const r1 = (
   db: Db,

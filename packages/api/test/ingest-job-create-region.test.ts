@@ -34,7 +34,7 @@ const loadCreateIngestJob = async (region: "us" | "eu" | undefined) => {
   };
   const triggerIngestionJob = vi.fn(() => Promise.resolve({ id: "run_1" }));
 
-  vi.doMock("@agentset/db/client", () => ({ drizzleDb: db }));
+  vi.doMock("@agentset/db/client", () => ({ db }));
   vi.doMock("@agentset/jobs", () => ({ triggerIngestionJob }));
   vi.doMock("@agentset/storage", () => ({
     checkFileExists: vi.fn(() => Promise.resolve(true)),

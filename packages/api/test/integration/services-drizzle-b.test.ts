@@ -65,7 +65,7 @@ const load = () =>
       ]);
       const [errors, drizzle] = await Promise.all([
         import("../../src/errors"),
-        import("@agentset/db/drizzle"),
+        import("@agentset/db"),
       ]);
       return {
         ...(Object.assign({}, ...modules) as UnionToIntersection<

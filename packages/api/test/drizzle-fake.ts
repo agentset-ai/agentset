@@ -1,5 +1,5 @@
 /**
- * A fake `drizzleDb` for unit tests: relational reads go to the given
+ * A fake `db` for unit tests: relational reads go to the given
  * `query.<table>.findFirst/findMany` fakes; core writes
  * (`insert(t).values(v)`, `update(t).set(v).where(c)`, `delete(t).where(c)`,
  * each awaited directly or through `.returning()`) are recorded with their

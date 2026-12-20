@@ -17,7 +17,7 @@ import {
   pgCause,
   updateOrThrow,
   whereOf,
-} from "../src/drizzle/client";
+} from "../src";
 import { createId } from "../src/schema/id";
 
 const dialect = new PgDialect();

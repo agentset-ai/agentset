@@ -2,14 +2,14 @@ import type { z } from "zod/v4";
 import { and, eq } from "drizzle-orm";
 
 import type { updateWebhookSchema } from "@agentset/webhooks";
-import { drizzleDb } from "@agentset/db/client";
 import {
   firstOrThrow,
   namespaceWebhook as namespaceWebhookTable,
   updateOrThrow,
   webhook as webhookTable,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { webhookCache } from "@agentset/webhooks/server";
 
 import { webhookColumns, webhookNamespaces, webhookNotFound } from "./list";
@@ -28,7 +28,7 @@ export async function updateWebhook({
   organizationId: string;
   input: Omit<z.infer<typeof updateWebhookSchema>, "secret">;
 }) {
-  const existing = await drizzleDb.query.webhook.findFirst({
+  const existing = await db.query.webhook.findFirst({
     where: whereOf({ id, organizationId }),
     columns: { id: true },
   });
@@ -43,7 +43,7 @@ export async function updateWebhook({
     ...(triggers && { triggers }),
   };
   // the fields and the namespace filter together (Prisma's nested write)
-  const webhook = await drizzleDb.transaction(async (tx) => {
+  const webhook = await db.transaction(async (tx) => {
     // nothing to set: no update (Prisma left updatedAt as it was)
     if (Object.keys(changes).length > 0) {
       await updateOrThrow(

@@ -52,7 +52,7 @@ const loadAuth = async (region: Region, env: Record<string, unknown> = {}) => {
       ),
   }));
   vi.doMock("@agentset/db/client", () => ({
-    drizzleDb: {
+    db: {
       query: new Proxy(
         {},
         { get: () => ({ findFirst: () => Promise.resolve(undefined) }) },

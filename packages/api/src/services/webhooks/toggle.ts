@@ -1,12 +1,12 @@
 import { and, eq, isNull } from "drizzle-orm";
 
-import { drizzleDb } from "@agentset/db/client";
 import {
   organization as organizationTable,
   updateOrThrow,
   webhook as webhookTable,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { webhookCache } from "@agentset/webhooks/server";
 
 import { webhookNotFound } from "./list";
@@ -17,7 +17,7 @@ export const toggleWebhooksForOrganization = async ({
 }: {
   organizationId: string;
 }) => {
-  const activeWebhooksCount = await drizzleDb.$count(
+  const activeWebhooksCount = await db.$count(
     webhookTable,
     and(
       eq(webhookTable.organizationId, organizationId),
@@ -26,7 +26,7 @@ export const toggleWebhooksForOrganization = async ({
   );
 
   await updateOrThrow(
-    drizzleDb
+    db
       .update(organizationTable)
       .set({ webhookEnabled: activeWebhooksCount > 0 })
       .where(eq(organizationTable.id, organizationId))
@@ -45,14 +45,14 @@ export const toggleWebhook = async ({
   id: string;
   organizationId: string;
 }) => {
-  const webhook = await drizzleDb.query.webhook.findFirst({
+  const webhook = await db.query.webhook.findFirst({
     where: whereOf({ id, organizationId }),
     columns: { disabledAt: true },
   });
   if (!webhook) throw webhookNotFound();
 
   const updated = await updateOrThrow(
-    drizzleDb
+    db
       .update(webhookTable)
       .set({
         disabledAt: webhook.disabledAt ? null : new Date(),

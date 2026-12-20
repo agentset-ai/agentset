@@ -7,8 +7,8 @@
 import { EmptyFilter } from "drizzle-orm";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import type { Db } from "@agentset/db/drizzle";
-import { opt, whereOf } from "@agentset/db/drizzle";
+import type { Db } from "@agentset/db";
+import { opt, whereOf } from "@agentset/db";
 
 describe("whereOf without exactOptionalPropertyTypes", () => {
   it("accepts opt(), conditional spreads and defined values", () => {

@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { pgCause } from "../src/drizzle/errors";
+import { pgCause } from "../src/errors";
 
 export const DRIZZLE_MIGRATIONS_DIR = fileURLToPath(
   new URL("../drizzle", import.meta.url),

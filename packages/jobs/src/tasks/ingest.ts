@@ -1,7 +1,7 @@
 import { schemaTask, wait } from "@trigger.dev/sdk";
 import { eq } from "drizzle-orm";
 
-import type { Db } from "@agentset/db/drizzle";
+import type { Db } from "@agentset/db";
 import type { Document } from "@agentset/db/types";
 import type {
   CrawlPartitionBody,
@@ -16,7 +16,7 @@ import {
   NotFoundError,
   updateOrThrow,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
 import { DocumentStatus, IngestJobStatus } from "@agentset/db/enums";
 import { env } from "@agentset/engine/env";
 import { isFreePlan } from "@agentset/stripe/plans";

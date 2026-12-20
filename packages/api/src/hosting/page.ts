@@ -1,6 +1,6 @@
 import type { Hosting } from "@agentset/db/types";
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 import type { HostingLookup } from "./resolve";
 import { checkHostingAccess } from "./access";
@@ -26,7 +26,7 @@ export const findHostingPage = async (
     lookup.mode === "domain" ? normalizeHost(lookup.value) : lookup.value;
   if (!value) return null;
 
-  const hosting = await drizzleDb.query.hosting.findFirst({
+  const hosting = await db.query.hosting.findFirst({
     where: whereOf(
       lookup.mode === "domain" ? { domain: { slug: value } } : { slug: value },
     ),

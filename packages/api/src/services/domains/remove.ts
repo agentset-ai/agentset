@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 
-import { drizzleDb } from "@agentset/db/client";
 import {
   domain as domainTable,
   escapeLike,
   updateOrThrow,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 import { removeDomainFromVercel } from "../../domains/remove-domain";
 import { AgentsetApiError } from "../../errors";
@@ -27,7 +27,7 @@ export const removeDomain = async ({
 
   // the project's entry stays while another row has the name in another
   // case (stored before names were lowercased)
-  const shared = await drizzleDb.query.domain.findFirst({
+  const shared = await db.query.domain.findFirst({
     where: whereOf({
       id: { ne: domain.id },
       slug: { ilike: escapeLike(domain.slug) },
@@ -46,7 +46,7 @@ export const removeDomain = async ({
   }
 
   await updateOrThrow(
-    drizzleDb
+    db
       .delete(domainTable)
       .where(eq(domainTable.id, domain.id))
       .returning({ id: domainTable.id }),

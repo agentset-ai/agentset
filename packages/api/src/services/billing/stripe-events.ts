@@ -7,14 +7,14 @@
 import { and, eq, gte } from "drizzle-orm";
 
 import type { OrganizationUpdate } from "@agentset/db/types";
-import { drizzleDb } from "@agentset/db/client";
 import {
   decrement,
   organization as organizationTable,
   updateOrThrow,
   webhook as webhookTable,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 /** The plan fields an event sets (`planToOrganizationFields`, enterprise metadata). */
 export type PlanFields = Pick<
@@ -41,7 +41,7 @@ const contacts = (who: BillingContacts) => ({
  * receive untagged events).
  */
 export const organizationExists = async (organizationId: string) =>
-  !!(await drizzleDb.query.organization.findFirst({
+  !!(await db.query.organization.findFirst({
     where: whereOf({ id: organizationId }),
     columns: { id: true },
   }));
@@ -51,7 +51,7 @@ export const findCustomerOrganization = async (
   stripeId: string,
   who: BillingContacts,
 ) =>
-  (await drizzleDb.query.organization.findFirst({
+  (await db.query.organization.findFirst({
     where: whereOf({ stripeId }),
     columns: {
       id: true,
@@ -65,7 +65,7 @@ export const findCustomerOrganization = async (
 
 /** The organization of a Stripe customer and its plan, or null. */
 export const findCustomerPlan = async (stripeId: string) =>
-  (await drizzleDb.query.organization.findFirst({
+  (await db.query.organization.findFirst({
     where: whereOf({ stripeId }),
     columns: { id: true, plan: true },
   })) ?? null;
@@ -86,7 +86,7 @@ export const subscribeOrganization = async ({
   plan: PlanFields;
 }) => {
   const { slug, deletedPages } = await updateOrThrow(
-    drizzleDb
+    db
       .update(organizationTable)
       .set({
         stripeId,
@@ -106,7 +106,7 @@ export const subscribeOrganization = async ({
     // a port of updateMany: no row matches once another event released
     // the pages (or the organization is gone)
     // ast-grep-ignore: drizzle-r8-returning
-    await drizzleDb
+    await db
       .update(organizationTable)
       .set({
         totalPages: decrement(organizationTable.totalPages, deletedPages),
@@ -120,7 +120,7 @@ export const subscribeOrganization = async ({
       );
   }
 
-  const organization = await drizzleDb.query.organization.findFirst({
+  const organization = await db.query.organization.findFirst({
     where: whereOf({ id: organizationId }),
     columns: {},
     with: { members: contacts("owners-and-admins") },
@@ -144,7 +144,7 @@ export const setOrganizationPlan = async ({
   disableWebhooks: boolean;
 }) => {
   await updateOrThrow(
-    drizzleDb
+    db
       .update(organizationTable)
       .set({
         paymentFailedAt: null,
@@ -169,7 +169,7 @@ export const downgradeOrganization = async ({
   plan: PlanFields;
 }) => {
   await updateOrThrow(
-    drizzleDb
+    db
       .update(organizationTable)
       .set({ ...plan, paymentFailedAt: null, webhookEnabled: false })
       .where(eq(organizationTable.id, organizationId))
@@ -182,7 +182,7 @@ export const downgradeOrganization = async ({
 export const disableOrganizationWebhooks = async (organizationId: string) => {
   // a port of updateMany: an organization without webhooks matches no row
   // ast-grep-ignore: drizzle-r8-returning
-  await drizzleDb
+  await db
     .update(webhookTable)
     .set({ disabledAt: new Date() })
     .where(eq(webhookTable.organizationId, organizationId));
@@ -197,7 +197,7 @@ export const setPaymentFailedAt = async (
   paymentFailedAt: Date | null,
 ) => {
   await updateOrThrow(
-    drizzleDb
+    db
       .update(organizationTable)
       .set({ paymentFailedAt })
       .where(eq(organizationTable.id, organizationId))

@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 
-import { drizzleDb } from "@agentset/db/client";
-import { organizationApiKey as organizationApiKeyTable } from "@agentset/db/drizzle";
+import { organizationApiKey as organizationApiKeyTable } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 import { API_KEY_PREFIX } from "../../api-key-region";
 
@@ -32,7 +32,7 @@ export const createApiKeySchema = z.object({
 export const createApiKey = async (
   data: z.infer<typeof createApiKeySchema>,
 ) => {
-  const [apiKey] = await drizzleDb
+  const [apiKey] = await db
     .insert(organizationApiKeyTable)
     .values({
       label: data.label,

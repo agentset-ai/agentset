@@ -1,5 +1,5 @@
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 /**
  * The newest organization the user is a member of (any status), or
@@ -7,7 +7,7 @@ import { whereOf } from "@agentset/db/drizzle";
  * `session.create.before`, apps/web/src/lib/auth.ts).
  */
 export const getNewestOrganizationId = async (userId: string) => {
-  const organization = await drizzleDb.query.organization.findFirst({
+  const organization = await db.query.organization.findFirst({
     where: whereOf({ members: { userId } }),
     columns: { id: true },
     orderBy: { createdAt: "desc" },

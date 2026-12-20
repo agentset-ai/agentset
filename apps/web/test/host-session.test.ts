@@ -59,7 +59,7 @@ const load = async (
   vi.doMock("@/lib/auth", () => ({ loadSessionForHost }));
   // the hosting, member and default organization lookups (Drizzle)
   vi.doMock("@agentset/db/client", () => ({
-    drizzleDb: {
+    db: {
       query: {
         hosting: { findFirst: () => Promise.resolve(HOSTING) },
         member: { findFirst: () => Promise.resolve(undefined) },
