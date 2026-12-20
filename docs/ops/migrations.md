@@ -282,10 +282,11 @@ and revert the PR.
 `<ts>_fk_indexes` adds the indexes the `invitation.inviterId` and
 `OrganizationApiKey.organizationId` foreign keys never had, as
 `CREATE INDEX IF NOT EXISTS`. Create them by hand first, US then EU, before
-the PR merges (step 6 of [Writing a migration](#writing-a-migration)), in
-the Supabase SQL editor (owner role). Run each statement on its own: the
-editor sends a multi-statement script as one transaction, which
-`CONCURRENTLY` refuses.
+the PR merges (step 6 of [Writing a migration](#writing-a-migration)), and
+only after that region's [baseline](#baseline-l4-02-once-per-region): its
+`FP|schema` gate expects the catalog without them. Use the Supabase SQL
+editor (owner role) and run each statement on its own: the editor sends a
+multi-statement script as one transaction, which `CONCURRENTLY` refuses.
 
 ```sql
 CREATE INDEX CONCURRENTLY IF NOT EXISTS "invitation_inviterId_idx" ON public."invitation" ("inviterId");
