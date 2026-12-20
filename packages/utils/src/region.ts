@@ -7,7 +7,7 @@ const parseDeploymentRegion = (value: string | undefined): DeploymentRegion => {
   throw new Error('NEXT_PUBLIC_DEPLOYMENT_REGION must be "us" or "eu"');
 };
 
-// Read as a literal property access so Next.js inlines it in client bundles.
+// Read as a literal property access so the build inlines it in client bundles.
 export const DEPLOYMENT_REGION: DeploymentRegion = parseDeploymentRegion(
   process.env.NEXT_PUBLIC_DEPLOYMENT_REGION,
 );
@@ -73,7 +73,7 @@ export const canLoadImage = (src: string | null | undefined): src is string => {
   const url = new URL(src);
   if (LOCAL_IMAGE_PROTOCOLS.includes(url.protocol)) return true;
 
-  // Read as a literal property access so Next.js inlines it in client bundles
+  // Read as a literal property access so the build inlines it in client bundles
   const assetsHostname = process.env.NEXT_PUBLIC_ASSETS_HOSTNAME;
   return (
     url.protocol === "https:" &&

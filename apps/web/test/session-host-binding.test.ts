@@ -827,7 +827,7 @@ const loadPages = async (region: Region, env: Record<string, unknown>) => {
   );
   vi.stubGlobal("fetch", fetchMock);
 
-  const load_ = async (host: string, path: string, cookie: string) => {
+  const pageLoad = async (host: string, path: string, cookie: string) => {
     const res = await visit(`https://${host}${path}`, { cookie });
     expect(fetchMock).not.toHaveBeenCalled();
     return res;
@@ -842,7 +842,7 @@ const loadPages = async (region: Region, env: Record<string, unknown>) => {
     });
   };
 
-  return { ...loaded, visit: load_, breakDatabase };
+  return { ...loaded, visit: pageLoad, breakDatabase };
 };
 
 describe.each(REGIONS)(
@@ -953,9 +953,13 @@ describe.each(REGIONS)(
     });
 
     it("deletes a dead cookie on a hosting in path mode", async () => {
-      const { visit: load_ } = await loadPages(region, env);
+      const loaded = await loadPages(region, env);
 
-      const res = await load_(appHost, "/a/docs", `${COOKIE}=invalid.invalid`);
+      const res = await loaded.visit(
+        appHost,
+        "/a/docs",
+        `${COOKIE}=invalid.invalid`,
+      );
       expect(res.location).toBe("/login?r=%2Fa%2Fdocs");
       expect(deletedCookies(res.setCookies)).toHaveProperty(COOKIE);
     });

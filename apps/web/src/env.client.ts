@@ -26,7 +26,7 @@ export const env = createEnv({
       .enum(["development", "test", "production"])
       .default("development"),
   },
-  // literal accesses: Next.js inlines NEXT_PUBLIC_* only in this form
+  // literal accesses: the build inlines NEXT_PUBLIC_* only in this form
   runtimeEnvStrict: {
     NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
     NEXT_PUBLIC_APP_SHORT_DOMAIN: process.env.NEXT_PUBLIC_APP_SHORT_DOMAIN,

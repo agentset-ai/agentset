@@ -21,6 +21,6 @@ const isFinal = (error: unknown) =>
     "invite_pending",
   );
 
-/** The `retry` of every query client (Next and Start). */
+/** The `retry` of every query client. */
 export const retryQuery = (failureCount: number, error: unknown) =>
   failureCount < MAX_RETRIES && !isFinal(error);

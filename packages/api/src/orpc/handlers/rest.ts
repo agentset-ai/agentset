@@ -96,8 +96,8 @@ const trackApiRequest = (
  * The REST mount of the public API (`/api/v1/*` on every host, `/v1/*` on
  * the API host):
  * - `/api` is stripped iff the pathname the handler sees starts with
- *   `/api/` (Next sees the rewritten `/api/v1/*`, Start the original
- *   `/v1/*`); never derived from the Host;
+ *   `/api/` (`/api/v1/*`; the API host's public `/v1/*` comes as is);
+ *   never derived from the Host;
  * - HEAD runs GET and drops the body;
  * - a known path with another method: 405 + `Allow` (M-16), OPTIONS 204 +
  *   `Allow`;

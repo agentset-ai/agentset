@@ -1,8 +1,7 @@
 /**
- * robots.txt, sitemap.xml and manifest.webmanifest: the data (Next metadata
- * routes in src/app return it as is) and Next's serialization of it, for the
- * Start server routes (next/dist/build/webpack/loaders/metadata/
- * resolve-route-data; test/site-files.test.ts compares the two).
+ * robots.txt, sitemap.xml and manifest.webmanifest for the server routes:
+ * the data and its serialization, byte for byte as Next served them
+ * (test/site-files.test.ts holds the frozen output).
  */
 import { APP_HOSTNAME } from "./constants";
 
@@ -75,7 +74,7 @@ export const sitemapXml = (entries: SitemapEntry[]) =>
     .join("") +
   "</urlset>\n";
 
-/** Content-Type and Cache-Control Next sends with these files. */
+/** Content-Type and Cache-Control of these files, as Next sent them. */
 export const SITE_FILE_CONTENT_TYPES = {
   robots: "text/plain",
   sitemap: "application/xml",
