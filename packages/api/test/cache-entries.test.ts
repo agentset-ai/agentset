@@ -61,9 +61,6 @@ const load = async () => {
   };
   vi.doMock("../src/redis", () => ({ redis }));
   vi.doMock("@agentset/db/client", () => ({ drizzleDb }));
-  vi.doMock("@agentset/db", () => ({
-    NamespaceStatus: { ACTIVE: "ACTIVE", DELETING: "DELETING" },
-  }));
   const apiKey = await import("../src/api-key");
   const namespaces = await import("../src/services/namespaces/cache");
   const organizations = await import("../src/services/organizations/cache");
@@ -79,7 +76,7 @@ const load = async () => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  for (const path of ["../src/redis", "@agentset/db/client", "@agentset/db"]) {
+  for (const path of ["../src/redis", "@agentset/db/client"]) {
     vi.doUnmock(path);
   }
 });

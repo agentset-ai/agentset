@@ -105,13 +105,20 @@ describe("Nitro error handler", () => {
   });
 });
 
-// what a failed database call throws: connection details in the message
+// what a failed database call throws (DrizzleQueryError): the query and its
+// params in the message, connection details in the pg cause
 const dbError = () =>
   Object.assign(
     new Error(
-      "\nInvalid `prisma.hosting.findFirst()` invocation:\n\nCan't reach database server at db.internal.example:5432",
+      'Failed query: select "id", "slug" from "hosting" where "hosting"."namespaceId" = $1\nparams: ns_secret',
     ),
-    { name: "PrismaClientInitializationError", errorCode: "P1001" },
+    {
+      name: "DrizzleQueryError",
+      cause: Object.assign(
+        new Error("connect ECONNREFUSED db.internal.example:5432"),
+        { code: "ECONNREFUSED" },
+      ),
+    },
   );
 
 describe("sanitizeServerFnError", () => {
@@ -163,7 +170,10 @@ describe("server function middleware", () => {
       (error: unknown) => error,
     );
     expect(failure).toMatchObject({ message: "Internal Server Error" });
-    expect(String((failure as Error).message)).not.toMatch(/prisma/i);
+    expect(String((failure as Error).message)).not.toMatch(
+      /Failed query|ns_secret|db\.internal/,
+    );
+    expect(failure).not.toHaveProperty("cause");
     expect(logRequestError).toHaveBeenCalledOnce();
   });
 
