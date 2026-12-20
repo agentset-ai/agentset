@@ -1,6 +1,6 @@
 /**
- * N-1 payloads: what the Prisma-era web app and tasks (before L4-05)
- * trigger. Runs queued before a deploy carry these, so the Drizzle tasks
+ * N-1 payloads: what the Prisma-era web app and tasks (before L4-05 and
+ * L4-06) trigger. Runs queued before a deploy carry these, so the Drizzle tasks
  * must accept every one of them.
  */
 
@@ -53,12 +53,14 @@ export const n1Payloads = ({
   documentId,
   namespaceId,
   organizationId,
+  webhookId,
   inlineIngestJob,
 }: {
   jobId: string;
   documentId: string;
   namespaceId: string;
   organizationId: string;
+  webhookId: string;
   inlineIngestJob: ReturnType<typeof prismaInlineIngestJob>;
 }) => ({
   // web app: triggerIngestionJob / triggerReIngestJob / triggerSeedDemoNamespace
@@ -89,4 +91,27 @@ export const n1Payloads = ({
   deleteIngestJob: [{ jobId }, { jobId, skipWebhooks: true }],
   deleteNamespace: [{ namespaceId }],
   deleteOrganization: [{ organizationId }],
+  // triggerMeterOrgDocuments / triggerMeterOrgDocumentsBatch
+  meterOrgDocuments: [{ organizationId }],
+  // triggerSendWebhook: US the delivery inline; EU its ids (the event in
+  // Redis), inline from before the EU payload change
+  sendWebhook: (() => {
+    const inline = {
+      webhookId,
+      eventId: "evt_n1",
+      event: "document.ready",
+      url: "https://hooks.example.test/n1",
+      secret: "whsec_n1",
+      payload: {
+        id: "evt_n1",
+        event: "document.ready",
+        createdAt: DATE.toISOString(),
+        data: { id: documentId },
+      },
+    };
+    return {
+      us: [inline],
+      eu: [inline, { webhookId, eventId: "evt_n1" }],
+    };
+  })(),
 });

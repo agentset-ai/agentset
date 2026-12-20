@@ -31,8 +31,10 @@ const integration = {
  * integration needs the slot's services, see tooling/test-utils/README.md.
  */
 export default defineConfig({
-  // tsconfig sets jsx: preserve; tasks import the email templates
-  oxc: { jsx: { runtime: "automatic" } },
+  // tsconfig sets jsx: preserve; tasks import and render the email
+  // templates. Production JSX: the harness env sets NODE_ENV=production,
+  // where react/jsx-dev-runtime has no jsxDEV
+  oxc: { jsx: { runtime: "automatic", development: false } },
   test: {
     projects: [unit, integration],
   },

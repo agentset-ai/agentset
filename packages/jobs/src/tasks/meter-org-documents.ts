@@ -1,6 +1,6 @@
 import { schemaTask } from "@trigger.dev/sdk";
 
-import { Prisma } from "@agentset/db";
+import { whereOf } from "@agentset/db/drizzle";
 import { DocumentStatus } from "@agentset/db/enums";
 import {
   createMeterEventSessionToken,
@@ -8,7 +8,7 @@ import {
 } from "@agentset/stripe";
 import { isFreePlan } from "@agentset/stripe/plans";
 
-import { getDb } from "../db";
+import { getDrizzle } from "../db";
 import { sanitizeRunErrors } from "../errors";
 import {
   METER_ORG_DOCUMENTS_JOB_ID,
@@ -16,6 +16,11 @@ import {
 } from "../schema";
 
 const BATCH_SIZE = 100; // stripe has a limit of 100 events per request
+
+interface Cursor {
+  id: string;
+  createdAt: Date;
+}
 
 export const meterOrgDocuments = schemaTask({
   id: METER_ORG_DOCUMENTS_JOB_ID,
@@ -25,12 +30,12 @@ export const meterOrgDocuments = schemaTask({
   },
   schema: meterOrgDocumentsBodySchema,
   run: sanitizeRunErrors(async ({ organizationId }) => {
-    const db = getDb();
+    const db = getDrizzle();
 
     // Get organization configuration
-    const organization = await db.organization.findUnique({
-      where: { id: organizationId },
-      select: {
+    const organization = await db.query.organization.findFirst({
+      where: whereOf({ id: organizationId }),
+      columns: {
         id: true,
         stripeId: true,
         plan: true,
@@ -51,9 +56,9 @@ export const meterOrgDocuments = schemaTask({
       };
     }
 
-    const namespaces = await db.namespace.findMany({
-      where: { organizationId },
-      select: { id: true },
+    const namespaces = await db.query.namespace.findMany({
+      where: whereOf({ organizationId }),
+      columns: { id: true },
     });
 
     // Get all documents for the organization
@@ -61,48 +66,39 @@ export const meterOrgDocuments = schemaTask({
     let totalPagesProcessed = 0;
     const token = await createMeterEventSessionToken();
 
+    // keyset pagination, newest first: (createdAt, id) below the cursor
+    const documentsPage = (namespaceId: string, cursor: Cursor | null) =>
+      db.query.document.findMany({
+        where: whereOf({
+          namespaceId,
+          status: { notIn: [DocumentStatus.DELETING, DocumentStatus.FAILED] },
+          totalPages: { gt: 0 },
+          ...(cursor
+            ? {
+                OR: [
+                  { createdAt: { lt: cursor.createdAt } },
+                  {
+                    createdAt: { eq: cursor.createdAt },
+                    id: { lt: cursor.id },
+                  },
+                ],
+              }
+            : {}),
+        }),
+        orderBy: { createdAt: "desc", id: "desc" },
+        columns: { id: true, totalPages: true, createdAt: true },
+        limit: BATCH_SIZE + 1,
+      });
+
     for (const namespace of namespaces) {
-      let cursor: { id: string; createdAt: Date } | null = null;
-      const sortOrder = "desc";
-      const sort = [
-        { createdAt: sortOrder },
-        { id: sortOrder },
-      ] satisfies Prisma.DocumentOrderByWithRelationInput[];
-      const operation = sortOrder === "desc" ? "lt" : "gt";
+      let cursor: Cursor | null = null;
 
       do {
-        const documents = await db.document.findMany({
-          where: {
-            namespaceId: namespace.id,
-            status: { notIn: [DocumentStatus.DELETING, DocumentStatus.FAILED] },
-            totalPages: { gt: 0 },
-            ...(cursor
-              ? {
-                  OR: [
-                    { createdAt: { [operation]: new Date(cursor.createdAt) } },
-                    {
-                      AND: [
-                        { createdAt: new Date(cursor.createdAt) },
-                        {
-                          id: {
-                            [operation]: cursor.id,
-                          },
-                        },
-                      ],
-                    },
-                  ],
-                }
-              : {}),
-          },
-          orderBy: sort,
-          select: { id: true, totalPages: true, createdAt: true },
-          take: BATCH_SIZE + 1,
-        });
+        const documents = await documentsPage(namespace.id, cursor);
 
         const hasMore = documents.length > BATCH_SIZE;
         const items = hasMore ? documents.slice(0, BATCH_SIZE) : documents;
-        const last = items.at(-1) as
-          { id: string; createdAt: Date } | undefined;
+        const last = items.at(-1);
 
         if (hasMore && last) {
           cursor = { id: last.id, createdAt: last.createdAt };
@@ -126,7 +122,7 @@ export const meterOrgDocuments = schemaTask({
             0,
           );
         }
-      } while (!!cursor);
+      } while (cursor);
     }
 
     if (totalDocumentsProcessed === 0) {

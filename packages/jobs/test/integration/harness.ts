@@ -3,8 +3,9 @@
  * Redis, the way the SDK runs them: the payload parsed with the task's
  * schema, the global "db" middleware (src/db.ts) around `run` and
  * `onFailure`, onWait/onResume around every wait (`batchTriggerAndWait`,
- * `wait.forToken`), child runs with clients of their own. One attempt per
- * run (retries are the SDK's).
+ * `wait.forToken`, `wait.until`, `retry.fetch` between attempts), child
+ * runs with a database of their own. One attempt per run (retries are the
+ * SDK's).
  *
  * Provider SDKs, S3, Stripe and the partition API are fakes
  * (@agentset/test-utils/fakes); webhook deliveries are recorded by the
@@ -179,6 +180,31 @@ const runMiddleware = (
     },
   });
 
+/**
+ * `retry.fetch` (US send-webhook): a 3xx-5xx response is retried up to the
+ * `byStatus` maxAttempts (10 at most, like the SDK), each retry a wait. A
+ * thrown fetch error is not retried here.
+ */
+const retryFetch = async (
+  url: string,
+  init: RequestInit & {
+    timeoutInMs?: number;
+    retry?: { byStatus?: Record<string, { maxAttempts?: number }> };
+  },
+) => {
+  const maxAttempts = Math.min(
+    10,
+    init.retry?.byStatus?.["300-599"]?.maxAttempts ?? 1,
+  );
+  const { timeoutInMs: _timeout, retry: _retry, ...request } = init;
+  for (let attempt = 1; ; attempt++) {
+    const response = await fetch(url, request);
+    if (response.status < 300 || response.status > 599) return response;
+    if (attempt >= maxAttempts) return response;
+    await waitFor(() => Promise.resolve());
+  }
+};
+
 const createTask = (definition: Task<unknown>) => ({
   ...definition,
   batchTriggerAndWait: (items: BatchItem[]) =>
@@ -196,8 +222,11 @@ const createTask = (definition: Task<unknown>) => ({
     }),
 });
 
-const triggerSdkFake = async (importOriginal: () => Promise<unknown>) => ({
-  ...(await (importOriginal as () => Promise<typeof TriggerSdk>)()),
+/** `schedules.task`: the payload is the schedule's, parsed by the SDK. */
+const createScheduledTask = (definition: Omit<Task<unknown>, "schema">) =>
+  createTask({ ...definition, schema: { parse: (payload) => payload } });
+
+const sdkFakes = {
   schemaTask: createTask,
   logger: {
     debug: () => undefined,
@@ -250,7 +279,17 @@ const triggerSdkFake = async (importOriginal: () => Promise<unknown>) => ({
       runtime.onResume = fn;
     },
   },
-});
+};
+
+const triggerSdkFake = async (importOriginal: () => Promise<unknown>) => {
+  const sdk = await (importOriginal as () => Promise<typeof TriggerSdk>)();
+  return {
+    ...sdk,
+    ...sdkFakes,
+    schedules: { ...sdk.schedules, task: createScheduledTask },
+    retry: { ...sdk.retry, fetch: retryFetch },
+  };
+};
 
 // ------------------------------------------------------------ partition API
 
@@ -307,6 +346,10 @@ const loadModules = async () => ({
     .deleteNamespace,
   deleteOrganization: (await import("../../src/tasks/delete-org"))
     .deleteOrganization,
+  meterOrgDocuments: (await import("../../src/tasks/meter-org-documents"))
+    .meterOrgDocuments,
+  sendWebhook: (await import("../../src/tasks/send-webhook")).sendWebhookTask,
+  usageCron: (await import("../../src/cron/usage")).usageCronJob,
   errors: await import("../../src/errors"),
 });
 
@@ -332,6 +375,9 @@ export const loadJobs = async (region: Region) => {
       deleteIngestJob: asTask(modules.deleteIngestJob),
       deleteNamespace: asTask(modules.deleteNamespace),
       deleteOrganization: asTask(modules.deleteOrganization),
+      meterOrgDocuments: asTask(modules.meterOrgDocuments),
+      sendWebhook: asTask(modules.sendWebhook),
+      usageCron: asTask(modules.usageCron),
     },
     errors: modules.errors,
     dispose: () => {

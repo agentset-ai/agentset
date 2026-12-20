@@ -22,6 +22,7 @@ import {
   seedWorld,
   statusOf,
   STRIPE_CUSTOMER,
+  WEBHOOK,
 } from "./world";
 
 const inlineIngestJob = prismaInlineIngestJob({
@@ -37,6 +38,7 @@ const PAYLOADS = n1Payloads({
   documentId: "doc1",
   namespaceId: NS,
   organizationId: ORG,
+  webhookId: WEBHOOK,
   inlineIngestJob,
 });
 
@@ -60,6 +62,7 @@ for (const region of ["us", "eu"] as const) {
       Object.entries({
         ...PAYLOADS,
         processDocument: PAYLOADS.processDocument[region],
+        sendWebhook: PAYLOADS.sendWebhook[region],
       }) as [keyof Jobs["tasks"], unknown[]][];
 
     it("parses every payload", () => {

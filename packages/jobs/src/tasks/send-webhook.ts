@@ -1,5 +1,6 @@
 import { logger, retry, schemaTask } from "@trigger.dev/sdk";
 
+import { whereOf } from "@agentset/db/drizzle";
 import {
   sendEmail,
   WebhookDisabledEmail,
@@ -19,7 +20,7 @@ import {
   resetWebhookFailureCount,
 } from "@agentset/webhooks/server";
 
-import { getDb, getDrizzle } from "../db";
+import { getDrizzle } from "../db";
 import { sanitizeRunErrors } from "../errors";
 import { SEND_WEBHOOK_JOB_ID, sendWebhookBodySchema } from "../schema";
 import {
@@ -36,18 +37,16 @@ export const sendWebhookTask = schemaTask({
     concurrencyLimit: 100,
   },
   run: sanitizeRunErrors(async (body, { ctx }) => {
-    const db = getDb();
-    // @agentset/webhooks queries run on Drizzle; this task's own until L4-06
-    const drizzle = getDrizzle();
+    const db = getDrizzle();
     const taskId = ctx.run.id;
 
     const { webhookId, eventId, event, url, secret, payload } =
       await resolveWebhookDelivery(body, {
-        getWebhook: (id) =>
-          db.webhook.findUnique({
-            where: { id },
-            select: { url: true, secret: true },
-          }),
+        getWebhook: async (id) =>
+          (await db.query.webhook.findFirst({
+            where: whereOf({ id }),
+            columns: { url: true, secret: true },
+          })) ?? null,
         getEventPayload: getWebhookEventPayload,
       });
 
@@ -125,7 +124,7 @@ export const sendWebhookTask = schemaTask({
 
     // if the webhook was successful, we reset the failure count and return
     if (!isFailure) {
-      await resetWebhookFailureCount({ db: drizzle, webhookId });
+      await resetWebhookFailureCount({ db, webhookId });
       return {
         success: true,
         status: httpStatus,
@@ -136,7 +135,7 @@ export const sendWebhookTask = schemaTask({
 
     // Handle failure (increments count, determines if notification/disable needed)
     const { webhook, shouldNotify, shouldDisable, wasDisabled } =
-      await handleWebhookFailure({ db: drizzle, webhookId });
+      await handleWebhookFailure({ db, webhookId });
 
     // Skip notifications if already disabled
     if (wasDisabled)
@@ -147,7 +146,7 @@ export const sendWebhookTask = schemaTask({
       };
 
     const owner = await getOrganizationOwner({
-      db: drizzle,
+      db,
       organizationId: webhook.organizationId,
     });
 
@@ -172,7 +171,7 @@ export const sendWebhookTask = schemaTask({
     // Disable webhook if threshold reached
     if (shouldDisable) {
       await disableWebhook({
-        db: drizzle,
+        db,
         webhookId,
         organizationId: webhook.organizationId,
       });
