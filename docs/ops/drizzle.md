@@ -132,7 +132,7 @@ Enforced by:
 otherwise. It compares offsets (January, July, now), never `process.env.TZ`
 (Lambda sets `:UTC`). Called at entry only, never at module load:
 
-- web: `apps/web/src/instrumentation.ts` `register()` (Node runtime);
+- web: `apps/web/src/server.ts`, on the first request;
 - jobs: `tasks.middleware("db")`, after the region guards.
 
 Log-only for now. Once prod logs show `utc=true` in both regions it throws:
