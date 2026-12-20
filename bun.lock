@@ -59,6 +59,7 @@
         "better-auth": "1.7.31",
         "bottleneck": "^2.19.5",
         "date-fns": "^4.4.0",
+        "drizzle-orm": "1.0.0-rc.6",
         "jiti": "^2.7.0",
         "lucide-react": "^0.562.0",
         "motion": "^12.43.0",
