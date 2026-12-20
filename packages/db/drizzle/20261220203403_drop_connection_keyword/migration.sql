@@ -7,7 +7,9 @@ SET statement_timeout = '15min';
 -- at least 7 days and no run on a Trigger.dev version built before step 1 is
 -- left: those still select these. IF EXISTS, so a database that no longer has
 -- them applies this as a no-op. No CASCADE: if anything else came to depend on
--- them, the deploy fails instead of dropping that too.
+-- them, the deploy fails instead of dropping that too. status.ts and
+-- migrate.ts hold it on us/eu until step 1's row is 7 days old:
+-- requires: 20261220201226_drop_connection_keyword_step1 applied at least 7 days ago
 --
 -- The squawk-ignores below: code built since step 1 no longer reads these.
 -- squawk-ignore ban-drop-table

@@ -321,7 +321,10 @@ still select them and break once they are gone.
 Merge it only when all of these hold:
 
 1. Step 1 has been live in both regions for at least 7 days: migrated, and
-   its deployments promoted.
+   its deployments promoted. The migration's `-- requires:` line enforces
+   the 7 days from step 1's `applied_at` per region: before that,
+   `migrate-status` fails the `deploy.yml` run without applying anything.
+   It can't see the promotion, so check that by hand.
 2. Trigger.dev (prod, each region): no run that is queued, delayed,
    executing or waiting is on a version older than the one `deploy.yml`
    deployed with step 1. A run lasts at most 3600 s × 3 attempts, but
