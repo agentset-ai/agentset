@@ -28,6 +28,7 @@
     "drizzle:generate": "drizzle-kit generate",
     "typecheck": "bun check --no-script && bun check --no-script -p tsconfig.prisma.json",
     "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
     "test:watch": "vitest --project unit"
   },
   "dependencies": {
