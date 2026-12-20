@@ -68,7 +68,7 @@ export const migrationsHash = () => {
  * result has the same catalog fingerprint as `prisma migrate deploy`.
  */
 export const migrateDatabase = (url: string) => {
-  const result = spawnSync("bun", ["scripts/migrate.ts"], {
+  const result = spawnSync("bun", ["scripts/migrate.ts", "local"], {
     cwd: DB_PACKAGE_DIR,
     env: { ...process.env, DIRECT_URL: url, DATABASE_URL: url },
     encoding: "utf8",

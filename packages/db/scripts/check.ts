@@ -211,7 +211,7 @@ try {
   if (!prisma.ok) throw new Error(`prisma migrate deploy:\n${prisma.output}`);
   pass(`${prismaDb}: prisma migrate deploy (${prismaFolders.length})`);
 
-  const migrateArgs = ["scripts/migrate.ts"];
+  const migrateArgs = ["scripts/migrate.ts", "local"];
   const drizzleEnv = childEnv(databaseUrl(config, drizzleDb));
   const migrateOutput = (applied: number) =>
     `migrate: ${applied} applied, ${drizzleFolders.length} recorded (${drizzleFolders.join(", ")})`;
@@ -279,7 +279,7 @@ try {
 
   // -------------------------------------------------------------- 5. baseline rehearsal
   const prismaEnv = childEnv(databaseUrl(config, prismaDb));
-  const baseline = run("bun", ["scripts/baseline.ts"], prismaEnv);
+  const baseline = run("bun", ["scripts/baseline.ts", "local"], prismaEnv);
   if (
     baseline.ok &&
     baseline.output === `baseline: recorded ${drizzleFolders[0]}`
@@ -287,7 +287,7 @@ try {
     pass(`${prismaDb}: ${baseline.output}`);
   } else fail(`${prismaDb}: baseline.ts`, [baseline.output]);
 
-  const again = run("bun", ["scripts/baseline.ts"], prismaEnv);
+  const again = run("bun", ["scripts/baseline.ts", "local"], prismaEnv);
   if (!again.ok && again.output.includes("refused: databaseMigrations")) {
     pass(`${prismaDb}: baseline.ts refuses a second run`);
   } else fail(`${prismaDb}: second baseline.ts run`, [again.output]);
