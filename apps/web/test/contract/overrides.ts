@@ -2,6 +2,7 @@ import type { Region } from "@agentset/test-utils/region";
 
 import type { Recording } from "./types";
 import { readGolden } from "./record";
+import { DOCDONE_PROPERTIES } from "./world";
 
 /**
  * Intentional differences from a golden, each allowed by a decision. The
@@ -182,6 +183,37 @@ const B7_BACKWARD_PAGES = {
   listIngestJobs: ["job_jobprocessing", "job_jobqueued"],
 } as const;
 
+interface DocumentRow {
+  id: string;
+  properties: unknown;
+}
+
+// B-3: `properties` reads the stored `documentProperties` (legacy always
+// answered null); docdone is the only world document with any
+const withDocumentProperties = (golden: Recording): Recording => {
+  const { data } = golden.response.body as {
+    data: DocumentRow | DocumentRow[];
+  };
+  for (const document of [data].flat()) {
+    if (document.id === "doc_docdone") {
+      document.properties = { ...DOCDONE_PROPERTIES };
+    }
+  }
+  return golden;
+};
+
+/** Cases whose body has docdone (both regions). */
+const B3_CASES = {
+  getDocument: ["ok", "raw-id"],
+  deleteDocument: ["ok", "junk-body-ignored", "sdk-options-body-ignored"],
+  listDocuments: [
+    "defaults",
+    "ingest-job-filter",
+    "ingest-job-filter-raw",
+    "statuses-csv",
+  ],
+} as const;
+
 export const overrides: Override[] = [
   {
     case: "us/createIngestJob/enterprise",
@@ -235,6 +267,14 @@ export const overrides: Override[] = [
       case: `${region}/${op}/cursor-backward`,
       decision: "B-7",
       patch: listPage(region, op, [...ids], true),
+    })),
+  ),
+  // last: also on bodies the overrides above build from raw goldens
+  ...Object.entries(B3_CASES).flatMap(([op, names]) =>
+    names.map((name) => ({
+      case: `${op}/${name}`,
+      decision: "B-3",
+      patch: withDocumentProperties,
     })),
   ),
 ];
