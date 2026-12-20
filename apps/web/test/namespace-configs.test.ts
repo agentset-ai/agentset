@@ -45,7 +45,8 @@ afterEach(() => {
   vi.doUnmock("@/lib/auth");
   vi.doUnmock("@agentset/db/client");
   vi.doUnmock("@agentset/jobs");
-  vi.doUnmock("@/services/namespaces/validate");
+  vi.doUnmock("@agentset/api/services/namespaces/validate");
+  vi.doUnmock("@agentset/api/services/namespaces/cache");
   vi.doUnmock("@/hooks/use-namespace");
   vi.doUnmock("@/lib/utils");
   vi.doUnmock("@agentset/ui/ai/snippet");
@@ -143,7 +144,10 @@ describe("namespace router configs", () => {
     vi.doMock("@agentset/jobs", () => ({
       triggerSeedDemoNamespace: vi.fn(() => Promise.resolve()),
     }));
-    vi.doMock("@/services/namespaces/validate", () => ({
+    vi.doMock("@agentset/api/services/namespaces/cache", () => ({
+      expireNamespaceCache: vi.fn(() => Promise.resolve(true)),
+    }));
+    vi.doMock("@agentset/api/services/namespaces/validate", () => ({
       validateEmbeddingModel: vi.fn(() => Promise.resolve({ success: true })),
       validateVectorStoreConfig: vi.fn(() =>
         Promise.resolve({ success: true }),
@@ -264,7 +268,7 @@ describe("namespace page configs", () => {
     }));
 
     const { default: NamespacePage } =
-      await import("@/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/page.client");
+      await import("@/features/namespaces/components/namespace-page");
     return renderToStaticMarkup(React.createElement(NamespacePage));
   };
 

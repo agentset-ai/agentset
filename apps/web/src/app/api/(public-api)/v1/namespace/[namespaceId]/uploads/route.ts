@@ -2,8 +2,12 @@ import { AgentsetApiError } from "@/lib/api/errors";
 import { withNamespaceApiHandler } from "@/lib/api/handler/namespace";
 import { makeApiSuccessResponse } from "@/lib/api/response";
 import { parseRequestBody } from "@/lib/api/utils";
-import { uploadFileSchema, UploadResultSchema } from "@/schemas/api/upload";
 import { createUpload } from "@/services/uploads";
+
+import {
+  uploadFileSchema,
+  UploadResultSchema,
+} from "@agentset/api-contract/schemas/upload";
 
 export const POST = withNamespaceApiHandler(
   async ({ namespace, organization, headers, req }) => {

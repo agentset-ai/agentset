@@ -50,12 +50,12 @@ const loadRoute = async ({
   );
   const incrementSearchUsage = vi.fn();
 
-  vi.doMock("@/lib/log", () => ({ logRequestError: vi.fn() }));
-  vi.doMock("@/lib/api/rate-limit", () => ({ ratelimit }));
+  vi.doMock("@agentset/api/log", () => ({ logRequestError: vi.fn() }));
+  vi.doMock("@agentset/api/rate-limit", () => ({ ratelimit }));
   vi.doMock("@/lib/api/hosting-auth", () => ({
     hostingAuth: vi.fn(() => Promise.resolve(true)),
   }));
-  vi.doMock("@/lib/api/usage", () => ({ incrementSearchUsage }));
+  vi.doMock("@agentset/api/usage", () => ({ incrementSearchUsage }));
   vi.doMock("@/lib/agentic/search", () => ({ agenticSearch }));
   vi.doMock("@agentset/db/client", () => ({
     db: { hosting: { findFirst: vi.fn(() => Promise.resolve(hosting)) } },
@@ -97,10 +97,10 @@ const loadRoute = async ({
 afterEach(() => {
   vi.restoreAllMocks();
   for (const path of [
-    "@/lib/log",
-    "@/lib/api/rate-limit",
+    "@agentset/api/log",
+    "@agentset/api/rate-limit",
     "@/lib/api/hosting-auth",
-    "@/lib/api/usage",
+    "@agentset/api/usage",
     "@/lib/agentic/search",
     "@agentset/db/client",
     "@agentset/engine",
@@ -193,7 +193,9 @@ describe("hosting visitor limits", () => {
     const limit = vi.fn((_key: string) =>
       Promise.resolve({ success: allowed }),
     );
-    vi.doMock("@/lib/api/rate-limit", () => ({ ratelimit: () => ({ limit }) }));
+    vi.doMock("@agentset/api/rate-limit", () => ({
+      ratelimit: () => ({ limit }),
+    }));
 
     return { limits: await import("@/lib/api/hosting-limits"), limit };
   };

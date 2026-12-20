@@ -50,7 +50,8 @@ const renderLoginForm = async (
       return { ...actual, default: { ...actual, useState }, useState };
     });
   }
-  const { LoginForm } = await import("@/app/[hostingId]/login/login-form");
+  const { LoginForm } =
+    await import("@/features/hosting-site/components/login-form");
   return renderToStaticMarkup(React.createElement(LoginForm));
 };
 

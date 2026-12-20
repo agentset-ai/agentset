@@ -16,7 +16,6 @@ import { getRedisJson, getTestPool } from "@agentset/test-utils";
 import {
   engineProviders,
   fetchFake,
-  nextCacheFake,
   posthogSink,
   resendSink,
   s3Fake,
@@ -180,13 +179,12 @@ const diffDb = (before: Snapshot, after: Snapshot) => {
   return { created, updated, deleted };
 };
 
-/** Clears what the primes recorded; caches (next/cache, Redis) stay warm. */
+/** Clears what the primes recorded; caches (Redis, runtime cache) stay warm. */
 const clearRecorders = () => {
   triggerRecorder.runs = [];
   posthogSink.events = [];
   s3Fake.writes = [];
   engineProviders.calls = [];
-  nextCacheFake.revalidatedTags = [];
   vercelFunctionsFake.expiredTags = [];
   vercelFunctionsFake.rejected = [];
   fetchFake.unexpected = [];
@@ -271,7 +269,9 @@ export const runCase = async (
         posthog: posthogSink.events,
         s3: s3Fake.writes,
         cache: {
-          revalidatedTags: nextCacheFake.revalidatedTags,
+          // next/cache tag revalidations: none since the Redis cache replaced
+          // it (L2-04); the key stays so earlier goldens keep matching
+          revalidatedTags: [],
           expiredTags: vercelFunctionsFake.expiredTags,
         },
         providers: engineProviders.calls,

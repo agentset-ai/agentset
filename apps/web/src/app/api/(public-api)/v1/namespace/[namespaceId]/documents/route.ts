@@ -1,8 +1,11 @@
 import { withNamespaceApiHandler } from "@/lib/api/handler";
 import { makeApiSuccessResponse } from "@/lib/api/response";
-import { DocumentSchema, getDocumentsSchema } from "@/schemas/api/document";
 import { getPaginationArgs, paginateResults } from "@/services/pagination";
 
+import {
+  DocumentSchema,
+  getDocumentsSchema,
+} from "@agentset/api-contract/schemas/document";
 import { db } from "@agentset/db/client";
 import { normalizeId, prefixId } from "@agentset/utils";
 

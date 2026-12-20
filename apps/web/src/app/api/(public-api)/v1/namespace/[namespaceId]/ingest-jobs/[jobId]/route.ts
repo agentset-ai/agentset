@@ -1,9 +1,9 @@
 import { AgentsetApiError } from "@/lib/api/errors";
 import { withNamespaceApiHandler } from "@/lib/api/handler";
 import { makeApiSuccessResponse } from "@/lib/api/response";
-import { IngestJobSchema } from "@/schemas/api/ingest-job";
 import { deleteIngestJob } from "@/services/ingest-jobs/delete";
 
+import { IngestJobSchema } from "@agentset/api-contract/schemas/ingest-job";
 import { IngestJobStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { normalizeId, prefixId } from "@agentset/utils";

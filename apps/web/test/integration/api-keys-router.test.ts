@@ -1,7 +1,8 @@
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createSeeder, getTestPool } from "@agentset/test-utils";
-import { nextCacheFake } from "@agentset/test-utils/fakes";
+import { redisCommand } from "@agentset/test-utils/redis";
 
 import type { LegacyApp } from "../harness/legacy";
 import { loadLegacyApp, resetState } from "../harness/legacy";
@@ -12,6 +13,9 @@ const loadRouter = async () => {
   const { db } = await import("@agentset/db/client");
   return { createCaller: createCallerFactory(apiKeysRouter), db };
 };
+
+const sha256 = (value: string) =>
+  createHash("sha256").update(value).digest("hex");
 
 const keyIds = async () =>
   (
@@ -74,9 +78,14 @@ for (const region of ["us", "eu"] as const) {
 
       expect(result).toEqual({ success: true });
       expect(await keyIds()).toEqual(["teambkey"]);
-      expect(nextCacheFake.revalidatedTags).toContainEqual(
-        "apiKey:agentset_teamarouterkey",
+      // the key's cache entry is a tombstone now, for as long as an entry
+      // lives (cache-invalidation.test.ts covers the next request failing
+      // auth)
+      const entry = `apiKey:${sha256("agentset_teamarouterkey")}`;
+      expect(await redisCommand(["GET", entry])).toBe(
+        "agentset:cache:tombstone",
       );
+      expect(await redisCommand<number>(["TTL", entry])).toBeGreaterThan(290);
     });
 
     it("answers NOT_FOUND for a key id that orgId doesn't list", async () => {

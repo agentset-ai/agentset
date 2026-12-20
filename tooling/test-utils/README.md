@@ -12,6 +12,7 @@ docker compose -f tooling/test-utils/compose.yml up -d --wait
 bun run test:integration                         # from the repo root
 TZ=Africa/Cairo bun run test:integration         # CI runs UTC and Cairo
 bun run test:contract                            # replay API goldens
+bun run test:authz                               # G-authz (packages/api)
 ```
 
 Slots use separate compose projects and ports (PG 55132/55232/55332, Redis
@@ -28,8 +29,9 @@ template database (`agentset_template_<slot>`) is rebuilt with
   as the US or EU deployment runs it (EU env passes the region guard).
 - `seed.ts` factories for all 16 tables (plain SQL, deterministic ids).
 - `fakes/` Trigger task recorder, `@vercel/functions` (waitUntil drain,
-  runtime cache), `next/cache` (JSON round trip like Next's data cache),
-  PostHog sink, in-memory S3 (presigning stays real), Turbopuffer/Pinecone
-  vector store, embedding/rerank models, Stripe, Resend, Vercel domains API,
-  Tinybird. `installFakes()` before importing the code under test;
-  unexpected outbound fetches are recorded and fail.
+  runtime cache with Vercel's JSON round trip), in-memory Upstash Redis for
+  unit tests of the API cache (`createFakeRedis`), PostHog sink, in-memory
+  S3 (presigning stays real), Turbopuffer/Pinecone vector store,
+  embedding/rerank models, Stripe, Resend, Vercel domains API, Tinybird.
+  `installFakes()` before importing the code under test; unexpected
+  outbound fetches are recorded and fail.

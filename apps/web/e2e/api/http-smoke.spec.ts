@@ -4,8 +4,9 @@
  * both mounts (`/api/v1/*` on the app host, `/v1/*` on the API host).
  * Handler behaviour (bodies, errors, side effects) is pinned by the
  * in-process goldens (test/contract). The same table replays on Start from
- * L3-04/L3-05; expected diffs there are M-1 (JSON 404), M-16 (405 + Allow),
- * M-17 (API trailing slash) only, listed in `LEGACY` below.
+ * L3-04/L3-05; expected diffs there are M-16 (405 + Allow) and M-17 (API
+ * trailing slash) only, listed in `LEGACY` below. M-1 (JSON 404) shipped
+ * with the oRPC catch-all (`/api/v1/[[...rest]]`, L2-05).
  */
 import type { Tenant } from "../support/world";
 import { HOSTS } from "../support/config";
@@ -48,10 +49,18 @@ const MOUNTS = [
 const LEGACY = {
   /** M-16: 405 has an empty body and no Allow header today */
   unsupportedMethod: { status: 405, body: "", allow: undefined },
-  /** M-1: unmatched API paths fall through to the HTML 404 page */
-  unknownPath: { status: 404, contentType: "text/html; charset=utf-8" },
   /** M-17: trailing slash → 308 to the slashless path on both mounts */
   trailingSlash: { status: 308 },
+};
+
+/** M-1: unmatched API paths answer a JSON `not_found` (was Next's HTML 404). */
+const NOT_FOUND = {
+  success: false,
+  error: {
+    code: "not_found",
+    message: "The requested endpoint does not exist.",
+    doc_url: "https://docs.agentset.ai/api-reference/errors#not-found",
+  },
 };
 
 const ORDER: Method[] = ["PUT", "PATCH", "DELETE", "POST", "GET"];
@@ -127,15 +136,28 @@ test.describe("public API over HTTP @api", () => {
         });
       });
 
-      for (const path of ["/v1/x", "/v1/namespace/ns_x/nope"]) {
-        test(`unknown path ${path}`, async () => {
+      for (const path of ["/v1", "/v1/x", "/v1/namespace/ns_x/nope"]) {
+        test(`unknown path ${path}: JSON 404 (M-1) @smoke`, async () => {
           const res = await hostRequest(mount.host, `${mount.prefix}${path}`, {
-            headers: { accept: "application/json" },
+            headers: { accept: "text/html" },
           });
-          expect(res.status).toBe(LEGACY.unknownPath.status);
-          expect(res.headers["content-type"]).toBe(
-            LEGACY.unknownPath.contentType,
-          );
+          expect(res.status).toBe(404);
+          expect(res.headers["content-type"]).toBe("application/json");
+          expect(res.json()).toEqual(NOT_FOUND);
+        });
+      }
+
+      for (const method of ["POST", "OPTIONS", "HEAD"] as const) {
+        test(`unknown path, ${method}: 404 (M-1)`, async () => {
+          const res = await hostRequest(mount.host, `${mount.prefix}/v1/x`, {
+            method,
+            headers: { "content-type": "application/json" },
+            body: method === "POST" ? "{}" : undefined,
+          });
+          expect(res.status).toBe(404);
+          expect(res.headers["content-type"]).toBe("application/json");
+          if (method === "HEAD") expect(res.body).toBe("");
+          else expect(res.json()).toEqual(NOT_FOUND);
         });
       }
 

@@ -14,12 +14,12 @@
     "typecheck": "bun check --no-script"
   },
   "dependencies": {
-    "@react-email/components": "^1.0.1",
+    "@react-email/components": "^1.0.12",
     "@react-email/render": "^1.0.1",
-    "@t3-oss/env-nextjs": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "react": "catalog:react19",
     "react-dom": "catalog:react19",
-    "resend": "^6.7.0",
+    "resend": "^6.50.0",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -34,7 +34,7 @@
     "prettier": "catalog:",
     "react-email": "^5.0.7",
     "typescript": "catalog:",
-    "typescript-eslint": "^8.53.0"
+    "typescript-eslint": "^8.76.0"
   },
   "prettier": "@agentset/prettier-config"
 }

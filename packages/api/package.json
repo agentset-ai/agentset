@@ -1,0 +1,58 @@
+{
+  "name": "@agentset/api",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "dev": "tsc",
+    "test": "vitest run --project api",
+    "test:authz": "vitest run --project authz",
+    "test:watch": "vitest --project api",
+    "typecheck": "bun check --no-script"
+  },
+  "dependencies": {
+    "@agentset/api-contract": "workspace:*",
+    "@agentset/db": "workspace:*",
+    "@agentset/emails": "workspace:*",
+    "@agentset/engine": "workspace:*",
+    "@agentset/jobs": "workspace:*",
+    "@agentset/storage": "workspace:*",
+    "@agentset/stripe": "workspace:*",
+    "@agentset/utils": "workspace:*",
+    "@agentset/validation": "workspace:*",
+    "@agentset/webhooks": "workspace:*",
+    "@orpc/client": "1.17.4",
+    "@orpc/contract": "1.17.4",
+    "@orpc/openapi": "1.17.4",
+    "@orpc/server": "1.17.4",
+    "@t3-oss/env-core": "catalog:",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
+    "@vercel/functions": "^3.3.6",
+    "ai": "catalog:",
+    "nanoid": "^5.1.16",
+    "posthog-node": "^5.21.1",
+    "zod": "catalog:",
+    "zod-error": "catalog:"
+  },
+  "peerDependencies": {
+    "next": "^16.5.3"
+  },
+  "devDependencies": {
+    "@agentset/eslint-config": "workspace:*",
+    "@agentset/prettier-config": "workspace:*",
+    "@agentset/test-utils": "workspace:*",
+    "@agentset/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "next": "^16.5.3",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "prettier": "@agentset/prettier-config"
+}

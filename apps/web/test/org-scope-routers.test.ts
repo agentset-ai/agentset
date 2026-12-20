@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Role = "owner" | "admin" | "member";
 type MemberFilter = { userId: string; role?: { in: string[] } };
 
@@ -130,7 +132,7 @@ const createDb = (role: Role | null) => {
 };
 
 const mockModules = () => {
-  vi.doMock("@/env", () => ({ env: { NODE_ENV: "development" } }));
+  mockWebEnv(() => ({ env: { NODE_ENV: "development" } }));
   vi.doMock("@/lib/auth", () => ({ auth: {} }));
   vi.doMock("@agentset/db/client", () => ({ db: {} }));
   vi.doMock("@/lib/utils", () => ({ getBaseUrl: () => "https://app.test" }));
@@ -166,46 +168,48 @@ const mockModules = () => {
     PRO_PLAN_METERED: {},
   }));
 
-  vi.doMock("@/services/hosting/get", () => ({
+  vi.doMock("@agentset/api/services/hosting/get", () => ({
     getHosting: vi.fn(() => Promise.resolve({ id: "hosting_1" })),
   }));
-  vi.doMock("@/services/hosting/enable", () => ({
+  vi.doMock("@agentset/api/services/hosting/enable", () => ({
     enableHosting: vi.fn(() => Promise.resolve({ id: "hosting_1" })),
   }));
-  vi.doMock("@/services/hosting/update", () => ({
+  vi.doMock("@agentset/api/services/hosting/update", () => ({
     updateHosting: vi.fn(() => Promise.resolve({ id: "hosting_1" })),
   }));
 
-  vi.doMock("@/lib/domains/add-domain", () => ({
+  vi.doMock("@agentset/api/domains/add-domain", () => ({
     addDomainToVercel: vi.fn(() => Promise.resolve({})),
   }));
-  vi.doMock("@/lib/domains/remove-domain", () => ({
+  vi.doMock("@agentset/api/domains/remove-domain", () => ({
     removeDomainFromVercel: vi.fn(() => Promise.resolve({})),
   }));
-  vi.doMock("@/lib/domains/get-domain-response", () => ({
+  vi.doMock("@agentset/api/domains/get-domain-response", () => ({
     getDomainResponse: vi.fn(() =>
       Promise.resolve({ error: { code: "not_found", message: "Not found" } }),
     ),
     isDomainOnProject: vi.fn(() => Promise.resolve(true)),
   }));
-  vi.doMock("@/lib/domains/get-config-response", () => ({
+  vi.doMock("@agentset/api/domains/get-config-response", () => ({
     getConfigResponse: vi.fn(() => Promise.resolve({})),
   }));
-  vi.doMock("@/lib/domains/verify-domain", () => ({
+  vi.doMock("@agentset/api/domains/verify-domain", () => ({
     verifyDomain: vi.fn(() => Promise.resolve({})),
   }));
-  vi.doMock("@/lib/domains/utils", () => ({
+  vi.doMock("@agentset/api/domains/utils", () => ({
     validateDomain: vi.fn(() => Promise.resolve({ error: null })),
   }));
 
-  vi.doMock("@/lib/webhook/get-webhooks", () => ({
+  vi.doMock("@agentset/api/webhook/get-webhooks", () => ({
     getWebhooks: vi.fn(() => Promise.resolve([WEBHOOK])),
   }));
-  vi.doMock("@/lib/webhook/create-webhook", () => ({ createWebhook: vi.fn() }));
-  vi.doMock("@/lib/webhook/update-webhook", () => ({
+  vi.doMock("@agentset/api/webhook/create-webhook", () => ({
+    createWebhook: vi.fn(),
+  }));
+  vi.doMock("@agentset/api/webhook/update-webhook", () => ({
     toggleWebhooksForOrganization: vi.fn(),
   }));
-  vi.doMock("@/lib/webhook/validate-webhook", () => ({
+  vi.doMock("@agentset/api/webhook/validate-webhook", () => ({
     validateWebhook: vi.fn(),
   }));
   vi.doMock("@agentset/webhooks/server", () => ({ webhookCache: {} }));
@@ -218,10 +222,10 @@ const mockModules = () => {
     triggerSeedDemoNamespace: vi.fn(),
   }));
   vi.doMock("@agentset/demo", () => ({ getDemoTemplate: vi.fn() }));
-  vi.doMock("@/services/namespaces/delete", () => ({
+  vi.doMock("@agentset/api/services/namespaces/delete", () => ({
     deleteNamespace: vi.fn(),
   }));
-  vi.doMock("@/services/namespaces/validate", () => ({
+  vi.doMock("@agentset/api/services/namespaces/validate", () => ({
     validateEmbeddingModel: vi.fn(),
     validateVectorStoreConfig: vi.fn(),
   }));
@@ -230,31 +234,32 @@ const mockModules = () => {
 };
 
 const MOCKED_MODULES = [
-  "@/env",
+  "@/env.client",
+  "@/env.server",
   "@/lib/auth",
   "@agentset/db/client",
   "@/lib/utils",
   "@agentset/stripe",
   "@agentset/stripe/plans",
-  "@/services/hosting/get",
-  "@/services/hosting/enable",
-  "@/services/hosting/update",
-  "@/lib/domains/add-domain",
-  "@/lib/domains/remove-domain",
-  "@/lib/domains/get-domain-response",
-  "@/lib/domains/get-config-response",
-  "@/lib/domains/verify-domain",
-  "@/lib/domains/utils",
-  "@/lib/webhook/get-webhooks",
-  "@/lib/webhook/create-webhook",
-  "@/lib/webhook/update-webhook",
-  "@/lib/webhook/validate-webhook",
+  "@agentset/api/services/hosting/get",
+  "@agentset/api/services/hosting/enable",
+  "@agentset/api/services/hosting/update",
+  "@agentset/api/domains/add-domain",
+  "@agentset/api/domains/remove-domain",
+  "@agentset/api/domains/get-domain-response",
+  "@agentset/api/domains/get-config-response",
+  "@agentset/api/domains/verify-domain",
+  "@agentset/api/domains/utils",
+  "@agentset/api/webhook/get-webhooks",
+  "@agentset/api/webhook/create-webhook",
+  "@agentset/api/webhook/update-webhook",
+  "@agentset/api/webhook/validate-webhook",
   "@agentset/webhooks/server",
   "@agentset/tinybird",
   "@agentset/jobs",
   "@agentset/demo",
-  "@/services/namespaces/delete",
-  "@/services/namespaces/validate",
+  "@agentset/api/services/namespaces/delete",
+  "@agentset/api/services/namespaces/validate",
 ];
 
 const load = async (role: Role | null) => {

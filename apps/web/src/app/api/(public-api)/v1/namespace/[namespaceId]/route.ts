@@ -2,12 +2,13 @@ import { AgentsetApiError } from "@/lib/api/errors";
 import { withNamespaceApiHandler } from "@/lib/api/handler";
 import { makeApiSuccessResponse } from "@/lib/api/response";
 import { parseRequestBody } from "@/lib/api/utils";
+import { deleteNamespace } from "@/services/namespaces/delete";
+
 import {
   NamespaceSchema,
   updateNamespaceSchema,
-} from "@/schemas/api/namespace";
-import { deleteNamespace } from "@/services/namespaces/delete";
-
+} from "@agentset/api-contract/schemas/namespace";
+import { expireNamespaceCache } from "@agentset/api/services/namespaces/cache";
 import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { prefixId } from "@agentset/utils";
@@ -41,6 +42,12 @@ export const PATCH = withNamespaceApiHandler(
           ...(name && { name }),
           ...(slug && { slug }),
         },
+      });
+
+      // K9: later reads by API keys see the new name and slug
+      await expireNamespaceCache({
+        namespaceId: namespace.id,
+        organizationId: namespace.organizationId,
       });
 
       return makeApiSuccessResponse({

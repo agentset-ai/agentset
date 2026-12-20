@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createOpenApiDocument } from "@/openapi";
+
+import { createOpenApiDocument } from "@agentset/api-contract/openapi";
 
 export const dynamic = "force-static";
 

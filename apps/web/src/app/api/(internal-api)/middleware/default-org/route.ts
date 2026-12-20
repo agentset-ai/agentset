@@ -1,7 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { isInternalMiddlewareRequest } from "@/lib/internal-api";
 
-import { db } from "@agentset/db/client";
+import { getDefaultOrganizationSlug } from "@agentset/api/hosting/default-org";
+
+// Compat for the previous deployment's proxy (EU Skew Protection keeps it up
+// to 12 h); nothing in this deployment calls it. Delete with
+// INTERNAL_MIDDLEWARE_SECRET once both regions have run this release > 12 h.
 
 export const GET = async (req: NextRequest) => {
   if (!isInternalMiddlewareRequest(req)) {
@@ -10,7 +15,6 @@ export const GET = async (req: NextRequest) => {
 
   const searchParams = req.nextUrl.searchParams;
   const userId = searchParams.get("userId");
-  const activeOrganizationId = searchParams.get("activeOrganizationId");
 
   if (!userId) {
     return NextResponse.json(
@@ -19,28 +23,10 @@ export const GET = async (req: NextRequest) => {
     );
   }
 
-  const findMemberOrganization = (organizationId?: string) =>
-    db.organization.findFirst({
-      where: {
-        ...(organizationId ? { id: organizationId } : {}),
-        members: {
-          some: {
-            userId,
-          },
-        },
-      },
-      select: {
-        slug: true,
-      },
-    });
-
-  // the active organization is only used if the user is still a member of it
-  const organization =
-    (activeOrganizationId
-      ? await findMemberOrganization(activeOrganizationId)
-      : null) ?? (await findMemberOrganization());
-
   return NextResponse.json({
-    slug: organization?.slug ?? null,
+    slug: await getDefaultOrganizationSlug({
+      userId,
+      activeOrganizationId: searchParams.get("activeOrganizationId"),
+    }),
   });
 };

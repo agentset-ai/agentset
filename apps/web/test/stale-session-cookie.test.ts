@@ -2,6 +2,8 @@ import type { NextFetchEvent } from "next/server";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Region = "us" | "eu";
 
 const EU_HOSTNAMES = {
@@ -16,21 +18,33 @@ const SESSION = {
 
 const event = { waitUntil: vi.fn() } as unknown as NextFetchEvent;
 
-// `session` is what the session lookup resolves the cookie to
+const HOSTING = {
+  id: "hosting_1",
+  slug: "docs",
+  protected: true,
+  allowedEmails: [],
+  allowedEmailDomains: ["example.com"],
+  namespaceId: "ns_1",
+};
+
+// the host services run in process: the proxy may not fetch anything
+const fetchMock = vi.fn(() => Promise.reject(new Error("no fetch")));
+
+// `session` is what the session lookup resolves the cookie to; a function
+// replaces the lookup
 const load = async (
   region: Region,
-  session: typeof SESSION | null,
+  session: typeof SESSION | null | (() => Promise<unknown>),
   env: Record<string, unknown> = {},
 ) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-  vi.doMock("@/env", () => ({
+  mockWebEnv(() => ({
     env: {
       NEXT_PUBLIC_APP_NAME: "Agentset",
       NEXT_PUBLIC_APP_SHORT_DOMAIN: "agentset.ai",
       NEXT_PUBLIC_VERCEL_ENV: "production",
       BETTER_AUTH_SECRET: "better-auth-secret-0123456789abcdefghijkl",
-      INTERNAL_MIDDLEWARE_SECRET: "internal-middleware-secret-0123456789abcdef",
       ...env,
     },
   }));
@@ -41,34 +55,24 @@ const load = async (
     }),
   }));
 
-  vi.stubGlobal(
-    "fetch",
-    vi.fn((url: string) => {
-      const { pathname } = new URL(url);
-      if (pathname === "/api/middleware/hosting") {
-        return Promise.resolve(
-          Response.json({
-            hosting: {
-              id: "hosting_1",
-              slug: "docs",
-              protected: true,
-              allowedEmails: [],
-              allowedEmailDomains: ["example.com"],
-              namespaceId: "ns_1",
-            },
-          }),
-        );
-      }
-      if (pathname === "/api/middleware/hosting/access") {
-        return Promise.resolve(Response.json({ hasAccess: true }));
-      }
-      if (pathname === "/api/middleware/default-org") {
-        return Promise.resolve(Response.json({ slug: "acme" }));
-      }
-      // the session lookup
-      return Promise.resolve(Response.json({ session }));
-    }),
-  );
+  vi.doMock("@/lib/auth", () => ({
+    loadSessionForHost: vi.fn(
+      typeof session === "function" ? session : () => Promise.resolve(session),
+    ),
+  }));
+  vi.doMock("@agentset/db/client", () => ({
+    db: {
+      hosting: {
+        findFirst: () => Promise.resolve(HOSTING),
+        findUnique: () => Promise.resolve(HOSTING),
+      },
+      user: { findUnique: () => Promise.resolve(SESSION.user) },
+      member: { findFirst: () => Promise.resolve(null) },
+      organization: { findFirst: () => Promise.resolve({ slug: "acme" }) },
+    },
+  }));
+  fetchMock.mockClear();
+  vi.stubGlobal("fetch", fetchMock);
 
   const { proxy } = await import("@/proxy");
   return proxy;
@@ -100,6 +104,7 @@ const browse = async (
       else jar[c.name] = c.value;
     }
 
+    expect(fetchMock).not.toHaveBeenCalled();
     const location = res.headers.get("location");
     if (res.status < 300 || res.status >= 400 || !location) {
       return { hops, jar, res };
@@ -115,8 +120,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  vi.doUnmock("@/env");
+  vi.doUnmock("@/env.client");
+  vi.doUnmock("@/env.server");
   vi.doUnmock("@vercel/functions");
+  vi.doUnmock("@/lib/auth");
+  vi.doUnmock("@agentset/db/client");
 });
 
 describe("a session cookie that no longer resolves", () => {
@@ -212,27 +220,10 @@ describe("a failed session lookup", () => {
   it.each(["https://app.agentset.ai/", "https://docs.example.com/"])(
     "keeps the cookie on %s",
     async (url) => {
-      await load("us", null);
-      vi.stubGlobal(
-        "fetch",
-        vi.fn((target: string) =>
-          Promise.resolve(
-            new URL(target).pathname === "/api/middleware/hosting"
-              ? Response.json({
-                  hosting: {
-                    id: "hosting_1",
-                    slug: "docs",
-                    protected: true,
-                    allowedEmails: [],
-                    allowedEmailDomains: [],
-                    namespaceId: "ns_1",
-                  },
-                })
-              : new Response("error", { status: 500 }),
-          ),
-        ),
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const proxy = await load("us", () =>
+        Promise.reject(new Error("database unavailable")),
       );
-      const { proxy } = await import("@/proxy");
 
       const res = await proxy(
         new NextRequest(url, {
@@ -245,7 +236,9 @@ describe("a failed session lookup", () => {
       );
 
       expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe(`${new URL(url).origin}/login`);
       expect(res.headers.getSetCookie()).toEqual([]);
+      expect(fetchMock).not.toHaveBeenCalled();
     },
   );
 });

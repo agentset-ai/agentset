@@ -3,6 +3,7 @@ import { APP_DOMAIN } from "@/lib/constants";
 import { log } from "@/lib/log";
 
 import type { Stripe } from "@agentset/stripe";
+import { expireOrganizationCache } from "@agentset/api/services/organizations/cache";
 import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { sendEmail, UpgradeEmail } from "@agentset/emails";
@@ -16,7 +17,6 @@ import { getPlanFromPriceId } from "@agentset/stripe/plans";
 import { capitalize, isEuRegion } from "@agentset/utils";
 
 import { getStripeEventRegion } from "./region";
-import { revalidateOrganizationCache } from "./utils";
 
 export async function checkoutSessionCompleted(event: Stripe.Event) {
   const checkoutSession = event.data.object as Stripe.Checkout.Session;
@@ -146,7 +146,8 @@ export async function checkoutSessionCompleted(event: Stripe.Event) {
     });
   }
 
-  revalidateOrganizationCache(organizationId);
+  // K5: API keys and namespaces reload with the new plan
+  await expireOrganizationCache(organizationId);
 
   await Promise.allSettled([
     ...organization.members.map(({ user }) =>

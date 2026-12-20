@@ -4,6 +4,19 @@ description: "Product updates and announcements"
 rss: true
 ---
 
+<Update label="December 2026">
+## API fixes
+
+### Fixed
+
+- `GET /v1/namespace/{namespaceId}` no longer answers `422` when the namespace was read in the last few minutes
+
+### Improved
+
+- Namespace renames and plan changes apply to API requests right away
+- Requests to an unknown `/v1/*` endpoint answer a JSON `not_found` error instead of an HTML page
+</Update>
+
 <Update label="July 2, 2026">
 ## Agentic playground chat
 

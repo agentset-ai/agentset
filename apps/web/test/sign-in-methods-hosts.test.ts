@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 // The package sources are compiled with the classic JSX runtime here
 vi.stubGlobal("React", React);
 
@@ -38,7 +40,7 @@ const loadAuth = async (region: Region, env: Record<string, unknown> = {}) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
   vi.stubEnv("BETTER_AUTH_URL", "https://app.agentset.ai");
-  vi.doMock("@/env", () => ({
+  mockWebEnv(() => ({
     env: {
       NEXT_PUBLIC_APP_NAME: "Agentset",
       NEXT_PUBLIC_APP_SHORT_DOMAIN: "agentset.ai",
@@ -52,7 +54,9 @@ const loadAuth = async (region: Region, env: Record<string, unknown> = {}) => {
     },
   }));
   vi.doMock("@agentset/db/client", () => ({ db: fakeDb() }));
-  vi.doMock("@/services/api-key/create", () => ({ createApiKey: vi.fn() }));
+  vi.doMock("@agentset/api/services/api-key/create", () => ({
+    createApiKey: vi.fn(),
+  }));
 
   const sendEmail = vi.fn((_: { subject: string; email: string }) =>
     Promise.resolve(),
@@ -119,9 +123,10 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   for (const path of [
-    "@/env",
+    "@/env.client",
+    "@/env.server",
     "@agentset/db/client",
-    "@/services/api-key/create",
+    "@agentset/api/services/api-key/create",
     "@agentset/emails",
     "@/lib/auth-client",
     "next/navigation",
@@ -231,7 +236,8 @@ describe("hosted login form", () => {
       }));
       vi.doMock("usehooks-ts", () => ({ useIsClient: () => false }));
 
-      const { LoginForm } = await import("@/app/[hostingId]/login/login-form");
+      const { LoginForm } =
+        await import("@/features/hosting-site/components/login-form");
       const html = renderToStaticMarkup(
         React.createElement(
           QueryClientProvider,

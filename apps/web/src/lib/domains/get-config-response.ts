@@ -1,10 +1,2 @@
-import type { DomainConfigResponse } from "@/types/vercel";
-
-import { callVercelApi } from "./utils";
-
-export const getConfigResponse = async (domain: string) => {
-  return callVercelApi<DomainConfigResponse>(
-    `/v6/domains/${domain.toLowerCase()}/config`,
-    "GET",
-  );
-};
+// Temporary shim (L2-03): the code lives in @agentset/api/domains/get-config-response.
+export * from "@agentset/api/domains/get-config-response";

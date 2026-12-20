@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const load = async () => {
+const load = async ({ expires = true } = {}) => {
   vi.resetModules();
   const calls: string[] = [];
   const keys = [
@@ -33,12 +33,19 @@ const load = async () => {
       }),
     },
   };
-  const revalidateTag = vi.fn((tag: string) => calls.push(`expire ${tag}`));
+  const expireOrganizationCache = vi.fn(
+    (organizationId: string, options: { apiKeys: string[] }) => {
+      calls.push(`expire ${organizationId} ${options.apiKeys.join(",")}`);
+      return Promise.resolve(expires);
+    },
+  );
   const triggerDeleteOrganization = vi.fn(() => {
     calls.push("job");
     return Promise.resolve();
   });
-  vi.doMock("next/cache", () => ({ revalidateTag }));
+  vi.doMock("@agentset/api/services/organizations/cache", () => ({
+    expireOrganizationCache,
+  }));
   vi.doMock("@agentset/db", () => ({
     OrganizationStatus: { DELETING: "DELETING" },
   }));
@@ -50,12 +57,18 @@ const load = async () => {
 
   const { deleteOrganization } =
     await import("@/services/organizations/delete");
-  return { deleteOrganization, db, revalidateTag, calls };
+  return {
+    deleteOrganization,
+    db,
+    expireOrganizationCache,
+    triggerDeleteOrganization,
+    calls,
+  };
 };
 
 afterEach(() => {
   for (const path of [
-    "next/cache",
+    "@agentset/api/services/organizations/cache",
     "@agentset/db",
     "@agentset/db/client",
     "@agentset/jobs",
@@ -67,18 +80,41 @@ afterEach(() => {
 
 describe("deleteOrganization", () => {
   it("removes the organization's API keys and expires their cache before the job", async () => {
-    const { deleteOrganization, db, revalidateTag, calls } = await load();
+    const { deleteOrganization, db, expireOrganizationCache, calls } =
+      await load();
 
     await deleteOrganization({ organizationId: "org_1" });
 
     expect(db.organizationApiKey.deleteMany).toHaveBeenCalledWith({
       where: { organizationId: "org_1" },
     });
-    expect(revalidateTag.mock.calls).toEqual([
-      ["apiKey:agentset_KeyOne", { expire: 0 }],
-      ["apiKey:agentset_KeyTwo", { expire: 0 }],
+    // by key and by the org tag (namespaces too): before anything changes,
+    // and again after the delete for entries stored in between
+    const expire = [
+      "org_1",
+      { apiKeys: ["agentset_KeyOne", "agentset_KeyTwo"] },
+    ];
+    expect(expireOrganizationCache.mock.calls).toEqual([expire, expire]);
+    expect(calls).toEqual([
+      "expire org_1 agentset_KeyOne,agentset_KeyTwo",
+      "status",
+      "delete keys",
+      "expire org_1 agentset_KeyOne,agentset_KeyTwo",
+      "job",
     ]);
-    expect(calls.indexOf("delete keys")).toBeLessThan(calls.indexOf("job"));
-    expect(calls.at(-1)).toBe("job");
+  });
+
+  it("changes nothing when the cache can't be expired", async () => {
+    const { deleteOrganization, db, triggerDeleteOrganization } = await load({
+      expires: false,
+    });
+
+    await expect(
+      deleteOrganization({ organizationId: "org_1" }),
+    ).rejects.toThrow();
+
+    expect(db.organization.update).not.toHaveBeenCalled();
+    expect(db.organizationApiKey.deleteMany).not.toHaveBeenCalled();
+    expect(triggerDeleteOrganization).not.toHaveBeenCalled();
   });
 });

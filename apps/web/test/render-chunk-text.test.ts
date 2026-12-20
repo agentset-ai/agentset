@@ -90,7 +90,7 @@ describe("dns record instructions", () => {
   const renderDnsRecord = async (instructions: string, warning?: string) => {
     vi.doMock("@agentset/ui/copy-button", () => ({ CopyButton: () => null }));
     const { DnsRecord } =
-      await import("@/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/hosting/domain-card/dns-record");
+      await import("@/features/hosting/components/domain-card/dns-record");
     return renderToStaticMarkup(
       React.createElement(DnsRecord, {
         instructions,
@@ -128,7 +128,7 @@ describe("chunks drawer search pattern", () => {
     vi.doMock("@/trpc/react", () => ({ trpcClient: {} }));
     vi.doMock("@/hooks/use-namespace", () => ({ useNamespace: () => ({}) }));
     const { escapeRegExp } =
-      await import("@/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/documents/chunks-drawer");
+      await import("@/features/documents/components/chunks-drawer");
     return escapeRegExp;
   };
 

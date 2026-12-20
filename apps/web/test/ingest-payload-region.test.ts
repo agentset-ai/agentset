@@ -11,7 +11,8 @@ const loadCreateIngestJobSchema = async (region: "us" | "eu" | undefined) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
 
-  const { createIngestJobSchema } = await import("@/schemas/api/ingest-job");
+  const { createIngestJobSchema } =
+    await import("@agentset/api-contract/schemas/ingest-job");
   return createIngestJobSchema;
 };
 

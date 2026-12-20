@@ -1,5 +1,4 @@
 import type { ProtectedProcedureContext } from "@/server/api/trpc";
-import { updateHostingSchema } from "@/schemas/api/hosting";
 import { ADMIN_ROLES, memberFilter } from "@/server/api/auth";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { enableHosting } from "@/services/hosting/enable";
@@ -7,6 +6,8 @@ import { getHosting } from "@/services/hosting/get";
 import { updateHosting } from "@/services/hosting/update";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
+
+import { updateHostingSchema } from "@agentset/api-contract/schemas/hosting";
 
 const commonInput = z.object({ namespaceId: z.string() });
 

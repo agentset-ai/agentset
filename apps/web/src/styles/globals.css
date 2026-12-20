@@ -8,7 +8,11 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --font-sans: var(--font-inter), sans-serif;
+  /* --font-inter is only set on <body>, so at :root this resolves to the
+     fallback: the system stack Tailwind 4.1 used, kept across the 4.3 bump. */
+  --font-sans:
+    var(--font-inter, ui-sans-serif, system-ui), sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);

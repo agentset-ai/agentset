@@ -29,6 +29,9 @@ jobs:
     env:
       # prisma generate runs on install and needs a URL; nothing connects to it
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      # the env modules validate on import unless this is "1"; only the static
+      # and unit jobs skip (e2e builds validate, like Vercel builds)
+      SKIP_ENV_VALIDATION: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,6 +91,7 @@ jobs:
       contents: read
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      SKIP_ENV_VALIDATION: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -176,8 +180,34 @@ jobs:
       - name: Contract replay
         run: bun run test:contract
 
+  # G-authz: every RPC procedure x principal, with secret-leak checks
+  # (packages/api/test/authz), on the same services as integration.
+  authz:
+    name: authz
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      AGENTSET_TEST_SLOT: a
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Test services (Postgres, Redis, SRH)
+        run: docker compose -f tooling/test-utils/compose.yml up -d --wait
+
+      - name: G-authz
+        run: bun run test:authz
+
   # Trigger.dev tasks run on node-22 until L5-11; everything else here runs
-  # on Node 24. Unit suites (web, engine, jobs) and the goldens on Node 22.
+  # on Node 24. Unit suites (web, engine, jobs) and the goldens on Node 22;
+  # G-authz has its own job.
   node22:
     name: node22 (unit + contract)
     runs-on: ubuntu-latest
@@ -203,7 +233,7 @@ jobs:
       - name: Unit + contract
         run: |
           node --version
-          bunx vitest run --project '!*(integration)'
+          bunx vitest run --project '!*(integration)' --project '!*(authz)'
 
   audit:
     name: audit
@@ -453,6 +483,7 @@ jobs:
         unit,
         integration,
         contract,
+        authz,
         node22,
         audit,
         dependency-review,

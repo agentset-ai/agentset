@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 const DIR = "@/app/api/(internal-api)/stripe/webhook";
 const HANDLERS = [
   ["checkout-session-completed", "checkoutSessionCompleted"],
@@ -17,10 +19,10 @@ const loadRoute = async (webhookSecret: string) => {
     type: "customer.created",
     data: { object: {} },
   }));
-  vi.doMock("@/env", () => ({
+  mockWebEnv(() => ({
     env: { STRIPE_WEBHOOK_SECRET: webhookSecret },
   }));
-  vi.doMock("@/lib/log", () => ({ log: vi.fn() }));
+  vi.doMock("@agentset/api/log", () => ({ log: vi.fn() }));
   vi.doMock("@agentset/stripe", () => ({
     stripe: { webhooks: { constructEvent } },
   }));
@@ -42,8 +44,9 @@ const webhookRequest = (headers: Record<string, string> = {}) =>
 
 afterEach(() => {
   vi.restoreAllMocks();
-  vi.doUnmock("@/env");
-  vi.doUnmock("@/lib/log");
+  vi.doUnmock("@/env.client");
+  vi.doUnmock("@/env.server");
+  vi.doUnmock("@agentset/api/log");
   vi.doUnmock("@agentset/stripe");
   for (const [file] of HANDLERS) vi.doUnmock(`${DIR}/${file}`);
 });

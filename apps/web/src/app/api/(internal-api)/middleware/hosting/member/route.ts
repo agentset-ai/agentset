@@ -1,6 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { isInternalMiddlewareRequest } from "@/lib/internal-api";
-import { isNamespaceMember } from "@/services/hosting/member";
+
+import { isNamespaceMember } from "@agentset/api/services/hosting/member";
+
+// Compat for the previous deployment's proxy (EU Skew Protection keeps it up
+// to 12 h); nothing in this deployment calls it. Delete with
+// INTERNAL_MIDDLEWARE_SECRET once both regions have run this release > 12 h.
 
 export const GET = async (req: NextRequest) => {
   if (!isInternalMiddlewareRequest(req)) {

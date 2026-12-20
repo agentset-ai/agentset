@@ -11,7 +11,6 @@ const loadCreate = async (region: Region) => {
   vi.doMock("@agentset/db/client", () => ({
     db: { organizationApiKey: { create } },
   }));
-  vi.doMock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
   const { createApiKey } = await import("@/services/api-key/create");
   const newKey = async () =>
@@ -30,7 +29,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.doUnmock("@agentset/db/client");
-  vi.doUnmock("next/cache");
 });
 
 describe("API key format", () => {

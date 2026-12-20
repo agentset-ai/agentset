@@ -21,20 +21,20 @@
     "typecheck": "bun check --no-script"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.772.0",
-    "@upstash/redis": "^1.34.9",
-    "pg": "^8.16.3"
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@upstash/redis": "^1.41.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@agentset/eslint-config": "workspace:*",
     "@agentset/prettier-config": "workspace:*",
     "@agentset/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "@types/pg": "^8.20.0",
+    "@types/pg": "^8.23.1",
     "eslint": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:",
-    "typescript-eslint": "^8.53.0",
+    "typescript-eslint": "^8.76.0",
     "vitest": "catalog:"
   },
   "prettier": "@agentset/prettier-config"

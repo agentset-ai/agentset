@@ -1,8 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { isInternalMiddlewareRequest } from "@/lib/internal-api";
 
-import { db } from "@agentset/db/client";
-import { isEuRegion } from "@agentset/utils";
+import { findHosting } from "@agentset/api/hosting/resolve";
+
+// Compat for the previous deployment's proxy (EU Skew Protection keeps it up
+// to 12 h); nothing in this deployment calls it. Delete with
+// INTERNAL_MIDDLEWARE_SECRET once both regions have run this release > 12 h.
 
 const isHostingLookupMode = (
   mode: string | null,
@@ -26,28 +30,7 @@ export const GET = async (req: NextRequest) => {
     );
   }
 
-  const hosting = await db.hosting.findFirst({
-    where:
-      mode === "domain"
-        ? {
-            domain: {
-              slug: value,
-            },
-          }
-        : {
-            slug: value,
-          },
-    select: {
-      id: true,
-      slug: true,
-      protected: true,
-      // on EU the middleware caches this response, so it gets routing fields
-      // only and access is checked by the access route
-      allowedEmailDomains: !isEuRegion,
-      allowedEmails: !isEuRegion,
-      namespaceId: true,
-    },
-  });
-
-  return NextResponse.json({ hosting });
+  // the value as sent (the previous proxy normalized the host itself) and no
+  // runtime cache write (it caches the answer); on EU, routing fields only
+  return NextResponse.json({ hosting: await findHosting({ mode, value }) });
 };

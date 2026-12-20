@@ -2,7 +2,6 @@
 
 import type { DropzoneProps, FileRejection } from "react-dropzone";
 import { useCallback, useEffect } from "react";
-import Image from "next/image";
 import { FileTextIcon, UploadIcon, XIcon } from "lucide-react";
 import Dropzone from "react-dropzone";
 import { toast } from "sonner";
@@ -11,6 +10,7 @@ import { formatBytes } from "@agentset/utils";
 
 import { useControllableState } from "../hooks/use-controllable-state";
 import { cn } from "../lib/utils";
+import { Image } from "./image";
 import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
 import { ScrollArea } from "./ui/scroll-area";

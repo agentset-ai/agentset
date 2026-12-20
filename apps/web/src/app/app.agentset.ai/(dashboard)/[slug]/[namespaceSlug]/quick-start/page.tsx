@@ -1,6 +1,5 @@
 import DashboardPageWrapper from "@/components/dashboard-page-wrapper";
-
-import GetStartedClientPage from "./page.client";
+import GetStartedClientPage from "@/features/quick-start/components/quick-start-page";
 
 export default function GetStartedPage() {
   return (

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 const loadRoute = async ({
   region,
   vercelRegion,
@@ -18,8 +20,8 @@ const loadRoute = async ({
     ? vi.fn(() => Promise.reject(dbError))
     : vi.fn(() => Promise.resolve(1));
 
-  vi.doMock("@/env", () => ({ env: { VERCEL_REGION: vercelRegion } }));
-  vi.doMock("@/lib/log", () => ({ log }));
+  mockWebEnv(() => ({ env: { VERCEL_REGION: vercelRegion } }));
+  vi.doMock("@agentset/api/log", () => ({ log }));
   vi.doMock("@vercel/functions", () => ({ waitUntil }));
   vi.doMock("@agentset/db/client", () => ({ db: { $executeRaw: executeRaw } }));
 
@@ -29,8 +31,9 @@ const loadRoute = async ({
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.doUnmock("@/env");
-  vi.doUnmock("@/lib/log");
+  vi.doUnmock("@/env.client");
+  vi.doUnmock("@/env.server");
+  vi.doUnmock("@agentset/api/log");
   vi.doUnmock("@vercel/functions");
   vi.doUnmock("@agentset/db/client");
 });

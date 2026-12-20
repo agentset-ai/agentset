@@ -1,9 +1,9 @@
 import { AgentsetApiError } from "@/lib/api/errors";
 import { withNamespaceApiHandler } from "@/lib/api/handler";
 import { makeApiSuccessResponse } from "@/lib/api/response";
-import { DocumentSchema } from "@/schemas/api/document";
 import { deleteDocument } from "@/services/documents/delete";
 
+import { DocumentSchema } from "@agentset/api-contract/schemas/document";
 import { DocumentStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
 import { normalizeId, prefixId } from "@agentset/utils";

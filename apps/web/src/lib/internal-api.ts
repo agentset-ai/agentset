@@ -1,7 +1,12 @@
-import { timingSafeEqual } from "crypto";
-import { env } from "@/env";
+import { timingSafeEqual } from "node:crypto";
+import { env } from "@/env.server";
 
-import { INTERNAL_MIDDLEWARE_SECRET_HEADER } from "./middleware/internal-api";
+// Compat for the previous deployment's proxy (EU Skew Protection keeps it up
+// to 12 h); only the /api/middleware/* routes use this. Delete with
+// INTERNAL_MIDDLEWARE_SECRET once both regions have run this release > 12 h.
+
+// the header the previous proxy sends the secret in
+const INTERNAL_MIDDLEWARE_SECRET_HEADER = "x-agentset-middleware-secret";
 
 export const isInternalMiddlewareRequest = (req: Request) => {
   const secret = env.INTERNAL_MIDDLEWARE_SECRET;

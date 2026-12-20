@@ -8,6 +8,7 @@
 | `unit`              | `bun run test`, only affected packages on PRs; on `main` also `bun run test:coverage`, uploaded as the `coverage` artifact                      | `bun run test`                                      |
 | `integration`       | `bun run test:integration` on Postgres 17 + Redis 7 + SRH (`tooling/test-utils/compose.yml`), in `UTC` and `Africa/Cairo`                       | see `tooling/test-utils/README.md`                  |
 | `contract`          | `bun run test:contract`: public API goldens, US + EU, both mounts                                                                               | same services                                       |
+| `authz`             | `bun run test:authz`: G-authz, every RPC procedure × principal with secret-leak checks (`packages/api/test/authz`)                              | same services                                       |
 | `node22`            | unit suites and the goldens on Node 22, the Trigger.dev runtime until it moves to node-24                                                       |                                                     |
 | `audit`             | high and critical `bun audit` advisories, minus `.github/audit-ignore.txt`                                                                      | `bun scripts/audit-deps.ts`                         |
 | `dependency-review` | new dependencies with high advisories (PRs only)                                                                                                |                                                     |
@@ -33,6 +34,7 @@
 - Top-level `permissions: {}`; each job asks for what it needs.
 - Actions pinned by commit SHA (Renovate bumps the digests); every checkout has `persist-credentials: false`.
 - No secrets at install: `DATABASE_URL` is a dummy that only `prisma generate` reads.
+- Env validation: the env modules validate on import unless `SKIP_ENV_VALIDATION=1` (`CI` no longer skips). Only `static` and `unit` set it; `e2e` and `sdk-compat` build with a complete placeholder env and validate, like Vercel builds. A variable the schemas require must exist in both Vercel projects (Production + Preview) before merge, or their builds fail.
 - Turbo remote cache needs the `TURBO_TOKEN` secret and `TURBO_TEAM` variable, and is used only on pushes to `main`: the token can write, and PR code (Renovate bumps included) must not be able to poison the cache. PRs use the local cache only.
 - A newer push cancels the running CI for the same PR or branch, `main` included.
 - Workflow changes must pass actionlint and zizmor (both run in `static`).

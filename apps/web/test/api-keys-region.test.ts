@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { mockWebEnv } from "./helpers/env";
+
 type Region = "us" | "eu" | undefined;
 
 const US_KEY = "agentset_AbCdEfGhIjKlMnOp";
@@ -31,13 +33,17 @@ const loadHandler = async (region: Region) => {
     Promise.resolve({ success: true, limit: 100, reset: 0, remaining: 99 }),
   );
 
-  vi.doMock("@/env", () => ({ env: { NODE_ENV: "development" } }));
-  vi.doMock("@/lib/api/api-key", () => ({ getApiKeyInfo }));
-  vi.doMock("@/lib/api/rate-limit", () => ({ ratelimit: () => ({ limit }) }));
-  vi.doMock("@/lib/api/tenant", () => ({
+  const envModule = () => ({ env: { NODE_ENV: "development" } });
+  mockWebEnv(envModule);
+  vi.doMock("@agentset/api/env", envModule);
+  vi.doMock("@agentset/api/api-key", () => ({ getApiKeyInfo }));
+  vi.doMock("@agentset/api/rate-limit", () => ({
+    ratelimit: () => ({ limit }),
+  }));
+  vi.doMock("@agentset/api/tenant", () => ({
     getTenantFromRequest: () => undefined,
   }));
-  vi.doMock("@/lib/analytics-server", () => ({
+  vi.doMock("@agentset/api/analytics", () => ({
     flushServerEvents: vi.fn(),
     identifyOrganization: vi.fn(),
     logServerEvent: vi.fn(),
@@ -73,13 +79,14 @@ const call = async (
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  vi.doUnmock("@/env");
-  vi.doUnmock("@/lib/api/api-key");
-  vi.doUnmock("@/lib/api/rate-limit");
-  vi.doUnmock("@/lib/api/tenant");
-  vi.doUnmock("@/lib/analytics-server");
+  vi.doUnmock("@/env.client");
+  vi.doUnmock("@/env.server");
+  vi.doUnmock("@agentset/api/env");
+  vi.doUnmock("@agentset/api/api-key");
+  vi.doUnmock("@agentset/api/rate-limit");
+  vi.doUnmock("@agentset/api/tenant");
+  vi.doUnmock("@agentset/api/analytics");
   vi.doUnmock("@agentset/db/client");
-  vi.doUnmock("next/cache");
 });
 
 describe("API key prefix", () => {
@@ -105,7 +112,6 @@ describe("API key prefix", () => {
     vi.doMock("@agentset/db/client", () => ({
       db: { organizationApiKey: { create } },
     }));
-    vi.doMock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
     const { createApiKey } = await import("@/services/api-key/create");
     const apiKey = await createApiKey({

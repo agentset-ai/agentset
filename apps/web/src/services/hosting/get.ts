@@ -1,12 +1,2 @@
-import { db } from "@agentset/db/client";
-
-export const getHosting = async ({ namespaceId }: { namespaceId: string }) => {
-  return await db.hosting.findFirst({
-    where: {
-      namespaceId,
-    },
-    include: {
-      domain: true,
-    },
-  });
-};
+// Temporary shim (L2-03): the code lives in @agentset/api/services/hosting/get.
+export * from "@agentset/api/services/hosting/get";

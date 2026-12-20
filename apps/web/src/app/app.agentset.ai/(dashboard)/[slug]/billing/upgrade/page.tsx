@@ -1,6 +1,5 @@
 import DashboardPageWrapper from "@/components/dashboard-page-wrapper";
-
-import OrganizationBillingUpgradePageClient from "./page.client";
+import OrganizationBillingUpgradePageClient from "@/features/billing/components/upgrade/upgrade-page";
 
 export default function OrganizationBillingUpgrade() {
   return (

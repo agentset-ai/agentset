@@ -6,8 +6,6 @@ type EnvValues = Record<string, string | undefined>;
 const BASE_ENV: EnvValues = {
   // the stripe env schema doesn't accept vitest's "test"
   NODE_ENV: "development",
-  CI: undefined,
-  npm_lifecycle_event: undefined,
   SKIP_ENV_VALIDATION: undefined,
   VERCEL: undefined,
   NEXT_PUBLIC_VERCEL_ENV: undefined,
@@ -55,7 +53,6 @@ const BASE_ENV: EnvValues = {
   NEXT_PUBLIC_POSTHOG_KEY: undefined,
   DATABASE_URL: "postgresql://postgres:password@localhost:5432/agentset",
   BETTER_AUTH_SECRET: "auth-secret",
-  INTERNAL_MIDDLEWARE_SECRET: "internal-middleware-secret-0123456789abcdef",
   BETTER_AUTH_URL: "http://localhost:3000",
   GITHUB_CLIENT_ID: "github-id",
   GITHUB_CLIENT_SECRET: "github-secret",
@@ -118,6 +115,7 @@ const importError = (load: () => Promise<unknown>) =>
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -200,7 +198,7 @@ describe("storage env", () => {
 describe("web env", () => {
   it("loads on us with defaults", async () => {
     stubEnv(US_ENV);
-    const { env } = await import("@/env");
+    const { env } = await import("@/env.server");
 
     expect(env.NEXT_PUBLIC_DEPLOYMENT_REGION).toBe("us");
     expect(env.NEXT_PUBLIC_APP_HOSTNAME).toBeUndefined();
@@ -214,12 +212,12 @@ describe("web env", () => {
       GOOGLE_CLIENT_SECRET: undefined,
     });
 
-    await expect(import("@/env")).resolves.toBeDefined();
+    await expect(import("@/env.server")).resolves.toBeDefined();
   });
 
   it("loads a valid eu config", async () => {
     stubEnv(EU_ENV);
-    const { env } = await import("@/env");
+    const { env } = await import("@/env.server");
 
     expect(env.NEXT_PUBLIC_DEPLOYMENT_REGION).toBe("eu");
     expect(env.NEXT_PUBLIC_APP_HOSTNAME).toBe("eu.agentset.ai");
@@ -234,7 +232,7 @@ describe("web env", () => {
       BETTER_AUTH_URL: "https://app.agentset.ai",
       DATABASE_URL: BASE_ENV.DATABASE_URL,
     });
-    const error = await importError(() => import("@/env"));
+    const error = await importError(() => import("@/env.server"));
 
     expect(error?.message).toBe(
       [
@@ -248,16 +246,89 @@ describe("web env", () => {
     );
   });
 
-  it("skips the eu checks in CI", async () => {
-    stubEnv({ ...EU_ENV, CI: "1", GOOGLE_CLIENT_ID: "google-id" });
+  it.each<[string, EnvValues]>([
+    ["CI=1", { CI: "1" }],
+    ["npm_lifecycle_event=lint", { npm_lifecycle_event: "lint" }],
+    ["SKIP_ENV_VALIDATION=true", { SKIP_ENV_VALIDATION: "true" }],
+  ])("still runs the eu checks with %s", async (_label, values) => {
+    stubEnv({ ...EU_ENV, ...values, GOOGLE_CLIENT_ID: "google-id" });
+    const error = await importError(() => import("@/env.server"));
 
-    await expect(import("@/env")).resolves.toBeDefined();
+    expect(error?.message).toContain(
+      "GOOGLE_CLIENT_ID must not be set in the EU region",
+    );
+  });
+
+  it("still validates the server variables in CI", async () => {
+    stubEnv({ ...US_ENV, CI: "1", BETTER_AUTH_URL: "not-a-url" });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const error = await importError(() => import("@/env.server"));
+
+    expect(error?.message).toBe("Invalid environment variables");
+  });
+
+  it("skips every check with SKIP_ENV_VALIDATION=1", async () => {
+    stubEnv({
+      ...EU_ENV,
+      SKIP_ENV_VALIDATION: "1",
+      GOOGLE_CLIENT_ID: "google-id",
+      BETTER_AUTH_URL: "not-a-url",
+      ASSETS_S3_URL: "not-a-url",
+      STRIPE_API_KEY: undefined,
+      RESEND_API_KEY: undefined,
+    });
+
+    await expect(import("@/env.server")).resolves.toBeDefined();
   });
 
   it("rejects an unknown region", async () => {
     stubEnv({ ...US_ENV, NEXT_PUBLIC_DEPLOYMENT_REGION: "EU" });
-    const error = await importError(() => import("@/env"));
+    const error = await importError(() => import("@/env.server"));
 
     expect(error).toBeInstanceOf(Error);
   });
+});
+
+describe("web env in the browser", () => {
+  it("reads the client variables and refuses server ones", async () => {
+    stubEnv({ ...US_ENV, NEXT_PUBLIC_APP_HOSTNAME: "app.example.com" });
+    vi.stubGlobal("window", {});
+    const { env: clientEnv } = await import("@/env.client");
+    const { env: serverEnv } = await import("@/env.server");
+
+    expect(clientEnv.NEXT_PUBLIC_APP_HOSTNAME).toBe("app.example.com");
+    expect(clientEnv.NODE_ENV).toBe("development");
+    expect(() => serverEnv.BETTER_AUTH_SECRET).toThrow(
+      "Attempted to access a server-side environment variable on the client",
+    );
+  });
+});
+
+describe("skip predicate", () => {
+  const PACKAGE_ENVS = [
+    ["emails", "RESEND_API_KEY", () => import("@agentset/emails/env")],
+    ["stripe", "STRIPE_API_KEY", () => import("@agentset/stripe/env")],
+    ["engine", "PARTITION_API_URL", () => import("@agentset/engine/env")],
+    ["storage", "ASSETS_S3_URL", () => import("@agentset/storage/env")],
+    ["api", "REDIS_URL", () => import("@agentset/api/env")],
+  ] as const;
+
+  it.each(PACKAGE_ENVS)(
+    "%s env fails without %s",
+    async (_name, variable, load) => {
+      stubEnv({ ...US_ENV, CI: "1", [variable]: undefined });
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      expect(await importError(load)).toBeInstanceOf(Error);
+    },
+  );
+
+  it.each(PACKAGE_ENVS)(
+    "%s env skips with SKIP_ENV_VALIDATION=1",
+    async (_name, variable, load) => {
+      stubEnv({ ...US_ENV, SKIP_ENV_VALIDATION: "1", [variable]: undefined });
+
+      await expect(load()).resolves.toBeDefined();
+    },
+  );
 });

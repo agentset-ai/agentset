@@ -1,10 +1,10 @@
-import { getDocumentsSchema } from "@/schemas/api/document";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { deleteDocument } from "@/services/documents/delete";
 import { getPaginationArgs, paginateResults } from "@/services/pagination";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 
+import { getDocumentsSchema } from "@agentset/api-contract/schemas/document";
 import { DocumentStatus } from "@agentset/db";
 import { presignChunksDownloadUrl, presignGetUrl } from "@agentset/storage";
 

@@ -26,7 +26,7 @@
     "@ai-sdk/provider": "^2.0.0",
     "@llamaindex/core": "^0.5.8",
     "@pinecone-database/pinecone": "5.1.1",
-    "@t3-oss/env-nextjs": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "@turbopuffer/turbopuffer": "^1.10.0",
     "ai": "catalog:",
     "cohere-ai": "^7.19.0",
@@ -43,7 +43,7 @@
     "eslint": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:",
-    "typescript-eslint": "^8.53.0",
+    "typescript-eslint": "^8.76.0",
     "vitest": "catalog:"
   },
   "prettier": "@agentset/prettier-config"

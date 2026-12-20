@@ -1,8 +1,7 @@
 import DashboardPageWrapper from "@/components/dashboard-page-wrapper";
+import PaymentMethods from "@/features/billing/components/payment-methods";
+import PlanUsage from "@/features/billing/components/usage";
 import { constructMetadata } from "@/lib/metadata";
-
-import PaymentMethods from "./_components/payment-methods";
-import PlanUsage from "./_components/usage";
 
 export const metadata = constructMetadata({ title: "Billing" });
 

@@ -1,46 +1,46 @@
 import type { NextRequest, NextResponse } from "next/server";
 
+import { logError } from "@agentset/utils";
+
 import type { Session } from "../auth-types";
-import {
-  getInternalMiddlewareHeaders,
-  getInternalMiddlewareUrl,
-} from "./internal-api";
+import { loadSessionForHost } from "../auth";
 
 export type MiddlewareSession =
   | { state: "signed-in"; session: Session }
   // the cookie has no usable session (bad signature, expired, deleted)
   | { state: "signed-out" }
-  // the session route failed; nothing is known about the cookie
+  // the lookup failed; nothing is known about the cookie
   | { state: "unknown" };
 
 const UNKNOWN: MiddlewareSession = { state: "unknown" };
 
+const isSession = (value: unknown): value is Session =>
+  typeof value === "object" &&
+  value !== null &&
+  "session" in value &&
+  typeof value.session === "object" &&
+  value.session !== null &&
+  "user" in value &&
+  typeof value.user === "object" &&
+  value.user !== null;
+
+// the session of the request's cookies, resolved in process with the auth
+// instance of the request host, since custom domain sessions only work there
 export const getMiddlewareSession = async (
   req: NextRequest,
 ): Promise<MiddlewareSession> => {
-  // fixed app origin, never the request host; the route resolves the session
-  // for the request host, since custom domain sessions only work there
-  const searchParams = new URLSearchParams({
-    host: req.headers.get("host") ?? "",
-  });
-
-  const response = await fetch(
-    getInternalMiddlewareUrl(`/api/middleware/session?${searchParams}`),
-    {
-      headers: getInternalMiddlewareHeaders(req),
-      cache: "no-store",
-    },
-  ).catch(() => null);
-
-  if (!response?.ok) return UNKNOWN;
+  const host = req.headers.get("host");
+  if (!host) return UNKNOWN;
 
   try {
-    const data = (await response.json()) as { session?: Session | null };
-    if (data.session === null) return { state: "signed-out" };
-    return data.session
-      ? { state: "signed-in", session: data.session }
-      : UNKNOWN;
-  } catch {
+    // only an explicit null means signed out; anything else unexpected is
+    // unknown, as the session route answered before L3-01
+    const session: unknown = await loadSessionForHost(req.headers, host);
+    if (session === null) return { state: "signed-out" };
+    return isSession(session) ? { state: "signed-in", session } : UNKNOWN;
+  } catch (error) {
+    // never signed out, which deletes the cookie
+    logError("Failed to load the middleware session", error);
     return UNKNOWN;
   }
 };

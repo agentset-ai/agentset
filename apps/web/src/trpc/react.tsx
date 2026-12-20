@@ -3,7 +3,7 @@
 import type { AppRouter } from "@/server/api/root";
 import type { QueryClient } from "@tanstack/react-query";
 import type { inferRouterOutputs } from "@trpc/server";
-import { env } from "@/env";
+import { env } from "@/env.client";
 import { getBaseUrl } from "@/lib/utils";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {

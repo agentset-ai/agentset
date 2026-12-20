@@ -50,7 +50,9 @@ export default function SortableList<T extends object>({
 }) {
   const typedName = name as FieldArrayPath<T>;
   const [virtualIds, setVirtualIds] = useState<VirtualId[]>(() =>
-    form.getValues(typedName).map((_, index) => `item-${index}-${Date.now()}`),
+    (form.getValues(typedName) as string[]).map(
+      (_, index) => `item-${index}-${Date.now()}`,
+    ),
   );
 
   const { fields, append, remove, move } = useFieldArray<T, typeof typedName>({
@@ -73,7 +75,7 @@ export default function SortableList<T extends object>({
 
   const handleAdd = () => {
     // Check if the last example is empty
-    const values = form.getValues(typedName);
+    const values = form.getValues(typedName) as string[];
     const lastValue = values.at(-1);
     if (lastValue === "") {
       form.setError(`${typedName}.${values.length - 1}`, {

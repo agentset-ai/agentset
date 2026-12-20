@@ -1,6 +1,5 @@
+import { DeleteOrgButton } from "@/features/organizations/components/delete-org-button";
 import { constructMetadata } from "@/lib/metadata";
-
-import { DeleteOrgButton } from "./delete-org-button";
 
 export const metadata = constructMetadata({ title: "Danger" });
 

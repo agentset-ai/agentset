@@ -1,9 +1,10 @@
-import { revalidateTag } from "next/cache";
 import { ADMIN_ROLES, validateIsMember } from "@/server/api/auth";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { createApiKey, createApiKeySchema } from "@/services/api-key/create";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
+
+import { expireApiKeys } from "@agentset/api/api-key";
 
 export const apiKeysRouter = createTRPCRouter({
   getApiKeys: protectedProcedure
@@ -98,14 +99,21 @@ export const apiKeysRouter = createTRPCRouter({
         });
       }
 
+      // K4: the next request with this key fails auth. The cache entry goes
+      // first: if Redis doesn't take that, the key is kept and the admin can
+      // retry.
+      if (!(await expireApiKeys([apiKey.key]))) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to delete the API key",
+        });
+      }
+
       await ctx.db.organizationApiKey.delete({
         where: {
           id: apiKey.id,
         },
       });
-
-      // expire now: serving the cached entry once more would accept the key
-      revalidateTag(`apiKey:${apiKey.key}`, { expire: 0 });
 
       return { success: true };
     }),

@@ -1,10 +1,12 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { isAllowedHostingEmail } from "@/lib/hosting-access";
 import { isInternalMiddlewareRequest } from "@/lib/internal-api";
-import { isNamespaceMember } from "@/services/hosting/member";
 
-import { db } from "@agentset/db/client";
+import { hasHostingAccess } from "@agentset/api/hosting/access";
+
+// Compat for the previous deployment's proxy (EU Skew Protection keeps it up
+// to 12 h); nothing in this deployment calls it. Delete with
+// INTERNAL_MIDDLEWARE_SECRET once both regions have run this release > 12 h.
 
 // whether a signed-in user may open a protected hosting (used on EU, where
 // the middleware cache doesn't hold the hosting's allowed emails)
@@ -24,34 +26,7 @@ export const GET = async (req: NextRequest) => {
     );
   }
 
-  const [hosting, user] = await Promise.all([
-    db.hosting.findUnique({
-      where: { id: hostingId },
-      select: {
-        allowedEmailDomains: true,
-        allowedEmails: true,
-        namespaceId: true,
-      },
-    }),
-    db.user.findUnique({
-      where: { id: userId },
-      select: { email: true },
-    }),
-  ]);
-
-  if (!hosting || !user) {
-    return NextResponse.json({ hasAccess: false });
-  }
-
-  if (isAllowedHostingEmail(hosting, user.email)) {
-    return NextResponse.json({ hasAccess: true });
-  }
-
-  // members of the organization can always access its hostings
   return NextResponse.json({
-    hasAccess: await isNamespaceMember({
-      userId,
-      namespaceId: hosting.namespaceId,
-    }),
+    hasAccess: await hasHostingAccess({ hostingId, userId }),
   });
 };

@@ -37,8 +37,8 @@ const renderLoginForm = async (
 
   const { LoginForm } =
     form === "dashboard"
-      ? await import("@/app/app.agentset.ai/login/login-form")
-      : await import("@/app/[hostingId]/login/login-form");
+      ? await import("@/features/auth/components/login-form")
+      : await import("@/features/hosting-site/components/login-form");
 
   return renderToStaticMarkup(
     React.createElement(

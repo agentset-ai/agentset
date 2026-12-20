@@ -17,7 +17,7 @@
   "dependencies": {
     "@agentset/utils": "workspace:*",
     "@stripe/stripe-js": "^7.0.0",
-    "@t3-oss/env-nextjs": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "stripe": "^18.0.0",
     "zod": "catalog:"
   },
@@ -31,6 +31,6 @@
     "eslint": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:",
-    "typescript-eslint": "^8.53.0"
+    "typescript-eslint": "^8.76.0"
   }
 }

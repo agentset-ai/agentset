@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useZodForm } from "@/hooks/use-zod-form";
+import { useRouter } from "@/lib/navigation";
 import { useTRPC } from "@/trpc/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { InfoIcon, RefreshCwIcon } from "lucide-react";

@@ -14,6 +14,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 
 import type { Domain } from "@agentset/db";
+import { expireHostingCache } from "@agentset/api/cache/runtime-cache";
 import { isEuRegion } from "@agentset/utils";
 
 const commonInput = z.object({
@@ -105,12 +106,17 @@ export const domainsRouter = createTRPCRouter({
         });
       }
 
-      return ctx.db.domain.create({
+      const created = await ctx.db.domain.create({
         data: {
           hostingId: hosting.id,
           slug: input.domain,
         },
       });
+
+      // K10 (misses aren't cached, so the new domain resolves either way)
+      await expireHostingCache(hosting.id);
+
+      return created;
     }),
   checkStatus: protectedProcedure
     .input(commonInput)
@@ -247,10 +253,15 @@ export const domainsRouter = createTRPCRouter({
         });
       }
 
-      return ctx.db.domain.delete({
+      const deleted = await ctx.db.domain.delete({
         where: {
           id: domain.id,
         },
       });
+
+      // K10: a removed domain stops serving the hosting on the next request
+      await expireHostingCache(hosting.id);
+
+      return deleted;
     }),
 });

@@ -1,8 +1,4 @@
 import { emitIngestJobWebhook } from "@/lib/webhook/emit";
-import {
-  createIngestJobSchema,
-  getIngestionJobsSchema,
-} from "@/schemas/api/ingest-job";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { createIngestJob } from "@/services/ingest-jobs/create";
 import { deleteIngestJob } from "@/services/ingest-jobs/delete";
@@ -11,6 +7,10 @@ import { TRPCError } from "@trpc/server";
 import { waitUntil } from "@vercel/functions";
 import { z } from "zod/v4";
 
+import {
+  createIngestJobSchema,
+  getIngestionJobsSchema,
+} from "@agentset/api-contract/schemas/ingest-job";
 import { IngestJobStatus } from "@agentset/db";
 import { triggerReIngestJob } from "@agentset/jobs";
 import { isFreePlan } from "@agentset/stripe/plans";

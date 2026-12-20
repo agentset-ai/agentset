@@ -1,4 +1,4 @@
-import { useParams } from "next/navigation";
+import { useParams } from "@/lib/navigation";
 import { useTRPC } from "@/trpc/react";
 import { useQuery } from "@tanstack/react-query";
 

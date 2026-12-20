@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { env } from "@/env";
+import { env } from "@/env.server";
 import { appRouter } from "@/server/api/root";
 import { createTRPCContext } from "@/server/api/trpc";
 import { trpcHandlerMethodOptions } from "@/trpc/method-override";
