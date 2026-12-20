@@ -86,3 +86,40 @@ describe("loadHostingPage on a custom domain", () => {
     expect(findHostingPage).not.toHaveBeenCalled();
   });
 });
+
+describe("loadHostingPage for a value no hosting can have", () => {
+  const APP = "preview-abc.vercel.app";
+
+  it.each([
+    ["a NUL byte", "s.\u0000x"],
+    ["a control character", "s.docs\u001f"],
+    ["a DEL character", "s.do\u007fcs"],
+    ["an empty slug", "s."],
+    ["a slug longer than a host name", `s.${"x".repeat(254)}`],
+    ["a 320-character slug", `s.${"x".repeat(320)}`],
+  ])("is not found without a lookup: %s", async (_label, site) => {
+    const page = await load(APP, site);
+
+    expect(page).toEqual({ status: "not-found" });
+    expect(findHostingPage).not.toHaveBeenCalled();
+  });
+
+  it("looks up a slug as long as a host name", async () => {
+    const slug = "x".repeat(253);
+    const page = await load(APP, `s.${slug}`);
+
+    expect(page.status).toBe("ok");
+    expect(findHostingPage).toHaveBeenCalledExactlyOnceWith({
+      mode: "slug",
+      value: slug,
+    });
+  });
+
+  it("is not found without a lookup: a custom domain longer than a host name", async () => {
+    const host = `${"a".repeat(250)}.example.com`;
+    const page = await load(host, `d.${host}`);
+
+    expect(page).toEqual({ status: "not-found" });
+    expect(findHostingPage).not.toHaveBeenCalled();
+  });
+});
