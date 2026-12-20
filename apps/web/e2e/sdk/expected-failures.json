@@ -1,11 +1,9 @@
 {
   "$comment": "SDK cases that fail against today's API, by case id. Shrink-only: a listed case that passes fails the run (Playwright test.fail / pytest strict xfail), and CI rejects new entries. Remove an entry in the change that fixes it.",
-  "ts": {
-    "hosting.delete": "B-1: DELETE hosting answers 500 after deleting"
-  },
+  "ts": {},
   "py": {
     "namespaces.delete": "B-1: runtime 200 + body, SDK 0.7.1 only accepts 204 (0.8.0 regen, L2-10)",
-    "hosting.delete": "B-1: DELETE hosting answers 500 after deleting",
+    "hosting.delete": "B-1: runtime 200 + body, SDK 0.7.1 only accepts 204 (0.8.0 regen, L2-10)",
     "documents.delete": "B-2: runtime 200, SDK 0.7.1 only accepts 204",
     "ingest_jobs.delete": "B-2: runtime 200, SDK 0.7.1 only accepts 204",
     "ingest_jobs.list_statuses": "B-10: repeated statuses keys, the last one wins",

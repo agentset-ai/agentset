@@ -1,14 +1,13 @@
 /**
- * Runs one contract case against a target and records what the client saw
+ * Runs one contract case against the API and records what the client saw
  * (status, kept headers, body) plus the side effects: Trigger tasks, webhook
  * events, DB changes, PostHog events, S3 writes, cache invalidations and
  * provider calls. Every case starts from an empty database, Redis and fakes
  * plus the world (world.ts), with seeded randomness.
  */
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { Region } from "@agentset/test-utils/region";
@@ -32,10 +31,9 @@ import type {
   Golden,
   KeyAlias,
   Recording,
-  Target,
 } from "./types";
 import { loadApiApp, resetState } from "../harness/api";
-import { createNormalizer, stableJson } from "./normalize";
+import { createNormalizer } from "./normalize";
 import { keyFor, seedWorld } from "./world";
 
 export const GOLDEN_DIR = fileURLToPath(new URL("./golden", import.meta.url));
@@ -50,24 +48,6 @@ export const readGolden = (region: Region, op: string, name: string) => {
     : null;
 };
 
-export const writeGolden = (golden: Golden) => {
-  const path = goldenPath(golden.region, golden.op, golden.case);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, stableJson(golden));
-};
-
-/** Goldens are committed in the repo's Prettier style (format runs leave them alone). */
-export const formatGoldens = () => {
-  const result = spawnSync(
-    "bun",
-    ["x", "prettier", "--write", "--log-level", "warn", GOLDEN_DIR],
-    { cwd: fileURLToPath(new URL("../..", import.meta.url)), encoding: "utf8" },
-  );
-  if (result.status !== 0) {
-    throw new Error(`prettier failed:\n${result.stdout}\n${result.stderr}`);
-  }
-};
-
 export interface ContractTarget {
   region: Region;
   fetch: (request: ApiRequest, mount: Mount) => Promise<Response>;
@@ -75,15 +55,11 @@ export interface ContractTarget {
 }
 
 /**
- * The implementation a case is replayed against (cutover.json): the legacy
- * route files, or the oRPC REST mount (the Next catch-all route), with the
- * same request on both mounts.
+ * What a case is replayed against: the oRPC REST mount (the Next catch-all
+ * route), with the same request on both mounts.
  */
-export const loadTarget = async (
-  target: Target,
-  region: Region,
-): Promise<ContractTarget> => {
-  const app = await loadApiApp(region, undefined, { dispatch: target });
+export const loadTarget = async (region: Region): Promise<ContractTarget> => {
+  const app = await loadApiApp(region);
   return { region, fetch: app.fetch, dispose: app.dispose };
 };
 
