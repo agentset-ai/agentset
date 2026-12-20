@@ -1,11 +1,13 @@
 /**
  * Hosting flows: enable in the dashboard and open by path (`/a/<slug>`),
  * add, check and remove a custom domain, admin-only changes; chat on a
- * custom domain (Host via --host-resolver-rules / *.localhost), protected
+ * custom domain (Host via --host-resolver-rules / *.localhost), a hosted
+ * chat with a scripted search step across tabs and reset, protected
  * hosting sign-in with an emailed code.
  */
 import type { Page } from "@playwright/test";
 
+import { fakes } from "../fakes/client";
 import { DEFAULT_CHAT_REPLY } from "../fakes/providers";
 import { HOSTS } from "../support/config";
 import { expect, settle, test } from "../support/fixtures";
@@ -17,6 +19,7 @@ import {
   createUser,
   getPool,
   uid,
+  vectorNamespaceName,
 } from "../support/world";
 
 /** What a member gets on an admin-only hosting or domain change (S4). */
@@ -190,6 +193,83 @@ test("chat on a custom domain answers with the mock model @hosting", async ({
   await expect(page.getByText(DEFAULT_CHAT_REPLY)).toBeVisible({
     timeout: 30_000,
   });
+  expect(pageErrors).toEqual([]);
+});
+
+test("hosted chat: a cited answer kept across Chat ↔ Search, New Chat clears it @hosting", async ({
+  page,
+  tenant,
+  pageErrors,
+}) => {
+  const slug = `chat-${tenant.id}`;
+  await createHosting(getPool(), {
+    id: `h${tenant.id}`,
+    namespaceId: tenant.namespaceId,
+    slug,
+    title: `Chat ${tenant.id}`,
+  });
+  const token = uid();
+  const chunk = {
+    id: `doc${tenant.id}#c1`,
+    documentId: `doc${tenant.id}`,
+    filename: "guide.md",
+    text: "Hosted pages answer from the namespace.",
+  };
+  await fakes.seedVectors(vectorNamespaceName(tenant.namespaceId), [chunk]);
+  await fakes.scriptChat(token, [
+    {
+      tool: "search",
+      input: { query: "hosted", mode: "semantic", label: "Hosted pages" },
+    },
+    { text: `Hosted pages use your documents <citation ids="${chunk.id}" />` },
+    { text: "The search tab lists the chunks." },
+  ]);
+
+  await page.goto(`/a/${slug}`);
+  await expect(page.getByText(`Chat ${tenant.id}`).first()).toBeVisible();
+  await settle(page);
+  await page
+    .getByPlaceholder("Send a message...")
+    .fill(`How do hosted pages work? [e2e-script:${token}]`);
+  await page.keyboard.press("Enter");
+  const answer = page.getByText("Hosted pages use your documents");
+  await expect(answer).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "guide.md" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Search" }).click();
+  await expect(page).toHaveURL(`/a/${slug}/search`);
+  await page.getByRole("tab", { name: "Chat" }).click();
+  await expect(answer).toBeVisible();
+
+  // a follow-up: the model gets the first exchange again
+  await page
+    .getByPlaceholder("Send a message...")
+    .fill(`And the search tab? [e2e-script:${token}]`);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("The search tab lists the chunks.")).toBeVisible({
+    timeout: 30_000,
+  });
+  const steps = (await fakes.providerCalls("azure")).filter(
+    (c) =>
+      c.operation === "responses" && JSON.stringify(c.body).includes(token),
+  );
+  expect(steps).toHaveLength(3);
+  // the first answer as text; its search step pruned
+  const { input } = steps[2]!.body as {
+    input: { role?: string; type?: string; content?: unknown }[];
+  };
+  const replayed = input.filter((item) => item.role === "assistant");
+  expect(replayed).toHaveLength(1);
+  expect(JSON.stringify(replayed[0]!.content)).toContain(
+    "Hosted pages use your documents",
+  );
+  expect(
+    input.filter((item) => item.type?.startsWith("function_call")),
+  ).toEqual([]);
+
+  await page.getByRole("button", { name: "New Chat" }).click();
+  await expect(answer).toHaveCount(0);
+  await expect(page.getByText("How do hosted pages work?")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
 

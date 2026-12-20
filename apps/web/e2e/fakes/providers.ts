@@ -6,7 +6,13 @@
  */
 import type { ServerResponse } from "node:http";
 
-import type { FakeCall, FakeState, Handler, VectorRow } from "./state";
+import type {
+  ChatTurn,
+  FakeCall,
+  FakeState,
+  Handler,
+  VectorRow,
+} from "./state";
 import { vectorNamespace } from "./services";
 import { embed, send } from "./state";
 
@@ -39,6 +45,22 @@ const record = (
  */
 const streamDelay = (call: FakeCall) =>
   Number(/\[e2e-delay:(\d+)\]/.exec(call.body.toString())?.[1] ?? 0);
+
+/**
+ * `[e2e-script:<token>]` anywhere in a chat request: the next turn of the
+ * script queued under that token (fakes.scriptChat), so parallel tests don't
+ * share replies; the default reply once the script runs out. Without a
+ * token: the shared reply queue, then the default reply.
+ */
+const nextTurn = (state: FakeState, call: FakeCall): ChatTurn => {
+  const token = /\[e2e-script:([\w-]+)\]/.exec(call.body.toString())?.[1];
+  if (token) {
+    return (
+      state.chatScripts.get(token)?.shift() ?? { text: DEFAULT_CHAT_REPLY }
+    );
+  }
+  return { text: state.chatReplies.shift() ?? DEFAULT_CHAT_REPLY };
+};
 
 const sse = (
   res: ServerResponse,
@@ -102,8 +124,53 @@ const azure: Handler = (state, call, res) => {
     const body = call.json<{ model?: string; stream?: boolean }>();
     const model = body.model ?? "gpt-e2e";
     const id = state.nextId("resp_e2e");
+    const turn = nextTurn(state, call);
+    if ("tool" in turn) {
+      // streamed only (the chat routes): the call's arguments in two deltas
+      const item = {
+        type: "function_call",
+        id: state.nextId("fc_e2e"),
+        call_id: state.nextId("call_e2e"),
+        name: turn.tool,
+      };
+      const args = JSON.stringify(turn.input);
+      const half = Math.ceil(args.length / 2);
+      const events = [
+        { type: "response.created", response: { id, created_at: now, model } },
+        {
+          type: "response.output_item.added",
+          output_index: 0,
+          item: { ...item, arguments: "", status: "in_progress" },
+        },
+        ...[args.slice(0, half), args.slice(half)].map((delta) => ({
+          type: "response.function_call_arguments.delta",
+          item_id: item.id,
+          output_index: 0,
+          delta,
+        })),
+        {
+          type: "response.output_item.done",
+          output_index: 0,
+          item: { ...item, arguments: args, status: "completed" },
+        },
+        {
+          type: "response.completed",
+          response: {
+            incomplete_details: null,
+            usage: {
+              input_tokens: 10,
+              input_tokens_details: { cached_tokens: 0 },
+              output_tokens: 5,
+              output_tokens_details: { reasoning_tokens: 0 },
+            },
+          },
+        },
+      ];
+      sse(res, events, { delayMs: streamDelay(call) });
+      return true;
+    }
     const messageId = state.nextId("msg_e2e");
-    const text = reply();
+    const { text } = turn;
     const usage = {
       input_tokens: 10,
       input_tokens_details: { cached_tokens: 0 },

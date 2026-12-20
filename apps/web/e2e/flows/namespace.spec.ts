@@ -1,9 +1,11 @@
 /**
  * Namespace flows in the dashboard: create a namespace, upload a file
  * (presigned PUT to the fake bucket), see the job and documents, search in
- * the playground, chat with the mock model; switch and delete namespaces,
- * taken slugs, onboarding progress, sample namespaces; the not-found page
- * of a missing namespace and the playground's search limit. The namespace,
+ * the playground, chat with the mock model (a scripted search step, a
+ * citation, regenerate, new chat; a chat that follows a namespace switch);
+ * switch and delete namespaces, taken slugs, onboarding progress, sample
+ * namespaces; the not-found page of a missing namespace and the
+ * playground's search limit. The namespace,
  * document, job and upload calls run on oRPC with prefixed ids (`ns_…`,
  * `job_…`, `doc_…`); the chat route gets the prefixed namespace id too.
  */
@@ -155,6 +157,131 @@ test("playground chat answers with the mock model @namespace", async ({
   await page.keyboard.press("Enter");
   await expect(page.getByText("What is a namespace?")).toBeVisible();
   await expect(page.getByText(DEFAULT_CHAT_REPLY)).toBeVisible({
+    timeout: 30_000,
+  });
+  expect(pageErrors).toEqual([]);
+});
+
+test("playground chat: a search step, a cited answer, regenerate, new chat @namespace", async ({
+  page,
+  tenant,
+  loginAs,
+  pageErrors,
+}) => {
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+  const token = uid();
+  const chunk = {
+    id: `doc${tenant.id}#c1`,
+    documentId: `doc${tenant.id}`,
+    sequence_number: 0,
+    filename: "handbook.pdf",
+    text: "Namespaces keep each tenant's documents apart.",
+  };
+  await fakes.seedVectors(vectorNamespaceName(tenant.namespaceId), [chunk]);
+  await fakes.scriptChat(token, [
+    {
+      tool: "search",
+      input: { query: "namespaces", mode: "semantic", label: "Namespaces" },
+    },
+    { text: `Namespaces isolate documents <citation ids="${chunk.id}" />` },
+    { text: "A regenerated answer." },
+  ]);
+  await page.goto(
+    `/${tenant.organizationSlug}/${tenant.namespaceSlug}/playground`,
+  );
+  await page
+    .getByPlaceholder("Send a message...")
+    .fill(`What is a namespace? [e2e-script:${token}]`);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Namespaces isolate documents")).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByText("Searched 1 source")).toBeVisible();
+
+  // the citation opens the chunk it cites
+  await page.getByRole("button", { name: "handbook.pdf" }).click();
+  const source = page.getByRole("dialog");
+  await expect(
+    source.getByRole("heading", { name: "handbook.pdf" }),
+  ).toBeVisible();
+  await expect(source.getByText(chunk.text)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(source).toBeHidden();
+
+  // regenerate replaces the answer
+  await page.getByRole("button", { name: "Regenerate" }).click();
+  await expect(page.getByText("A regenerated answer.")).toBeVisible();
+  await expect(page.getByText("Namespaces isolate documents")).toHaveCount(0);
+
+  // new chat (the icon button left of the parameters)
+  await page
+    .getByRole("button")
+    .filter({ has: page.locator("svg.lucide-plus") })
+    .click();
+  await expect(page.getByText("Welcome to the playground")).toBeVisible();
+  await expect(page.getByText("A regenerated answer.")).toHaveCount(0);
+
+  // search, answer, regenerated answer
+  const steps = (await fakes.providerCalls("azure")).filter(
+    (c) =>
+      c.operation === "responses" && JSON.stringify(c.body).includes(token),
+  );
+  expect(steps).toHaveLength(3);
+  expect(JSON.stringify(steps[1]!.body)).toContain(chunk.text);
+  expect(pageErrors).toEqual([]);
+});
+
+test("playground chat follows a namespace switch @namespace", async ({
+  page,
+  tenant,
+  loginAs,
+  pageErrors,
+}) => {
+  const second = { id: `n2${tenant.id}`, slug: `ns2-${tenant.id}` };
+  await createNamespace(getPool(), {
+    ...second,
+    organizationId: tenant.organizationId,
+    name: `Second ${tenant.id}`,
+  });
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+  const [first, next] = [uid(), uid()];
+  await fakes.scriptChat(first, [{ text: "An answer from the first one." }]);
+  await fakes.scriptChat(next, [{ text: "An answer from the second one." }]);
+  const send = async (token: string) => {
+    await page
+      .getByPlaceholder("Send a message...")
+      .fill(`Which namespace? [e2e-script:${token}]`);
+    const request = page.waitForRequest(
+      (req) => req.method() === "POST" && req.url().includes("/api/chat?"),
+    );
+    await page.keyboard.press("Enter");
+    return new URL((await request).url()).searchParams.get("namespaceId");
+  };
+
+  await page.goto(
+    `/${tenant.organizationSlug}/${tenant.namespaceSlug}/playground`,
+  );
+  expect(await send(first)).toBe(`ns_${tenant.namespaceId}`);
+  await expect(page.getByText("An answer from the first one.")).toBeVisible({
+    timeout: 30_000,
+  });
+
+  // same route, another namespace: a new chat with that namespace
+  await page
+    .getByRole("button", { name: `Namespace ${tenant.id}`, exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: `Second ${tenant.id}` }).click();
+  await expect(page).toHaveURL(
+    `/${tenant.organizationSlug}/${second.slug}/playground`,
+  );
+  await expect(page.getByText("Welcome to the playground")).toBeVisible();
+  await expect(page.getByText("An answer from the first one.")).toHaveCount(0);
+  expect(await send(next)).toBe(`ns_${second.id}`);
+  await expect(page.getByText("An answer from the second one.")).toBeVisible({
     timeout: 30_000,
   });
   expect(pageErrors).toEqual([]);
