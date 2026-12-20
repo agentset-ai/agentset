@@ -188,12 +188,17 @@ describe("navigation adapter (tanstack)", () => {
       [{ href: "/a/docs/search?q=1", resetScroll: undefined }],
       [{ href: "/a/docs", replace: true, resetScroll: false }],
     ]);
-    // the router maps a public href to the internal route
-    expect(
-      tanstackRouter.buildLocation({ href: "/a/docs/search?q=1" } as never),
-    ).toMatchObject({
+    // the router maps a public href to the internal route; a trailing
+    // slash is dropped, as Next does
+    const built = (href: string) =>
+      tanstackRouter.buildLocation({ href } as never);
+    expect(built("/a/docs/search?q=1")).toMatchObject({
       pathname: "/_hosting/s.docs/search",
       publicHref: "/a/docs/search?q=1",
+    });
+    expect(built("/a/docs/")).toMatchObject({
+      pathname: "/_hosting/s.docs",
+      publicHref: "/a/docs",
     });
   });
 
