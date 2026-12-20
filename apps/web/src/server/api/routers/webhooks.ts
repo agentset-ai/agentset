@@ -1,10 +1,6 @@
-import { createWebhook } from "@/lib/webhook/create-webhook";
-import { getWebhooks } from "@/lib/webhook/get-webhooks";
 import { samplePayload } from "@/lib/webhook/sample-events/payload";
 import { createWebhookSecret } from "@/lib/webhook/secret";
 import { transformWebhook } from "@/lib/webhook/transform";
-import { toggleWebhooksForOrganization } from "@/lib/webhook/update-webhook";
-import { validateWebhook } from "@/lib/webhook/validate-webhook";
 import { ADMIN_ROLES, validateIsMember } from "@/server/api/auth";
 import { namespaceIdInput } from "@/server/api/ids";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
@@ -13,6 +9,10 @@ import { nanoid } from "nanoid";
 import { z } from "zod/v4";
 
 import type { WebhookTrigger } from "@agentset/webhooks";
+import { createWebhook } from "@agentset/api/services/webhooks/create";
+import { listWebhooks } from "@agentset/api/services/webhooks/list";
+import { toggleWebhooksForOrganization } from "@agentset/api/services/webhooks/toggle";
+import { validateWebhook } from "@agentset/api/services/webhooks/validate";
 import { triggerSendWebhook } from "@agentset/jobs";
 import { isFreePlan } from "@agentset/stripe/plans";
 import { getWebhookEvents, isTinybirdEnabled } from "@agentset/tinybird";
@@ -46,7 +46,7 @@ export const webhooksRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       await validateIsMember(ctx, input.organizationId);
 
-      const webhooks = await getWebhooks({
+      const webhooks = await listWebhooks({
         organizationId: input.organizationId,
       });
 

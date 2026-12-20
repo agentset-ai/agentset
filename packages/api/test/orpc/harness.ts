@@ -256,6 +256,7 @@ const loadModules = async () => {
 
   const handleRpc = rpc.createRpcHandler(router, {
     isAppHost: fake.isAppHost,
+    appBaseUrl: fake.appBaseUrl,
   });
   /** An oRPC client of the RPC mount, sending what a same-origin page sends plus `headers`. */
   const rpcClient = (headers: Record<string, string> = {}) =>

@@ -60,6 +60,9 @@ export type AuthzModules = Awaited<ReturnType<typeof loadModules>>;
 /** The app host the RPC mount serves in these tests (M-2). */
 export const APP_HOST = "localhost:3000";
 
+/** The deployment's app URL (Stripe return URLs, S-7). */
+export const APP_BASE_URL = `http://${APP_HOST}`;
+
 /** Per call: the request headers the browser would send. */
 interface CallContext {
   headers?: Record<string, string>;
@@ -107,6 +110,7 @@ export const mountRouter = (
 ) => {
   const handleRpc = modules.createRpcHandler(router, {
     isAppHost: (host) => host === APP_HOST,
+    appBaseUrl: () => APP_BASE_URL,
   });
   const link = new modules.RPCLink<CallContext>({
     url: `http://${APP_HOST}/api/rpc`,

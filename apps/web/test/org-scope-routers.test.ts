@@ -205,16 +205,16 @@ const mockModules = () => {
     validateDomain: vi.fn(() => Promise.resolve({ error: null })),
   }));
 
-  vi.doMock("@agentset/api/webhook/get-webhooks", () => ({
-    getWebhooks: vi.fn(() => Promise.resolve([WEBHOOK])),
+  vi.doMock("@agentset/api/services/webhooks/list", () => ({
+    listWebhooks: vi.fn(() => Promise.resolve([WEBHOOK])),
   }));
-  vi.doMock("@agentset/api/webhook/create-webhook", () => ({
+  vi.doMock("@agentset/api/services/webhooks/create", () => ({
     createWebhook: vi.fn(),
   }));
-  vi.doMock("@agentset/api/webhook/update-webhook", () => ({
+  vi.doMock("@agentset/api/services/webhooks/toggle", () => ({
     toggleWebhooksForOrganization: vi.fn(),
   }));
-  vi.doMock("@agentset/api/webhook/validate-webhook", () => ({
+  vi.doMock("@agentset/api/services/webhooks/validate", () => ({
     validateWebhook: vi.fn(),
   }));
   vi.doMock("@agentset/webhooks/server", () => ({ webhookCache: {} }));
@@ -256,10 +256,10 @@ const MOCKED_MODULES = [
   "@agentset/api/domains/get-config-response",
   "@agentset/api/domains/verify-domain",
   "@agentset/api/domains/utils",
-  "@agentset/api/webhook/get-webhooks",
-  "@agentset/api/webhook/create-webhook",
-  "@agentset/api/webhook/update-webhook",
-  "@agentset/api/webhook/validate-webhook",
+  "@agentset/api/services/webhooks/list",
+  "@agentset/api/services/webhooks/create",
+  "@agentset/api/services/webhooks/toggle",
+  "@agentset/api/services/webhooks/validate",
   "@agentset/webhooks/server",
   "@agentset/tinybird",
   "@agentset/jobs",
