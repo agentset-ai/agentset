@@ -1,5 +1,6 @@
 import type { Namespace } from "@agentset/db/types";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 import { NamespaceStatus } from "@agentset/db/enums";
 
 /** The organization's ACTIVE namespaces, oldest first (B-5: no DELETING). */
@@ -8,8 +9,8 @@ export const listNamespaces = ({
 }: {
   organizationId: string;
 }): Promise<Namespace[]> =>
-  db.namespace.findMany({
-    where: { organizationId, status: NamespaceStatus.ACTIVE },
+  drizzleDb.query.namespace.findMany({
+    where: whereOf({ organizationId, status: NamespaceStatus.ACTIVE }),
     orderBy: { createdAt: "asc" },
   });
 
@@ -19,7 +20,7 @@ export const listDashboardNamespaces = ({
 }: {
   organizationId: string;
 }): Promise<Namespace[]> =>
-  db.namespace.findMany({
-    where: { organizationId, status: NamespaceStatus.ACTIVE },
+  drizzleDb.query.namespace.findMany({
+    where: whereOf({ organizationId, status: NamespaceStatus.ACTIVE }),
     orderBy: { createdAt: "desc" },
   });

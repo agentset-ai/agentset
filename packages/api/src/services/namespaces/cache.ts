@@ -1,7 +1,8 @@
 import { z } from "zod/v4";
 
 import type { Namespace } from "@agentset/db/types";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 import { NamespaceStatus } from "@agentset/db/enums";
 
 import { cacheKeys, cacheTags, redisCache } from "../../cache/redis-cache";
@@ -45,14 +46,15 @@ export const getCachedNamespace = ({
       cacheTags.organization(organizationId),
       cacheTags.namespace(namespaceId),
     ],
-    load: () =>
-      db.namespace.findUnique({
-        where: {
+    // null when missing: the cache stores nothing then
+    load: async () =>
+      (await drizzleDb.query.namespace.findFirst({
+        where: whereOf({
           id: namespaceId,
           status: NamespaceStatus.ACTIVE,
           organizationId,
-        },
-      }),
+        }),
+      })) ?? null,
   });
 
 /** K9: namespace updated or deleted. Await it before answering. */
