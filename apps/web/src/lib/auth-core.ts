@@ -254,7 +254,7 @@ export const createAuthModule = ({
   // server-side instance: only sessions usable for app access resolve here
   const auth = makeAuth();
 
-  // the session for app access (dashboard, tRPC, internal routes)
+  // the session for app access (dashboard, RPC, internal routes)
   const getAppSession = async (headersObj: Headers) => {
     const session = await auth.api.getSession({ headers: headersObj });
     return session && canUseSession(session.session, { scope: "app" })

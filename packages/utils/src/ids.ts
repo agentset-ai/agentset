@@ -16,9 +16,10 @@ const splitId = (id: string) => {
 };
 
 /**
- * Whether two ids name the same row while the dashboard mixes oRPC outputs
- * (prefixed: `ns_…`, `job_…`, `doc_…`) with tRPC ones (raw). Ids with two
- * different prefixes never match; a missing id matches nothing.
+ * Whether two ids name the same row when one may be prefixed (API outputs:
+ * `ns_…`, `job_…`, `doc_…`) and the other raw (stored before the dashboard
+ * moved to oRPC, database rows). Ids with two different prefixes never
+ * match; a missing id matches nothing.
  */
 export const sameId = (
   a: string | null | undefined,

@@ -24,7 +24,7 @@ export interface ORPCClientContext {
 
 /**
  * The dashboard's transport to `/api/rpc` (X-1): POST only, the session
- * cookie, native Dates (no superjson).
+ * cookie, native Dates (the RPC serializer's meta).
  */
 export const rpcLink = new RPCLink<ORPCClientContext>({
   url: () => `${getBaseUrl()}/api/rpc`,
