@@ -86,7 +86,9 @@ export const clientConfig = (
 
 // pg's own socket, not in its types
 type WithSocket = {
-  connection?: { stream?: { encrypted?: boolean; authorized?: boolean } };
+  connection?: {
+    stream?: { encrypted?: boolean; authorized?: boolean } | undefined;
+  };
 };
 
 /**
