@@ -671,7 +671,7 @@ test.describe("host matrix @hosting @auth", () => {
 test("a hosting lookup that fails shows no server error details @hosting", async () => {
   // Postgres rejects the NUL byte in this slug: the lookup itself fails
   const res = await hostRequest(app, "/a/%00x", { headers: HTML });
-  expect(res.status).toBeGreaterThanOrEqual(400);
+  expect(res.status).toBe(500);
   expect(res.body).not.toMatch(/invalid byte sequence|encoding \\?"UTF8/i);
 });
 
