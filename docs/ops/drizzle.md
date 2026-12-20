@@ -94,7 +94,9 @@ Enforced by:
   (52 and 40 type errors in code the port doesn't touch: engine, storage,
   emails, webhooks, test-utils), so ports wrap filters in `whereOf(...)`,
   which rejects any key that may hold `undefined`. Optional filters:
-  `opt(value)`.
+  `opt(value)`. The ast-grep rule `drizzle-r1-where-of` fails `lint:ast` on
+  an object literal `where` in a `db.query.<table>.findMany/findFirst`
+  call under `packages/api/src` and `packages/jobs/src`.
 - **R2** (Date shorthand dropped) and **R8** (no P2025): ast-grep rules
   `drizzle-r2-date-shorthand` and `drizzle-r8-returning`
   (`scripts/ast-grep/`, `bun run lint:ast`, part of `ci:static`). An
