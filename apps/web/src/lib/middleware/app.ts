@@ -5,6 +5,7 @@ import { getSessionCookie } from "better-auth/cookies";
 
 import { getDefaultOrganizationSlug } from "@agentset/api/hosting/default-org";
 
+import { defaultOrganizationInput, resolveAppEntry } from "../app-entry";
 import { HOSTING_PREFIX } from "../constants";
 import { deleteSessionCookie, getMiddlewareSession } from "./get-session";
 import HostingMiddleware from "./hosting";
@@ -16,46 +17,20 @@ export default async function AppMiddleware(req: NextRequest) {
     return HostingMiddleware(req, "path");
   }
 
-  const sessionCookie = getSessionCookie(req);
-  const isLoginPage = path.startsWith("/login");
-  // rewrite the path to /app
-  const page = () =>
-    NextResponse.rewrite(new URL(`/app.agentset.ai${fullPath}`, req.url));
-
-  // if the user is not logged in, and is trying to access a dashboard page, redirect to login
-  if (!sessionCookie) {
-    return isLoginPage || path.startsWith("/invitation")
-      ? page()
-      : NextResponse.redirect(new URL("/login", req.url));
-  }
-
-  if (!isLoginPage && path !== "/") return page();
-
-  // a cookie isn't a session: it may no longer resolve (bad signature,
-  // expired or deleted session)
-  const result = await getMiddlewareSession(req);
-
-  if (result.state !== "signed-in") {
-    // show the login page instead of sending /login to / and back; delete the
-    // cookie only once the lookup confirms it has no session
-    const res = isLoginPage
-      ? page()
-      : NextResponse.redirect(new URL("/login", req.url));
-    return result.state === "signed-out" ? deleteSessionCookie(res) : res;
-  }
-
-  // if the user is logged in, and is trying to access the login page, redirect to dashboard
-  if (isLoginPage) {
-    return NextResponse.redirect(new URL("/", req.url));
-  }
-
-  // redirect to the default org
-  const { session } = result;
-  const orgSlug = await getDefaultOrganizationSlug({
-    userId: session.user.id,
-    activeOrganizationId: session.session.activeOrganizationId ?? null,
+  // A1–A3 (lib/app-entry.ts, shared with TanStack Start)
+  const entry = await resolveAppEntry({
+    path,
+    hasSessionCookie: !!getSessionCookie(req),
+    lookupSession: () => getMiddlewareSession(req),
+    defaultOrganizationSlug: (session) =>
+      getDefaultOrganizationSlug(defaultOrganizationInput(session)),
   });
 
-  if (orgSlug) return NextResponse.redirect(new URL(`/${orgSlug}`, req.url));
-  return NextResponse.redirect(new URL("/create-organization", req.url));
+  const res =
+    entry.action === "render"
+      ? // the page, at the same URL
+        NextResponse.rewrite(new URL(`/app.agentset.ai${fullPath}`, req.url))
+      : NextResponse.redirect(new URL(entry.location, req.url));
+
+  return entry.clearCookie ? deleteSessionCookie(res) : res;
 }
