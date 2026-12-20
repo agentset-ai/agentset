@@ -53,7 +53,12 @@ export interface HostingLookup {
   value: string;
 }
 
-const findHosting = async ({ mode, value }: HostingLookup) => {
+/**
+ * The database lookup behind `resolveHosting`: no normalization, no cache.
+ * Exported only for the /api/middleware/hosting compat route; unexport it
+ * when that route is deleted.
+ */
+export const findHosting = async ({ mode, value }: HostingLookup) => {
   try {
     return await db.hosting.findFirst({
       where: mode === "domain" ? { domain: { slug: value } } : { slug: value },
