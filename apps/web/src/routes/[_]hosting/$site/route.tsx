@@ -1,9 +1,9 @@
 import type { NotFoundRouteProps } from "@tanstack/react-router";
-import NotFoundPage from "@/components/not-found-page";
 import HostingNotFound from "@/features/hosting-site/components/hosting-not-found-page";
 import NotAllowed from "@/features/hosting-site/components/not-allowed-page";
 import { HOSTING_PREFIX } from "@/lib/constants";
 import { getHostingPage } from "@/lib/start/hosting.functions";
+import { NotFound } from "@/lib/start/not-found";
 import {
   createFileRoute,
   notFound,
@@ -71,5 +71,5 @@ function HostingLayout() {
 }
 
 function HostingNotFoundPage({ data }: NotFoundRouteProps) {
-  return isUnknownHosting(data) ? <HostingNotFound /> : <NotFoundPage />;
+  return isUnknownHosting(data) ? <HostingNotFound /> : <NotFound />;
 }

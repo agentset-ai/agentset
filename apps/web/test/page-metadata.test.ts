@@ -65,7 +65,11 @@ const document = (...heads: { meta: Meta[] }[]) => {
   return Object.fromEntries(tags);
 };
 
-/** The same tags from a Next metadata object (root, then page). */
+/**
+ * The same tags from Next metadata objects (root, then page), as Next
+ * resolves them: Open Graph and Twitter titles default to the document
+ * title.
+ */
 const nextDocument = (...metadata: Record<string, unknown>[]) => {
   const merged = Object.assign({}, ...metadata) as {
     title?: string;
@@ -82,11 +86,12 @@ const nextDocument = (...metadata: Record<string, unknown>[]) => {
     Object.entries({
       title: merged.title,
       description: merged.description,
-      "og:title": merged.openGraph?.title,
+      "og:title": merged.openGraph?.title ?? merged.title,
       "og:description": merged.openGraph?.description,
       "og:image": merged.openGraph?.images,
       "twitter:card": merged.twitter?.card,
-      "twitter:title": merged.twitter?.title,
+      "twitter:title":
+        merged.twitter?.title ?? merged.openGraph?.title ?? merged.title,
       "twitter:description": merged.twitter?.description,
       "twitter:image": merged.twitter?.images?.[0],
     }).filter(([, value]) => value !== undefined),
@@ -122,18 +127,26 @@ describe("page metadata", () => {
     },
   );
 
-  it("plain titles change only the title", () => {
+  it("plain titles change only the titles", () => {
     expect(mod.pageMetadata("login")).toEqual({ title: "Login" });
-    expect(mod.pageHead("login")).toEqual({ meta: [{ title: "Login" }] });
+    expect(mod.pageHead("login")).toEqual({
+      meta: [
+        { title: "Login" },
+        { property: "og:title", content: "Login" },
+        { name: "twitter:title", content: "Login" },
+      ],
+    });
   });
 
   it("the root: Agentset Console with the default description and image", () => {
     expect(document(mod.constructHead())).toEqual({
       title: "Agentset Console",
       description: mod.DEFAULT_DESCRIPTION,
+      "og:title": "Agentset Console",
       "og:description": mod.DEFAULT_DESCRIPTION,
       "og:image": mod.DEFAULT_IMAGE,
       "twitter:card": "summary_large_image",
+      "twitter:title": "Agentset Console",
       "twitter:description": mod.DEFAULT_DESCRIPTION,
       "twitter:image": mod.DEFAULT_IMAGE,
     });

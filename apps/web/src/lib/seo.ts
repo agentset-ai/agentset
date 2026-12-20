@@ -49,13 +49,14 @@ export const constructHead = ({
   meta: [
     { title: pageTitle(title) },
     { name: "description", content: description },
-    ...(title ? [{ property: "og:title", content: title }] : []),
+    // Next: without a title of their own, these take the document title
+    { property: "og:title", content: title ?? pageTitle() },
     { property: "og:description", content: description },
     ...(image ? [{ property: "og:image", content: image }] : []),
     ...(image
       ? [{ name: "twitter:card", content: "summary_large_image" }]
       : []),
-    ...(title ? [{ name: "twitter:title", content: title }] : []),
+    { name: "twitter:title", content: title ?? pageTitle() },
     { name: "twitter:description", content: description },
     ...(image ? [{ name: "twitter:image", content: image }] : []),
   ],
@@ -65,9 +66,10 @@ export const constructHead = ({
 interface PageMeta {
   title: string;
   /**
-   * The title is the document title as is, everything else comes from the
-   * root (Next `metadata: { title }`); otherwise the page gets the full set
-   * of `constructMetadata({ title })`, " | Agentset" appended.
+   * The title is the document title as is (Next `metadata: { title }`,
+   * which the Open Graph and Twitter titles take too), everything else
+   * comes from the root; otherwise the page gets the full set of
+   * `constructMetadata({ title })`, " | Agentset" appended.
    */
   plain?: boolean;
 }
@@ -101,5 +103,13 @@ export const PAGE_META: Record<PageKey, PageMeta> = PAGES;
  */
 export const pageHead = (page: PageKey) => {
   const { title, plain } = PAGE_META[page];
-  return { meta: plain ? [{ title }] : constructHead({ title }).meta };
+  return {
+    meta: plain
+      ? [
+          { title },
+          { property: "og:title", content: title },
+          { name: "twitter:title", content: title },
+        ]
+      : constructHead({ title }).meta,
+  };
 };

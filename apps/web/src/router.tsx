@@ -4,9 +4,9 @@ import { createRouter, useRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 
 import { ErrorPage } from "./components/error-page";
-import NotFoundPage from "./components/not-found-page";
 import { hostRewrite } from "./lib/host-rewrite";
 import { retryQuery } from "./lib/query-retry";
+import { NotFound } from "./lib/start/not-found";
 import { routeTree } from "./routeTree.gen";
 
 /** global-error.tsx: a retry runs the failed loaders again too. */
@@ -41,7 +41,7 @@ export function getRouter() {
     defaultPreloadStaleTime: 0,
     scrollRestoration: true,
     defaultErrorComponent: RouteError,
-    defaultNotFoundComponent: NotFoundPage,
+    defaultNotFoundComponent: NotFound,
   });
   setupRouterSsrQueryIntegration({ router, queryClient });
 
