@@ -38,9 +38,10 @@ Jobs:
 
 1. `plan`: Trigger.dev regions from the dispatch input `regions`, else the
    repository variable `TRIGGER_DEPLOY_REGIONS`, else `us,eu`.
-2. `migrate-status (us|eu)`: pending migrations, read-only.
+2. `migrate-status (us|eu)`: pending Drizzle migrations, read-only
+   (`packages/db/scripts/status.ts`).
 3. `migrate-apply (us|eu)`: only regions with pending migrations, US then EU,
-   each waiting for approval.
+   each waiting for approval (`packages/db/scripts/migrate.ts`).
 4. `trigger (us|eu)`: needs the migrate jobs (a skipped apply is fine, a
    failed or rejected one stops the deploy). Region guard (environment
    `DEPLOYMENT_REGION` equals the region; `TRIGGER_PROJECT_ID` set and equal
@@ -67,11 +68,11 @@ round-trip → `bun run trigger:deploy`.
 
 Environments (deployment branches: `main` only):
 
-| Environment                          | Secrets                                                                        | Variables                                                                                             | Reviewers     |
-| ------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------- |
-| `db-us-status`, `db-eu-status`       | `DATABASE_URL_RO` (read-only role, session pooler)                             |                                                                                                       | none          |
-| `db-us-prod`, `db-eu-prod`           | `DIRECT_URL` (migration role, session pooler 5432, no `ssl*`/`options` params) |                                                                                                       | required: you |
-| `trigger-us-prod`, `trigger-eu-prod` | `TRIGGER_ACCESS_TOKEN` (prod, Deploy-only, env-scoped)                         | `TRIGGER_PROJECT_REF`, `TRIGGER_PROJECT_ID` (both the project ref), `DEPLOYMENT_REGION` (`us` / `eu`) | none          |
+| Environment                          | Secrets                                                                    | Variables                                                                                             | Reviewers     |
+| ------------------------------------ | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------- |
+| `db-us-status`, `db-eu-status`       | `DATABASE_URL_RO` (role `deploy_ro`, session pooler 5432, no query string) |                                                                                                       | none          |
+| `db-us-prod`, `db-eu-prod`           | `DIRECT_URL` (migration role, session pooler 5432, no query string)        |                                                                                                       | required: you |
+| `trigger-us-prod`, `trigger-eu-prod` | `TRIGGER_ACCESS_TOKEN` (prod, Deploy-only, env-scoped)                     | `TRIGGER_PROJECT_REF`, `TRIGGER_PROJECT_ID` (both the project ref), `DEPLOYMENT_REGION` (`us` / `eu`) | none          |
 
 Create the environments before `deploy.yml` lands on main: GitHub creates a
 missing environment on first use, without reviewers or branch rules. Keep
@@ -168,6 +169,10 @@ scripts/vercel-output-check.sh apps/web/.vercel/output us [iad1]
 2. Bad data operation: restore the affected table from the restore point into
    a scratch database and reconcile ([migrations.md](./migrations.md#restore-points)).
    Never a full restore over prod without an explicit decision.
+3. Drizzle baseline (L4-02): per region
+   `DELETE FROM drizzle.__drizzle_migrations WHERE name = '20261219232249_baseline';`
+   (no DDL ran) + revert the PR that switched `deploy.yml` to Drizzle
+   ([migrations.md](./migrations.md#baseline-l4-02-once-per-region)).
 
 ## EU-first window
 

@@ -1,20 +1,29 @@
 # Database migrations
 
-Internal runbook. Migrations live in `packages/db/prisma/migrations` and run in
+Internal runbook. Both regions (US, EU) have their own database. Since L4-02,
+migrations are Drizzle migrations in `packages/db/drizzle` and run in
 production through [`deploy.yml`](../../.github/workflows/deploy.yml) (see
-[deploy.md](./deploy.md)). Both regions (US, EU) have their own database.
+[deploy.md](./deploy.md)). The first folder, `<ts>_baseline`, equals the 46
+Prisma migrations in `packages/db/prisma/migrations`: production recorded it
+as applied without running it ([Baseline](#baseline-l4-02-once-per-region)).
+Prisma's history is frozen; the Prisma client still serves queries until
+L4-10, so `prisma/schema` keeps mirroring the database.
 
 ## Rules
 
-- **Expand/contract only.** Prisma (and Drizzle `select()` / RQB) select every
-  column in the schema file, so a schema-file change is itself code that
-  depends on its migration.
-- **Migration-first hold** for any PR touching `packages/db/prisma/**` (the
-  `migration-lint` check fails without the `migration` label; `packages/db/drizzle/**`
-  joins once `deploy.yml` applies Drizzle migrations, L4-02): auto-assign off on **both** Vercel projects → merge →
-  `scripts/ops/pg-dump.sh` per region → approve migrate US, EU in `deploy.yml`
-  → migrated (the Trigger.dev deploy follows in the same run) →
+- **Expand/contract only.** Prisma and Drizzle (`select()` / RQB) select
+  every column in the schema file, so a schema-file change is itself code
+  that depends on its migration.
+- **Migration-first hold** for any PR touching `packages/db/prisma/**` or
+  `packages/db/drizzle/**` (the `migration-lint` check fails without the
+  `migration` label): auto-assign off on **both** Vercel projects → merge →
+  `scripts/ops/pg-dump.sh` per region → approve migrate US, EU in
+  `deploy.yml` → migrated (the Trigger.dev deploy follows in the same run) →
   `vercel promote` both → auto-assign on. Steps below.
+- **Schema freeze (GR13), L4-02 until L4-10**: no DDL except emergencies. An
+  emergency change is a Drizzle migration plus the same change in
+  `packages/db/prisma/schema` (no Prisma migration). CI fails on any change
+  under `packages/db/prisma/migrations` and on any edit of the baseline.
 - **Drops in two steps**: (1) remove the column/table from the schema file +
   relations (code stops selecting it); commit the generated drop migration
   rewritten as a no-op with a comment; (2) ≥ 7 days later, a new migration
@@ -25,32 +34,53 @@ production through [`deploy.yml`](../../.github/workflows/deploy.yml) (see
   after that `deploy.yml` run is green. Tasks accept N-1 payload shapes.
 - **squawk clean; every migration starts with `SET lock_timeout` +
   `SET statement_timeout`; manual pg_dump before approving.**
+- **One transaction per deploy**: `migrate.ts` applies every pending
+  migration in a single transaction. No `CREATE INDEX CONCURRENTLY`, no
+  `BEGIN`/`COMMIT` in a migration, and an enum value added by
+  `ALTER TYPE … ADD VALUE` can't be used before that transaction commits:
+  use it in a later PR.
 
 ## Writing a migration
 
-1. Change `packages/db/prisma/schema/*` and run `bun run db:migrate` against
-   your local database.
-   Until L4-02 the same change also goes into the Drizzle schema and a
-   regenerated Drizzle baseline, checked by `bun run db:check`
-   ([drizzle.md](./drizzle.md#schema-changes-until-l4-02)).
-2. Put the timeouts first (the pooler drops per-connection timeouts and
-   `deploy.yml` refuses a pending migration without them):
+1. Change `packages/db/src/schema/schema.ts` (and `relations.ts`), and make
+   the same change in `packages/db/prisma/schema/*.prisma` (until L4-10).
+2. Generate it: `cd packages/db && bun run drizzle:generate --name <what>`
+   → `drizzle/<UTC ts>_<what>/{migration.sql,snapshot.json}`.
+3. Put the timeouts first, above drizzle-kit's statements (keep its
+   `--> statement-breakpoint` markers):
 
    ```sql
-   SET lock_timeout = '10s';
+   SET lock_timeout = '5s';
    SET statement_timeout = '15min';
+   --> statement-breakpoint
    ```
 
-3. Lint it like CI does:
-   `npx squawk-cli@2.75.0 --config .squawk.toml packages/db/prisma/migrations/<name>/migration.sql`.
-   [`.squawk.toml`](../../.squawk.toml) turns off style rules that don't fit
-   Prisma output; the safety rules stay. To accept a finding (small table,
-   reviewed), put `-- squawk-ignore <rule>` above the statement with the
-   reason on the line before.
-4. Indexes on large tables: create them by hand first with
+   The Supabase pooler drops per-connection settings and the migration role
+   has no defaults, so a migration brings its own: `status.ts` and
+   `migrate.ts` refuse a pending migration without both SETs before any
+   statement, or with `0` / `DEFAULT`.
+
+4. `bun run db:check` against your slot's harness Postgres
+   (`tooling/test-utils/README.md`). It fails when drizzle-kit has anything
+   left to generate, when a migration lacks its timeouts, when a fresh
+   database and the production path (Prisma history + baseline + later
+   migrations) end up with different schemas, or when `prisma/schema`
+   doesn't mirror the result (`prisma migrate diff`).
+5. Lint it like CI does:
+   `npx squawk-cli@2.75.0 --config .squawk.toml packages/db/drizzle/<ts>_<what>/migration.sql`.
+   [`.squawk.toml`](../../.squawk.toml) assumes the single transaction and
+   turns off style rules that don't fit generated SQL; the safety rules stay.
+   To accept a finding (small table, reviewed), put
+   `-- squawk-ignore <rule>` above the statement with the reason on the line
+   before.
+6. Indexes on large tables: create them by hand first with
    `CREATE INDEX CONCURRENTLY` (outside a transaction) in both regions, then
-   commit the migration as `CREATE INDEX IF NOT EXISTS`.
-5. Open the PR with the `migration` label.
+   commit the migration as `CREATE INDEX IF NOT EXISTS` with
+   `-- squawk-ignore require-concurrent-index-creation`.
+7. Open the PR with the `migration` label.
+
+A merged migration may already have run: fix it with a new migration, never
+by editing it (`status.ts` fails on a recorded migration whose file changed).
 
 ## Releasing: migration-first hold
 
@@ -74,38 +104,60 @@ approval and skips itself.
 
 ## How deploy.yml runs migrations
 
-- `migrate-status (<region>)`, environment `db-<region>-status` (main only, no
-  reviewers), secret `DATABASE_URL_RO`: a read-only role runs
-  `prisma migrate status`.
+From `packages/db`, on bun (install with `--ignore-scripts`: no lifecycle
+scripts next to database credentials):
+
+- `migrate-status (<region>)`, environment `db-<region>-status` (main only,
+  no reviewers), secret `DATABASE_URL_RO`:
+  `bun scripts/status.ts <region>`. Lists pending migrations and sets
+  `pending_<region>`; fails on any problem below, so a bad migration stops
+  before anyone is asked to approve.
 - `migrate-apply (<region>)`, only when something is pending, environment
   `db-<region>-prod` (required reviewer, main only), secret `DIRECT_URL`:
-  `prisma migrate deploy`, then status again (must be up to date).
+  `bun scripts/migrate.ts <region>`. Same checks, then applies, then nothing
+  may be pending.
 
-Both go through [`scripts/ci/db-migrate.ts`](../../scripts/ci/db-migrate.ts):
+Both scripts (`scripts/guard.ts`, `scripts/history.ts`):
 
-- The URL must be the Supabase **session pooler** (port 5432, IPv4: runners
-  have no IPv6; the transaction pooler on 6543 is refused) with no `ssl*` or
-  `options` parameters.
-- Region guard: the EU URL must match the EU host pattern
-  (`EU_DATABASE_HOST_PATTERN`, `packages/utils/src/region-guard.ts`); the US
-  URL must not.
-- Timeouts: the Supabase pooler drops startup options (`options=` on the URL,
-  `PGOPTIONS`), so nothing is set per connection. Status: `deploy_ro` role
-  defaults 5 s / 60 s, checked by the guard. Apply runs as the owner role
-  (shared with the app, so no role defaults): status and apply both refuse a
-  pending migration that doesn't start with `SET lock_timeout` and
-  `SET statement_timeout`.
-- EU TLS: verified against the Supabase root CA in `packages/db/src/ssl.ts`,
-  host name included. Prisma's schema engine takes the CA as
-  `sslcert=<file>&sslaccept=strict`; it **ignores** libpq's
-  `sslrootcert`/`sslmode=verify-full` (checked with Prisma 7.4: a wrong CA
-  still connected with `verify-full`). macOS rejects the Supabase chain in
-  Prisma (P1011) even with the right CA; Linux (CI) accepts it.
-- Before Prisma runs, a guard query on the same connection checks, on status,
-  the timeouts (`pg_settings`) and, on EU, `pg_stat_ssl.ssl`.
-- Logs show migration names, Prisma error codes and SQLSTATE only: Actions
-  logs are public and Prisma's own output includes the database host. Read
-  the full error locally (`bun run db:status:eu` etc. from the main checkout).
+- **URL**: the Supabase **session pooler**, port 5432 (IPv4: runners have no
+  IPv6; the transaction pooler on 6543 is refused), with no query string:
+  pg would apply `sslmode`, `host` and the like over the TLS config. The
+  region comes from the argument, never the environment: the EU URL must
+  match `EU_DATABASE_HOST_PATTERN` (`packages/utils/src/region-guard.ts`),
+  the US URL must not.
+- **TLS, both regions**: verified against the Supabase root CA in
+  `packages/db/src/ssl.ts`, chain and host name (`verify-full`), then
+  `pg_stat_ssl.ssl` checked on the live connection before anything else.
+  `packages/db/test/tls/run.sh` checks this on Linux with the bun version
+  CI runs (docker; a local TLS server with a throwaway CA under a Supabase
+  pooler name): verified connection, untrusted chain, wrong host name and a
+  server without TLS refused, both scripts failing closed.
+- **Timeouts**: the Supabase pooler drops startup options (`options=` on the
+  URL, `PGOPTIONS`). Status: the `deploy_ro` role defaults (5 s / 60 s) are
+  checked, so the owner URL fails there, and everything runs in a READ ONLY
+  transaction. Apply runs as the owner role (shared with the app, so no role
+  defaults): every pending migration must SET both itself (checked by
+  status already); the session also SETs 10 s / 15 min as a fallback.
+- **History**: the folder names in `drizzle/` against
+  `drizzle.__drizzle_migrations`. Refused: a recorded migration missing from
+  `drizzle/`, recorded twice, or whose `migration.sql` changed since it ran
+  (sha256); a pending baseline on us/eu ("not baselined": it never runs
+  there); a history table the role can't read or that row level security
+  hides from it.
+- **Apply**: a session advisory lock (one run at a time; Prisma had its own),
+  all pending migrations in one transaction, then the history is read again.
+- **Logs**: migration names, error classes and SQLSTATE codes only. Actions
+  logs are public and driver messages can name the host. For the full error,
+  run the same command locally (outside CI the messages print):
+
+  ```bash
+  cd packages/db
+  bun --env-file=<file with DATABASE_URL_RO> scripts/status.ts eu
+  ```
+
+Locally, `local` is the target for loopback databases (harness, your dev
+database); `--dir <folder>` reads migrations from another folder (tests;
+`local` only).
 
 ## Read-only role (once per region)
 
@@ -117,14 +169,109 @@ GRANT SELECT ON public._prisma_migrations TO deploy_ro;
 ALTER ROLE deploy_ro SET default_transaction_read_only = on;
 ALTER ROLE deploy_ro SET lock_timeout = '5000';
 ALTER ROLE deploy_ro SET statement_timeout = '60000';
--- where RLS is on for _prisma_migrations (US), else status sees no rows
+-- where RLS is on for _prisma_migrations (US), else it sees no rows
 CREATE POLICY deploy_ro_read ON public._prisma_migrations
   FOR SELECT TO deploy_ro USING (true);
 ```
 
-These grants are enough for `prisma migrate status` and the guard query. On
-the Supabase pooler the user name is `deploy_ro.<project-ref>`. Store the
-session-pooler URL as `DATABASE_URL_RO` in `db-<region>-status`.
+After `baseline.ts` created schema `drizzle` (Baseline step 2), as the owner
+(Supabase SQL editor):
+
+```sql
+GRANT USAGE ON SCHEMA drizzle TO deploy_ro;
+GRANT SELECT ON drizzle.__drizzle_migrations TO deploy_ro;
+-- only if this returns true; status.ts refuses a table RLS hides
+SELECT relrowsecurity FROM pg_class WHERE oid = 'drizzle.__drizzle_migrations'::regclass;
+CREATE POLICY deploy_ro_read ON drizzle.__drizzle_migrations
+  FOR SELECT TO deploy_ro USING (true);
+```
+
+These grants cover `status.ts` and `fingerprint.ts`. On the Supabase pooler
+the user name is `deploy_ro.<project-ref>`. Store the session-pooler URL
+(port 5432, no query string) as `DATABASE_URL_RO` in `db-<region>-status`.
+
+## Baseline (L4-02, once per region)
+
+The production databases were built by Prisma. Before the L4-02 PR (the one
+that switches `deploy.yml` to Drizzle) merges, each region gets the baseline
+recorded as applied, without running it. Until then the PR can't deploy
+anything: `migrate-status` fails with "not baselined".
+
+When: at a low-traffic time, US then EU, before the PR merges. Before: the
+latest `deploy.yml` run shows no pending migrations in either region; no
+migration-first hold is open; nothing touching `packages/db/prisma` merges
+from step 2 until the PR merges.
+
+From a checkout of the L4-02 branch (rebased on main), in `packages/db`, with
+two env files per region outside git (`*.local`): `<ro env>` with
+`DATABASE_URL_RO` (`deploy_ro`) and `<owner env>` with `DIRECT_URL` (the
+migration role). Both session pooler, port 5432, no query string. Every
+command below verifies TLS against the Supabase CA in both regions and
+prints no host or password.
+
+1. **Fingerprint, read-only** (also gives the server version):
+
+   ```bash
+   bun --env-file=<us ro env> scripts/fingerprint.ts us
+   bun --env-file=<eu ro env> scripts/fingerprint.ts eu
+   diff ~/agentset-backups/fp-us-<ts>.txt ~/agentset-backups/fp-eu-<ts>.txt
+   ```
+
+   Each prints `INFO|server_version_num`, `COUNT|`, `FP|` and `GATE|` lines
+   and must end with `baseline gate: PASS`: `FP|schema …|MATCH`,
+   `FP|prisma_names …|MATCH`, `GATE|prisma_history|PASS`,
+   `GATE|drizzle_not_baselined|PASS`, `GATE|no_unexpected_objects|PASS`.
+   US and EU may differ in `INFO|` lines only (and `FP|column_order`,
+   informational). The files stay on your machine; the PR lists PASS/MATCH
+   lines only.
+
+   The expected values come from postgres:17 (`db:check` builds the Prisma
+   history on the harness and checks them). If the server major isn't 17
+   and `FP|schema` mismatches with the same hash in both regions, build the
+   reference on that major:
+
+   ```bash
+   docker run -d --name agentset-fp -p 127.0.0.1:55433:5432 -e POSTGRES_PASSWORD=fp postgres:<major>-alpine
+   DIRECT_URL=postgresql://postgres:fp@127.0.0.1:55433/postgres bunx prisma migrate deploy
+   psql postgresql://postgres:fp@127.0.0.1:55433/postgres -X -q -f scripts/fingerprint.sql | grep '^FP|schema'
+   docker rm -f agentset-fp
+   ```
+
+   The regions' `FP|schema` hash equal to that one counts as MATCH. Otherwise
+   diff the `TABLE|`/`COLUMN|` lines against the reference and stop: drift is
+   fixed (or encoded in a migration) before any baseline. Any other MISMATCH
+   or FAIL also stops.
+
+2. **Per region, US then EU** (shown for US; EU: `eu` and its env files):
+
+   ```bash
+   ../../scripts/ops/pg-dump.sh us --env-file <us owner env>     # restore point
+   bun --env-file=<us owner env> scripts/baseline.ts us          # baseline: recorded 20261219232249_baseline
+   ```
+
+   `baseline.ts` refuses unless the Prisma history equals
+   `prisma/migrations` and `drizzle.__drizzle_migrations` is absent or
+   empty. It creates schema `drizzle`, so it runs as the owner role
+   (`DIRECT_URL`), like migrations. Then, as the owner, the `drizzle` grants
+   for `deploy_ro` ([Read-only role](#read-only-role-once-per-region)), and
+   verify:
+
+   ```bash
+   bun --env-file=<us ro env> scripts/status.ts us          # us: connection ok (TLS verified, …), us: no pending migrations
+   bun --env-file=<us owner env> scripts/migrate.ts us      # migrate: 0 applied, 1 recorded (20261219232249_baseline)
+   bun --env-file=<us ro env> scripts/fingerprint.ts us     # FP|schema …|MATCH; GATE|drizzle_not_baselined|FAIL|rows=1 is expected now
+   ```
+
+   Any other result: stop, keep the region as is (the baseline row alone
+   changes nothing for Prisma or the app) and look at it before EU.
+
+3. **Merge the PR** (no `migration` label: it changes no schema). In its
+   `deploy.yml` run, `migrate-status` reports "no pending migrations" in
+   both regions and `migrate-apply` is skipped. The GR13 freeze starts.
+
+Rollback (no DDL ran): per region
+`DELETE FROM drizzle.__drizzle_migrations WHERE name = '20261219232249_baseline';`
+and revert the PR.
 
 ## Restore points
 
@@ -138,6 +285,8 @@ custom format to `~/agentset-backups/<region>-<UTC timestamp>.dump`.
 - `pg_dump` must be at least the server's major version; `PG_BIN=<dir>`
   selects a client.
 - Only some tables: `scripts/ops/pg-dump.sh eu -- -t public.document`.
+- The migration history (schema `drizzle`, since L4-02) is not in the
+  default dump; add it with `scripts/ops/pg-dump.sh us -- --schema=drizzle`.
 - Dumps stay on your machine: never commit, upload or attach them.
 
 Recover rows from a dump into a scratch database, then reconcile with a
