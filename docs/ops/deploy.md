@@ -119,6 +119,23 @@ It pulls the project's Preview env, builds locally with only that env plus
 runs `vercel deploy --prebuilt` (never `--prod`). It refuses a project whose
 Preview env is the other region.
 
+Before the upload it reads the region the project's production functions run
+in (`x-vercel-id` of `https://api.agentset.ai/api/health`, EU
+`https://api.eu.agentset.ai`; `PRODUCTION_URL` overrides) and checks the output
+with `scripts/vercel-output-check.sh`: Build Output API v3, one function,
+`nodejs24.x`, `maxDuration` 300, regions exactly the production region. When
+only the region differs, rerun with `FUNCTION_REGIONS=<region>` and set that
+variable on the project (Preview and Production) or change
+`DEFAULT_FUNCTION_REGIONS` in `apps/web/start-build.ts` before the switch.
+After the upload it runs `scripts/smoke.sh <preview-url> --no-login
+--function-region <region>` (set `VERCEL_AUTOMATION_BYPASS_SECRET` for a
+protected preview). The output summary, the preview URL and the smoke result go
+in the PR body. The output check also runs on its own:
+
+```bash
+scripts/vercel-output-check.sh apps/web/.vercel/output us [iad1]
+```
+
 ## Rollback
 
 **Web (per Vercel project, US and EU separately)**
