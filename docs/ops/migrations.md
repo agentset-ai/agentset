@@ -4,26 +4,25 @@ Internal runbook. Both regions (US, EU) have their own database. Since L4-02,
 migrations are Drizzle migrations in `packages/db/drizzle` and run in
 production through [`deploy.yml`](../../.github/workflows/deploy.yml) (see
 [deploy.md](./deploy.md)). The first folder, `<ts>_baseline`, equals the 46
-Prisma migrations in `packages/db/prisma/migrations`: production recorded it
-as applied without running it ([Baseline](#baseline-l4-02-once-per-region)).
-Prisma's history is frozen; the Prisma client still serves queries until
-L4-10, so `prisma/schema` keeps mirroring the database.
+Prisma migrations (names and checksums in
+`packages/db/scripts/prisma-history.ts`; L4-10 removed Prisma): production
+recorded it as applied without running it
+([Baseline](#baseline-l4-02-once-per-region)). Production keeps Prisma's
+`_prisma_migrations` table; drizzle-kit ignores it.
 
 ## Rules
 
-- **Expand/contract only.** Prisma and Drizzle (`select()` / RQB) select
-  every column in the schema file, so a schema-file change is itself code
-  that depends on its migration.
-- **Migration-first hold** for any PR touching `packages/db/prisma/**` or
-  `packages/db/drizzle/**` (the `migration-lint` check fails without the
+- **Expand/contract only.** Drizzle (`select()` / RQB) selects every column
+  in the schema file, so a schema-file change is itself code that depends on
+  its migration.
+- **Migration-first hold** for any PR touching `packages/db/drizzle/**`
+  (the `migration-lint` check fails without the
   `migration` label): auto-assign off on **both** Vercel projects → merge →
   `scripts/ops/pg-dump.sh` per region → approve migrate US, EU in
   `deploy.yml` → migrated (the Trigger.dev deploy follows in the same run) →
   `vercel promote` both → auto-assign on. Steps below.
-- **Schema freeze (GR13), L4-02 until L4-10**: no DDL except emergencies. An
-  emergency change is a Drizzle migration plus the same change in
-  `packages/db/prisma/schema` (no Prisma migration). CI fails on any change
-  under `packages/db/prisma/migrations` and on any edit of the baseline.
+- **The baseline is never edited**: CI fails on any change to it. (The GR13
+  schema freeze, L4-02 to L4-10, is over.)
 - **Drops in two steps**: (1) remove the column/table from the schema file +
   relations (code stops selecting it); commit the generated drop migration
   rewritten as a no-op with a comment; (2) ≥ 7 days later, a new migration
@@ -42,8 +41,7 @@ L4-10, so `prisma/schema` keeps mirroring the database.
 
 ## Writing a migration
 
-1. Change `packages/db/src/schema/schema.ts` (and `relations.ts`), and make
-   the same change in `packages/db/prisma/schema/*.prisma` (until L4-10).
+1. Change `packages/db/src/schema/schema.ts` (and `relations.ts`).
 2. Generate it: `cd packages/db && bun run drizzle:generate --name <what>`
    → `drizzle/<UTC ts>_<what>/{migration.sql,snapshot.json}`.
 3. Put the timeouts first, above drizzle-kit's statements (keep its
@@ -63,9 +61,11 @@ L4-10, so `prisma/schema` keeps mirroring the database.
 4. `bun run db:check` against your slot's harness Postgres
    (`tooling/test-utils/README.md`). It fails when drizzle-kit has anything
    left to generate, when a migration lacks its timeouts, when a fresh
-   database and the production path (Prisma history + baseline + later
-   migrations) end up with different schemas, or when `prisma/schema`
-   doesn't mirror the result (`prisma migrate diff`).
+   database differs from `packages/db/test/schema.fingerprint`, or when a
+   fresh database and the production path (a Prisma-built stand-in +
+   baseline + later migrations) end up with different schemas. Update the
+   fingerprint with `bun run db:check --write` in `packages/db`, check that
+   its diff is the change you meant, and commit it with the migration.
 5. Lint it like CI does:
    `npx squawk-cli@2.75.0 --config .squawk.toml packages/db/drizzle/<ts>_<what>/migration.sql`.
    [`.squawk.toml`](../../.squawk.toml) assumes the single transaction and
@@ -144,7 +144,7 @@ Both scripts (`scripts/guard.ts`, `scripts/history.ts`):
   (sha256); a pending baseline on us/eu ("not baselined": it never runs
   there); a history table the role can't read or that row level security
   hides from it.
-- **Apply**: a session advisory lock (one run at a time; Prisma had its own),
+- **Apply**: a session advisory lock (one run at a time),
   all pending migrations in one transaction, then the history is read again.
 - **Logs**: migration names, error classes and SQLSTATE codes only. Actions
   logs are public and driver messages can name the host. For the full error,
@@ -157,7 +157,9 @@ Both scripts (`scripts/guard.ts`, `scripts/history.ts`):
 
 Locally, `local` is the target for loopback databases (harness, your dev
 database); `--dir <folder>` reads migrations from another folder (tests;
-`local` only).
+`local` only). `self-host` (`migrate.ts`, `baseline.ts`) is for self-hosted
+databases, behind `bun db:deploy` and `bun db:baseline`
+([drizzle.md](./drizzle.md#running-the-migration-scripts)).
 
 ## Read-only role (once per region)
 
@@ -199,8 +201,8 @@ anything: `migrate-status` fails with "not baselined".
 
 When: at a low-traffic time, US then EU, before the PR merges. Before: the
 latest `deploy.yml` run shows no pending migrations in either region; no
-migration-first hold is open; nothing touching `packages/db/prisma` merges
-from step 2 until the PR merges.
+migration-first hold is open; no schema change merges from step 2 until the
+PR merges.
 
 From a checkout of the L4-02 branch (rebased on main), in `packages/db`, with
 two env files per region outside git (`*.local`): `<ro env>` with
@@ -225,14 +227,15 @@ prints no host or password.
    informational). The files stay on your machine; the PR lists PASS/MATCH
    lines only.
 
-   The expected values come from postgres:17 (`db:check` builds the Prisma
-   history on the harness and checks them). If the server major isn't 17
-   and `FP|schema` mismatches with the same hash in both regions, build the
-   reference on that major:
+   The expected values come from postgres:17 (`db:check` builds a
+   Prisma-era database on the harness and checks them; the baseline SQL
+   builds the same catalog as the Prisma history did). If the server major
+   isn't 17 and `FP|schema` mismatches with the same hash in both regions,
+   build the reference on that major:
 
    ```bash
    docker run -d --name agentset-fp -p 127.0.0.1:55433:5432 -e POSTGRES_PASSWORD=fp postgres:<major>-alpine
-   DIRECT_URL=postgresql://postgres:fp@127.0.0.1:55433/postgres bunx prisma migrate deploy
+   psql postgresql://postgres:fp@127.0.0.1:55433/postgres -X -q -v ON_ERROR_STOP=1 --single-transaction -f drizzle/*_baseline/migration.sql
    psql postgresql://postgres:fp@127.0.0.1:55433/postgres -X -q -f scripts/fingerprint.sql | grep '^FP|schema'
    docker rm -f agentset-fp
    ```
@@ -249,12 +252,12 @@ prints no host or password.
    bun --env-file=<us owner env> scripts/baseline.ts us          # baseline: recorded 20261219232249_baseline
    ```
 
-   `baseline.ts` refuses unless the Prisma history equals
-   `prisma/migrations` and `drizzle.__drizzle_migrations` is absent or
-   empty. It creates schema `drizzle`, so it runs as the owner role
-   (`DIRECT_URL`), like migrations. Then, as the owner, the `drizzle` grants
-   for `deploy_ro` ([Read-only role](#read-only-role-once-per-region)), and
-   verify:
+   `baseline.ts` refuses unless the Prisma history holds exactly the 46
+   names in `scripts/prisma-history.ts`, all finished, and
+   `drizzle.__drizzle_migrations` is absent or empty. It creates schema
+   `drizzle`, so it runs as the owner role (`DIRECT_URL`), like migrations.
+   Then, as the owner, the `drizzle` grants for `deploy_ro`
+   ([Read-only role](#read-only-role-once-per-region)), and verify:
 
    ```bash
    bun --env-file=<us ro env> scripts/status.ts us          # us: connection ok (TLS verified, …), us: no pending migrations
@@ -267,7 +270,8 @@ prints no host or password.
 
 3. **Merge the PR** (no `migration` label: it changes no schema). In its
    `deploy.yml` run, `migrate-status` reports "no pending migrations" in
-   both regions and `migrate-apply` is skipped. The GR13 freeze starts.
+   both regions and `migrate-apply` is skipped. (The GR13 schema freeze
+   ran from here until L4-10.)
 
 Rollback (no DDL ran): per region
 `DELETE FROM drizzle.__drizzle_migrations WHERE name = '20261219232249_baseline';`
