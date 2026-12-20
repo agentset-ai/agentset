@@ -218,11 +218,19 @@ export const CASES: Case[] = [
   },
   {
     id: "A6",
-    title: "repeated statuses: last wins",
+    title: "repeated statuses add up (B-10)",
     method: "GET",
     path: `${DOCS}?statuses=COMPLETED&statuses=FAILED`,
     headers: PRO,
-    expect: docsPage([4, 2], { prev: 4 }),
+    expect: ALL_DOCS,
+  },
+  {
+    id: "A6b",
+    title: "repeated statuses and CSV add up (B-10)",
+    method: "GET",
+    path: `${DOCS}?statuses=QUEUED,COMPLETED&perPage=30&statuses=FAILED`,
+    headers: PRO,
+    expect: ALL_DOCS,
   },
   {
     id: "A7",

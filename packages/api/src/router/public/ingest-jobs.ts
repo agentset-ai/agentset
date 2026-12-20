@@ -38,8 +38,8 @@ const isBeingDeleted = (status: IngestJobStatus) =>
   status === IngestJobStatus.DELETING;
 
 /**
- * P9: newest first by default; `statuses` takes the last value of a
- * repeated key until L2-08 (B-10). `x-tenant-id` filters, none = all.
+ * P9: newest first by default; `statuses` takes a CSV, repeated keys, or
+ * both (B-10). `x-tenant-id` filters, none = all.
  */
 const list = pub.ingestJobs.list.handler(async ({ input, context }) => {
   const jobs = await listIngestJobs({

@@ -128,6 +128,7 @@ const B1_HOSTING_CASES = [
 interface ListRow {
   id: string;
   createdAt: string;
+  status: string;
 }
 
 interface ListBody {
@@ -144,22 +145,27 @@ interface ListBody {
 const goldenCursor = (row: ListRow) =>
   `cursor(${row.id}@${Date.parse(row.createdAt)})`;
 
+/** Every nsdocs row of a list op, newest first: its `defaults` golden. */
+const defaultRows = (region: Region, op: string) => {
+  const body = readGolden(region, op, "defaults")?.response.body as
+    ListBody | undefined;
+  if (!body) throw new Error(`no golden for ${region}/${op}/defaults`);
+  return body.data;
+};
+
 /**
- * The response body with `ids` as the page, each row as the op's `defaults`
- * golden lists it (every nsdocs row), and cursors from the visible edges
- * like paginateResults.
+ * The response body with `rows` (picked from defaultRows) as the page, and
+ * cursors from the visible edges like paginateResults.
  */
 const listPage =
-  (region: Region, op: string, ids: string[], hasMore: boolean) =>
+  (
+    region: Region,
+    op: string,
+    pick: (rows: ListRow[]) => ListRow[],
+    hasMore: boolean,
+  ) =>
   (golden: Recording): Recording => {
-    const all = readGolden(region, op, "defaults")?.response.body as
-      ListBody | undefined;
-    if (!all) throw new Error(`no golden for ${region}/${op}/defaults`);
-    const data = ids.map((id) => {
-      const row = all.data.find((r) => r.id === id);
-      if (!row) throw new Error(`${id} is not in ${region}/${op}/defaults`);
-      return row;
-    });
+    const data = pick(defaultRows(region, op));
     const first = data[0];
     const last = data.at(-1);
     const body: ListBody = {
@@ -173,6 +179,13 @@ const listPage =
     };
     return { ...golden, response: { ...golden.response, body } };
   };
+
+const byIds = (ids: readonly string[]) => (rows: ListRow[]) =>
+  ids.map((id) => {
+    const row = rows.find((r) => r.id === id);
+    if (!row) throw new Error(`${id} is not a defaults row`);
+    return row;
+  });
 
 // B-7: a backward page drops the extra row from the far end of the scan,
 // not the row next to the cursor
@@ -189,6 +202,11 @@ const withoutDeletingNamespace = (golden: Recording): Recording => {
   body.data = body.data.filter((namespace) => namespace.id !== "ns_nsdeleting");
   return golden;
 };
+
+// B-10: repeated `statuses` keys add up (legacy: the last one won):
+// `statuses=COMPLETED&statuses=FAILED` lists both, newest first
+const completedOrFailed = (rows: ListRow[]) =>
+  rows.filter((row) => ["COMPLETED", "FAILED"].includes(row.status));
 
 /** listNamespaces cases of the org with nsdeleting (both regions). */
 const B5_CASES = ["ok", "remaining-counts-down", "tenant-64-chars"] as const;
@@ -221,6 +239,7 @@ const B3_CASES = {
     "ingest-job-filter",
     "ingest-job-filter-raw",
     "statuses-csv",
+    "statuses-repeated", // after B-10
   ],
 } as const;
 
@@ -276,7 +295,14 @@ export const overrides: Override[] = [
     Object.entries(B7_BACKWARD_PAGES).map(([op, ids]) => ({
       case: `${region}/${op}/cursor-backward`,
       decision: "B-7",
-      patch: listPage(region, op, [...ids], true),
+      patch: listPage(region, op, byIds(ids), true),
+    })),
+  ),
+  ...(["us", "eu"] as const).flatMap((region) =>
+    ["listDocuments", "listIngestJobs"].map((op) => ({
+      case: `${region}/${op}/statuses-repeated`,
+      decision: "B-10",
+      patch: listPage(region, op, completedOrFailed, false),
     })),
   ),
   ...B5_CASES.map((name) => ({

@@ -6,7 +6,6 @@
     "hosting.delete": "B-1: runtime 200 + body, SDK 0.7.1 only accepts 204 (0.8.0 regen, L2-10)",
     "documents.delete": "B-2: runtime 200, SDK 0.7.1 only accepts 204",
     "ingest_jobs.delete": "B-2: runtime 200, SDK 0.7.1 only accepts 204",
-    "ingest_jobs.list_statuses": "B-10: repeated statuses keys, the last one wins",
     "search.keyword": "B-12: keyword results carry no score, SDK 0.7.1 requires it"
   }
 }
