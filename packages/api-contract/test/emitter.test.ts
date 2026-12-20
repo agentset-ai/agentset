@@ -9,6 +9,30 @@ import { buildPaths, specOperations } from "../src/openapi/emitter";
 
 const item = z.object({ id: z.string() });
 
+interface SearchResponseObject {
+  content: {
+    "application/json": {
+      schema: {
+        properties: {
+          data: { items: { properties: object; required: string[] } };
+        };
+      };
+    };
+  };
+}
+
+interface ErrorResponseObject {
+  content: {
+    "application/json": {
+      schema: {
+        properties: {
+          error: { properties: { code: { enum: string[]; example: string } } };
+        };
+      };
+    };
+  };
+}
+
 const op = (
   method: string,
   path: `/${string}`,
@@ -64,17 +88,14 @@ describe("buildPaths", () => {
     expect(Object.keys(paths["/b"]!)).toEqual(["patch"]);
   });
 
-  it("documents specSuccessStatus over the runtime status", () => {
+  it("documents the runtime success status", () => {
     const paths = buildPaths(
-      [
-        op("DELETE", "/a", { specSuccessStatus: 204 }),
-        op("POST", "/a", {}, 201),
-      ],
+      [op("DELETE", "/a"), op("POST", "/a", {}, 201)],
       ORDER,
     );
-    expect(Object.keys(paths["/a"]!.delete!.responses)).toContain("204");
-    expect(Object.keys(paths["/a"]!.delete!.responses)).not.toContain("200");
-    expect(Object.keys(paths["/a"]!.post!.responses)).toContain("201");
+    expect(Object.keys(paths["/a"]!.delete!.responses)[0]).toBe("200");
+    expect(Object.keys(paths["/a"]!.post!.responses)[0]).toBe("201");
+    expect(Object.keys(paths["/a"]!.post!.responses)).not.toContain("200");
   });
 
   it("refuses paths missing from the order and duplicate operations", () => {
@@ -139,6 +160,7 @@ describe("createOpenApiDocument", () => {
   // the shape of the published JSON
   const doc = JSON.parse(JSON.stringify(createOpenApiDocument())) as {
     paths: Record<string, Record<string, { responses: object }>>;
+    components: { responses: Record<string, ErrorResponseObject> };
   };
   const operations = Object.values(doc.paths).flatMap((item) =>
     Object.entries(item),
@@ -153,12 +175,47 @@ describe("createOpenApiDocument", () => {
     expect(operations).toHaveLength(23);
   });
 
-  it("documents the 4 deletes as 204 and no PUT alias", () => {
+  it("documents the 4 deletes as 200 and no PUT alias", () => {
     const deletes = operations.filter(([method]) => method === "delete");
     expect(deletes).toHaveLength(4);
     for (const [, operation] of deletes) {
-      expect(Object.keys(operation.responses)[0]).toBe("204");
+      expect(Object.keys(operation.responses)[0]).toBe("200");
+      expect(operation.responses).not.toHaveProperty("204");
     }
     expect(operations.some(([method]) => method === "put")).toBe(false);
+  });
+
+  it("lists every error code of a status, never-sent ones included (B-8)", () => {
+    const codes = Object.fromEntries(
+      Object.entries(doc.components.responses).map(([status, response]) => [
+        status,
+        response.content["application/json"].schema.properties.error.properties
+          .code,
+      ]),
+    );
+    expect(codes["403"]).toMatchObject({
+      enum: ["forbidden", "exceeded_limit"],
+      example: "forbidden",
+    });
+    expect(codes["409"]).toMatchObject({
+      enum: ["conflict", "invite_pending"],
+      example: "conflict",
+    });
+    for (const status of ["400", "401", "404", "410", "422", "429", "500"]) {
+      expect(codes[status]!.enum, status).toHaveLength(1);
+    }
+  });
+
+  it("documents search results with an optional score and a rerankScore (B-12)", () => {
+    const responses = doc.paths["/v1/namespace/{namespaceId}/search"]!.post!
+      .responses as Record<string, SearchResponseObject>;
+    const result =
+      responses["200"]!.content["application/json"].schema.properties.data
+        .items;
+    expect(result.required).toEqual(["id"]);
+    expect(result.properties).toMatchObject({
+      score: { type: "number", minimum: 0, maximum: 1 },
+      rerankScore: { type: "number" },
+    });
   });
 });
