@@ -53,6 +53,7 @@ const serverFnErrorMiddleware = createMiddleware({ type: "function" }).server(
     try {
       return await next();
     } catch (error) {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- redirects and not-founds pass through to the router
       throw sanitizeServerFnError(error);
     }
   },

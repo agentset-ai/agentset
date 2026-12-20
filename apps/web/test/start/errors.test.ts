@@ -129,7 +129,7 @@ describe("sanitizeServerFnError", () => {
       status: 500,
     });
     // Start serializes an error's own properties, the stack included
-    expect(Object.keys(sanitized as object)).toEqual(["status"]);
+    expect(Object.keys(sanitized)).toEqual(["status"]);
     expect(sanitized).not.toHaveProperty("stack");
   });
 
@@ -173,6 +173,7 @@ describe("server function middleware", () => {
     await expect(run(() => Promise.resolve(result))).resolves.toBe(result);
 
     const thrown = redirect({ href: "/login" });
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a redirect is not an Error
     await expect(run(() => Promise.reject(thrown))).rejects.toBe(thrown);
     expect(logRequestError).not.toHaveBeenCalled();
   });
