@@ -61,6 +61,7 @@ describe("request error logs", () => {
   afterEach(() => {
     unmockBoundary();
     fake.resetState();
+    vi.restoreAllMocks();
   });
 
   it("EU: logs the error type and IDs only, answers the generic 500", async () => {
@@ -102,6 +103,45 @@ describe("request error logs", () => {
       expect(line).not.toContain(fake.LEAK_MARKER);
       expect(line).not.toContain(BODY_MARKER);
     }
+  });
+
+  it("EU: logs exactly the error type, the organization and the route", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const b = await loadBoundary("eu");
+
+    await b.handleRest(unknownErrorRequest("eu"));
+
+    // logRequestError, then handleApiError (as legacy withApiHandler)
+    expect(consoleError.mock.calls).toEqual([
+      [
+        "API request failed",
+        {
+          error: { name: "Error" },
+          context: {
+            organizationId: "cpro1",
+            routeName: "POST /v1/namespace/[namespaceId]/ingest-jobs",
+          },
+        },
+      ],
+      ["API error occurred", { error: { name: "Error" } }],
+    ]);
+  });
+
+  it("US: logs the error, then its message (as legacy withApiHandler)", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const b = await loadBoundary("us");
+
+    await b.handleRest(unknownErrorRequest("us"));
+
+    const message = `database exploded: ${fake.LEAK_MARKER}`;
+    expect(consoleError.mock.calls).toEqual([
+      [expect.objectContaining({ name: "Error", message })],
+      ["API error occurred", message],
+    ]);
   });
 
   it("US: logs the error itself, still answers the generic 500", async () => {

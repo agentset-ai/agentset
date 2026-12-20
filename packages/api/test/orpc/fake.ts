@@ -169,6 +169,8 @@ const initial = () => ({
   ingestJobs: [crawlJob()],
   /** Arguments of each PostHog `api_request` event */
   events: [] as unknown[][],
+  /** Each key getApiKeyInfo looked up */
+  apiKeyLookups: [] as string[],
 });
 
 export let state = initial();
@@ -193,6 +195,7 @@ export const ratelimit = (limit: number) => ({
 });
 
 export const getApiKeyInfo = (apiKey: string) => {
+  state.apiKeyLookups.push(apiKey);
   const organizationId = API_KEYS[apiKey];
   if (!organizationId) return Promise.resolve(null);
   const { id: _id, ...organization } = ORGS[organizationId];
