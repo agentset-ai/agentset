@@ -1,6 +1,6 @@
 /**
  * A small router for the harness self-test: public procedures on `pub`, two
- * internal ones on the same middleware, real Prisma handlers. Each variant
+ * internal ones on `internal` (orpc/internal.ts), real Prisma handlers. Each variant
  * plants one mistake the harness must catch.
  */
 import type { Rows } from "./matrix";
@@ -19,7 +19,7 @@ export const loadSampleModules = async () => {
     { authMiddleware },
     { tenantMiddleware },
     { namespaceMiddleware },
-    { roleMiddleware },
+    { internal: internalBuilder },
     { toNamespaceOutput },
     { toIngestJobOutput },
     { AgentsetApiError },
@@ -32,7 +32,7 @@ export const loadSampleModules = async () => {
     import("../../src/orpc/middleware/auth"),
     import("../../src/orpc/middleware/tenant"),
     import("../../src/orpc/middleware/namespace"),
-    import("../../src/orpc/middleware/role"),
+    import("../../src/orpc/internal"),
     import("../../src/orpc/mappers/namespace"),
     import("../../src/orpc/mappers/ingest-job"),
     import("../../src/errors"),
@@ -46,8 +46,8 @@ export const loadSampleModules = async () => {
       .use(authMiddleware)
       .use(tenantMiddleware)
       .use(namespaceMiddleware);
-    const internal =
-      variant.drop === "role" ? scoped : scoped.use(roleMiddleware);
+    // as built: the internal builder the app router uses
+    const internal = variant.drop === "role" ? scoped : internalBuilder;
 
     const listWebhooks =
       variant.drop === "membership"
