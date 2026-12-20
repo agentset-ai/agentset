@@ -30,6 +30,9 @@ production through [`deploy.yml`](../../.github/workflows/deploy.yml) (see
 
 1. Change `packages/db/prisma/schema/*` and run `bun run db:migrate` against
    your local database.
+   Until L4-02 the same change also goes into the Drizzle schema and a
+   regenerated Drizzle baseline, checked by `bun run db:check`
+   ([drizzle.md](./drizzle.md#schema-changes-until-l4-02)).
 2. Put the timeouts first (the pooler drops per-connection timeouts and
    `deploy.yml` refuses a pending migration without them):
 

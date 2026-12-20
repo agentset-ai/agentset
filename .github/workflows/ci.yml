@@ -205,6 +205,33 @@ jobs:
       - name: G-authz
         run: bun run test:authz
 
+  # G-db (packages/db/scripts/check.ts): drizzle-kit check, nothing left to
+  # generate, Drizzle migrations from zero, schema fingerprint equal to the
+  # Prisma-built database, baseline rehearsal. Scratch databases on the
+  # harness Postgres; the runner's psql reads the catalog.
+  db:
+    name: db
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      AGENTSET_TEST_SLOT: a
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+
+      - name: Test Postgres
+        run: docker compose -f tooling/test-utils/compose.yml up -d --wait postgres
+
+      - name: G-db
+        run: bun run db:check
+
   # Trigger.dev tasks run on node-22 until L5-11; everything else here runs
   # on Node 24. Unit suites (web, engine, jobs) and the goldens on Node 22;
   # G-authz has its own job.
@@ -513,7 +540,10 @@ jobs:
           printf '  %s\n' "${changed[@]}"
 
           status=0
-          mapfile -t sql < <(git diff --name-only --diff-filter=AM HEAD^1 HEAD -- packages/db/prisma/migrations packages/db/drizzle | grep '\.sql$' || true)
+          # the Drizzle baseline only ever runs on empty databases (prod
+          # records it with scripts/baseline.ts); db:check proves it equal
+          # to the Prisma migrations, so squawk skips it
+          mapfile -t sql < <(git diff --name-only --diff-filter=AM HEAD^1 HEAD -- packages/db/prisma/migrations packages/db/drizzle | grep '\.sql$' | grep -v '_baseline/migration\.sql$' || true)
           if [ "${#sql[@]}" -gt 0 ]; then
             npx --yes squawk-cli@2.75.0 --config .squawk.toml "${sql[@]}" || status=1
           fi
@@ -536,6 +566,7 @@ jobs:
         integration,
         contract,
         authz,
+        db,
         node22,
         audit,
         dependency-review,

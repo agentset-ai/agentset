@@ -1,5 +1,17 @@
 {
   "extends": "@agentset/tsconfig/internal-package.json",
-  "include": ["src"],
-  "exclude": ["node_modules"]
+  "compilerOptions": {
+    // R1: `{ col: T | undefined }` in an RQBv2 `where` throws at runtime;
+    // the flag makes it a type error (use opt() / EmptyFilter)
+    "exactOptionalPropertyTypes": true
+  },
+  "include": [
+    "src",
+    "scripts",
+    "test",
+    "drizzle.config.ts",
+    "vitest.config.ts"
+  ],
+  // checked by tsconfig.prisma.json (flag off) until L4-04
+  "exclude": ["node_modules", "src/trigger.ts"]
 }

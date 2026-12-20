@@ -1,0 +1,107 @@
+/**
+ * ONE-OFF per database built by Prisma (US prod, EU prod, each long-lived
+ * dev database): records drizzle/<first folder> (the baseline) as applied
+ * WITHOUT running it, so migrate.ts only applies later folders.
+ *
+ * Run only after scripts/fingerprint.sql showed `FP|schema …|MATCH` and every
+ * `GATE|…|PASS` for this database (L4-02, docs/ops/migrations.md). Checked
+ * here as well:
+ *   - every folder in prisma/migrations finished, none rolled back, no others;
+ *   - drizzle.__drizzle_migrations absent or empty.
+ * Works after later Drizzle migrations exist too: only the baseline folder is
+ * copied to a temp dir, so migrate({ init: true }) sees one local migration.
+ *
+ *   DIRECT_URL=postgresql://... bun scripts/baseline.ts
+ *
+ * Rollback (no DDL ran):
+ *   DELETE FROM drizzle.__drizzle_migrations WHERE name = '<ts>_baseline';
+ */
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+import pg from "pg";
+
+import { getDatabaseSslConfig } from "../src/ssl";
+import {
+  DRIZZLE_MIGRATIONS_DIR,
+  errorSummary,
+  migrationFolders,
+  PRISMA_MIGRATIONS_DIR,
+  ScriptError,
+} from "./utils";
+
+const url = process.env.DIRECT_URL;
+if (!url) {
+  console.error("baseline: DIRECT_URL is required");
+  process.exit(1);
+}
+
+const [baseline] = migrationFolders(DRIZZLE_MIGRATIONS_DIR);
+if (!baseline?.endsWith("_baseline")) {
+  console.error("baseline: the first drizzle/ folder must be <ts>_baseline");
+  process.exit(1);
+}
+
+const client = new pg.Client({
+  connectionString: url,
+  ssl: getDatabaseSslConfig(url),
+});
+const tmp = mkdtempSync(join(tmpdir(), "drizzle-baseline-"));
+
+try {
+  await client.connect();
+  await client.query("SET lock_timeout = '10s'");
+  await client.query("SET statement_timeout = '60s'");
+
+  const { rows: prismaRows } = await client.query<{
+    migration_name: string;
+    ok: boolean;
+  }>(
+    `SELECT migration_name,
+            (finished_at IS NOT NULL AND rolled_back_at IS NULL) AS ok
+       FROM public._prisma_migrations`,
+  );
+  const expected = migrationFolders(PRISMA_MIGRATIONS_DIR);
+  const applied = prismaRows
+    .filter((row) => row.ok)
+    .map((row) => row.migration_name)
+    .sort();
+  const bad = prismaRows.filter((row) => !row.ok).length;
+  if (bad > 0 || applied.join("\n") !== expected.join("\n")) {
+    throw new ScriptError(
+      `prisma history differs from prisma/migrations (applied ${applied.length}, expected ${expected.length}, unfinished or rolled back ${bad})`,
+    );
+  }
+
+  cpSync(join(DRIZZLE_MIGRATIONS_DIR, baseline), join(tmp, baseline), {
+    recursive: true,
+  });
+  // `init` is honoured by the rc.6 migrator (the `drizzle-kit pull --init`
+  // path) but missing from the public MigrationConfig type. It refuses with
+  // { exitCode } when the table has rows or the folder has >1 migration.
+  const result = await migrate(drizzle({ client }), {
+    migrationsFolder: tmp,
+    init: true,
+  } as Parameters<typeof migrate>[1]);
+  if (result && "exitCode" in result) {
+    throw new ScriptError(`refused: ${result.exitCode}`);
+  }
+
+  const { rows } = await client.query<{ name: string | null }>(
+    "SELECT name FROM drizzle.__drizzle_migrations ORDER BY id",
+  );
+  if (rows.length !== 1 || rows[0]?.name !== baseline) {
+    throw new ScriptError(
+      `unexpected rows: ${rows.map((row) => row.name).join(", ")}`,
+    );
+  }
+  console.log(`baseline: recorded ${baseline}`);
+} catch (error) {
+  console.error(`baseline: failed (${errorSummary(error)})`);
+  process.exitCode = 1;
+} finally {
+  rmSync(tmp, { recursive: true, force: true });
+  await client.end().catch(() => undefined);
+}

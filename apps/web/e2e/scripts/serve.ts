@@ -1,6 +1,6 @@
 /**
  * Playwright webServer for the app under test (E2E_TARGET=next|start):
- *   1. e2e database from the slot's template (prisma migrations), base world
+ *   1. e2e database from the slot's template (drizzle migrations), base world
  *      seeded, the e2e Redis logical DB flushed;
  *   2. the production build with the synthetic e2e env (skipped with
  *      E2E_SKIP_BUILD=1 when the last e2e build used the same config):
