@@ -147,13 +147,17 @@ const createdJob =
     };
   };
 
-const namespaceOutput = (b: Boundary, over: Record<string, unknown> = {}) =>
-  b.schemas.NamespaceSchema.parse({
-    ...fake.state.namespaces.find((n) => n.id === "nsA"),
+/** Legacy output, with the provider key masked for API keys since L2-09 (S-4). */
+const namespaceOutput = (b: Boundary, over: Record<string, unknown> = {}) => {
+  const namespace = fake.state.namespaces.find((n) => n.id === "nsA")!;
+  return b.schemas.NamespaceSchema.parse({
+    ...namespace,
     id: "ns_nsA",
     organizationId: "org_cpro1",
+    embeddingConfig: { ...namespace.embeddingConfig, apiKey: "••••0001" },
     ...over,
   });
+};
 
 const okNamespace =
   (over: Record<string, unknown> = {}) =>

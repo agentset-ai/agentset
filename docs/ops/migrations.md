@@ -165,3 +165,26 @@ docker rm -f agentset-restore-drill
 
 Use client tools at least as new as the server (17). `--clean --if-exists` is
 needed because the dump creates schema `public`.
+
+## Data repairs
+
+One-off scripts that fix rows run by hand from your main checkout, per region
+(US, then EU), at a low-traffic time, after the code that stops writing the
+bad rows is live in that region. They take the target first (`us|eu|local`,
+connection rules as `migrate.ts`: session/direct URL without query string,
+TLS verified, EU host check), refuse to run without `--dry-run` or `--apply`
+and print counts only. Record the counts (never rows) on the PR.
+
+`packages/api/scripts/repair-b11.ts` (hosting rerank configs stored without a
+model), with `DATABASE_URL` = the region's session-pooler URL (the one
+`pg-dump.sh` reads as `DIRECT_URL`):
+
+```bash
+scripts/ops/pg-dump.sh us -- -t 'public."Hosting"'   # restore point
+cd packages/api
+DATABASE_URL='<us session-pooler URL>' bun scripts/repair-b11.ts us --dry-run   # N match
+DATABASE_URL='<us session-pooler URL>' bun scripts/repair-b11.ts us --apply     # N matched, N repaired, 0 match after
+DATABASE_URL='<us session-pooler URL>' bun scripts/repair-b11.ts us --apply     # 0 matched, 0 repaired, 0 match after
+```
+
+`--apply` rolls back unless the same predicate matches 0 rows afterwards.

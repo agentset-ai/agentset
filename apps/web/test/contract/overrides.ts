@@ -2,7 +2,7 @@ import type { Region } from "@agentset/test-utils/region";
 
 import type { Recording } from "./types";
 import { readGolden } from "./record";
-import { DOCDONE_PROPERTIES } from "./world";
+import { DOCDONE_PROPERTIES, jobCreatedAt } from "./world";
 
 /**
  * Intentional differences from a golden, each allowed by a decision. The
@@ -108,6 +108,194 @@ const answersLikeRead =
       sideEffects: { ...golden.sideEffects, posthog },
     };
   };
+
+interface DbUpdate {
+  table: string;
+  id: string;
+  changes: Record<string, [unknown, unknown]>;
+}
+
+// B-11 (L2-09): `rerankLimit` alone on a hosting without a rerank config is
+// stored under the default reranker (the model GET shows for a missing
+// config) instead of alone, so the update answers 200 like the
+// `empty-object` update of the same hosting (body, PostHog event), with
+// that config. The write is the golden's plus the model.
+const DEFAULT_RERANKER = "cohere:rerank-v4.0-pro";
+const storesUnderDefaultModel =
+  (region: Region) =>
+  (golden: Recording): Recording => {
+    const like = readGolden(region, "updateHosting", "empty-object");
+    if (!like)
+      throw new Error(`no golden for ${region}/updateHosting/empty-object`);
+    const body = like.response.body as {
+      success: true;
+      data: Record<string, unknown>;
+    };
+    const db = golden.sideEffects.db as { updated: DbUpdate[] };
+    const [update] = db.updated as [DbUpdate];
+    const [before, after] = update.changes.rerankConfig as [
+      null,
+      { limit: number },
+    ];
+    update.changes.rerankConfig = [
+      before,
+      { limit: after.limit, model: DEFAULT_RERANKER },
+    ];
+    return {
+      response: {
+        ...golden.response,
+        status: 200,
+        body: {
+          ...body,
+          data: {
+            ...body.data,
+            rerankConfig: { model: DEFAULT_RERANKER, limit: after.limit },
+          },
+        },
+      },
+      sideEffects: { ...golden.sideEffects, posthog: like.sideEffects.posthog },
+    };
+  };
+
+interface WebhookEvent {
+  event: string;
+  data: Record<string, unknown>;
+}
+
+interface RecordedRun {
+  taskId: string;
+  payload: { event?: string; payload?: WebhookEvent };
+}
+
+interface ResyncJob {
+  id: string;
+  name: string | null;
+  error: string | null;
+}
+
+// RT-C11 (L2-09, PO Q12): a re-ingest emits `ingest_job.queued_for_resync`
+// for every principal (only the dashboard did). The world webhook subscribes
+// to it (world.ts), so a send-webhook run follows the re-ingest run. It reads
+// like deleteIngestJob's `ingest_job.queued_for_deletion` run (same webhook,
+// the case's first event id; US sends the event, EU stores it), with this
+// event and the re-ingested job.
+const RESYNC_EVENT = "ingest_job.queued_for_resync";
+const JOB_DONE: ResyncJob = { id: "jobdone", name: "Handbook", error: null };
+const RESYNC_CASES: Record<string, ResyncJob> = {
+  ok: JOB_DONE,
+  "junk-body-ignored": JOB_DONE,
+  "sdk-options-body-ignored": JOB_DONE,
+  "failed-job": { id: "jobfailed", name: null, error: "Parsing failed" },
+  "queued-job": { id: "jobqueued", name: null, error: null },
+};
+const resyncEvent = (event: WebhookEvent, job: ResyncJob): WebhookEvent => ({
+  ...event,
+  event: RESYNC_EVENT,
+  data: {
+    ...event.data,
+    id: `job_${job.id}`,
+    name: job.name,
+    status: "QUEUED_FOR_RESYNC",
+    error: job.error,
+    createdAt: jobCreatedAt(job.id).toISOString(),
+  },
+});
+const queuesResyncWebhook =
+  (region: Region, job: ResyncJob) =>
+  (golden: Recording): Recording => {
+    const template = readGolden(region, "deleteIngestJob", "ok");
+    if (!template)
+      throw new Error(`no golden for ${region}/deleteIngestJob/ok`);
+    const run = (template.sideEffects.trigger as RecordedRun[]).find(
+      (r) => r.taskId === "send-webhook",
+    )!;
+    const [entry] = template.sideEffects.webhooks as [
+      { event: string; stored?: WebhookEvent },
+    ];
+    const { payload } = run;
+    const webhookRun = {
+      ...run,
+      payload: payload.payload
+        ? {
+            ...payload,
+            event: RESYNC_EVENT,
+            payload: resyncEvent(payload.payload, job),
+          }
+        : payload,
+    };
+    const webhook = entry.stored
+      ? { event: RESYNC_EVENT, stored: resyncEvent(entry.stored, job) }
+      : { event: RESYNC_EVENT };
+    return {
+      ...golden,
+      sideEffects: {
+        ...golden.sideEffects,
+        trigger: [...(golden.sideEffects.trigger as unknown[]), webhookRun],
+        webhooks: [webhook],
+      },
+    };
+  };
+
+// S-4 (L2-09, PO Q3): API keys get BYO provider credentials masked, as
+// sessions do: `apiKey` in a namespace's embeddingConfig/vectorStoreConfig
+// becomes "••••" + its last 4 characters ("••••" alone under 12
+// characters); the key stays, so SDK models still parse.
+const maskedKey = (key: string) =>
+  key.length >= 12 ? `••••${key.slice(-4)}` : "••••";
+const masksProviderKeys = (golden: Recording): Recording => {
+  const mask = (namespace: Record<string, unknown>) => {
+    for (const column of ["embeddingConfig", "vectorStoreConfig"]) {
+      const config = namespace[column] as { apiKey?: unknown } | null;
+      if (typeof config?.apiKey === "string") {
+        namespace[column] = { ...config, apiKey: maskedKey(config.apiKey) };
+      }
+    }
+  };
+  const { data } = golden.response.body as {
+    data: Record<string, unknown> | Record<string, unknown>[];
+  };
+  for (const namespace of Array.isArray(data) ? data : [data]) mask(namespace);
+  return golden;
+};
+
+/** Cases whose namespace output carries a provider apiKey (US creates drop configs, B-6). */
+const S4_CASES: Record<Region, Record<string, string[]>> = {
+  us: {
+    listNamespaces: ["ok", "remaining-counts-down", "tenant-64-chars"],
+    getNamespace: ["own-store-config"],
+    deleteNamespace: ["prefixed-id"],
+  },
+  eu: {
+    listNamespaces: [
+      "ok",
+      "free-org",
+      "remaining-counts-down",
+      "tenant-64-chars",
+    ],
+    getNamespace: ["ok", "cache-hit", "own-store-config", "prefixed-id"],
+    createNamespace: [
+      "own-turbopuffer",
+      "own-pinecone",
+      "form-content-type",
+      "slug-normalized",
+      "unknown-keys-stripped",
+    ],
+    updateNamespace: [
+      "rename",
+      "empty-object",
+      "slug-normalized",
+      "after-cached-read",
+    ],
+    updateNamespacePut: ["rename", "empty-object"],
+    deleteNamespace: [
+      "ok",
+      "after-cached-read",
+      "junk-body-ignored",
+      "sdk-options-body-ignored",
+      "prefixed-id",
+    ],
+  },
+};
 
 /** deleteNamespace cases that reach the delete, and the GET golden of their namespace. */
 const B1_NAMESPACE_CASES = {
@@ -345,12 +533,34 @@ export const overrides: Override[] = [
     decision: "B-5",
     patch: withoutDeletingNamespace,
   })),
-  // last: also on bodies the overrides above build from raw goldens
+  // after B-7/B-10: also on bodies those overrides build from raw goldens
   ...Object.entries(B3_CASES).flatMap(([op, names]) =>
     names.map((name) => ({
       case: `${op}/${name}`,
       decision: "B-3",
       patch: withDocumentProperties,
     })),
+  ),
+  ...(["us", "eu"] as const).map((region) => ({
+    case: `${region}/updateHosting/rerank-limit-only`,
+    decision: "B-11",
+    patch: storesUnderDefaultModel(region),
+  })),
+  ...(["us", "eu"] as const).flatMap((region) =>
+    Object.entries(RESYNC_CASES).map(([name, job]) => ({
+      case: `${region}/reIngestJob/${name}`,
+      decision: "RT-C11",
+      patch: queuesResyncWebhook(region, job),
+    })),
+  ),
+  // last: masks the bodies the B-4 and B-1 overrides above produce
+  ...Object.entries(S4_CASES).flatMap(([region, ops]) =>
+    Object.entries(ops).flatMap(([op, names]) =>
+      names.map((name) => ({
+        case: `${region}/${op}/${name}`,
+        decision: "S-4",
+        patch: masksProviderKeys,
+      })),
+    ),
   ),
 ];

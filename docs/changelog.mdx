@@ -17,6 +17,12 @@ rss: true
 - `GET /v1/namespace` no longer lists namespaces that are being deleted
 - The `statuses` filter of the document and ingest job lists accepts repeated keys (`statuses=COMPLETED&statuses=FAILED`, as the Python SDK sends it) as well as a comma-separated list. It used to filter by the last key only
 - Listing documents or ingest jobs with a malformed `cursor` answers `422` instead of a `500` error, and a `perPage` that is not a whole number answers `422` instead of being rounded down
+- `PATCH /v1/namespace/{namespaceId}/hosting` with `rerankLimit` and no `rerankModel`, on a hosting without a reranking configuration, stores the limit with the default reranker and answers `200`, instead of saving it and answering `422` on that request and every later read of the hosting. Hosting configurations saved that way get the default reranker, which their chat and search already used
+
+### Changed
+
+- Namespace responses mask provider credentials for API key requests, as the dashboard does: the `apiKey` in a namespace's `embeddingConfig` and `vectorStoreConfig` reads `••••` followed by its last 4 characters (`••••` alone for keys under 12 characters). The field is still returned as a string, so SDK models keep parsing it; the stored key is unchanged and still used
+- `POST /v1/namespace/{namespaceId}/ingest-jobs/{jobId}/re-ingest` sends the `ingest_job.queued_for_resync` webhook event, as re-ingests from the dashboard already did, so webhooks subscribed to it also hear about re-ingests made through the API
 
 ### Improved
 
