@@ -270,6 +270,31 @@ export const createDocument = (
     ["source", "config", "documentProperties"],
   );
 
+export const createWebhook = (
+  client: pg.Pool,
+  webhook: {
+    id: string;
+    organizationId: string;
+    secret: string;
+    name?: string;
+    url?: string;
+    triggers?: string[];
+  },
+) =>
+  insertRow(
+    client,
+    "Webhook",
+    {
+      name: "Seed hook",
+      url: `https://hooks.e2e.test/${webhook.id}`,
+      triggers: ["document.ready"],
+      createdAt: now(),
+      updatedAt: now(),
+      ...webhook,
+    },
+    ["triggers"],
+  );
+
 /** One org with an owner, an API key and an active namespace. */
 export const createTenant = async (
   client: pg.Pool,
