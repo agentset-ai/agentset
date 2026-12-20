@@ -19,7 +19,7 @@ const entry = (
   {
     cookie = true,
     session = SIGNED_IN,
-    slug = "acme" as string | null,
+    slug = "acme",
   }: { cookie?: boolean; session?: HostSession; slug?: string | null } = {},
 ) => {
   const lookupSession = vi.fn(() => Promise.resolve(session));

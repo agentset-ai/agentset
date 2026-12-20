@@ -109,6 +109,7 @@ export default [
       "src/trpc/**",
       "src/server/**",
       "src/app/providers.tsx",
+      "src/lib/start/providers.tsx",
       "src/app/api/**",
     ],
     rules: {
