@@ -21,7 +21,7 @@ import type { Golden, Recording } from "./types";
 import { operations } from "./cases";
 import cutover from "./cutover.json";
 import { stableJson } from "./normalize";
-import { overrides } from "./overrides";
+import { APPROVED_DECISIONS, overrides } from "./overrides";
 import {
   GOLDEN_DIR,
   loadTarget,
@@ -83,7 +83,10 @@ describe("contract definition", () => {
         .find((o) => o.op === op)
         ?.cases.some((c) => c.name === name);
       expect([override.case, found]).toEqual([override.case, true]);
-      expect(override.decision).not.toBe("");
+      expect([override.case, APPROVED_DECISIONS]).toEqual([
+        override.case,
+        expect.arrayContaining([override.decision]),
+      ]);
     }
   });
 
