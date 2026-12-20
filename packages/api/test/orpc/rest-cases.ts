@@ -7,8 +7,9 @@
 import type { z } from "zod/v4";
 import { expect } from "vitest";
 
+import { encodeCursor } from "@agentset/api-contract/cursor";
+
 import type { Boundary } from "./harness";
-import { encodeCursor } from "../../src/cursor";
 import * as fake from "./fake";
 import { BAD_OUTPUT_NAME } from "./harness";
 
@@ -194,11 +195,11 @@ export const CASES: Case[] = [
   },
   {
     id: "A3b",
-    title: "backward cursor keeps the legacy row drop (B-7)",
+    title: "backward cursor: the row next to the cursor (B-7)",
     method: "GET",
     path: `${DOCS}?perPage=1&cursorDirection=backward&cursor=${encodedCursor(2)}`,
     headers: PRO,
-    expect: docsPage([4], { next: 4, prev: 4, hasMore: true }),
+    expect: docsPage([3], { next: 3, prev: 3, hasMore: true }),
   },
   {
     id: "A4",
@@ -218,11 +219,19 @@ export const CASES: Case[] = [
   },
   {
     id: "A6",
-    title: "repeated statuses: last wins",
+    title: "repeated statuses add up (B-10)",
     method: "GET",
     path: `${DOCS}?statuses=COMPLETED&statuses=FAILED`,
     headers: PRO,
-    expect: docsPage([4, 2], { prev: 4 }),
+    expect: ALL_DOCS,
+  },
+  {
+    id: "A6b",
+    title: "repeated statuses and CSV add up (B-10)",
+    method: "GET",
+    path: `${DOCS}?statuses=QUEUED,COMPLETED&perPage=30&statuses=FAILED`,
+    headers: PRO,
+    expect: ALL_DOCS,
   },
   {
     id: "A7",
@@ -322,11 +331,35 @@ export const CASES: Case[] = [
   },
   {
     id: "A14",
-    title: "invalid cursor: plain Error → generic 500",
+    title: "invalid cursor: 422 (B-13)",
     method: "GET",
     path: `${DOCS}?cursor=!!!`,
     headers: PRO,
-    expect: fixed(500, GENERIC_500, PRO_RL),
+    expect: fixed(
+      422,
+      errBody(
+        "unprocessable_entity",
+        "custom: cursor: Invalid cursor",
+        "unprocessable-entity",
+      ),
+      PRO_RL,
+    ),
+  },
+  {
+    id: "A14b",
+    title: "non-integer perPage: 422 (B-13)",
+    method: "GET",
+    path: `${DOCS}?perPage=2.5`,
+    headers: PRO,
+    expect: fixed(
+      422,
+      errBody(
+        "unprocessable_entity",
+        "invalid_type: perPage: Invalid input: expected int, received number",
+        "unprocessable-entity",
+      ),
+      PRO_RL,
+    ),
   },
   {
     id: "A15",

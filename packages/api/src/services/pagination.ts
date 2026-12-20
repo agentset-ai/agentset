@@ -1,10 +1,9 @@
 import type { z } from "zod/v4";
 
 import type { paginationSchema } from "@agentset/api-contract/schemas/pagination";
+import { decodeCursor, encodeCursor } from "@agentset/api-contract/cursor";
 import { Prisma } from "@agentset/db";
 import { normalizeId } from "@agentset/utils";
-
-import { decodeCursor, encodeCursor } from "../cursor";
 
 // flip sort helper
 const flip = (s: Prisma.SortOrder): Prisma.SortOrder =>
@@ -64,11 +63,11 @@ export const paginateResults = <T extends { id: string; createdAt: Date }>(
   input: z.infer<typeof paginationSchema>,
   results: T[],
 ) => {
-  // If we scanned backwards, flip back so caller sees items in requested `order`
-  let items =
-    input.cursorDirection === "backward" ? results.reverse() : results;
-  const hasMore = items.length > input.perPage;
-  if (hasMore) items = items.slice(0, input.perPage);
+  // `results` are in scan order with one extra row at the far end: drop it
+  // first, then flip a backward scan back to the requested `order` (B-7)
+  const hasMore = results.length > input.perPage;
+  const page = results.slice(0, input.perPage);
+  const items = input.cursorDirection === "backward" ? page.reverse() : page;
 
   // Build cursors from visible edges (always use createdAt+id)
   const first = items[0];
