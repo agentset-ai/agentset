@@ -1,4 +1,5 @@
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 
 /**
  * The organization's members (oldest first, with their name, email and
@@ -10,12 +11,14 @@ export const listMembersAndInvitations = async ({
   organizationId: string;
 }) => {
   const [members, invitations] = await Promise.all([
-    db.member.findMany({
-      where: { organizationId },
-      include: { user: { select: { name: true, email: true, image: true } } },
+    drizzleDb.query.member.findMany({
+      where: whereOf({ organizationId }),
+      with: { user: { columns: { name: true, email: true, image: true } } },
       orderBy: { createdAt: "asc" },
     }),
-    db.invitation.findMany({ where: { organizationId, status: "pending" } }),
+    drizzleDb.query.invitation.findMany({
+      where: whereOf({ organizationId, status: "pending" }),
+    }),
   ]);
   return { members, invitations };
 };
