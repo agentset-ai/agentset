@@ -1,13 +1,13 @@
 # oasdiff config, read from the repo root by the CI `openapi` job: oasdiff
 # breaking --fail-on ERR, openapi/{us,eu}.json against the base branch.
 #
-# Empty on purpose: every breaking change fails CI. To accept one, the PR names
-# its decision id (B-x, M-x, RT-x, S-x) and adds a docs changelog entry, then
-# sets
+# Every breaking change fails CI unless .oasdiff-err-ignore.txt accepts it. To
+# accept one, the PR names its decision id (B-x, M-x, RT-x, S-x), adds a docs
+# changelog entry and one line per change to that file: the method, the path
+# and the change text as oasdiff prints it, then the decision id, e.g.
 #
-#   err-ignore: .oasdiff-err-ignore.txt
+#   GET /v1/namespace/{namespaceId}/ingest-jobs added `#/components/schemas/x` to the `data/items/payload` response property `oneOf` list for the response status `200` (B-x)
 #
-# with one line per accepted change in that file: the method, the path and the
-# change text as oasdiff prints it, e.g.
-#
-#   GET /v1/namespace/{namespaceId}/ingest-jobs added `#/components/schemas/x` to the `data/items/payload` response property `oneOf` list for the response status `200`
+# A line matches only that change on that operation, so an accepted change
+# never hides another one.
+err-ignore: .oasdiff-err-ignore.txt

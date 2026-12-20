@@ -53,19 +53,14 @@ describe("public contract", () => {
     }
   });
 
-  it("sends a different status than it documents only on the 4 deletes", () => {
-    const differs = procedures.filter(
-      (p) =>
-        p.legacy.specSuccessStatus !== undefined &&
-        p.legacy.specSuccessStatus !== p.route.successStatus,
-    );
-    expect(differs.map((p) => p.route.operationId).sort()).toEqual(
+  it("answers the 4 deletes with 200 and a body (B-1, B-2)", () => {
+    const deletes = procedures.filter((p) => p.route.method === "DELETE");
+    expect(deletes.map((p) => p.route.operationId).sort()).toEqual(
       [...DELETES].sort(),
     );
-    for (const p of differs) {
-      expect(p.route.method).toBe("DELETE");
+    for (const p of deletes) {
       expect(p.route.successStatus).toBe(200);
-      expect(p.legacy.specSuccessStatus).toBe(204);
+      expect(p.legacy.envelope).toBe("data");
     }
   });
 

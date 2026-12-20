@@ -52,7 +52,7 @@ const toOperation = (op: SpecOperation): ZodOpenApiOperationObject => {
   const { route, legacy } = op;
   const { "x-codeSamples": codeSamples, ...extensions } =
     legacy.extensions ?? {};
-  const status = legacy.specSuccessStatus ?? route.successStatus ?? 200;
+  const status = route.successStatus ?? 200;
 
   return {
     operationId: route.operationId,
