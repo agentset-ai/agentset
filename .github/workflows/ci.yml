@@ -374,7 +374,7 @@ jobs:
       # prisma generate runs on install and needs a URL; the e2e servers get
       # their own (apps/web/e2e/support/env.ts)
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      # harness slot a: PG 55132, Redis 56179, SRH 57180 (tooling/test-utils)
+      # harness slot a: PG 25132, Redis 26179, SRH 27180 (tooling/test-utils)
       AGENTSET_TEST_SLOT: a
       E2E_PORT: "3100"
       E2E_REGION: ${{ matrix.region }}
@@ -430,7 +430,7 @@ jobs:
       # prisma generate runs on install and needs a URL; the e2e servers get
       # their own (apps/web/e2e/support/env.ts)
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      # harness slot a: PG 55132, Redis 56179, SRH 57180 (tooling/test-utils)
+      # harness slot a: PG 25132, Redis 26179, SRH 27180 (tooling/test-utils)
       AGENTSET_TEST_SLOT: a
       E2E_PORT: "3100"
       E2E_REGION: ${{ matrix.region }}
