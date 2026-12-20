@@ -29,11 +29,18 @@ const errorLogMiddleware = createMiddleware({ type: "request" }).server(
 const csrfMiddleware = createCsrfMiddleware({ filter: needsCsrfCheck });
 
 /**
- * Host-level request rules. Stub until L3-07 adds the A1–A3 session-cookie
- * redirects (skipping static files, `/api/*` and `/_serverFn/*`).
+ * Host-level request rules: the trailing-slash 308, then the app host's
+ * entry rules A1–A3 (session-cookie redirects; not for static files,
+ * `/api/*`, `/_serverFn/*` or hostings).
  */
 const hostMiddleware = createMiddleware({ type: "request" }).server(
-  ({ request, next }) => trailingSlashRedirect(request.url) ?? next(),
+  async ({ request, next }) => {
+    const trailingSlash = trailingSlashRedirect(request.url);
+    if (trailingSlash) return trailingSlash;
+
+    const { appEntryResponse } = await import("./lib/start/app-entry.server");
+    return (await appEntryResponse(request)) ?? next();
+  },
 );
 
 export const startInstance = createStart(() => ({

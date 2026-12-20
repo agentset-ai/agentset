@@ -5,6 +5,13 @@
  */
 import { decodePathname, internalPathname } from "../host-rewrite";
 
+/**
+ * `/api` and `/api/*` as the router matches them (any case, decoded,
+ * repeated slashes as one): the API routes, which answer for themselves.
+ */
+export const isApiPath = (pathname: string) =>
+  /^\/api(?:\/|$)/i.test(decodePathname(pathname).replace(/\/{2,}/g, "/"));
+
 const isRpcPath = (pathname: string) =>
   pathname === "/api/rpc" || pathname.startsWith("/api/rpc/");
 

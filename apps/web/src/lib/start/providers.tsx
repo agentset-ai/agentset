@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { NavigationProgressProvider } from "@/lib/navigation/progress";
+import { ORPCProvider } from "@/lib/orpc-provider";
 
 import { Toaster } from "@agentset/ui/sonner";
 import { ThemeProvider } from "@agentset/ui/theme-provider";
@@ -7,7 +8,7 @@ import { TooltipProvider } from "@agentset/ui/tooltip";
 
 /**
  * The providers of every Start page: src/app/providers.tsx without the tRPC
- * and oRPC clients, which arrive with the dashboard (L3-07, L3-08).
+ * client. The query client comes from the router context (src/router.tsx).
  */
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -23,7 +24,9 @@ export function Providers({ children }: { children: ReactNode }) {
         options={{ showSpinner: false }}
         shallowRouting
       >
-        <TooltipProvider>{children}</TooltipProvider>
+        <ORPCProvider>
+          <TooltipProvider>{children}</TooltipProvider>
+        </ORPCProvider>
       </NavigationProgressProvider>
 
       <Toaster />

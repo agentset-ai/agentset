@@ -1,7 +1,7 @@
 import SettingsPage from "@/features/organizations/components/org-settings-page";
-import { constructMetadata } from "@/lib/metadata";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata = constructMetadata({ title: "Settings" });
+export const metadata = pageMetadata("settings");
 
 export default function GeneralSettingsPage() {
   return <SettingsPage />;

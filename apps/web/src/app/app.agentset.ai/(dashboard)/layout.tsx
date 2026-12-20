@@ -1,7 +1,4 @@
-import { AppSidebar } from "@/components/app-sidebar";
-import { ModalProvider } from "@/components/modals";
-
-import { SidebarInset, SidebarProvider } from "@agentset/ui/sidebar";
+import { DashboardLayout } from "@/components/layout/dashboard-layout";
 
 export const dynamic = "force-static";
 
@@ -10,12 +7,5 @@ export default function OrganizationLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <ModalProvider>
-      <SidebarProvider>
-        <AppSidebar />
-        <SidebarInset>{children}</SidebarInset>
-      </SidebarProvider>
-    </ModalProvider>
-  );
+  return <DashboardLayout>{children}</DashboardLayout>;
 }

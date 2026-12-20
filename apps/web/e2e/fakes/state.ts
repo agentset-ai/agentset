@@ -55,6 +55,14 @@ export interface StripeCall {
   params: Record<string, string>;
 }
 
+/** A request the browser's PostHog client sent through the app's proxy. */
+export interface PosthogCall {
+  host: string;
+  path: string;
+  /** events of a capture request, with the page they were captured on */
+  events: { event: string; url?: string }[];
+}
+
 export interface ProviderCall {
   provider: string;
   operation: string;
@@ -83,6 +91,7 @@ export const createState = () => {
     /** webhook id → Tinybird delivery log rows */
     webhookEvents: new Map<string, Record<string, unknown>[]>(),
     providerCalls: [] as ProviderCall[],
+    posthog: [] as PosthogCall[],
     /** chat replies, consumed in order; default reply when empty */
     chatReplies: [] as string[],
     unexpected: [] as string[],
