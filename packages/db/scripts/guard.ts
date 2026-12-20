@@ -7,7 +7,9 @@
  *   - us: not an EU region host, TLS verified against the Supabase CA;
  *   - local: a loopback host (test harness, db:check), no TLS.
  * Every target: a postgresql:// URL with no query parameters: pg applies
- * them over the TLS config and the host (`?sslmode=`, `?host=`). us and eu:
+ * them over the TLS config and the host (`?sslmode=`, `?host=`). migrate.ts
+ * and baseline.ts also take `self-host` (`bun db:deploy`, a self-hosted
+ * deployment's own database): any host, TLS as its URL says. us and eu:
  * port 5432, the Supabase session pooler (IPv4; never the 6543 transaction
  * pooler), and the connection must report TLS in pg_stat_ssl before
  * anything runs. Exported as `@agentset/db/script-guard` for scripts in
@@ -23,16 +25,24 @@ import { errorSummary, ScriptError } from "./utils";
 export { ScriptError };
 
 export const TARGETS = ["us", "eu", "local"] as const;
-export type Target = (typeof TARGETS)[number];
+/** migrate.ts / baseline.ts only: a self-hosted deployment's own database. */
+export const SELF_HOST = "self-host";
+export type Target = (typeof TARGETS)[number] | typeof SELF_HOST;
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** The environment variable a script reads its connection string from. */
 export type UrlVariable = "DIRECT_URL" | "DATABASE_URL" | "DATABASE_URL_RO";
 
-export const parseTarget = (value: string | undefined): Target => {
-  const target = TARGETS.find((t) => t === value);
-  if (!target) throw new ScriptError(`usage: <${TARGETS.join("|")}>`);
+export const parseTarget = (
+  value: string | undefined,
+  { selfHost = false } = {},
+): Target => {
+  const targets: readonly Target[] = selfHost
+    ? [...TARGETS, SELF_HOST]
+    : TARGETS;
+  const target = targets.find((t) => t === value);
+  if (!target) throw new ScriptError(`usage: <${targets.join("|")}>`);
   return target;
 };
 
@@ -50,14 +60,16 @@ export const clientConfig = (
   if (url.protocol !== "postgresql:" && url.protocol !== "postgres:") {
     throw new ScriptError(`${name} must be a postgresql:// URL`);
   }
-  if (url.search) {
-    throw new ScriptError(
-      `${name} must not have query parameters: TLS is set here`,
-    );
-  }
+  // the migration lock and the timeouts are session state
   if (url.port === "6543") {
     throw new ScriptError(
       `${name} uses the transaction pooler (6543): use the session pooler (5432)`,
+    );
+  }
+  if (target === SELF_HOST) return { connectionString: raw };
+  if (url.search) {
+    throw new ScriptError(
+      `${name} must not have query parameters: TLS is set here`,
     );
   }
 
@@ -93,7 +105,7 @@ export const assertTls = async (
   target: Target,
   client: Pick<pg.Client, "query">,
 ) => {
-  if (target === "local") return;
+  if (target === "local" || target === SELF_HOST) return;
   const { rows } = await client.query<{ ssl: boolean | null }>(
     "SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()",
   );
@@ -109,9 +121,10 @@ export const assertTls = async (
 export const scriptConnection = (
   script: string,
   name: UrlVariable = "DIRECT_URL",
+  { selfHost = false } = {},
 ) => {
   try {
-    const target = parseTarget(process.argv[2]);
+    const target = parseTarget(process.argv[2], { selfHost });
     return {
       target,
       config: clientConfig(target, process.env[name], name),

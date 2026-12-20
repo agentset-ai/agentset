@@ -10,6 +10,7 @@
     "ci:static": "bun run fmt:check && bun run routes:check && bun run lockfile:floors && bun run lint && bun run lint:ws && bun run lint:ast && bun run typecheck",
     "clean": "git clean -xdf node_modules",
     "clean:workspaces": "turbo run clean",
+    "db:baseline": "turbo -F @agentset/db db:baseline",
     "db:check": "cd packages/db && bun run db:check",
     "db:deploy": "turbo -F @agentset/db db:deploy",
     "db:generate": "turbo -F @agentset/db db:generate",

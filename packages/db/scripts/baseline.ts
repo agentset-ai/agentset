@@ -1,18 +1,19 @@
 /**
  * ONE-OFF per database built by Prisma (US prod, EU prod, each long-lived
- * dev database): records drizzle/<first folder> (the baseline) as applied
- * WITHOUT running it, so migrate.ts only applies later folders.
+ * dev or self-hosted database): records drizzle/<first folder> (the
+ * baseline) as applied WITHOUT running it, so migrate.ts only applies later
+ * folders.
  *
- * Run only after scripts/fingerprint.sql showed `FP|schema …|MATCH` and every
- * `GATE|…|PASS` for this database (L4-02, docs/ops/migrations.md). Checked
- * here as well:
+ * Production (us, eu): run only after scripts/fingerprint.sql showed
+ * `FP|schema …|MATCH` and every `GATE|…|PASS` for this database (L4-02,
+ * docs/ops/migrations.md). Checked here as well, every target:
  *   - every migration in scripts/prisma-history.ts finished, none rolled
  *     back, no others;
  *   - drizzle.__drizzle_migrations absent or empty.
  * Works after later Drizzle migrations exist too: only the baseline folder is
  * copied to a temp dir, so migrate({ init: true }) sees one local migration.
  *
- *   DIRECT_URL=postgresql://... bun scripts/baseline.ts <us|eu|local>
+ *   DIRECT_URL=postgresql://... bun scripts/baseline.ts <us|eu|local|self-host>
  *
  * Connection rules per target as in migrate.ts (scripts/guard.ts): us and eu
  * get TLS verified against the Supabase CA, checked on the live connection.
@@ -36,7 +37,9 @@ import {
   ScriptError,
 } from "./utils";
 
-const { target, config } = scriptConnection("baseline");
+const { target, config } = scriptConnection("baseline", "DIRECT_URL", {
+  selfHost: true,
+});
 
 const [baseline] = migrationFolders(DRIZZLE_MIGRATIONS_DIR);
 if (!baseline?.endsWith("_baseline")) {

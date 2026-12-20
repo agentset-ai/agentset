@@ -22,9 +22,11 @@ Next, you'll need to set up any PostgreSQL database (e.g. [Supabase](https://sup
 
   <Step title="Set up Supabase environment variables">
 
-    Then, click on the **Connect** button on the top left, navigate to the **ORMs** tab, and select **Prisma**.
+    Then, click on the **Connect** button on the top left and open the connection strings.
 
-    After that, copy the `DATABASE_URL` and `DIRECT_URL` into your `.env` file. And make sure to replace `[YOUR-PASSWORD]` with the password you wrote down in the previous step.
+    Copy the **Transaction pooler** string (port 6543) into `DATABASE_URL` and the **Session pooler** string (port 5432) into `DIRECT_URL` in your `.env` file. And make sure to replace `[YOUR-PASSWORD]` with the password you wrote down in the previous step.
+
+    Migrations need a session (they hold a lock and set timeouts), so `DIRECT_URL` must not use the transaction pooler.
 
     <Frame>
     ![Supabase connection](/images/self-hosting/supabase-connection.png)
@@ -34,17 +36,23 @@ Next, you'll need to set up any PostgreSQL database (e.g. [Supabase](https://sup
 
   <Step title="Apply migrations">
 
-    In the terminal, run the following command to generate the Prisma client:
+    In the terminal, run the following command from the repo root to apply the database migrations:
 
     ```bash Terminal
-    pnpm run db:generate
+    bun db:deploy
     ```
 
-    Then, run the following command to apply the database migrations:
+    It applies the pending migrations in `packages/db/drizzle` to `DIRECT_URL` in one transaction. Run it again after every update.
 
-    ```bash Terminal
-    pnpm run db:deploy
-    ```
+    <Note>
+      A database set up with an earlier version (Prisma migrations) needs a one-time baseline before its first `bun db:deploy`:
+
+      ```bash Terminal
+      bun db:baseline
+      ```
+
+      It records the first Drizzle migration as applied, since Prisma already built that schema. It requires all 46 Prisma migrations to have been applied: if not, run `db:deploy` from a release that still has `packages/db/prisma` first.
+    </Note>
 
   </Step>
 

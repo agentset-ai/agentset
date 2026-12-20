@@ -247,6 +247,39 @@ describe("status → migrate → status", () => {
   });
 });
 
+describe("self-host (bun db:deploy)", () => {
+  it("applies from zero with the URL's own settings, then nothing", async () => {
+    const db = await scratchDatabase();
+    // query parameters are the self-hoster's (us/eu/local refuse them)
+    const url = `${ownerUrl(db)}?sslmode=disable&application_name=self-host`;
+    const applied = run("migrate", ["self-host"], url);
+    expect(applied.code, applied.output).toBe(0);
+    expect(applied.output).toBe(
+      `migrate: ${folders.length} applied, ${folders.length} recorded (${folders.join(", ")})`,
+    );
+    const again = run("migrate", ["self-host"], url);
+    expect(again.code, again.output).toBe(0);
+    expect(again.output).toMatch(/^migrate: 0 applied, /);
+    expect(await recordedNames(db)).toEqual(folders);
+  });
+
+  it("a Prisma-built database is refused until baseline.ts self-host", async () => {
+    const db = await scratchDatabase();
+    await admin("CREATE TABLE public._prisma_migrations (id text)", db);
+    const result = run("migrate", ["self-host"], ownerUrl(db));
+    expect(result.code).toBe(1);
+    expect(result.output).toContain(
+      "built by Prisma but not baselined: run scripts/baseline.ts self-host first",
+    );
+  });
+
+  it("status.ts has no self-host target", () => {
+    const result = run("status", ["self-host"], roleUrl("postgres"));
+    expect(result.code).toBe(1);
+    expect(result.output).toContain("usage: <us|eu|local>");
+  });
+});
+
 describe("migration timeouts", () => {
   it.each([
     ["no SET at all", 'ALTER TABLE "namespace" ADD COLUMN "untimed" text;'],
@@ -393,7 +426,14 @@ describe("connection rules (TLS-negative)", () => {
       EU_SUPABASE,
       "us: DATABASE_URL_RO points to an EU region host",
     ],
-    ["no target", "migrate", [], ownerUrl("postgres"), "usage: <us|eu|local>"],
+    [
+      "no target",
+      "migrate",
+      [],
+      ownerUrl("postgres"),
+      "usage: <us|eu|local|self-host>",
+    ],
+    ["no target", "status", [], roleUrl("postgres"), "usage: <us|eu|local>"],
   ])("%s: refused before connecting", (_label, script, args, url, message) => {
     const result = run(script, args, url);
     expect(result.code).toBe(1);

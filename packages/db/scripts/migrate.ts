@@ -1,16 +1,18 @@
 /**
  * Applies the pending migrations in drizzle/ to DIRECT_URL: the
  * migrate-apply job of .github/workflows/deploy.yml (environment
- * db-<region>-prod, required reviewer), the test harness and db:check.
+ * db-<region>-prod, required reviewer), the test harness, db:check and
+ * `bun db:deploy` (self-hosted deployments).
  * All pending folders run in one transaction, matched by folder name (a
  * late-merged, older-timestamped folder still applies).
  *
- *   DIRECT_URL=postgresql://... bun scripts/migrate.ts <us|eu|local>
+ *   DIRECT_URL=postgresql://... bun scripts/migrate.ts <us|eu|local|self-host>
  *
  * The target decides the connection rules (scripts/guard.ts): us and eu
  * need the region's session pooler URL (port 5432) and get TLS verified
  * against the Supabase CA, checked on the live connection; local (harness,
- * db:check) is loopback only.
+ * db:check) is loopback only; self-host is your own database, TLS as its
+ * URL says.
  *
  * Before anything runs, the same checks as status.ts (scripts/history.ts):
  * no history problems, the baseline never runs on us/eu (production records
@@ -35,10 +37,11 @@ import {
 import { errorSummary, ScriptError } from "./utils";
 
 // session advisory lock key: the ASCII bytes of "agentset" as a bigint
-// (Prisma's migrate lock is 72707369)
 const LOCK_KEY = "7018690069354734964";
 
-const { target, config } = scriptConnection("migrate");
+const { target, config } = scriptConnection("migrate", "DIRECT_URL", {
+  selfHost: true,
+});
 const client = new pg.Client(config);
 
 try {

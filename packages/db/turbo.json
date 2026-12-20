@@ -10,8 +10,10 @@
       "persistent": true
     },
     "db:deploy": {
-      "cache": false,
-      "persistent": true
+      "cache": false
+    },
+    "db:baseline": {
+      "cache": false
     },
     "db:check": {
       "cache": false,

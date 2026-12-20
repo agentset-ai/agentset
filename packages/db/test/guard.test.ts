@@ -17,8 +17,16 @@ describe("parseTarget", () => {
     expect(parseTarget(value)).toBe(value);
   });
 
-  it.each([undefined, "", "EU", "prod"])("refuses %s", (value) => {
+  it.each([undefined, "", "EU", "prod", "self-host"])("refuses %s", (value) => {
     expect(() => parseTarget(value)).toThrow("usage: <us|eu|local>");
+  });
+
+  it("self-host only where the script takes it (migrate.ts, baseline.ts)", () => {
+    expect(parseTarget("self-host", { selfHost: true })).toBe("self-host");
+    expect(parseTarget("eu", { selfHost: true })).toBe("eu");
+    expect(() => parseTarget("prod", { selfHost: true })).toThrow(
+      "usage: <us|eu|local|self-host>",
+    );
   });
 });
 
@@ -131,6 +139,23 @@ describe("clientConfig", () => {
   ])("local: %s without TLS", (url) => {
     expect(clientConfig("local", url)).toEqual({ connectionString: url });
   });
+
+  it.each([
+    LOCAL,
+    US,
+    `${US}?sslmode=require`,
+    "postgresql://u:p@db.example.com:5433/agentset?sslmode=verify-full",
+  ])("self-host: %s as given (TLS as the URL says)", (url) => {
+    expect(clientConfig("self-host", url)).toEqual({ connectionString: url });
+  });
+
+  it.each([
+    [US.replace(":5432/", ":6543/"), "transaction pooler (6543)"],
+    ["mysql://u:p@db.example.com/x", "DIRECT_URL must be a postgresql:// URL"],
+    [undefined, "DIRECT_URL is required"],
+  ])("self-host: refuses %s", (url, message) => {
+    expect(() => clientConfig("self-host", url)).toThrow(message);
+  });
 });
 
 describe("assertTls", () => {
@@ -156,9 +181,12 @@ describe("assertTls", () => {
     },
   );
 
-  it("local: does not query", async () => {
-    const local = client([]);
-    await assertTls("local", local);
-    expect(local.query).not.toHaveBeenCalled();
-  });
+  it.each<Target>(["local", "self-host"])(
+    "%s: does not query",
+    async (target) => {
+      const local = client([]);
+      await assertTls(target, local);
+      expect(local.query).not.toHaveBeenCalled();
+    },
+  );
 });
