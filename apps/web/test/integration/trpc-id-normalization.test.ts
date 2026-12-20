@@ -1,15 +1,15 @@
 /**
- * L2-11: the tRPC routers take namespace, ingest job and document ids with
- * or without their public prefix (`ns_`, `job_`, `doc_`), because features
- * moved to oRPC hand out prefixed ids while the rest of the dashboard
- * still calls tRPC. Every id input is checked from the router itself, and
- * each router resolves the same rows from either form (real Postgres and
- * Redis, external services faked). Webhook namespace ids are stored raw.
+ * L2-11: the tRPC routers take namespace ids with or without their public
+ * prefix (`ns_`), because features moved to oRPC hand out prefixed ids
+ * while the rest of the dashboard still calls tRPC. Every id input is
+ * checked from the router itself, and each router resolves the same rows
+ * from either form (real Postgres and Redis, external services faked).
+ * Webhook namespace ids are stored raw. The routers of ingest jobs,
+ * documents, uploads, hosting and domains moved to oRPC in L2-13.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createSeeder, getTestPool } from "@agentset/test-utils";
-import { s3Fake } from "@agentset/test-utils/fakes";
 
 import type { ApiApp } from "../harness/api";
 import { loadApiApp, resetState } from "../harness/api";
@@ -27,20 +27,13 @@ type Caller = ReturnType<Modules["createCaller"]>;
 const ORG = "idnormorg";
 /** An admin, and no owner: createWebhook only emails an owner, with `after()`. */
 const ADMIN = "idnormadmin";
-const RAW = { ns: "idnormns", job: "idnormjob", doc: "idnormdoc" };
-/** S3_BUCKET of the harness env. */
-const BUCKET = "agentset-test";
+const RAW = { ns: "idnormns" };
 
 type Form = "raw" | "prefixed";
 
-const idsOf = (form: Form) =>
-  form === "raw"
-    ? { namespaceId: RAW.ns, jobId: RAW.job, documentId: RAW.doc }
-    : {
-        namespaceId: `ns_${RAW.ns}`,
-        jobId: `job_${RAW.job}`,
-        documentId: `doc_${RAW.doc}`,
-      };
+const idsOf = (form: Form) => ({
+  namespaceId: form === "raw" ? RAW.ns : `ns_${RAW.ns}`,
+});
 
 type Ids = ReturnType<typeof idsOf>;
 
@@ -66,35 +59,7 @@ const seedWorld = async (region: "us" | "eu") => {
           }
         : { provider: "MANAGED_TURBOPUFFER" },
   });
-  await seed.ingestJob({
-    id: RAW.job,
-    namespaceId: RAW.ns,
-    status: "COMPLETED",
-    config: { chunkSize: 512 },
-  });
-  await seed.document({
-    id: RAW.doc,
-    namespaceId: RAW.ns,
-    ingestJobId: RAW.job,
-    name: "idnorm.pdf",
-    source: { type: "MANAGED_FILE", key: `namespaces/${RAW.ns}/idnorm.pdf` },
-  });
-  s3Fake.put(
-    BUCKET,
-    `namespaces/${RAW.ns}/documents/${RAW.doc}/chunks.json`,
-    "[]",
-    "application/json",
-  );
-  await seed.hosting({ namespaceId: RAW.ns, title: "Idnorm hosting" });
 };
-
-const rowStatus = async (table: string, id: string) =>
-  (
-    await getTestPool().query<{ status: string }>(
-      `SELECT status FROM "${table}" WHERE id = $1`,
-      [id],
-    )
-  ).rows[0]?.status;
 
 const webhookNamespaceIds = async () =>
   (
@@ -111,116 +76,6 @@ interface Case {
 }
 
 const CASES: Case[] = [
-  {
-    name: "document.all",
-    call: (c, { namespaceId, jobId }) =>
-      c.document.all({ namespaceId, ingestJobId: jobId }),
-    check: (result) =>
-      expect(
-        (result as { records: { id: string }[] }).records.map((d) => d.id),
-      ).toEqual([RAW.doc]),
-  },
-  {
-    name: "document.getFileDownloadUrl",
-    call: (c, { namespaceId, documentId }) =>
-      c.document.getFileDownloadUrl({ namespaceId, documentId }),
-    check: (result) =>
-      expect((result as { url: string }).url).toContain("idnorm.pdf"),
-  },
-  {
-    name: "document.getChunksDownloadUrl",
-    call: (c, { namespaceId, documentId }) =>
-      c.document.getChunksDownloadUrl({ namespaceId, documentId }),
-    check: (result) =>
-      expect((result as { url: string }).url).toContain(
-        `documents/${RAW.doc}/chunks.json`,
-      ),
-  },
-  {
-    name: "document.delete",
-    call: (c, { namespaceId, documentId }) =>
-      c.document.delete({ namespaceId, documentId }),
-    check: async () =>
-      expect(await rowStatus("document", RAW.doc)).toBe("QUEUED_FOR_DELETE"),
-  },
-  {
-    name: "ingestJob.all",
-    call: (c, { namespaceId }) => c.ingestJob.all({ namespaceId }),
-    check: (result) =>
-      expect(
-        (result as { records: { id: string }[] }).records.map((j) => j.id),
-      ).toEqual([RAW.job]),
-  },
-  {
-    name: "ingestJob.getConfig",
-    call: (c, { namespaceId, jobId }) =>
-      c.ingestJob.getConfig({ namespaceId, jobId }),
-    check: (result) => expect(result).toMatchObject({ chunkSize: 512 }),
-  },
-  {
-    name: "ingestJob.ingest",
-    call: (c, { namespaceId }) =>
-      c.ingestJob.ingest({
-        namespaceId,
-        payload: { type: "TEXT", text: "Idnorm ingest" },
-      }),
-    check: (result) =>
-      expect(result).toMatchObject({ namespaceId: RAW.ns, status: "QUEUED" }),
-  },
-  {
-    name: "ingestJob.delete",
-    call: (c, { namespaceId, jobId }) =>
-      c.ingestJob.delete({ namespaceId, jobId }),
-    check: async () =>
-      expect(await rowStatus("ingest_job", RAW.job)).toBe("QUEUED_FOR_DELETE"),
-  },
-  {
-    name: "ingestJob.reIngest",
-    call: (c, { namespaceId, jobId }) =>
-      c.ingestJob.reIngest({ namespaceId, jobId }),
-    check: async () =>
-      expect(await rowStatus("ingest_job", RAW.job)).toBe("QUEUED_FOR_RESYNC"),
-  },
-  {
-    name: "hosting.get",
-    call: (c, { namespaceId }) => c.hosting.get({ namespaceId }),
-    check: (result) =>
-      expect(result).toMatchObject({
-        namespaceId: RAW.ns,
-        title: "Idnorm hosting",
-      }),
-  },
-  {
-    name: "hosting.update",
-    call: (c, { namespaceId }) =>
-      c.hosting.update({ namespaceId, title: "Renamed" }),
-    check: (result) => expect(result).toMatchObject({ title: "Renamed" }),
-  },
-  {
-    name: "domain.checkStatus",
-    // past the hosting lookup: the seeded hosting has no domain
-    call: (c, { namespaceId }) =>
-      c.domain.checkStatus({ namespaceId }).catch((error: unknown) => error),
-    check: (result) =>
-      expect(result).toMatchObject({
-        code: "NOT_FOUND",
-        message: "Domain not found",
-      }),
-  },
-  {
-    name: "upload.getPresignedUrls",
-    call: (c, { namespaceId }) =>
-      c.upload.getPresignedUrls({
-        namespaceId,
-        files: [
-          { fileName: "idnorm.md", contentType: "text/markdown", fileSize: 16 },
-        ],
-      }),
-    check: (result) =>
-      expect((result as { key: string }[])[0]?.key).toContain(
-        `namespaces/${RAW.ns}/`,
-      ),
-  },
   {
     name: "webhook.create",
     call: (c, { namespaceId }) =>
@@ -239,12 +94,7 @@ const CASES: Case[] = [
 ];
 
 /** Input keys that hold a prefixed-id kind, and the prefix each takes. */
-const ID_KEYS = {
-  namespaceId: "ns_",
-  jobId: "job_",
-  ingestJobId: "job_",
-  documentId: "doc_",
-} as const;
+const ID_KEYS = { namespaceId: "ns_" } as const;
 
 interface ShapeSchema {
   shape?: Record<string, { parse: (value: unknown) => unknown }>;
@@ -273,7 +123,7 @@ for (const region of ["us", "eu"] as const) {
       await seedWorld(region);
     });
 
-    it("normalizes every namespace, job and document id input", () => {
+    it("normalizes every namespace id input", () => {
       const procedures = app.modules.appRouter._def
         .procedures as unknown as Record<
         string,
@@ -308,16 +158,9 @@ for (const region of ["us", "eu"] as const) {
       expect(failures).toEqual([]);
       // every router with these ids (the list grows with a new procedure)
       expect(new Set(checked.map((p) => p.split(".")[0]))).toEqual(
-        new Set([
-          "document",
-          "domain",
-          "hosting",
-          "ingestJob",
-          "upload",
-          "webhook",
-        ]),
+        new Set(["webhook"]),
       );
-      expect(checked.length).toBeGreaterThanOrEqual(25);
+      expect(checked.length).toBeGreaterThanOrEqual(2);
     });
 
     for (const form of ["raw", "prefixed"] as const) {
@@ -338,14 +181,6 @@ for (const region of ["us", "eu"] as const) {
 
       expect(updated).toMatchObject({ namespaceIds: [RAW.ns] });
       expect(await webhookNamespaceIds()).toEqual([RAW.ns]);
-    });
-
-    it("still answers NOT_FOUND for another namespace in either form", async () => {
-      for (const namespaceId of ["ns_missing", "missing"]) {
-        await expect(
-          caller().ingestJob.all({ namespaceId }),
-        ).rejects.toMatchObject({ code: "NOT_FOUND" });
-      }
     });
   });
 }
