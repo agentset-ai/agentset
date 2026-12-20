@@ -24,8 +24,9 @@
 #
 # Prints the output summary (scripts/vercel-output-check.sh), the preview URL
 # and the smoke test of it (scripts/smoke.sh without the login check: no pages
-# on Start yet; VERCEL_AUTOMATION_BYPASS_SECRET for a protected preview): all
-# of it goes in the PR body.
+# on Start yet; with --api-not-found while the namespace list is not cut over
+# to oRPC in apps/web/test/contract/cutover.json; VERCEL_AUTOMATION_BYPASS_SECRET
+# for a protected preview): all of it goes in the PR body.
 set -euo pipefail
 
 VERCEL_CLI="vercel@69.5.1"
@@ -61,6 +62,19 @@ web="$root/apps/web"
 # repository root, where `vercel build` would leave .vercel/output
 env_file="$root/.vercel/.env.preview.local"
 trap 'rm -f "$env_file"' EXIT
+
+# GET /api/v1/namespace without a key: the 401 of the API key check once the
+# REST handler serves the namespace list (its cutover.json row, as
+# e2e/start/scaffold.spec.ts reads it), else the JSON 404 of unmatched paths
+cutover="$web/test/contract/cutover.json"
+case "$(jq -r '.listNamespaces // empty' "$cutover")" in
+  orpc) api_not_found="" ;;
+  legacy) api_not_found="--api-not-found" ;;
+  *)
+    echo "no listNamespaces row in $cutover" >&2
+    exit 1
+    ;;
+esac
 
 vercel() {
   (
@@ -109,4 +123,5 @@ cp -R "$web/.vercel/output" "$root/.vercel/output"
 url="$(vercel deploy --prebuilt --yes)"
 echo "Preview: $url"
 
-"$root/scripts/smoke.sh" "$url" --region "$region" --no-login --function-region "$production_region"
+"$root/scripts/smoke.sh" "$url" --region "$region" --no-login --function-region "$production_region" \
+  ${api_not_found:+"$api_not_found"}

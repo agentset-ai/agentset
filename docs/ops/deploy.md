@@ -99,7 +99,10 @@ Checks `/api/health` (healthy, function in the right region via
 that file exists), `/v1/namespace` and `/api/v1/namespace` without a key → 401
 error envelope with `Content-Type: application/json`, and the app login page.
 `--no-login` skips the login page (the Start build has no pages yet);
-`--function-region <id>` also requires the health check to run in that region.
+`--function-region <id>` also requires the health check to run in that region;
+`--api-not-found` makes the namespace checks expect the JSON 404 `not_found`
+envelope of unmatched API paths (M-1) instead of the 401 (a Start build whose
+REST handler does not serve the namespace list yet).
 
 ## TanStack Start preview
 
@@ -128,9 +131,11 @@ only the region differs, rerun with `FUNCTION_REGIONS=<region>` and set that
 variable on the project (Preview and Production) or change
 `DEFAULT_FUNCTION_REGIONS` in `apps/web/start-build.ts` before the switch.
 After the upload it runs `scripts/smoke.sh <preview-url> --no-login
---function-region <region>` (set `VERCEL_AUTOMATION_BYPASS_SECRET` for a
-protected preview). The output summary, the preview URL and the smoke result go
-in the PR body. The output check also runs on its own:
+--function-region <region>`, plus `--api-not-found` while the `listNamespaces`
+row of `apps/web/test/contract/cutover.json` is not `orpc` (set
+`VERCEL_AUTOMATION_BYPASS_SECRET` for a protected preview). The output summary,
+the preview URL and the smoke result go in the PR body. The output check also
+runs on its own:
 
 ```bash
 scripts/vercel-output-check.sh apps/web/.vercel/output us [iad1]
