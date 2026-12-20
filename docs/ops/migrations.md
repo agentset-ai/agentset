@@ -9,9 +9,9 @@ production through [`deploy.yml`](../../.github/workflows/deploy.yml) (see
 - **Expand/contract only.** Prisma (and Drizzle `select()` / RQB) select every
   column in the schema file, so a schema-file change is itself code that
   depends on its migration.
-- **Migration-first hold** for any PR touching `packages/db/prisma/**` or
-  `packages/db/drizzle/**` (the `migration-lint` check fails without the
-  `migration` label): auto-assign off on **both** Vercel projects → merge →
+- **Migration-first hold** for any PR touching `packages/db/prisma/**` (the
+  `migration-lint` check fails without the `migration` label; `packages/db/drizzle/**`
+  joins once `deploy.yml` applies Drizzle migrations, L4-02): auto-assign off on **both** Vercel projects → merge →
   `scripts/ops/pg-dump.sh` per region → approve migrate US, EU in `deploy.yml`
   → migrated (the Trigger.dev deploy follows in the same run) →
   `vercel promote` both → auto-assign on. Steps below.
