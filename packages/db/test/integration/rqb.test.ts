@@ -193,16 +193,14 @@ describe("cursor pagination (port of services/pagination.ts)", () => {
       orderBy: { createdAt: scan, id: scan },
       limit: input.perPage + 1,
     });
-    // today's paginateResults: reverse BEFORE slicing off the probe row
-    let items =
-      input.cursorDirection === "backward" ? [...rows].reverse() : rows;
-    const hasMore = items.length > input.perPage;
-    if (hasMore) items = items.slice(0, input.perPage);
+    // paginateResults: slice off the probe row, then reverse (B-7)
+    const hasMore = rows.length > input.perPage;
+    const page = rows.slice(0, input.perPage);
+    const items = input.cursorDirection === "backward" ? page.reverse() : page;
     const first = items[0];
     const last = items.at(-1);
     return {
       records: items,
-      rows,
       hasMore,
       nextCursor: hasMore && last ? encodeCursor(last) : null,
       prevCursor: first ? encodeCursor(first) : null,
@@ -255,7 +253,7 @@ describe("cursor pagination (port of services/pagination.ts)", () => {
   );
 
   it.each(["desc", "asc"] as const)(
-    "backward page: today's off-by-one reproduced, slice-then-reverse fixes it (%s)",
+    "backward page: the rows right before the cursor (B-7) (%s)",
     async (order) => {
       const expected = expectedOrder(order);
       const { prevCursors } = await walk(order);
@@ -266,13 +264,9 @@ describe("cursor pagination (port of services/pagination.ts)", () => {
         { cursor, cursorDirection: "backward", perPage: 4 },
         order,
       );
-      // pre-existing bug (B-7, L2-08), identical with Prisma
       expect(back.records.map((r) => r.id)).toEqual(
-        expected.slice(index - 5, index - 1),
+        expected.slice(index - 4, index),
       );
-
-      const fixed = back.rows.slice(0, 4).reverse();
-      expect(fixed.map((r) => r.id)).toEqual(expected.slice(index - 4, index));
     },
   );
 

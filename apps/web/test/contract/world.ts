@@ -163,6 +163,9 @@ export const DOCS = [
   "docfailed",
 ] as const;
 
+/** docdone's stored `documentProperties`, the only world document with any. */
+export const DOCDONE_PROPERTIES = { fileSize: 2048, mimeType: "text/plain" };
+
 export const jobCreatedAt = (id: string) =>
   seedDate(120 + JOBS.indexOf(id as (typeof JOBS)[number]));
 export const docCreatedAt = (id: string) =>
@@ -326,7 +329,7 @@ export const seedWorld = async (region: Region) => {
     status: "COMPLETED",
     name: "handbook.txt",
     source: { type: "TEXT", text: "Agentset handbook" },
-    documentProperties: { fileSize: 2048, mimeType: "text/plain" },
+    documentProperties: DOCDONE_PROPERTIES,
     totalChunks: 3,
     totalTokens: 120,
     totalCharacters: 480,

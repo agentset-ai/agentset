@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./cursor": "./src/cursor.ts",
     "./errors": "./src/errors.ts",
     "./file-types": "./src/file-types.ts",
     "./openapi": "./src/openapi/index.ts",

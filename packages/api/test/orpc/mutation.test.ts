@@ -66,7 +66,7 @@ describe("REST boundary mutations", () => {
     expect(await failingWith(b.rest.restHandlerOptions())).toEqual([]);
   });
 
-  it("needs the query normalizer: last value wins, bracket keys ignored", async () => {
+  it("needs the query normalizer: last value wins, statuses add up, bracket keys ignored", async () => {
     const failing = await failingWith(
       without(({ interceptors = [] }) => ({
         interceptors: interceptors.filter(
@@ -75,7 +75,7 @@ describe("REST boundary mutations", () => {
       })),
     );
     expect(failing).toEqual(
-      expect.arrayContaining(ids(byId("A6", "A7", "A7b", "A13"))),
+      expect.arrayContaining(ids(byId("A6b", "A7", "A7b", "A13"))),
     );
   });
 

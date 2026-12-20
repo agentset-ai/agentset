@@ -33,8 +33,7 @@ const notFound = () =>
 
 /**
  * P14: newest first by default; `ingestJobId` takes either id form.
- * `x-tenant-id` filters, none = all. `properties` stays null until L2-08
- * (B-3).
+ * `x-tenant-id` filters, none = all.
  */
 const list = pub.documents.list.handler(async ({ input, context }) => {
   const documents = await listDocuments({

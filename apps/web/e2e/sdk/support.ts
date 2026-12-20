@@ -68,6 +68,9 @@ export const SEARCH_ROWS = [
 
 const apiId = (prefix: string, id: string) => `${prefix}_${id}`;
 
+/** The stored properties of the managed file document (`documents.file`). */
+export const FILE_PROPERTIES = { fileSize: 12, mimeType: "application/pdf" };
+
 /** Provider keys of the `byo` namespace (test placeholders). */
 const BYO_KEYS = {
   embedding: "sk-e2e-byo-embedding-1234",
@@ -139,19 +142,27 @@ export const sdkWorld = async (pool: pg.Pool) => {
     job("FAILED"),
   ]);
   const fileKey = `namespaces/${main}/files/${uid()}-guide.pdf`;
-  const doc = async (source?: Record<string, unknown>) => {
+  const doc = async (
+    extra: Pick<
+      Parameters<typeof createDocument>[1],
+      "source" | "documentProperties"
+    > = {},
+  ) => {
     const id = `d${uid()}`;
     await createDocument(pool, {
       id,
       ingestJobId: jobDone,
       namespaceId: main,
-      source,
+      ...extra,
     });
     return id;
   };
   const [docDone, docFile, docRemove] = await Promise.all([
     doc(),
-    doc({ type: "MANAGED_FILE", key: fileKey, fileName: "guide.pdf" }),
+    doc({
+      source: { type: "MANAGED_FILE", key: fileKey, fileName: "guide.pdf" },
+      documentProperties: FILE_PROPERTIES,
+    }),
     doc(),
   ]);
 
@@ -188,6 +199,7 @@ export const sdkWorld = async (pool: pg.Pool) => {
       file: apiId("doc", docFile),
       delete: apiId("doc", docRemove),
     },
+    fileProperties: FILE_PROPERTIES,
     searchQuery: "getting started",
     keywordQuery: "hosting",
   };
