@@ -1,4 +1,11 @@
-import { db } from "@agentset/db/client";
+import { eq } from "drizzle-orm";
+
+import { drizzleDb } from "@agentset/db/client";
+import {
+  updateOrThrow,
+  webhook as webhookTable,
+  whereOf,
+} from "@agentset/db/drizzle";
 import { webhookCache } from "@agentset/webhooks/server";
 
 import { createWebhookSecret } from "../../webhook/secret";
@@ -12,14 +19,21 @@ export const regenerateWebhookSecret = async ({
   id: string;
   organizationId: string;
 }) => {
-  const webhook = await db.webhook.findUnique({
-    where: { id, organizationId },
-    select: { id: true },
+  const webhook = await drizzleDb.query.webhook.findFirst({
+    where: whereOf({ id, organizationId }),
+    columns: { id: true },
   });
   if (!webhook) throw webhookNotFound();
 
   const secret = createWebhookSecret();
-  await db.webhook.update({ where: { id: webhook.id }, data: { secret } });
+  await updateOrThrow(
+    drizzleDb
+      .update(webhookTable)
+      .set({ secret })
+      .where(eq(webhookTable.id, webhook.id))
+      .returning({ id: webhookTable.id }),
+    "Webhook not found",
+  );
 
   await webhookCache.invalidateOrg(organizationId);
 

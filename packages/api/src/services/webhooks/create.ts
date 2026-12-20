@@ -1,16 +1,25 @@
 import type { z } from "zod/v4";
 import { waitUntil } from "@vercel/functions";
+import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 import type { createWebhookSchema } from "@agentset/webhooks";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import {
+  firstOrThrow,
+  namespaceWebhook as namespaceWebhookTable,
+  organization as organizationTable,
+  updateOrThrow,
+  webhook as webhookTable,
+  whereOf,
+} from "@agentset/db/drizzle";
 import { sendEmail, WebhookAddedEmail } from "@agentset/emails";
 import { logError } from "@agentset/utils";
 import { WEBHOOK_ID_PREFIX } from "@agentset/webhooks";
 import { webhookCache } from "@agentset/webhooks/server";
 
 import { createWebhookSecret } from "../../webhook/secret";
-import { webhookSelect } from "./list";
+import { webhookColumns, webhookNamespaces } from "./list";
 
 /**
  * Creates the webhook (`namespaceIds` raw, validated by the caller), turns
@@ -26,51 +35,53 @@ export async function createWebhook({
 }: z.infer<typeof createWebhookSchema> & {
   organizationId: string;
 }) {
-  const webhook = await db.webhook.create({
-    data: {
-      id: `${WEBHOOK_ID_PREFIX}${nanoid(24)}`,
+  // the webhook and its namespace filter together (Prisma's nested create)
+  const webhook = await drizzleDb.transaction(async (tx) => {
+    const id = `${WEBHOOK_ID_PREFIX}${nanoid(24)}`;
+    await tx.insert(webhookTable).values({
+      id,
       name,
       url,
       triggers,
       organizationId,
       secret: secret || createWebhookSecret(),
-      namespaces: {
-        ...(namespaceIds &&
-          namespaceIds.length > 0 && {
-            create: namespaceIds.map((namespaceId) => ({
-              namespaceId,
-            })),
-          }),
-      },
-    },
-    select: webhookSelect,
+    });
+    if (namespaceIds && namespaceIds.length > 0) {
+      await tx
+        .insert(namespaceWebhookTable)
+        .values(
+          namespaceIds.map((namespaceId) => ({ namespaceId, webhookId: id })),
+        );
+    }
+    return firstOrThrow(
+      await tx.query.webhook.findFirst({
+        where: whereOf({ id }),
+        columns: webhookColumns,
+        with: webhookNamespaces,
+      }),
+    );
   });
 
   // Update organization webhookEnabled flag and get org details
-  const organization = await db.organization.update({
-    where: {
-      id: organizationId,
-    },
-    data: {
-      webhookEnabled: true,
-    },
-    select: {
-      name: true,
-      slug: true,
-      members: {
-        where: { role: "owner" },
-        select: {
-          user: {
-            select: { email: true },
-          },
-        },
-        take: 1,
-      },
-    },
+  const organization = await updateOrThrow(
+    drizzleDb
+      .update(organizationTable)
+      .set({ webhookEnabled: true })
+      .where(eq(organizationTable.id, organizationId))
+      .returning({
+        name: organizationTable.name,
+        slug: organizationTable.slug,
+      }),
+    "Organization not found",
+  );
+  const owner = await drizzleDb.query.member.findFirst({
+    where: whereOf({ organizationId, role: "owner" }),
+    columns: {},
+    with: { user: { columns: { email: true } } },
   });
 
   // Send webhook added email to organization owner
-  const ownerEmail = organization.members[0]?.user.email;
+  const ownerEmail = owner?.user.email;
   if (ownerEmail) {
     waitUntil(
       sendEmail({
