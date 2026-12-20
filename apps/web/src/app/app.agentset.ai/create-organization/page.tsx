@@ -1,9 +1,7 @@
-import type { Metadata } from "next";
 import { CreateOrgForm } from "@/features/organizations/components/create-org-form";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: "Create Organization",
-};
+export const metadata = pageMetadata("createOrganization");
 
 export default function CreateOrganizationPage() {
   return (

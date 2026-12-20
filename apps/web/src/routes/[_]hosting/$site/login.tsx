@@ -1,4 +1,5 @@
 import { HostingLoginPage } from "@/features/hosting-site/components/login-page";
+import { pageHead } from "@/lib/seo";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 /**
@@ -12,6 +13,6 @@ export const Route = createFileRoute("/_hosting/$site/login")({
       throw redirect({ to: "/_hosting/$site", params });
     }
   },
-  head: () => ({ meta: [{ title: "Login" }] }),
+  head: () => pageHead("hostingLogin"),
   component: HostingLoginPage,
 });

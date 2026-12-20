@@ -1,10 +1,8 @@
-import type { Metadata } from "next";
 import { GradientBackground } from "@/components/gradient-background";
 import { LoginForm } from "@/features/auth/components/login-form";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
-  title: "Login",
-};
+export const metadata = pageMetadata("login");
 
 export const dynamic = "force-static";
 

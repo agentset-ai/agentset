@@ -61,3 +61,45 @@ export const constructHead = ({
   ],
   links: icon ? [{ rel: "icon", href: icon }] : APP_ICONS,
 });
+
+interface PageMeta {
+  title: string;
+  /**
+   * The title is the document title as is, everything else comes from the
+   * root (Next `metadata: { title }`); otherwise the page gets the full set
+   * of `constructMetadata({ title })`, " | Agentset" appended.
+   */
+  plain?: boolean;
+}
+
+const PAGES = {
+  login: { title: "Login", plain: true },
+  createOrganization: { title: "Create Organization", plain: true },
+  hostingLogin: { title: "Login", plain: true },
+  profile: { title: "Profile | General", plain: true },
+  profileSecurity: { title: "Profile | Security", plain: true },
+  settings: { title: "Settings" },
+  apiKeys: { title: "API Keys" },
+  organizationDanger: { title: "Danger" },
+  namespaceDanger: { title: "Danger" },
+  team: { title: "Team" },
+  webhooks: { title: "Webhooks" },
+  billing: { title: "Billing" },
+} satisfies Record<string, PageMeta>;
+
+export type PageKey = keyof typeof PAGES;
+
+/**
+ * The pages with metadata of their own: Next `metadata` exports
+ * (`pageMetadata`, ./metadata.ts) and Start route `head()`s (`pageHead`).
+ */
+export const PAGE_META: Record<PageKey, PageMeta> = PAGES;
+
+/**
+ * A page's route `head()`. Below the root, whose defaults (description,
+ * images, icons) the page's tags replace by name.
+ */
+export const pageHead = (page: PageKey) => {
+  const { title, plain } = PAGE_META[page];
+  return { meta: plain ? [{ title }] : constructHead({ title }).meta };
+};
