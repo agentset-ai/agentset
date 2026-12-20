@@ -1,9 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { InvitationCard } from "@/features/invitations/components/invitation-card";
-import { InvitationStatus } from "@/features/invitations/components/invitation-status";
+import { InvitationPage as InvitationView } from "@/features/invitations/components/invitation-page";
 import { auth, getAppSession } from "@/lib/auth";
-import { AlertCircleIcon } from "lucide-react";
 
 export default async function InvitationPage({
   params,
@@ -32,23 +30,5 @@ export default async function InvitationPage({
     })
     .catch(() => null);
 
-  if (!invitation) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 dark:bg-background">
-        <InvitationStatus
-          icon={AlertCircleIcon}
-          iconContainerClassName="bg-red-100"
-          iconClassName="text-red-600"
-          title="Invitation Error"
-          description="The invitation you're trying to access is either invalid or you don't have the correct permissions. Please check your email for a valid invitation or contact the person who sent it."
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 dark:bg-background">
-      <InvitationCard invitation={invitation} />
-    </div>
-  );
+  return <InvitationView invitation={invitation} />;
 }
