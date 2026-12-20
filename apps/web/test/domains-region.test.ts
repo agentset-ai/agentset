@@ -17,14 +17,14 @@ const mockCommon = (region: Region, domainExists = false) => {
   mockWebEnv(() => ({ env: ENV }));
   vi.doMock("@agentset/api/env", () => ({ env: ENV }));
 
-  const db = {
+  const query = {
     domain: {
       findFirst: vi.fn(() =>
-        Promise.resolve(domainExists ? { slug: "taken" } : null),
+        Promise.resolve(domainExists ? { slug: "taken" } : undefined),
       ),
     },
   };
-  vi.doMock("@agentset/db/client", () => ({ db }));
+  vi.doMock("@agentset/db/client", () => ({ drizzleDb: { query } }));
 };
 
 const loadValidateDomain = async (region: Region) => {
