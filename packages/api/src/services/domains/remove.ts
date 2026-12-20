@@ -17,13 +17,24 @@ export const removeDomain = async ({
   const { domain } = hosting;
   if (!domain) throw domainNotFound();
 
-  const vercelResponse = await removeDomainFromVercel(domain.slug);
-  // ignore not_found error
-  if (vercelResponse.error && vercelResponse.error.code !== "not_found") {
-    throw new AgentsetApiError({
-      code: "unprocessable_entity",
-      message: vercelResponse.error.message,
-    });
+  // the project's entry stays while another row has the name in another
+  // case (stored before names were lowercased)
+  const shared = await db.domain.findFirst({
+    where: {
+      id: { not: domain.id },
+      slug: { equals: domain.slug, mode: "insensitive" },
+    },
+    select: { id: true },
+  });
+  if (!shared) {
+    const vercelResponse = await removeDomainFromVercel(domain.slug);
+    // ignore not_found error
+    if (vercelResponse.error && vercelResponse.error.code !== "not_found") {
+      throw new AgentsetApiError({
+        code: "unprocessable_entity",
+        message: vercelResponse.error.message,
+      });
+    }
   }
 
   await db.domain.delete({ where: { id: domain.id } });

@@ -245,6 +245,51 @@ for (const region of ["us", "eu"] as const) {
         );
       });
 
+      it("stores domain names trimmed and in lowercase", async () => {
+        await seedHosting();
+
+        expect(
+          okOutput(
+            await call("internal.domains.add", "admin", {
+              namespaceId: NAMESPACE,
+              domain: ` ${DOMAIN.toUpperCase()} `,
+            }),
+          ),
+        ).toEqual({ slug: DOMAIN, verified: false });
+        expect(await domainRows()).toEqual([
+          expect.objectContaining({ slug: DOMAIN }),
+        ]);
+        expect(vercelApiFake.requests).toEqual([
+          expect.objectContaining({ method: "POST", body: { name: DOMAIN } }),
+        ]);
+      });
+
+      it.each([
+        ["added in another case", DOMAIN, DOMAIN.toUpperCase()],
+        ["stored in another case", "Docs.Authz.Example.Test", DOMAIN],
+      ])("finds a domain in any case: %s", async (_label, stored, domain) => {
+        await seedHosting();
+        const other = await seed.hosting({
+          namespaceId: WORLD.otherNamespace,
+        });
+        await seed.domain({ hostingId: other.id, slug: stored });
+        const before = await domainRows();
+
+        expect(
+          await call("internal.domains.add", "admin", {
+            namespaceId: NAMESPACE,
+            domain,
+          }),
+        ).toEqual({
+          ok: false,
+          status: 400,
+          code: "bad_request",
+          message: "Domain is already in use.",
+        });
+        expect(await domainRows()).toEqual(before);
+        expect(vercelApiFake.requests).toEqual([]);
+      });
+
       it.each([
         ["without hosting", 404, "not_found", "Hosting not found"],
         ["with a domain set", 409, "conflict", "You already set a domain"],
@@ -483,6 +528,29 @@ for (const region of ["us", "eu"] as const) {
           code: "not_found",
           message: "Domain not found",
         });
+      });
+
+      it("keeps the Vercel project's domain while another row has the name in any case", async () => {
+        await seedHosting();
+        await seed.domain({ hostingId: HOSTING, slug: DOMAIN.toUpperCase() });
+        const other = await seed.hosting({
+          namespaceId: WORLD.otherNamespace,
+        });
+        await seed.domain({ hostingId: other.id, slug: DOMAIN });
+        vercelApiFake.domains.set(DOMAIN, { verified: true });
+
+        expect(
+          okOutput(
+            await call("internal.domains.remove", "admin", {
+              namespaceId: NAMESPACE,
+            }),
+          ),
+        ).toEqual({ success: true });
+        expect(await domainRows()).toEqual([
+          expect.objectContaining({ slug: DOMAIN }),
+        ]);
+        expect(vercelApiFake.domains.has(DOMAIN)).toBe(true);
+        expect(vercelApiFake.requests).toEqual([]);
       });
     });
   });
