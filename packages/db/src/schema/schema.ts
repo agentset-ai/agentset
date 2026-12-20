@@ -698,3 +698,6 @@ export type IngestJob = typeof ingestJob.$inferSelect;
 export type Document = typeof document.$inferSelect;
 export type Webhook = typeof webhook.$inferSelect;
 export type NamespaceWebhook = typeof namespaceWebhook.$inferSelect;
+
+// Update payloads (Prisma `<Model>UpdateInput` for plain column writes)
+export type OrganizationUpdate = Partial<typeof organization.$inferInsert>;

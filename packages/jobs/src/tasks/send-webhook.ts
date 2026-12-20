@@ -1,5 +1,6 @@
 import { logger, retry, schemaTask } from "@trigger.dev/sdk";
 
+import { whereOf } from "@agentset/db/drizzle";
 import {
   sendEmail,
   WebhookDisabledEmail,
@@ -19,7 +20,7 @@ import {
   resetWebhookFailureCount,
 } from "@agentset/webhooks/server";
 
-import { getDb } from "../db";
+import { getDrizzle } from "../db";
 import { sanitizeRunErrors } from "../errors";
 import { SEND_WEBHOOK_JOB_ID, sendWebhookBodySchema } from "../schema";
 import {
@@ -36,16 +37,16 @@ export const sendWebhookTask = schemaTask({
     concurrencyLimit: 100,
   },
   run: sanitizeRunErrors(async (body, { ctx }) => {
-    const db = getDb();
+    const db = getDrizzle();
     const taskId = ctx.run.id;
 
     const { webhookId, eventId, event, url, secret, payload } =
       await resolveWebhookDelivery(body, {
-        getWebhook: (id) =>
-          db.webhook.findUnique({
-            where: { id },
-            select: { url: true, secret: true },
-          }),
+        getWebhook: async (id) =>
+          (await db.query.webhook.findFirst({
+            where: whereOf({ id }),
+            columns: { url: true, secret: true },
+          })) ?? null,
         getEventPayload: getWebhookEventPayload,
       });
 

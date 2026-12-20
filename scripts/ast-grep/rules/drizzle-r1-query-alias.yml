@@ -1,0 +1,133 @@
+id: drizzle-r1-query-alias
+language: TypeScript
+severity: error
+message: "R1: call `<db>.query.<table>.findMany/findFirst({ ... })` directly, with the options inline, so drizzle-r1-where-of sees its `where`"
+note: |
+  drizzle-r1-where-of only sees a `where` written inside a
+  `<db>.query.<table>.findMany/findFirst(...)` call. An aliased query
+  object (`const q = db.query.document; q.findMany(...)`,
+  `const { document } = db.query`), a query object or method passed
+  around, or options built elsewhere (`findMany(options)`,
+  `findMany({ ...options })`) hide it. Spreads deeper down
+  (`columns: { ...base }`) are fine.
+  Receivers: `db`, `tx`, `trx`, `*Db`, `*Tx`, `*drizzle*` (`getDb()`,
+  `getDrizzle()`, `drizzleDb`, `ctx.db`).
+files:
+  - "packages/api/src/**"
+  - "packages/jobs/src/**"
+utils:
+  receiver:
+    regex: '(^|\.)(db|tx|trx|\w*Db|\w*Tx|\w*[dD]rizzle\w*)(\(\))?$'
+  rqb-call:
+    kind: call_expression
+    has:
+      field: function
+      regex: '\.query\.\w+\.find(Many|First)$'
+rule:
+  any:
+    # `<db>.query` not used as `<db>.query.<table>.find*(...)`
+    - kind: member_expression
+      all:
+        - has: { field: property, regex: "^query$" }
+        - has: { field: object, matches: receiver }
+      not:
+        inside:
+          kind: member_expression
+          field: object
+          inside:
+            kind: member_expression
+            field: object
+            has: { field: property, regex: "^find(Many|First)$" }
+            inside:
+              field: function
+              matches: rqb-call
+    # `const { query } = db`
+    - kind: variable_declarator
+      all:
+        - has: { field: value, matches: receiver }
+        - has:
+            field: name
+            kind: object_pattern
+            has:
+              any:
+                - kind: shorthand_property_identifier_pattern
+                  regex: "^query$"
+                - kind: pair_pattern
+                  has: { field: key, regex: "^query$" }
+    # options not written inline
+    - matches: rqb-call
+      has:
+        field: arguments
+        has:
+          nthChild: 1
+          not: { kind: object }
+    # options spread in (`findMany({ ...options })`)
+    - kind: spread_element
+      inside:
+        kind: object
+        inside:
+          kind: arguments
+          inside:
+            field: arguments
+            matches: rqb-call
+---
+# same rule for .tsx; keep in sync
+id: drizzle-r1-query-alias-tsx
+language: Tsx
+severity: error
+message: "R1: call `<db>.query.<table>.findMany/findFirst({ ... })` directly, with the options inline, so drizzle-r1-where-of sees its `where`"
+note: same as the TypeScript rule above
+files:
+  - "packages/api/src/**"
+  - "packages/jobs/src/**"
+utils:
+  receiver:
+    regex: '(^|\.)(db|tx|trx|\w*Db|\w*Tx|\w*[dD]rizzle\w*)(\(\))?$'
+  rqb-call:
+    kind: call_expression
+    has:
+      field: function
+      regex: '\.query\.\w+\.find(Many|First)$'
+rule:
+  any:
+    - kind: member_expression
+      all:
+        - has: { field: property, regex: "^query$" }
+        - has: { field: object, matches: receiver }
+      not:
+        inside:
+          kind: member_expression
+          field: object
+          inside:
+            kind: member_expression
+            field: object
+            has: { field: property, regex: "^find(Many|First)$" }
+            inside:
+              field: function
+              matches: rqb-call
+    - kind: variable_declarator
+      all:
+        - has: { field: value, matches: receiver }
+        - has:
+            field: name
+            kind: object_pattern
+            has:
+              any:
+                - kind: shorthand_property_identifier_pattern
+                  regex: "^query$"
+                - kind: pair_pattern
+                  has: { field: key, regex: "^query$" }
+    - matches: rqb-call
+      has:
+        field: arguments
+        has:
+          nthChild: 1
+          not: { kind: object }
+    - kind: spread_element
+      inside:
+        kind: object
+        inside:
+          kind: arguments
+          inside:
+            field: arguments
+            matches: rqb-call

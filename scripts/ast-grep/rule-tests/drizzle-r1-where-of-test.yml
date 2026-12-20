@@ -1,9 +1,11 @@
 id: drizzle-r1-where-of
 valid:
   - "db.query.document.findMany({ where: whereOf({ namespaceId, tenantId: opt(tenantId) }) })"
-  - "db.query.document.findFirst({ where: filter })"
   - "db.query.document.findMany({ where: EmptyFilter })"
+  - "db.query.document.findFirst({ where: whereOf(filter) })"
+  - "db.query.document.findMany({ where: whereOf(cursor ? { id: { gt: cursor } } : { namespaceId }) })"
   - "db.query.namespace.findMany({ where: whereOf({ id }), with: { documents: { where: whereOf({ status }) } } })"
+  - "db.query.document.findMany({ columns: { id: true } })"
   - "db.select().from(document).where(eq(document.id, id))"
   - "prisma.document.findMany({ where: { namespaceId, tenantId } })"
 invalid:
@@ -11,3 +13,8 @@ invalid:
   - "tx.query.session.findFirst({ where: { token } })"
   - "db.query.namespace.findMany({ where: whereOf({ id }), with: { documents: { where: { status } } } })"
   - "getDb().query.ingestJob.findFirst({ where: { OR: [{ id }, { externalId }] } })"
+  - "db.query.document.findMany({ where: tenantId ? { tenantId } : { namespaceId } })"
+  - "db.query.document.findMany({ where: filter ?? { namespaceId } })"
+  - "db.query.document.findFirst({ where: filter })"
+  - "db.query.document.findFirst({ where })"
+  - "db.query.document.findMany({ where: c ? whereOf({ a }) : whereOf({ b }) })"

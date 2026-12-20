@@ -12,6 +12,5 @@
     "drizzle.config.ts",
     "vitest.config.ts"
   ],
-  // checked by tsconfig.prisma.json (flag off) until L4-04
-  "exclude": ["node_modules", "src/trigger.ts"]
+  "exclude": ["node_modules"]
 }

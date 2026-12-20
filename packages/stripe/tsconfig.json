@@ -3,7 +3,9 @@
   "compilerOptions": {
     "lib": ["ES2022", "dom", "dom.iterable"],
     "jsx": "preserve",
-    "module": "esnext"
+    "module": "esnext",
+    // as packages/db and packages/webhooks (Drizzle hazard rule R1)
+    "exactOptionalPropertyTypes": true
   },
   "include": ["src"],
   "exclude": ["node_modules"]

@@ -419,34 +419,13 @@
       "count": 2
     }
   },
-  "packages/jobs/src/tasks/delete-document.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
   "packages/jobs/src/tasks/ingest.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 8
     }
   },
-  "packages/jobs/src/tasks/meter-org-documents.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "no-extra-boolean-cast": {
-      "count": 1
-    }
-  },
   "packages/jobs/src/tasks/process-document.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "packages/jobs/test/text-source-cleanup-region.test.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     }
   },

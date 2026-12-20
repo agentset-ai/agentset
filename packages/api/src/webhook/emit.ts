@@ -4,7 +4,7 @@ import type {
   IngestJobEventPayload,
   IngestJobWebhookTrigger,
 } from "@agentset/webhooks";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
 import { triggerSendWebhook } from "@agentset/jobs";
 import {
   emitDocumentWebhook as emitDocumentWebhookBase,
@@ -20,7 +20,7 @@ export const emitDocumentWebhook = async ({
   document: DocumentEventPayload;
 }) => {
   return emitDocumentWebhookBase({
-    db,
+    db: drizzleDb,
     triggerSendWebhook,
     trigger,
     document,
@@ -36,7 +36,7 @@ export const emitIngestJobWebhook = async ({
   ingestJob: IngestJobEventPayload;
 }) => {
   return emitIngestJobWebhookBase({
-    db,
+    db: drizzleDb,
     triggerSendWebhook,
     trigger,
     ingestJob,

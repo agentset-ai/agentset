@@ -33,10 +33,13 @@ export const s3Fake = globalSlot("s3", () => ({
   objects: new Map<string, StoredObject>(),
   writes: [] as S3Write[],
   reads: 0,
+  /** Makes a command fail: return the error for `${command} ${bucket}/${key}`. */
+  fail: undefined as ((request: string) => Error | undefined) | undefined,
   reset() {
     this.objects.clear();
     this.writes = [];
     this.reads = 0;
+    this.fail = undefined;
   },
   put(
     bucket: string,
@@ -67,6 +70,8 @@ const handle = async (command: {
 }) => {
   const input = command.input;
   const id = `${input.Bucket}/${input.Key}`;
+  const failure = s3Fake.fail?.(`${command.constructor.name} ${id}`);
+  if (failure) throw failure;
   switch (command.constructor.name) {
     case "HeadObjectCommand": {
       s3Fake.reads++;

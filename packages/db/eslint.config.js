@@ -15,15 +15,4 @@ export default [
       ],
     },
   },
-  {
-    // tsconfig.json leaves it to tsconfig.prisma.json (see there)
-    files: ["src/trigger.ts"],
-    languageOptions: {
-      parserOptions: {
-        projectService: false,
-        project: "./tsconfig.prisma.json",
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-  },
 ];

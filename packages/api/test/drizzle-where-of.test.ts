@@ -1,6 +1,6 @@
 /**
- * packages/api (and jobs) keep exactOptionalPropertyTypes off (52 errors in
- * 32 files across engine, storage, emails, webhooks, test-utils); Drizzle
+ * packages/api (and jobs) keep exactOptionalPropertyTypes off (56 errors in
+ * 35 files across engine, storage, emails, test-utils and api); Drizzle
  * ports use `whereOf` instead, which rejects possibly-undefined filter
  * values (R1) with the flag off too.
  */

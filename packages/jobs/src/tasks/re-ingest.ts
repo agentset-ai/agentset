@@ -1,10 +1,21 @@
 import { schemaTask } from "@trigger.dev/sdk";
+import { eq } from "drizzle-orm";
 
-import { Prisma } from "@agentset/db";
+import {
+  document as documentTable,
+  ingestJob as ingestJobTable,
+  NotFoundError,
+  updateOrThrow,
+  whereOf,
+} from "@agentset/db/drizzle";
 import { DocumentStatus, IngestJobStatus } from "@agentset/db/enums";
 import { chunkArray } from "@agentset/utils";
 
-import { getDb } from "../db";
+import {
+  updateNamespaceCounters,
+  updateOrganizationCounters,
+} from "../counters";
+import { getDrizzle } from "../db";
 import {
   getTaskFailureMessage,
   sanitizeHookErrors,
@@ -32,44 +43,45 @@ export const reIngestJob = schemaTask({
   },
   schema: reIngestJobBodySchema,
   onFailure: sanitizeHookErrors(async ({ payload, error }) => {
-    const db = getDb();
+    const db = getDrizzle();
 
     const errorMessage = getTaskFailureMessage(error);
 
     try {
-      await db.ingestJob.update({
-        where: { id: payload.jobId },
-        data: {
-          status: IngestJobStatus.FAILED,
-          error: errorMessage,
-          failedAt: new Date(),
-        },
-        select: { id: true },
-      });
+      await updateOrThrow(
+        db
+          .update(ingestJobTable)
+          .set({
+            status: IngestJobStatus.FAILED,
+            error: errorMessage,
+            failedAt: new Date(),
+          })
+          .where(eq(ingestJobTable.id, payload.jobId))
+          .returning({ id: ingestJobTable.id }),
+        "Ingest job not found",
+      );
     } catch (e) {
       // skip not found errors
-      if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === "P2025"
-      )
-        return;
+      if (e instanceof NotFoundError) return;
       throw e;
     }
   }),
   run: sanitizeRunErrors(async ({ jobId }, { ctx }) => {
-    const db = getDb();
+    const db = getDrizzle();
 
     // Get ingest job configuration
-    const ingestJob = await db.ingestJob.findUnique({
-      where: { id: jobId },
-      include: {
+    const ingestJob = await db.query.ingestJob.findFirst({
+      where: whereOf({ id: jobId }),
+      with: {
         namespace: {
-          select: {
+          columns: {
             id: true,
             embeddingConfig: true,
             vectorStoreConfig: true,
+          },
+          with: {
             organization: {
-              select: {
+              columns: {
                 id: true,
                 plan: true,
                 stripeId: true,
@@ -85,9 +97,9 @@ export const reIngestJob = schemaTask({
     }
 
     // Get all documents for this ingest job
-    const documents = await db.document.findMany({
-      where: { ingestJobId: ingestJob.id },
-      select: {
+    const documents = await db.query.document.findMany({
+      where: whereOf({ ingestJobId: ingestJob.id }),
+      columns: {
         id: true,
         name: true,
         namespaceId: true,
@@ -102,22 +114,27 @@ export const reIngestJob = schemaTask({
     });
 
     // Update status to pre-processing and reset document statuses
-    await db.$transaction([
-      db.ingestJob.update({
-        where: { id: ingestJob.id },
-        data: {
-          status: IngestJobStatus.PROCESSING,
-          preProcessingAt: new Date(),
-          processingAt: null,
-          completedAt: null,
-          failedAt: null,
-          error: null,
-        },
-        select: { id: true },
-      }),
-      db.document.updateMany({
-        where: { ingestJobId: ingestJob.id },
-        data: {
+    await db.transaction(async (tx) => {
+      await updateOrThrow(
+        tx
+          .update(ingestJobTable)
+          .set({
+            status: IngestJobStatus.PROCESSING,
+            preProcessingAt: new Date(),
+            processingAt: null,
+            completedAt: null,
+            failedAt: null,
+            error: null,
+          })
+          .where(eq(ingestJobTable.id, ingestJob.id))
+          .returning({ id: ingestJobTable.id }),
+        "Ingest job not found",
+      );
+      // a port of updateMany: any number of documents, none is fine
+      // ast-grep-ignore: drizzle-r8-returning
+      await tx
+        .update(documentTable)
+        .set({
           status: DocumentStatus.QUEUED_FOR_RESYNC,
           queuedAt: new Date(),
           preProcessingAt: null,
@@ -125,9 +142,9 @@ export const reIngestJob = schemaTask({
           completedAt: null,
           failedAt: null,
           error: null,
-        },
-      }),
-    ]);
+        })
+        .where(eq(documentTable.ingestJobId, ingestJob.id));
+    });
 
     // Emit document.queued_for_resync webhooks
     await emitBulkDocumentWebhooks({
@@ -169,46 +186,39 @@ export const reIngestJob = schemaTask({
       }
     }
 
-    const pagesUpdate = (
-      totalPages >= 0
-        ? { totalPages: { increment: totalPages } }
-        : {
-            // add negative to make it positive, because we're decrementing the total pages
-            totalPages: { decrement: -totalPages },
-          }
-    ) satisfies Prisma.NamespaceUpdateInput | Prisma.OrganizationUpdateInput;
-
-    await db.$transaction([
-      db.ingestJob.update({
-        where: { id: ingestJob.id },
-        data: {
-          ...(success
-            ? {
-                status: IngestJobStatus.COMPLETED,
-                completedAt: new Date(),
-                failedAt: null,
-                error: null,
-              }
-            : {
-                status: IngestJobStatus.FAILED,
-                completedAt: null,
-                failedAt: new Date(),
-                error: "Failed to process documents",
-              }),
-        },
-        select: { id: true },
-      }),
-      db.namespace.update({
-        where: { id: ingestJob.namespace.id },
-        data: pagesUpdate,
-        select: { id: true },
-      }),
-      db.organization.update({
-        where: { id: ingestJob.namespace.organization.id },
-        data: pagesUpdate,
-        select: { id: true },
-      }),
-    ]);
+    await db.transaction(async (tx) => {
+      await updateOrThrow(
+        tx
+          .update(ingestJobTable)
+          .set(
+            success
+              ? {
+                  status: IngestJobStatus.COMPLETED,
+                  completedAt: new Date(),
+                  failedAt: null,
+                  error: null,
+                }
+              : {
+                  status: IngestJobStatus.FAILED,
+                  completedAt: null,
+                  failedAt: new Date(),
+                  error: "Failed to process documents",
+                },
+          )
+          .where(eq(ingestJobTable.id, ingestJob.id))
+          .returning({ id: ingestJobTable.id }),
+        "Ingest job not found",
+      );
+      // totalPages is negative when re-processing shrank documents
+      await updateNamespaceCounters(tx, ingestJob.namespace.id, {
+        totalPages,
+      });
+      await updateOrganizationCounters(
+        tx,
+        ingestJob.namespace.organization.id,
+        { totalPages },
+      );
+    });
 
     return {
       ingestJobId: ingestJob.id,

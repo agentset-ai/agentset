@@ -1,9 +1,16 @@
 import { schemaTask } from "@trigger.dev/sdk";
+import { eq } from "drizzle-orm";
 
+import {
+  organization as organizationTable,
+  updateOrThrow,
+  webhook as webhookTable,
+  whereOf,
+} from "@agentset/db/drizzle";
 import { chunkArray } from "@agentset/utils";
 import { webhookCache } from "@agentset/webhooks/server";
 
-import { getDb } from "../db";
+import { getDrizzle } from "../db";
 import { sanitizeRunErrors } from "../errors";
 import {
   DELETE_ORGANIZATION_JOB_ID,
@@ -22,11 +29,11 @@ export const deleteOrganization = schemaTask({
   },
   schema: deleteOrganizationBodySchema,
   run: sanitizeRunErrors(async ({ organizationId }) => {
-    const db = getDb();
+    const db = getDrizzle();
 
-    const organization = await db.organization.findUnique({
-      where: { id: organizationId },
-      select: {
+    const organization = await db.query.organization.findFirst({
+      where: whereOf({ id: organizationId }),
+      columns: {
         id: true,
       },
     });
@@ -40,17 +47,19 @@ export const deleteOrganization = schemaTask({
     }
 
     // Delete webhooks first to prevent webhook events during cleanup
-    await db.webhook.deleteMany({
-      where: { organizationId },
-    });
+    // a port of deleteMany: the organization may have no webhooks
+    // ast-grep-ignore: drizzle-r8-returning
+    await db
+      .delete(webhookTable)
+      .where(eq(webhookTable.organizationId, organizationId));
 
     // Invalidate webhook cache
     await webhookCache.invalidateOrg(organizationId);
 
     // Get all namespaces for this organization
-    const namespaces = await db.namespace.findMany({
-      where: { organizationId },
-      select: { id: true },
+    const namespaces = await db.query.namespace.findMany({
+      where: whereOf({ organizationId }),
+      columns: { id: true },
     });
 
     // Trigger namespace deletion tasks (parent-child pattern)
@@ -72,11 +81,14 @@ export const deleteOrganization = schemaTask({
       }
     }
 
-    // Delete the namespace directly
-    await db.organization.delete({
-      where: { id: organization.id },
-      select: { id: true },
-    });
+    // Delete the organization directly
+    await updateOrThrow(
+      db
+        .delete(organizationTable)
+        .where(eq(organizationTable.id, organization.id))
+        .returning({ id: organizationTable.id }),
+      "Organization not found",
+    );
 
     return {
       organizationId: organization.id,
