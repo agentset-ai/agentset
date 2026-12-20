@@ -418,7 +418,8 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # TanStack Start build beside Next (L3-04 to L3-11): the @start rows
+  # TanStack Start build beside Next (L3-04 to L3-11): the full suite in
+  # both regions from L3-09, as both cut over to Start (L3-10)
   e2e-start:
     name: e2e start (${{ matrix.region }})
     runs-on: ubuntu-latest
@@ -457,12 +458,9 @@ jobs:
         working-directory: apps/web
         run: bunx playwright install --with-deps chromium
 
-      # the Start specs, plus every auth, hosting and smoke spec (app shell
-      # and auth pages on Start, L3-07) and the org, billing and webhooks
-      # dashboard pages (L3-08)
-      - name: Playwright @start @auth @hosting @smoke @org @billing @webhooks (${{ matrix.region }})
+      - name: Playwright (${{ matrix.region }})
         working-directory: apps/web
-        run: bunx playwright test --project chromium --grep "@start|@auth|@hosting|@smoke|@org|@billing|@webhooks"
+        run: bunx playwright test --project chromium
 
       - name: Client bundles carry no database code
         run: bun scripts/ci/client-bundles.ts apps/web/.output/public

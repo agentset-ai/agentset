@@ -2,15 +2,12 @@
  * Hosting flows: enable in the dashboard and open by path (`/a/<slug>`),
  * add, check and remove a custom domain, admin-only changes; chat on a
  * custom domain (Host via --host-resolver-rules / *.localhost), protected
- * hosting sign-in with an emailed code. The custom-domain flows run on
- * Start too; the namespace hosting page waits for Start's namespace pages
- * (L3-09).
+ * hosting sign-in with an emailed code.
  */
 import type { Page } from "@playwright/test";
 
 import { DEFAULT_CHAT_REPLY } from "../fakes/providers";
 import { HOSTS } from "../support/config";
-import { target } from "../support/env";
 import { expect, settle, test } from "../support/fixtures";
 import { loginCode } from "../support/mail";
 import {
@@ -31,7 +28,6 @@ test("enable hosting in the dashboard and open it by path @hosting", async ({
   tenant,
   loginAs,
 }) => {
-  test.skip(target === "start", "namespace pages on Start: L3-09");
   await loginAs(tenant.user.id, {
     activeOrganizationId: tenant.organizationId,
   });
@@ -63,7 +59,6 @@ test("add, check and remove a custom domain @hosting", async ({
   loginAs,
   pageErrors,
 }) => {
-  test.skip(target === "start", "namespace pages on Start: L3-09");
   const hostingId = `h${tenant.id}`;
   await createHosting(getPool(), {
     id: hostingId,
@@ -127,7 +122,6 @@ test("members see the hosting but only admins enable or change it, or its domain
   loginAs,
   pageErrors,
 }) => {
-  test.skip(target === "start", "namespace pages on Start: L3-09");
   const member = {
     id: `um${tenant.id}`,
     email: `member-${tenant.id}@e2e.test`,

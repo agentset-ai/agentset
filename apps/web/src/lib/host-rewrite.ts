@@ -39,7 +39,10 @@ export const decodePathname = (pathname: string) => {
 export const isHostingSubtree = (pathname: string) =>
   /^\/_hosting/i.test(decodePathname(pathname));
 
-/** Prefix no route matches: blocked paths are nested under it. */
+/**
+ * Prefix of blocked paths, nested under it; its route answers 404 to all
+ * of them (routes/[__blocked]/$.tsx), ahead of the dashboard's `$slug/*`.
+ */
 const BLOCKED = "/__blocked";
 
 const isAppHost = (host: string) =>
