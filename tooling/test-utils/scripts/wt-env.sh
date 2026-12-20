@@ -4,9 +4,9 @@
 #
 #   source tooling/test-utils/scripts/wt-env.sh a   # or b, c
 #
-# Slot a: PG 55132, Redis 56179, SRH 57180, app/e2e 3100
-# Slot b: PG 55232, Redis 56279, SRH 57280, app/e2e 3200
-# Slot c: PG 55332, Redis 56379, SRH 57380, app/e2e 3300
+# Slot a: PG 25132, Redis 26179, SRH 27180, app/e2e 3100
+# Slot b: PG 25232, Redis 26279, SRH 27280, app/e2e 3200
+# Slot c: PG 25332, Redis 26379, SRH 27380, app/e2e 3300
 
 _wt_slot="${1:-${AGENTSET_TEST_SLOT:-a}}"
 
@@ -22,9 +22,9 @@ esac
 
 export AGENTSET_TEST_SLOT="$_wt_slot"
 export COMPOSE_PROJECT_NAME="agentset-$_wt_slot"
-export PG_PORT=$((55132 + _wt_offset))
-export REDIS_PORT=$((56179 + _wt_offset))
-export SRH_PORT=$((57180 + _wt_offset))
+export PG_PORT=$((25132 + _wt_offset))
+export REDIS_PORT=$((26179 + _wt_offset))
+export SRH_PORT=$((27180 + _wt_offset))
 export E2E_PORT=$((3100 + _wt_offset))
 export TEST_TEMPLATE_DB="agentset_template_$_wt_slot"
 

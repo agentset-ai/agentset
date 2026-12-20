@@ -218,6 +218,12 @@ describe("trailingSlashRedirect", () => {
     [APP, "/a/acme/", "/a/acme"],
     [APP, "/a/acme//?q=1", "/a/acme?q=1"],
     [CUSTOM, "/search/", "/search"],
+    // leading slashes as one: the location stays on this origin
+    [APP, "//elsewhere.example/", "/elsewhere.example"],
+    [APP, "///elsewhere.example//", "/elsewhere.example"],
+    [APP, "/\\elsewhere.example/", "/elsewhere.example"],
+    [API, "//elsewhere.example/v1/?a=1", "/elsewhere.example/v1?a=1"],
+    [CUSTOM, "//", "/"],
   ])("%s %s → 308 %s", (host, path, location) => {
     expect(redirect(host, path)).toEqual({
       status: 308,
