@@ -5,6 +5,7 @@
  * outputs, usage metering and error redaction.
  */
 import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
+import type * as Ai from "ai";
 import type { ModelMessage } from "ai";
 import { MockEmbeddingModelV4, MockLanguageModelV4 } from "ai/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -110,6 +111,7 @@ const types = (events: Awaited<ReturnType<typeof readEvents>>) =>
   events.map((event) => (event === "[DONE]" ? event : event.type));
 
 afterEach(() => {
+  vi.doUnmock("ai");
   vi.doUnmock("@agentset/api/log");
   vi.doUnmock("@agentset/api/agentic-search/prompts");
   vi.doUnmock("@agentset/engine");
@@ -380,5 +382,37 @@ describe("agenticSearchPipeline", () => {
 
     expect(afterRun).toHaveBeenCalledOnce();
     expect(afterRun).toHaveBeenCalledWith(0);
+  });
+
+  it("meters once when a run reports both its abort and its end", async () => {
+    // AI SDK 7 calls one of the two; a release that calls both must not
+    // meter the run twice
+    vi.doMock("ai", async (importOriginal) => {
+      const ai = await importOriginal<typeof Ai>();
+      const streamText: typeof ai.streamText = (options) => {
+        void options.onAbort?.({ steps: [] } as never);
+        void options.onEnd?.({} as never);
+        return {
+          stream: new ReadableStream({ start: (c) => c.close() }),
+        } as never;
+      };
+      return { ...ai, streamText };
+    });
+    const { agenticSearchPipeline } = await loadPipeline();
+    const afterRun = vi.fn();
+
+    const response = agenticSearchPipeline({
+      languageModel: { model: new MockLanguageModelV4() },
+      messages,
+      context: {
+        vectorStore: vectorStore as never,
+        embeddingModel: new MockEmbeddingModelV4(),
+        search: { topK: 10, keywordTopK: 10, rerank: false },
+      },
+      afterRun,
+    });
+    await response.text();
+
+    expect(afterRun).toHaveBeenCalledOnce();
   });
 });
