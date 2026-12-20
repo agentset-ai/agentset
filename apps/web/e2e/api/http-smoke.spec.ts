@@ -6,7 +6,8 @@
  * in-process goldens (test/contract). The same table replays on Start
  * (E2E_TARGET=start): rows tagged @start need no public procedure and run
  * there from L3-04, the rest from L3-05; the expected diff there is M-17
- * (API trailing slash) only, listed in `LEGACY` below. M-1 (JSON 404)
+ * (API trailing slash) and the M-1 answers to dot segments and malformed
+ * escapes, listed in `LEGACY` below. M-1 (JSON 404)
  * shipped with the oRPC catch-all (`/api/v1/[[...rest]]`, L2-05); M-16
  * (405 + Allow) holds on every API path since the catch-all serves them all
  * (L2-06, L2-07). The hand-written routes (health, openapi, robots, sitemap,
@@ -64,11 +65,28 @@ const LEGACY = {
   trailingSlash: { status: 308 },
   /**
    * Next rejects a malformed percent-escape in the path before any handler
-   * runs: a plain-text 500, no envelope (pre-existing). L3-05 decides the
-   * Start answer (M-1).
+   * runs: a plain-text 500, no envelope (pre-existing). M-1 on Start: the
+   * server's 400 (h3 `Bad Request` JSON), before any route
    */
   malformedEscape: { status: 500, contentType: "text/plain" },
+  /**
+   * Next resolves dot segments (WHATWG URL) before routing. M-1 on Start:
+   * the server rejects a path with dot segments, a 400 with no body,
+   * before any route (clients resolve them before sending: fetch, curl)
+   */
+  dotSegments: { status: 200 },
 };
+
+/** Start's answers where they differ from `LEGACY` (by decision id). */
+const START = {
+  malformedEscape: {
+    status: 400,
+    contentType: "application/json; charset=utf-8",
+  },
+  dotSegments: { status: 400 },
+};
+
+const expected = target === "start" ? START : LEGACY;
 
 /** M-1: unmatched API paths answer a JSON `not_found` (was Next's HTML 404). */
 const NOT_FOUND = {
@@ -180,14 +198,18 @@ test.describe("public API over HTTP @api", () => {
 
       // M-1 note: the catch-all resolves dot segments (WHATWG URL) before
       // routing; legacy Next answered its HTML 404 on the app host
-      test("dot segments resolve before routing", async () => {
+      test("dot segments resolve before routing @start", async () => {
         const t = await createTenant(getPool(), { prefix: "api" });
         const res = await hostRequest(
           mount.host,
           `${mount.prefix}/v1/namespace/ns_x/../ns_${t.namespaceId}`,
           { headers: bearer(t.apiKey) },
         );
-        expect(res.status).toBe(200);
+        expect(res.status).toBe(expected.dotSegments.status);
+        if (target === "start") {
+          expect(res.body).toBe("");
+          return;
+        }
         expect(res.headers["content-type"]).toBe("application/json");
         expect(res.json()).toMatchObject({
           success: true,
@@ -195,16 +217,16 @@ test.describe("public API over HTTP @api", () => {
         });
       });
 
-      test("malformed percent-escape in a path parameter", async () => {
+      test("malformed percent-escape in a path parameter @start", async () => {
         const t = await createTenant(getPool(), { prefix: "api" });
         const res = await hostRequest(
           mount.host,
           `${mount.prefix}/v1/namespace/ns_%E0%A4%A`,
           { headers: bearer(t.apiKey) },
         );
-        expect(res.status).toBe(LEGACY.malformedEscape.status);
+        expect(res.status).toBe(expected.malformedEscape.status);
         expect(res.headers["content-type"]).toBe(
-          LEGACY.malformedEscape.contentType,
+          expected.malformedEscape.contentType,
         );
       });
 

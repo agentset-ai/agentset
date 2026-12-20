@@ -1,9 +1,8 @@
 /**
  * Hosting flows: enable in the dashboard and open by path (`/a/<slug>`),
  * chat on a custom domain (Host via --host-resolver-rules / *.localhost),
- * protected hosting sign-in with an emailed code. Next only for now: Start
- * serves the dashboard from L3-08 and the hosting chat and auth APIs from
- * L3-05 (its hosting pages: hosts/matrix.spec.ts).
+ * protected hosting sign-in with an emailed code. The custom-domain flows
+ * run on Start too; the dashboard waits for Start's dashboard (L3-08).
  */
 import type { Page } from "@playwright/test";
 
@@ -14,13 +13,12 @@ import { expect, test } from "../support/fixtures";
 import { loginCode } from "../support/mail";
 import { uid } from "../support/world";
 
-test.skip(target === "start", "dashboard (L3-08) and APIs (L3-05) on Start");
-
 test("enable hosting in the dashboard and open it by path @hosting", async ({
   page,
   tenant,
   loginAs,
 }) => {
+  test.skip(target === "start", "dashboard on Start: L3-08");
   await loginAs(tenant.user.id, {
     activeOrganizationId: tenant.organizationId,
   });
@@ -46,7 +44,7 @@ test("enable hosting in the dashboard and open it by path @hosting", async ({
   await expect(page.getByRole("button", { name: "New Chat" })).toBeVisible();
 });
 
-test("chat on a custom domain answers with the mock model @hosting", async ({
+test("chat on a custom domain answers with the mock model @hosting @start", async ({
   page,
   pageErrors,
 }) => {
@@ -60,7 +58,7 @@ test("chat on a custom domain answers with the mock model @hosting", async ({
   expect(pageErrors).toEqual([]);
 });
 
-test.describe("protected hosting on a custom domain @hosting", () => {
+test.describe("protected hosting on a custom domain @hosting @start", () => {
   const signIn = async (page: Page, email: string) => {
     await page.goto(`http://${HOSTS.protectedDomain}/`);
     await expect(page).toHaveURL(/\/login/);
