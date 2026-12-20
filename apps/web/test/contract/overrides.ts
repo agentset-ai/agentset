@@ -2,6 +2,7 @@ import type { Region } from "@agentset/test-utils/region";
 
 import type { Recording } from "./types";
 import { readGolden } from "./record";
+import { jobCreatedAt } from "./world";
 
 /**
  * Intentional differences from a golden, each allowed by a decision. The
@@ -156,6 +157,85 @@ const storesUnderDefaultModel =
     };
   };
 
+interface WebhookEvent {
+  event: string;
+  data: Record<string, unknown>;
+}
+
+interface RecordedRun {
+  taskId: string;
+  payload: { event?: string; payload?: WebhookEvent };
+}
+
+interface ResyncJob {
+  id: string;
+  name: string | null;
+  error: string | null;
+}
+
+// RT-C11 (L2-09, PO Q12): a re-ingest emits `ingest_job.queued_for_resync`
+// for every principal (only the dashboard did). The world webhook subscribes
+// to it (world.ts), so a send-webhook run follows the re-ingest run. It reads
+// like deleteIngestJob's `ingest_job.queued_for_deletion` run (same webhook,
+// the case's first event id; US sends the event, EU stores it), with this
+// event and the re-ingested job.
+const RESYNC_EVENT = "ingest_job.queued_for_resync";
+const JOB_DONE: ResyncJob = { id: "jobdone", name: "Handbook", error: null };
+const RESYNC_CASES: Record<string, ResyncJob> = {
+  ok: JOB_DONE,
+  "junk-body-ignored": JOB_DONE,
+  "sdk-options-body-ignored": JOB_DONE,
+  "failed-job": { id: "jobfailed", name: null, error: "Parsing failed" },
+  "queued-job": { id: "jobqueued", name: null, error: null },
+};
+const resyncEvent = (event: WebhookEvent, job: ResyncJob): WebhookEvent => ({
+  ...event,
+  event: RESYNC_EVENT,
+  data: {
+    ...event.data,
+    id: `job_${job.id}`,
+    name: job.name,
+    status: "QUEUED_FOR_RESYNC",
+    error: job.error,
+    createdAt: jobCreatedAt(job.id).toISOString(),
+  },
+});
+const queuesResyncWebhook =
+  (region: Region, job: ResyncJob) =>
+  (golden: Recording): Recording => {
+    const template = readGolden(region, "deleteIngestJob", "ok");
+    if (!template)
+      throw new Error(`no golden for ${region}/deleteIngestJob/ok`);
+    const run = (template.sideEffects.trigger as RecordedRun[]).find(
+      (r) => r.taskId === "send-webhook",
+    )!;
+    const [entry] = template.sideEffects.webhooks as [
+      { event: string; stored?: WebhookEvent },
+    ];
+    const { payload } = run;
+    const webhookRun = {
+      ...run,
+      payload: payload.payload
+        ? {
+            ...payload,
+            event: RESYNC_EVENT,
+            payload: resyncEvent(payload.payload, job),
+          }
+        : payload,
+    };
+    const webhook = entry.stored
+      ? { event: RESYNC_EVENT, stored: resyncEvent(entry.stored, job) }
+      : { event: RESYNC_EVENT };
+    return {
+      ...golden,
+      sideEffects: {
+        ...golden.sideEffects,
+        trigger: [...(golden.sideEffects.trigger as unknown[]), webhookRun],
+        webhooks: [webhook],
+      },
+    };
+  };
+
 // S-4 (L2-09, PO Q3): API keys get BYO provider credentials masked, as
 // sessions do: `apiKey` in a namespace's embeddingConfig/vectorStoreConfig
 // becomes "••••" + its last 4 characters ("••••" alone under 12
@@ -286,6 +366,13 @@ export const overrides: Override[] = [
     decision: "B-11",
     patch: storesUnderDefaultModel(region),
   })),
+  ...(["us", "eu"] as const).flatMap((region) =>
+    Object.entries(RESYNC_CASES).map(([name, job]) => ({
+      case: `${region}/reIngestJob/${name}`,
+      decision: "RT-C11",
+      patch: queuesResyncWebhook(region, job),
+    })),
+  ),
   // last: masks the bodies the B-4 and B-1 overrides above produce
   ...Object.entries(S4_CASES).flatMap(([region, ops]) =>
     Object.entries(ops).flatMap(([op, names]) =>

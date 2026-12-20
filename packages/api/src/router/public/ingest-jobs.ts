@@ -138,13 +138,14 @@ const del = pub.ingestJobs.delete.handler(async ({ input, context }) => {
 });
 
 /**
- * P13: the body is ignored (TS SDK 1.9.1 sends one). The
- * `ingest_job.queued_for_resync` webhook for API keys is L2-09 (RT-C11).
+ * P13: the body is ignored (TS SDK 1.9.1 sends one). Emits
+ * `ingest_job.queued_for_resync` for every principal (RT-C11).
  */
 const reIngest = pub.ingestJobs.reIngest.handler(async ({ input, context }) => {
+  const namespace = scopedNamespace(context);
   const job = await getIngestJobStatus({
     jobId: jobIdOf(input),
-    namespaceId: scopedNamespace(context).id,
+    namespaceId: namespace.id,
   });
   if (!job) throw notFound();
   if (isBeingDeleted(job.status)) {
@@ -163,7 +164,11 @@ const reIngest = pub.ingestJobs.reIngest.handler(async ({ input, context }) => {
     });
   }
 
-  await reIngestJob({ jobId: job.id, plan: context.organization.plan });
+  await reIngestJob({
+    jobId: job.id,
+    organizationId: namespace.organizationId,
+    plan: context.organization.plan,
+  });
   return { id: prefixId(job.id, "job_") };
 });
 

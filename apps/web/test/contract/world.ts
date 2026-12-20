@@ -395,9 +395,12 @@ export const seedWorld = async (region: Region) => {
     name: "All events",
     url: "https://hooks.example.test/agentset",
     secret: "whsec_world_placeholder",
+    // queued_for_resync: no legacy route handler emitted it, so the goldens
+    // recorded before it was added here still hold; RT-C11 (L2-09) emits it
     triggers: [
       "ingest_job.queued",
       "ingest_job.queued_for_deletion",
+      "ingest_job.queued_for_resync",
       "document.queued_for_deletion",
     ],
     ...at(),
