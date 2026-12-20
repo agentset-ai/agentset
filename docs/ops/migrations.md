@@ -277,6 +277,31 @@ Rollback (no DDL ran): per region
 `DELETE FROM drizzle.__drizzle_migrations WHERE name = '20261219232249_baseline';`
 and revert the PR.
 
+## FK indexes (L4-11, once per region)
+
+`<ts>_fk_indexes` adds the indexes the `invitation.inviterId` and
+`OrganizationApiKey.organizationId` foreign keys never had, as
+`CREATE INDEX IF NOT EXISTS`. Create them by hand first, US then EU, before
+the PR merges (step 6 of [Writing a migration](#writing-a-migration)), in
+the Supabase SQL editor (owner role). Run each statement on its own: the
+editor sends a multi-statement script as one transaction, which
+`CONCURRENTLY` refuses.
+
+```sql
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "invitation_inviterId_idx" ON public."invitation" ("inviterId");
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "OrganizationApiKey_organizationId_idx" ON public."OrganizationApiKey" ("organizationId");
+-- both rows, both valid = true
+SELECT c.relname, i.indisvalid AS valid
+  FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+ WHERE c.relname IN ('invitation_inviterId_idx', 'OrganizationApiKey_organizationId_idx');
+```
+
+`valid = false` means the build failed and left an invalid index: run
+`DROP INDEX CONCURRENTLY public."<name>";` and create it again. The
+migration fails on an invalid one rather than keep it. Then release as
+usual (migration-first hold): `migrate-apply` finds both indexes and
+records the migration without building anything.
+
 ## Restore points
 
 `scripts/ops/pg-dump.sh <us|eu>` reads `DIRECT_URL` (else `DATABASE_URL`) from

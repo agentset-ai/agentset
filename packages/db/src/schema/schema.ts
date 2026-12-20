@@ -311,6 +311,8 @@ export const invitation = pgTable(
   (t) => [
     index("invitation_organizationId_idx").on(t.organizationId),
     index("invitation_email_idx").on(t.email),
+    // FK index (L4-11)
+    index("invitation_inviterId_idx").on(t.inviterId),
     foreignKey({
       ...fk("invitation_organizationId_fkey"),
       columns: [t.organizationId],
@@ -342,6 +344,8 @@ export const organizationApiKey = pgTable(
   },
   (t) => [
     uniqueIndex("OrganizationApiKey_key_key").on(t.key),
+    // FK index (L4-11)
+    index("OrganizationApiKey_organizationId_idx").on(t.organizationId),
     foreignKey({
       ...fk("OrganizationApiKey_organizationId_fkey"),
       columns: [t.organizationId],

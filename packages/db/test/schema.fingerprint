@@ -2,8 +2,8 @@
 # built by scripts/migrate.ts from zero (postgres:17). `bun run db:check`
 # (G-db) compares; regenerate with `bun run db:check --write` in
 # packages/db and commit it with the migration.
-COUNT|tables=16|columns=193|constraints=33|fks=17|indexes=52|enums=6|other=0
-FP|schema|cec415173f1f011cd3d5121ed426a850
+COUNT|tables=16|columns=193|constraints=33|fks=17|indexes=54|enums=6|other=0
+FP|schema|dcbd559deeaa650bb12fd40852fa17ad
 COLUMN|"Domain"."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
 COLUMN|"Domain"."hostingId"|text|notnull=true|default=|identity=|generated=|collation=
 COLUMN|"Domain"."lastChecked"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
@@ -264,6 +264,7 @@ INDEX|"NamespaceWebhook"|"NamespaceWebhook_namespaceId_webhookId_key"|CREATE UNI
 INDEX|"NamespaceWebhook"|"NamespaceWebhook_pkey"|CREATE UNIQUE INDEX "NamespaceWebhook_pkey" ON public."NamespaceWebhook" USING btree (id)|unique=true|primary=true|valid=true|ready=true
 INDEX|"NamespaceWebhook"|"NamespaceWebhook_webhookId_idx"|CREATE INDEX "NamespaceWebhook_webhookId_idx" ON public."NamespaceWebhook" USING btree ("webhookId")|unique=false|primary=false|valid=true|ready=true
 INDEX|"OrganizationApiKey"|"OrganizationApiKey_key_key"|CREATE UNIQUE INDEX "OrganizationApiKey_key_key" ON public."OrganizationApiKey" USING btree (key)|unique=true|primary=false|valid=true|ready=true
+INDEX|"OrganizationApiKey"|"OrganizationApiKey_organizationId_idx"|CREATE INDEX "OrganizationApiKey_organizationId_idx" ON public."OrganizationApiKey" USING btree ("organizationId")|unique=false|primary=false|valid=true|ready=true
 INDEX|"OrganizationApiKey"|"OrganizationApiKey_pkey"|CREATE UNIQUE INDEX "OrganizationApiKey_pkey" ON public."OrganizationApiKey" USING btree (id)|unique=true|primary=true|valid=true|ready=true
 INDEX|"Webhook"|"Webhook_organizationId_idx"|CREATE INDEX "Webhook_organizationId_idx" ON public."Webhook" USING btree ("organizationId")|unique=false|primary=false|valid=true|ready=true
 INDEX|"Webhook"|"Webhook_pkey"|CREATE UNIQUE INDEX "Webhook_pkey" ON public."Webhook" USING btree (id)|unique=true|primary=true|valid=true|ready=true
@@ -285,6 +286,7 @@ INDEX|ingest_job|"ingest_job_namespaceId_externalId_key"|CREATE UNIQUE INDEX "in
 INDEX|ingest_job|"ingest_job_namespaceId_status_createdAt_id_idx"|CREATE INDEX "ingest_job_namespaceId_status_createdAt_id_idx" ON public.ingest_job USING btree ("namespaceId", status, "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
 INDEX|ingest_job|"ingest_job_namespaceId_tenantId_createdAt_id_idx"|CREATE INDEX "ingest_job_namespaceId_tenantId_createdAt_id_idx" ON public.ingest_job USING btree ("namespaceId", "tenantId", "createdAt" DESC, id DESC)|unique=false|primary=false|valid=true|ready=true
 INDEX|ingest_job|ingest_job_pkey|CREATE UNIQUE INDEX ingest_job_pkey ON public.ingest_job USING btree (id)|unique=true|primary=true|valid=true|ready=true
+INDEX|invitation|"invitation_inviterId_idx"|CREATE INDEX "invitation_inviterId_idx" ON public.invitation USING btree ("inviterId")|unique=false|primary=false|valid=true|ready=true
 INDEX|invitation|"invitation_organizationId_idx"|CREATE INDEX "invitation_organizationId_idx" ON public.invitation USING btree ("organizationId")|unique=false|primary=false|valid=true|ready=true
 INDEX|invitation|invitation_email_idx|CREATE INDEX invitation_email_idx ON public.invitation USING btree (email)|unique=false|primary=false|valid=true|ready=true
 INDEX|invitation|invitation_pkey|CREATE UNIQUE INDEX invitation_pkey ON public.invitation USING btree (id)|unique=true|primary=true|valid=true|ready=true

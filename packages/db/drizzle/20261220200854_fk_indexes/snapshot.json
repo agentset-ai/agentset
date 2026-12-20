@@ -1,0 +1,99 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b549e972-6929-4ce6-a534-342fa70d3612",
+  "prevIds": [
+    "a722305d-3b91-46b2-937e-3e77f01beaa2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invitation",
+        "invitation_inviterId_idx"
+      ],
+      "writes": [
+        "s|idx|public.invitation_inviterId_idx",
+        "n|idx|public.invitation_inviterId_idx",
+        "e|idx|public.invitation_inviterId_idx",
+        "n|rel|public.invitation_inviterId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.invitation",
+        "n|sch|public",
+        "n|col|public.invitation.inviterId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "OrganizationApiKey",
+        "OrganizationApiKey_organizationId_idx"
+      ],
+      "writes": [
+        "s|idx|public.OrganizationApiKey_organizationId_idx",
+        "n|idx|public.OrganizationApiKey_organizationId_idx",
+        "e|idx|public.OrganizationApiKey_organizationId_idx",
+        "n|rel|public.OrganizationApiKey_organizationId_idx"
+      ],
+      "reads": [
+        "n|tbl|public.OrganizationApiKey",
+        "n|sch|public",
+        "n|col|public.OrganizationApiKey.organizationId"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invitation",
+        "name": "invitation_inviterId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "inviterId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "OrganizationApiKey",
+        "name": "OrganizationApiKey_organizationId_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organizationId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}
