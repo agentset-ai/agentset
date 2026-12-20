@@ -125,7 +125,9 @@ test("dashboard page titles @org", async ({
     ["/profile/security", "Profile | Security"] as const,
   ];
   for (const [path, title] of pages) {
-    await page.goto(path);
+    // not "load": twelve pages in a row, and a page's load can wait on
+    // PostHog's lazily loaded scripts through the app's proxy (US)
+    await page.goto(path, { waitUntil: "domcontentloaded" });
     // the page's header: rendered, so its head is too
     await expect(
       page.getByRole("heading", { level: 1 }).first(),
@@ -134,14 +136,16 @@ test("dashboard page titles @org", async ({
     await expect(page, path).toHaveTitle(title);
   }
 
-  await page.goto(`/${tenant.organizationSlug}/team`);
+  await page.goto(`/${tenant.organizationSlug}/team`, {
+    waitUntil: "domcontentloaded",
+  });
   await expect(page).toHaveTitle("Team | Agentset");
   await expectTags(page, {
     description: DESCRIPTION,
     "og:title": "Team",
     "twitter:title": "Team",
   });
-  await page.goto("/profile");
+  await page.goto("/profile", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveTitle("Profile | General");
   await expectTags(page, {
     description: DESCRIPTION,
