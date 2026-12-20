@@ -183,6 +183,16 @@ const B7_BACKWARD_PAGES = {
   listIngestJobs: ["job_jobprocessing", "job_jobqueued"],
 } as const;
 
+// B-5: the list leaves out namespaces being deleted (nsdeleting)
+const withoutDeletingNamespace = (golden: Recording): Recording => {
+  const body = golden.response.body as { data: { id: string }[] };
+  body.data = body.data.filter((namespace) => namespace.id !== "ns_nsdeleting");
+  return golden;
+};
+
+/** listNamespaces cases of the org with nsdeleting (both regions). */
+const B5_CASES = ["ok", "remaining-counts-down", "tenant-64-chars"] as const;
+
 interface DocumentRow {
   id: string;
   properties: unknown;
@@ -269,6 +279,11 @@ export const overrides: Override[] = [
       patch: listPage(region, op, [...ids], true),
     })),
   ),
+  ...B5_CASES.map((name) => ({
+    case: `listNamespaces/${name}`,
+    decision: "B-5",
+    patch: withoutDeletingNamespace,
+  })),
   // last: also on bodies the overrides above build from raw goldens
   ...Object.entries(B3_CASES).flatMap(([op, names]) =>
     names.map((name) => ({

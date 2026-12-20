@@ -12,7 +12,7 @@ import { listNamespaces } from "../../services/namespaces/list";
 import { updateNamespace } from "../../services/namespaces/update";
 import { assertValidNamespaceConfigs } from "../../services/namespaces/validate";
 
-/** P1: every status, oldest first (B-5 lands in L2-08). */
+/** P1: ACTIVE namespaces, oldest first (B-5). */
 const list = pub.namespaces.list.handler(async ({ context }) => {
   const namespaces = await listNamespaces({
     organizationId: context.organization.id,

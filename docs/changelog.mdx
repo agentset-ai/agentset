@@ -14,6 +14,7 @@ rss: true
 - `DELETE /v1/namespace/{namespaceId}/hosting` answers `200` with the deleted hosting configuration instead of a `500` error after the hosting was deleted. The TypeScript SDK's `hosting.delete()` now resolves; the Python SDK (0.7.x) raises an unexpected-response error instead of an internal server error until its next release
 - Listing documents or ingest jobs with `cursorDirection=backward` returns the records right before the cursor. It used to skip the record next to the cursor and return one record from further back instead
 - Documents return their `properties` (`fileSize` and `mimeType`) when known instead of always `null`
+- `GET /v1/namespace` no longer lists namespaces that are being deleted
 
 ### Improved
 
