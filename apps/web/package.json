@@ -60,7 +60,7 @@
     "bottleneck": "^2.19.5",
     "date-fns": "^4.4.0",
     "jiti": "^2.7.0",
-    "lucide-react": "^0.562.0",
+    "lucide-react": "^1.94.0",
     "motion": "^12.43.0",
     "nanoid": "^5.1.16",
     "next-themes": "^0.4.4",
