@@ -2,10 +2,7 @@
   "$schema": "https://turborepo.org/schema.json",
   "extends": ["//"],
   "tasks": {
-    "db:generate": {
-      "cache": false
-    },
-    "db:migrate": {
+    "db:studio": {
       "cache": false,
       "persistent": true
     },

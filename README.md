@@ -44,7 +44,7 @@ Agentset is the open-source platform to build, evaluate, and ship production-rea
 - Production hosting with preview links and custom domains
 - API + typed SDKs, OpenAPI spec
 - Built-in multi-tenancy
-- Built with TypeScript, TanStack Start, AI SDK, Prisma, Supabase, and Trigger.dev
+- Built with TypeScript, TanStack Start, AI SDK, Drizzle, Supabase, and Trigger.dev
 
 ## Getting Started
 
@@ -76,7 +76,7 @@ bun dev:web
 
 Useful scripts:
 
-- `bun db:studio` – open Prisma Studio
+- `bun db:studio` – open Drizzle Studio
 - `bun dev:web` – run only the web app
 
 ## Star Us

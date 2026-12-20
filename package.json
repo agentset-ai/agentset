@@ -13,8 +13,6 @@
     "db:baseline": "turbo -F @agentset/db db:baseline",
     "db:check": "cd packages/db && bun run db:check",
     "db:deploy": "turbo -F @agentset/db db:deploy",
-    "db:generate": "turbo -F @agentset/db db:generate",
-    "db:migrate": "turbo -F @agentset/db db:migrate",
     "db:studio": "turbo -F @agentset/db db:studio",
     "dev": "turbo watch dev --continue",
     "dev:emails": "turbo run dev:emails -F @agentset/emails",

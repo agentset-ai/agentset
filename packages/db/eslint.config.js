@@ -3,11 +3,11 @@ import baseConfig, { bannedImportPatterns } from "@agentset/eslint-config/base";
 /** @type {import('typescript-eslint').Config} */
 export default [
   {
-    ignores: ["dist/**", "generated/**"],
+    ignores: ["dist/**"],
   },
   ...baseConfig,
   {
-    // the one package that imports Prisma (until L4-10)
+    // the base config's @agentset/db rule is for its importers
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",

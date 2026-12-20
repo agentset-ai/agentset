@@ -3,9 +3,6 @@ import { fileURLToPath } from "node:url";
 
 import { pgCause } from "../src/drizzle/errors";
 
-export const PRISMA_MIGRATIONS_DIR = fileURLToPath(
-  new URL("../prisma/migrations", import.meta.url),
-);
 export const DRIZZLE_MIGRATIONS_DIR = fileURLToPath(
   new URL("../drizzle", import.meta.url),
 );

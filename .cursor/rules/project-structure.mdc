@@ -18,7 +18,7 @@ Agentset is a **Turborepo monorepo** containing a Next.js web app and supporting
 
 ### Internal Packages (Workspace Dependencies)
 
-- `packages/db/` - Database schema, Prisma client, and types
+- `packages/db/` - Drizzle schema, migrations, clients, and types
 - `packages/demo/` - Demo data and templates
 - `packages/emails/` - Email templates and components (using react-email and resend)
 - `packages/engine/` - RAG engine with vector stores and embeddings

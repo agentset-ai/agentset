@@ -51,23 +51,18 @@ export const bannedImportPatterns = [
 ];
 
 /**
- * Prisma stays inside packages/db (its eslint config keeps only
- * bannedImportPatterns) until L4-10 removes it: enums come from @agentset/db/enums (browser-safe), row
- * and JSON column types from @agentset/db/types (Drizzle-inferred). A config
- * that sets `@typescript-eslint/no-restricted-imports` again replaces these
- * options, so it spreads them back in (apps/web).
+ * Database imports outside packages/db: row and JSON column types come from
+ * @agentset/db/types (type-only), enums from @agentset/db/enums
+ * (browser-safe); tables, query helpers and `createDb` from
+ * @agentset/db/drizzle.
+ * A config that sets `@typescript-eslint/no-restricted-imports` again
+ * replaces these options, so it spreads them back in (apps/web).
  */
 export const dbImports = {
   paths: [
     {
       name: "@agentset/db",
       importNames: [
-        "ConnectionStatus",
-        "ConnectionType",
-        "DocumentStatus",
-        "IngestJobStatus",
-        "NamespaceStatus",
-        "OrganizationStatus",
         "Account",
         "Connection",
         "Document",
@@ -85,15 +80,7 @@ export const dbImports = {
         "Verification",
         "Webhook",
       ],
-      message:
-        "Enums come from @agentset/db/enums, row types from @agentset/db/types.",
-    },
-  ],
-  patterns: [
-    {
-      group: ["@prisma/*"],
-      message:
-        "Prisma is imported in packages/db only (enums: @agentset/db/enums, types: @agentset/db/types).",
+      message: "Row types come from @agentset/db/types.",
     },
   ],
 };
@@ -141,7 +128,7 @@ export default tseslint.config(
         "error",
         {
           paths: dbImports.paths,
-          patterns: [...dbImports.patterns, ...bannedImportPatterns],
+          patterns: bannedImportPatterns,
         },
       ],
     },

@@ -1,15 +1,12 @@
-// Drizzle schema (drizzle-orm / drizzle-kit 1.0.0-rc.6). Migrations come from
-// here (drizzle/); the baseline equals the frozen Prisma history
-// (packages/db/prisma/migrations). `bun run db:check` proves it: drizzle/
-// applied from zero gives the same catalog fingerprint as the Prisma history
-// plus the later Drizzle migrations (scripts/fingerprint.sql), and
-// `drizzle-kit generate` reports no changes. Relations live in ./relations.ts
+// Drizzle schema (drizzle-orm / drizzle-kit 1.0.0-rc.6), the source of every
+// migration (drizzle/). The baseline equals the 46 Prisma migrations that
+// built production (removed in L4-10, in git history). `bun run db:check`
+// checks that drizzle-kit has nothing to generate and that drizzle/ applied
+// from zero has the catalog fingerprint committed in test/schema.fingerprint
+// (scripts/fingerprint.sql). Relations live in ./relations.ts
 // (defineRelations, RQBv2).
 //
-// Until Prisma is removed (L4-10) every DDL change lands in both
-// prisma/schema/*.prisma and here (docs/ops/drizzle.md).
-//
-// Rules followed:
+// Rules followed (the schema was ported from Prisma, names and order kept):
 //  - TS property names == Prisma field names == quoted camelCase column names
 //    (no `casing` option; keys are used as column names), in Prisma field
 //    order (row objects keep Prisma's key order).
@@ -59,7 +56,7 @@ import {
 } from "./enums";
 import { createId } from "./id";
 
-// ---------- JSON column types (ex `PrismaJson.*` in src/types/prisma.ts) ----
+// ---------- JSON column types (Prisma's `PrismaJson.*` before L4-10) -------
 export type ConnectionConfig = {
   authType: "OAUTH2";
   credentials: { accessToken: string; refreshToken: string | null };
@@ -681,7 +678,7 @@ export const namespaceWebhook = pgTable(
   ],
 );
 
-// Row types replacing Prisma model types (`import type { Namespace } from "@agentset/db"`)
+// Row types (`import type { Namespace } from "@agentset/db/types"`)
 export type User = typeof user.$inferSelect;
 export type Session = typeof session.$inferSelect;
 export type Account = typeof account.$inferSelect;

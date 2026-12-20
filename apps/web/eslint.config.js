@@ -70,11 +70,7 @@ export default [
         "error",
         {
           paths: dbImports.paths,
-          patterns: [
-            ...dbImports.patterns,
-            ...bannedImportPatterns,
-            apiClients,
-          ],
+          patterns: [...bannedImportPatterns, apiClients],
         },
       ],
     },
