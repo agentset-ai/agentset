@@ -319,6 +319,21 @@ for (const region of ["us", "eu"] as const) {
       expect(setCookie).not.toHaveBeenCalled();
     });
 
+    it("names the slug for the login redirect on /a/<slug> only", async () => {
+      await update({ protected: true });
+
+      startRequest.headers = headersFor(DOMAIN);
+      expect(await serving.modules.loadHostingPage(`d.${DOMAIN}`)).toEqual({
+        status: "login",
+        slug: null,
+      });
+      startRequest.headers = headersFor(APP_HOST);
+      expect(await serving.modules.loadHostingPage(`s.${SLUG}`)).toEqual({
+        status: "login",
+        slug: SLUG,
+      });
+    });
+
     it("answers not-found for a site param that names another host", async () => {
       startRequest.headers = headersFor("evil.example.test");
       expect(

@@ -28,7 +28,7 @@ import { loadSessionForHost } from "./auth";
 
 export type HostingPageResult =
   | { status: "ok"; hosting: PublicHosting; head: HeadInput }
-  // no usable session; `slug` for the path-mode login redirect
+  // no usable session; `slug` (path mode only) for the login redirect
   | { status: "login"; slug: string | null }
   | { status: "not-allowed" }
   | { status: "not-found" };
@@ -84,7 +84,13 @@ export const loadHostingPage = async (
   const access = await getHostingPageAccess(hosting, () =>
     loadUser(headers, rawHost),
   );
-  if (access === "login") return { status: "login", slug: hosting.slug };
+  if (access === "login") {
+    // a custom domain's visitor isn't told the slug
+    return {
+      status: "login",
+      slug: lookup.mode === "slug" ? hosting.slug : null,
+    };
+  }
   if (access === "not-allowed") return { status: "not-allowed" };
 
   return {
