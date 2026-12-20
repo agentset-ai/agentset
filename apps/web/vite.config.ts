@@ -37,13 +37,6 @@ export default defineConfig(async () => {
     envPrefix: ["VITE_", "NEXT_PUBLIC_"],
     resolve: {
       alias: [
-        // the navigation adapter's TanStack implementation (P3)
-        {
-          find: /^@\/lib\/navigation$/,
-          replacement: fileURLToPath(
-            new URL("./src/lib/navigation/tanstack.tsx", import.meta.url),
-          ),
-        },
         {
           find: "@",
           replacement: fileURLToPath(new URL("./src", import.meta.url)),

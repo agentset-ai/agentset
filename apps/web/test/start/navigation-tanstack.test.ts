@@ -24,7 +24,7 @@ const load = async (origin: string, path: string) => {
       NEXT_PUBLIC_VERCEL_ENV: "production",
     },
   }));
-  const nav = await import("@/lib/navigation/tanstack");
+  const nav = await import("@/lib/navigation");
   const { onNavigationStart } = await import("@/lib/navigation/events");
   const { hostRewrite } = await import("@/lib/host-rewrite");
   const {

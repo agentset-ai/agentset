@@ -1,6 +1,7 @@
 /**
- * Navigation adapter, TanStack Router implementation of ./types.ts (P3):
- * the Start build resolves `@/lib/navigation` here (vite.config.ts).
+ * Navigation adapter, TanStack Router implementation of ./types.ts.
+ * Components, hooks and features import navigation from `@/lib/navigation`
+ * only, never a router directly.
  *
  * Hrefs and pathnames are public, as the browser shows them (`/a/<slug>/x`,
  * or `/x` on a custom domain); the router's host rewrite maps them to the

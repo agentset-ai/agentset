@@ -24,7 +24,6 @@
     "src/routeTree.gen.ts",
     "src/routes",
     "src/lib/start",
-    "src/lib/navigation/tanstack.tsx",
     "test",
     "e2e/start"
   ],
