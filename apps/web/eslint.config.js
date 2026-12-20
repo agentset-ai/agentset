@@ -31,8 +31,7 @@ const navigationMessage =
 // L2-04 replaced Next's data cache
 const nextCache = {
   name: "next/cache",
-  message:
-    "Use the Redis cache (@agentset/api/cache/redis-cache) or the runtime cache (@agentset/api/cache/runtime-cache).",
+  message: "Use the Redis cache (@agentset/api/cache/redis-cache).",
 };
 
 // Server code that still uses Next server APIs (next/server, next/headers,

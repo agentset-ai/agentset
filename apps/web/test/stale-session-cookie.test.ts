@@ -1,6 +1,7 @@
-import type { NextFetchEvent } from "next/server";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createFakeRedis } from "@agentset/test-utils/fakes";
 
 import { mockWebEnv } from "./helpers/env";
 
@@ -15,8 +16,6 @@ const SESSION = {
   session: { id: "ses_1", activeOrganizationId: null },
   user: { id: "user_1", email: "user@example.com" },
 };
-
-const event = { waitUntil: vi.fn() } as unknown as NextFetchEvent;
 
 const HOSTING = {
   id: "hosting_1",
@@ -48,12 +47,7 @@ const load = async (
       ...env,
     },
   }));
-  vi.doMock("@vercel/functions", () => ({
-    getCache: () => ({
-      get: () => Promise.resolve(undefined),
-      set: () => Promise.resolve(),
-    }),
-  }));
+  vi.doMock("@agentset/api/redis", () => ({ redis: createFakeRedis() }));
 
   vi.doMock("@/lib/auth", () => ({
     loadSessionForHost: vi.fn(
@@ -96,7 +90,6 @@ const browse = async (
       .join("; ");
     const res = await proxy(
       new NextRequest(url, { headers: { host, ...(cookie && { cookie }) } }),
-      event,
     );
 
     for (const c of res.cookies.getAll()) {
@@ -122,7 +115,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.doUnmock("@/env.client");
   vi.doUnmock("@/env.server");
-  vi.doUnmock("@vercel/functions");
+  vi.doUnmock("@agentset/api/redis");
   vi.doUnmock("@/lib/auth");
   vi.doUnmock("@agentset/db/client");
 });
@@ -157,7 +150,6 @@ describe("a session cookie that no longer resolves", () => {
           cookie: "__Secure-better-auth.session_token=token.signature",
         },
       }),
-      event,
     );
 
     const cleared = res.headers
@@ -232,7 +224,6 @@ describe("a failed session lookup", () => {
             cookie: "__Secure-better-auth.session_token=token.signature",
           },
         }),
-        event,
       );
 
       expect(res.status).toBe(307);
@@ -251,7 +242,6 @@ describe("no session cookie", () => {
       new NextRequest("https://docs.example.com/chat", {
         headers: { host: "docs.example.com" },
       }),
-      event,
     );
 
     expect(res.status).toBe(307);

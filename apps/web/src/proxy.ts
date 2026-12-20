@@ -1,4 +1,4 @@
-import type { NextFetchEvent, NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
 import { API_HOSTNAMES, APP_HOSTNAMES } from "./lib/constants";
 import ApiMiddleware from "./lib/middleware/api";
@@ -20,12 +20,12 @@ export const config = {
   ],
 };
 
-export function proxy(request: NextRequest, event: NextFetchEvent) {
+export function proxy(request: NextRequest) {
   const { domain } = parse(request);
 
   // for App
   if (APP_HOSTNAMES.has(domain)) {
-    return AppMiddleware(request, event);
+    return AppMiddleware(request);
   }
 
   // for API
@@ -34,5 +34,5 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
   }
 
   // for Custom Domain
-  return HostingMiddleware(request, event);
+  return HostingMiddleware(request);
 }

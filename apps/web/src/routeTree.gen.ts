@@ -13,9 +13,14 @@ import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]
 import { Route as OpenapiDotjsonRouteImport } from './routes/openapi[.]json'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as HostingSiteRouteRouteImport } from './routes/[_]hosting/$site/route'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as HostingSiteDefaultRouteImport } from './routes/[_]hosting/$site/_default'
+import { Route as HostingSiteLoginRouteImport } from './routes/[_]hosting/$site/login'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
+import { Route as HostingSiteDefaultIndexRouteImport } from './routes/[_]hosting/$site/_default/index'
+import { Route as HostingSiteDefaultSearchRouteImport } from './routes/[_]hosting/$site/_default/search'
 
 const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
   id: '/manifest.webmanifest',
@@ -37,6 +42,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HostingSiteRouteRoute = HostingSiteRouteRouteImport.update({
+  id: '/_hosting/$site',
+  path: '/_hosting/$site',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
   path: '/api/$',
@@ -47,29 +57,56 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HostingSiteDefaultRoute = HostingSiteDefaultRouteImport.update({
+  id: '/_default',
+  getParentRoute: () => HostingSiteRouteRoute,
+} as any)
+const HostingSiteLoginRoute = HostingSiteLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => HostingSiteRouteRoute,
+} as any)
 const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   id: '/api/v1/$',
   path: '/api/v1/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HostingSiteDefaultIndexRoute = HostingSiteDefaultIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => HostingSiteDefaultRoute,
+} as any)
+const HostingSiteDefaultSearchRoute =
+  HostingSiteDefaultSearchRouteImport.update({
+    id: '/search',
+    path: '/search',
+    getParentRoute: () => HostingSiteDefaultRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/openapi.json': typeof OpenapiDotjsonRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/_hosting/$site': typeof HostingSiteRouteRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/api/health': typeof ApiHealthRoute
+  '/_hosting/$site/login': typeof HostingSiteLoginRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/_hosting/$site/search': typeof HostingSiteDefaultSearchRoute
+  '/_hosting/$site/': typeof HostingSiteDefaultIndexRoute
 }
 export interface FileRoutesByTo {
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/openapi.json': typeof OpenapiDotjsonRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/_hosting/$site': typeof HostingSiteDefaultIndexRoute
   '/api/$': typeof ApiSplatRoute
   '/api/health': typeof ApiHealthRoute
+  '/_hosting/$site/login': typeof HostingSiteLoginRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/_hosting/$site/search': typeof HostingSiteDefaultSearchRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -77,9 +114,14 @@ export interface FileRoutesById {
   '/openapi.json': typeof OpenapiDotjsonRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/_hosting/$site': typeof HostingSiteRouteRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/api/health': typeof ApiHealthRoute
+  '/_hosting/$site/_default': typeof HostingSiteDefaultRouteWithChildren
+  '/_hosting/$site/login': typeof HostingSiteLoginRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/_hosting/$site/_default/search': typeof HostingSiteDefaultSearchRoute
+  '/_hosting/$site/_default/': typeof HostingSiteDefaultIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -88,27 +130,39 @@ export interface FileRouteTypes {
     | '/openapi.json'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/_hosting/$site'
     | '/api/$'
     | '/api/health'
+    | '/_hosting/$site/login'
     | '/api/v1/$'
+    | '/_hosting/$site/search'
+    | '/_hosting/$site/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/manifest.webmanifest'
     | '/openapi.json'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/_hosting/$site'
     | '/api/$'
     | '/api/health'
+    | '/_hosting/$site/login'
     | '/api/v1/$'
+    | '/_hosting/$site/search'
   id:
     | '__root__'
     | '/manifest.webmanifest'
     | '/openapi.json'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/_hosting/$site'
     | '/api/$'
     | '/api/health'
+    | '/_hosting/$site/_default'
+    | '/_hosting/$site/login'
     | '/api/v1/$'
+    | '/_hosting/$site/_default/search'
+    | '/_hosting/$site/_default/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -116,6 +170,7 @@ export interface RootRouteChildren {
   OpenapiDotjsonRoute: typeof OpenapiDotjsonRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  HostingSiteRouteRoute: typeof HostingSiteRouteRouteWithChildren
   ApiSplatRoute: typeof ApiSplatRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
@@ -151,6 +206,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_hosting/$site': {
+      id: '/_hosting/$site'
+      path: '/_hosting/$site'
+      fullPath: '/_hosting/$site'
+      preLoaderRoute: typeof HostingSiteRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/$': {
       id: '/api/$'
       path: '/api/$'
@@ -165,6 +227,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_hosting/$site/_default': {
+      id: '/_hosting/$site/_default'
+      path: ''
+      fullPath: '/_hosting/$site'
+      preLoaderRoute: typeof HostingSiteDefaultRouteImport
+      parentRoute: typeof HostingSiteRouteRoute
+    }
+    '/_hosting/$site/login': {
+      id: '/_hosting/$site/login'
+      path: '/login'
+      fullPath: '/_hosting/$site/login'
+      preLoaderRoute: typeof HostingSiteLoginRouteImport
+      parentRoute: typeof HostingSiteRouteRoute
+    }
     '/api/v1/$': {
       id: '/api/v1/$'
       path: '/api/v1/$'
@@ -172,14 +248,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_hosting/$site/_default/': {
+      id: '/_hosting/$site/_default/'
+      path: '/'
+      fullPath: '/_hosting/$site/'
+      preLoaderRoute: typeof HostingSiteDefaultIndexRouteImport
+      parentRoute: typeof HostingSiteDefaultRoute
+    }
+    '/_hosting/$site/_default/search': {
+      id: '/_hosting/$site/_default/search'
+      path: '/search'
+      fullPath: '/_hosting/$site/search'
+      preLoaderRoute: typeof HostingSiteDefaultSearchRouteImport
+      parentRoute: typeof HostingSiteDefaultRoute
+    }
   }
 }
+
+interface HostingSiteDefaultRouteChildren {
+  HostingSiteDefaultSearchRoute: typeof HostingSiteDefaultSearchRoute
+  HostingSiteDefaultIndexRoute: typeof HostingSiteDefaultIndexRoute
+}
+
+const HostingSiteDefaultRouteChildren: HostingSiteDefaultRouteChildren = {
+  HostingSiteDefaultSearchRoute: HostingSiteDefaultSearchRoute,
+  HostingSiteDefaultIndexRoute: HostingSiteDefaultIndexRoute,
+}
+
+const HostingSiteDefaultRouteWithChildren =
+  HostingSiteDefaultRoute._addFileChildren(HostingSiteDefaultRouteChildren)
+
+interface HostingSiteRouteRouteChildren {
+  HostingSiteDefaultRoute: typeof HostingSiteDefaultRouteWithChildren
+  HostingSiteLoginRoute: typeof HostingSiteLoginRoute
+}
+
+const HostingSiteRouteRouteChildren: HostingSiteRouteRouteChildren = {
+  HostingSiteDefaultRoute: HostingSiteDefaultRouteWithChildren,
+  HostingSiteLoginRoute: HostingSiteLoginRoute,
+}
+
+const HostingSiteRouteRouteWithChildren =
+  HostingSiteRouteRoute._addFileChildren(HostingSiteRouteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   OpenapiDotjsonRoute: OpenapiDotjsonRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  HostingSiteRouteRoute: HostingSiteRouteRouteWithChildren,
   ApiSplatRoute: ApiSplatRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,

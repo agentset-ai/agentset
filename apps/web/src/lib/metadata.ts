@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 
 import { APP_DOMAIN } from "./constants";
+import { DEFAULT_DESCRIPTION, DEFAULT_IMAGE, pageTitle } from "./seo";
 
 export function constructMetadata({
   title,
   fullTitle,
-  description = "The open-source RAG platform: built-in citations, deep research, 22+ file formats, partitions, MCP server, and more.",
-  image = "https://agentset.ai/og/cover.png",
+  description = DEFAULT_DESCRIPTION,
+  image = DEFAULT_IMAGE,
   video,
   icons,
   url,
@@ -26,7 +27,7 @@ export function constructMetadata({
   manifest?: string | URL | null;
 } = {}): Metadata {
   return {
-    title: fullTitle || (title ? `${title} | Agentset` : "Agentset Console"),
+    title: fullTitle || pageTitle(title),
     description,
     icons: icons || [
       {

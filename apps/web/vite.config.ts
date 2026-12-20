@@ -38,7 +38,19 @@ export default defineConfig(async () => {
     define: publicDefines(env, { isEu: isEuRegion }),
     envPrefix: ["VITE_", "NEXT_PUBLIC_"],
     resolve: {
-      alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+      alias: [
+        // the navigation adapter's TanStack implementation (P3)
+        {
+          find: /^@\/lib\/navigation$/,
+          replacement: fileURLToPath(
+            new URL("./src/lib/navigation/tanstack.tsx", import.meta.url),
+          ),
+        },
+        {
+          find: "@",
+          replacement: fileURLToPath(new URL("./src", import.meta.url)),
+        },
+      ],
     },
     // postcss.config.js is Next's Tailwind; Vite uses @tailwindcss/vite
     css: { postcss: { plugins: [] } },

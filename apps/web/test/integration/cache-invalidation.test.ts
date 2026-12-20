@@ -1,8 +1,8 @@
 /**
- * The Redis cache (API key info, namespaces) and the runtime cache (hosting
- * routes) against real Postgres and Redis behind serverless-redis-http:
- * every change that has to reach the next API request does (K4, K5, K9,
- * K10), and the cache really serves stale rows otherwise.
+ * The Redis cache (API key info, namespaces, hosting routes) against real
+ * Postgres and Redis behind serverless-redis-http: every change that has to
+ * reach the next request does (K4, K5, K9, K10), and the cache really serves
+ * stale rows otherwise.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod/v4";
@@ -25,7 +25,7 @@ const loadModules = async () => {
     await import("@agentset/api/services/api-key/delete");
   const { redisCache, TOMBSTONE } =
     await import("@agentset/api/cache/redis-cache");
-  const { runtimeCache } = await import("@agentset/api/cache/runtime-cache");
+  const { resolveHosting } = await import("@agentset/api/hosting/resolve");
   const { PLANS } = await import("@agentset/stripe/plans");
   const { db } = await import("@agentset/db/client");
   return {
@@ -35,7 +35,7 @@ const loadModules = async () => {
     deleteApiKey,
     redisCache,
     TOMBSTONE,
-    runtimeCache,
+    resolveHosting,
     PLANS,
     db,
   };
@@ -273,6 +273,10 @@ for (const region of ["us", "eu"] as const) {
     });
 
     describe("hosting routes (K10)", () => {
+      const DOMAIN = "docs.cache.example.test";
+      const resolveDomain = (domain = DOMAIN) =>
+        app.modules.resolveHosting({ mode: "domain", value: domain });
+
       beforeEach(async () => {
         const seed = createSeeder();
         await seed.hosting({
@@ -283,30 +287,45 @@ for (const region of ["us", "eu"] as const) {
         await seed.domain({
           id: "cachedomain",
           hostingId: "cachehosting",
-          slug: "docs.cache.example.test",
+          slug: DOMAIN,
         });
         vercelFunctionsFake.reset();
-        for (const cacheKey of ["domain:docs.cache.example.test", "slug:x"]) {
-          await app.modules.runtimeCache.getOrSet({
-            key: cacheKey,
-            ttl: 3600,
-            schema: z.object({ id: z.string() }),
-            tags: () => ["hosting:cachehosting"],
-            load: () => Promise.resolve({ id: "cachehosting" }),
-          });
-        }
+        expect(await resolveDomain()).toMatchObject({ id: "cachehosting" });
+        expect(
+          await app.modules.resolveHosting({
+            mode: "slug",
+            value: "cache-docs",
+          }),
+        ).toMatchObject({ id: "cachehosting" });
       });
 
-      it("expires the hosting's routes when its domain is removed", async () => {
+      it("serves a cached route until it is expired (control)", async () => {
+        // changed behind the app's back: nothing expires the entry
+        await sql(`DELETE FROM "Domain" WHERE id = 'cachedomain'`);
+
+        expect(await resolveDomain()).toMatchObject({ id: "cachehosting" });
+      });
+
+      it("stops serving a removed domain on the next request", async () => {
         await callerFor("domains").remove({ namespaceId: "cachens" });
 
+        expect(await resolveDomain()).toBeNull();
+        // every route of the hosting was tombstoned, the old runtime cache
+        // tag expired (rollback safety)
+        for (const key of [
+          `hosting:domain:${DOMAIN}`,
+          "hosting:slug:cache-docs",
+        ]) {
+          expect(await redisCommand(["GET", key]), key).toBe(
+            app.modules.TOMBSTONE,
+          );
+        }
         expect(vercelFunctionsFake.expiredTags).toEqual([
           "hosting:cachehosting",
         ]);
-        expect(vercelFunctionsFake.cache.size).toBe(0);
       });
 
-      it("expires the hosting's routes when a domain is added", async () => {
+      it("serves a newly added domain on the next request", async () => {
         await sql(`DELETE FROM "Domain" WHERE id = 'cachedomain'`);
 
         await callerFor("domains").add({
@@ -314,10 +333,11 @@ for (const region of ["us", "eu"] as const) {
           domain: "new.cache.example.test",
         });
 
-        expect(vercelFunctionsFake.expiredTags).toEqual([
-          "hosting:cachehosting",
-        ]);
-        expect(vercelFunctionsFake.cache.size).toBe(0);
+        expect(await resolveDomain("new.cache.example.test")).toMatchObject({
+          id: "cachehosting",
+        });
+        // the old domain's route was tombstoned with the hosting's
+        expect(await resolveDomain()).toBeNull();
       });
     });
   });

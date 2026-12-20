@@ -10,9 +10,9 @@ import { prefixId } from "@agentset/utils";
 import { DEFAULT_RERANKER } from "@agentset/validation";
 
 import { isKnownDefaultPrompt } from "../../agentic-search/prompts";
-import { expireHostingCache } from "../../cache/runtime-cache";
 import { env } from "../../env";
 import { AgentsetApiError } from "../../errors";
+import { expireHostingCache } from "../../hosting/cache";
 
 type UpdateHostingInput = z.infer<typeof updateHostingSchema>;
 
@@ -50,9 +50,11 @@ export const updateHosting = async ({
     select: {
       id: true,
       namespaceId: true,
+      slug: true,
       logo: true,
       ogImage: true,
       rerankConfig: true,
+      domain: { select: { slug: true } },
     },
   });
 
@@ -123,8 +125,12 @@ export const updateHosting = async ({
       },
     });
 
-    // K6/K7: the proxy routes the next request with the new state
-    await expireHostingCache(hosting.id);
+    // K6/K7: the next request is routed with the new state, by the old
+    // slug too
+    await expireHostingCache(hosting.id, {
+      slugs: [hosting.slug, updatedHosting.slug],
+      domains: [hosting.domain?.slug],
+    });
 
     // Delete old logo if it exists
     if ((newLogo || newLogo === null) && hosting.logo) {

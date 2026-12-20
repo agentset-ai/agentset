@@ -1,6 +1,5 @@
 import type * as BetterAuth from "better-auth";
 import type { BetterAuthPlugin } from "better-auth";
-import type { NextFetchEvent } from "next/server";
 import type * as NextServer from "next/server";
 import { NextRequest } from "next/server";
 import { memoryAdapter } from "better-auth/adapters/memory";
@@ -795,7 +794,6 @@ const loadProxy = async (region: Region, env: Record<string, unknown>) => {
   const visit = async (host: string, path: string, cookie: string) => {
     const res = await proxy(
       new NextRequest(`https://${host}${path}`, { headers: { host, cookie } }),
-      { waitUntil: vi.fn() } as unknown as NextFetchEvent,
     );
     expect(fetchMock).not.toHaveBeenCalled();
     return res;
