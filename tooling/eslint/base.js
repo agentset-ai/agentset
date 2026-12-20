@@ -37,6 +37,54 @@ export const restrictEnvAccess = tseslint.config(
   },
 );
 
+/**
+ * Prisma stays inside packages/db (its eslint config turns this off) until
+ * L4-10 removes it: enums come from @agentset/db/enums (browser-safe), row
+ * and JSON column types from @agentset/db/types (Drizzle-inferred). A config
+ * that sets `@typescript-eslint/no-restricted-imports` again replaces these
+ * options, so it spreads them back in (apps/web).
+ */
+export const dbImports = {
+  paths: [
+    {
+      name: "@agentset/db",
+      importNames: [
+        "ConnectionStatus",
+        "ConnectionType",
+        "DocumentStatus",
+        "IngestJobStatus",
+        "NamespaceStatus",
+        "OrganizationStatus",
+        "Account",
+        "Connection",
+        "Document",
+        "Domain",
+        "Hosting",
+        "IngestJob",
+        "Invitation",
+        "Member",
+        "Namespace",
+        "NamespaceWebhook",
+        "Organization",
+        "OrganizationApiKey",
+        "Session",
+        "User",
+        "Verification",
+        "Webhook",
+      ],
+      message:
+        "Enums come from @agentset/db/enums, row types from @agentset/db/types.",
+    },
+  ],
+  patterns: [
+    {
+      group: ["@prisma/*"],
+      message:
+        "Prisma is imported in packages/db only (enums: @agentset/db/enums, types: @agentset/db/types).",
+    },
+  ],
+};
+
 export default tseslint.config(
   // Ignore files not tracked by VCS and any config files
   includeIgnoreFile(path.join(import.meta.dirname, "../../.gitignore")),
@@ -76,6 +124,7 @@ export default tseslint.config(
       "@typescript-eslint/restrict-template-expressions": "off",
       "@typescript-eslint/no-unsafe-assignment": "off",
       "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
+      "@typescript-eslint/no-restricted-imports": ["error", dbImports],
     },
   },
   {
