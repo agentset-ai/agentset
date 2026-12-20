@@ -1,11 +1,11 @@
 import DashboardPageWrapper from "@/components/dashboard-page-wrapper";
 import InviteMemberDialog from "@/features/team/components/invite-dialog";
 import TeamSettingsPage from "@/features/team/components/team-page";
-import { constructMetadata } from "@/lib/metadata";
+import { pageMetadata } from "@/lib/metadata";
 
 import { Separator } from "@agentset/ui/separator";
 
-export const metadata = constructMetadata({ title: "Team" });
+export const metadata = pageMetadata("team");
 
 export default function TeamSettingsPageServer() {
   return (

@@ -124,6 +124,9 @@ export const serverEnv = (
     ASSETS_S3_BUCKET: "agentset-e2e-assets",
     ASSETS_S3_URL: "https://assets.e2e.invalid",
     IMAGES_S3_BUCKET: "agentset-e2e-images",
+    // product analytics (US): the browser client through the app's proxy,
+    // the server client, both answered by the fakes
+    NEXT_PUBLIC_POSTHOG_KEY: "phc_e2e_placeholder",
 
     // keep the app's own env checks on, like a production start
     CI: undefined,
@@ -132,7 +135,6 @@ export const serverEnv = (
     VERCEL_ENV: undefined,
     VERCEL_URL: undefined,
     NEXT_PUBLIC_VERCEL_ENV: undefined,
-    NEXT_PUBLIC_POSTHOG_KEY: undefined,
   } satisfies Record<string, string | undefined>;
 
   if (forRegion === "us") return common;
@@ -158,6 +160,7 @@ export const serverEnv = (
     SECONDARY_PINECONE_HOST: undefined,
     DEFAULT_TURBOPUFFER_API_KEY: undefined,
     DEFAULT_ZEROENTROPY_API_KEY: undefined,
+    NEXT_PUBLIC_POSTHOG_KEY: undefined,
   };
 };
 

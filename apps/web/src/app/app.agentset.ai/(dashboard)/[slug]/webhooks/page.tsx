@@ -1,7 +1,7 @@
 import WebhooksPageClient from "@/features/webhooks/components/webhooks-page";
-import { constructMetadata } from "@/lib/metadata";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata = constructMetadata({ title: "Webhooks" });
+export const metadata = pageMetadata("webhooks");
 
 export default function WebhooksPage() {
   return <WebhooksPageClient />;

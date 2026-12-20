@@ -1,9 +1,4 @@
 {
-  "apps/web/src/app/global-error.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "apps/web/src/app/openapi.json/route.ts": {
     "@typescript-eslint/require-await": {
       "count": 1

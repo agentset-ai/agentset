@@ -1,5 +1,6 @@
 /** Test-side access to the fakes server state (`/__fakes/*`). */
 import type {
+  PosthogCall,
   ProviderCall,
   S3Object,
   SentEmail,
@@ -57,6 +58,8 @@ export const fakes = {
     call<ProviderCall[]>(
       `/provider-calls${provider ? `?provider=${provider}` : ""}`,
     ),
+  /** Requests the browser's PostHog client sent through the app's proxy. */
+  posthog: () => call<PosthogCall[]>("/posthog"),
   unexpected: () => call<string[]>("/unexpected"),
   /** Stores an object in the fake bucket the app reads from. */
   putObject: async (
