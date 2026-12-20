@@ -1,7 +1,9 @@
 "use client";
 
-import type { DropzoneProps, FileRejection } from "react-dropzone";
+import type { DropEvent, DropzoneProps, FileRejection } from "react-dropzone";
 import { useCallback, useEffect } from "react";
+import { fromEvent } from "file-selector";
+import { COMMON_MIME_TYPES } from "file-selector/mime";
 import { FileTextIcon, UploadIcon, XIcon } from "lucide-react";
 import Dropzone from "react-dropzone";
 import { toast } from "sonner";
@@ -108,6 +110,14 @@ interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> {
   message?: React.ReactNode;
 }
 
+/**
+ * Files the browser leaves typeless (e.g. `.msg`, `.epub`, `.odt`) get their
+ * MIME type from the full extension table, as before react-dropzone 18: the
+ * presigned upload needs a supported content type.
+ */
+const getFilesFromEvent = (event: DropEvent | FileSystemFileHandle[]) =>
+  fromEvent(event, { mimeTypes: COMMON_MIME_TYPES });
+
 export function FileUploader(props: FileUploaderProps) {
   const {
     value: valueProp,
@@ -212,6 +222,7 @@ export function FileUploader(props: FileUploaderProps) {
     <div className="relative flex flex-col gap-6 overflow-hidden">
       <Dropzone
         onDrop={onDrop}
+        getFilesFromEvent={getFilesFromEvent}
         accept={accept}
         maxSize={maxSize}
         maxFiles={maxFileCount}
@@ -230,7 +241,8 @@ export function FileUploader(props: FileUploaderProps) {
             )}
             {...dropzoneProps}
           >
-            <input {...getInputProps()} />
+            {/* the hidden input is display:block now: keep it out of the grid */}
+            <input {...getInputProps()} className="absolute" />
             {isDragActive ? (
               <div className="flex flex-col items-center justify-center gap-4 sm:px-5">
                 <div className="rounded-full border border-dashed p-3">
