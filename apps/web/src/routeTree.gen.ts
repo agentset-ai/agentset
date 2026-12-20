@@ -18,6 +18,7 @@ import { Route as OpenapiDotjsonRouteImport } from './routes/openapi[.]json'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as Char91__blockedChar93SplatRouteImport } from './routes/[__blocked]/$'
+import { Route as DashboardSlugRouteRouteImport } from './routes/_dashboard/$slug/route'
 import { Route as HostingSiteRouteRouteImport } from './routes/[_]hosting/$site/route'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
@@ -27,6 +28,11 @@ import { Route as ApiHostingSearchRouteImport } from './routes/api/hosting-searc
 import { Route as InvitationIdRouteImport } from './routes/invitation.$id'
 import { Route as DashboardSlugIndexRouteImport } from './routes/_dashboard/$slug/index'
 import { Route as DashboardSlugNamespaceSlugRouteRouteImport } from './routes/_dashboard/$slug/$namespaceSlug/route'
+import { Route as DashboardSlugSettingsRouteRouteImport } from './routes/_dashboard/$slug/settings/route'
+import { Route as DashboardSlugTeamRouteImport } from './routes/_dashboard/$slug/team'
+import { Route as DashboardSlugWebhooksRouteRouteImport } from './routes/_dashboard/$slug/webhooks/route'
+import { Route as DashboardProfileIndexRouteImport } from './routes/_dashboard/profile/index'
+import { Route as DashboardProfileSecurityRouteImport } from './routes/_dashboard/profile/security'
 import { Route as HostingSiteDefaultRouteImport } from './routes/[_]hosting/$site/_default'
 import { Route as HostingSiteLoginRouteImport } from './routes/[_]hosting/$site/login'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -38,11 +44,22 @@ import { Route as DashboardSlugNamespaceSlugConnectorsRouteImport } from './rout
 import { Route as DashboardSlugNamespaceSlugDocumentsRouteImport } from './routes/_dashboard/$slug/$namespaceSlug/documents'
 import { Route as DashboardSlugNamespaceSlugHostingRouteImport } from './routes/_dashboard/$slug/$namespaceSlug/hosting'
 import { Route as DashboardSlugNamespaceSlugQuickStartRouteImport } from './routes/_dashboard/$slug/$namespaceSlug/quick-start'
+import { Route as DashboardSlugBillingIndexRouteImport } from './routes/_dashboard/$slug/billing/index'
+import { Route as DashboardSlugBillingInvoicesRouteImport } from './routes/_dashboard/$slug/billing/invoices'
+import { Route as DashboardSlugBillingUpgradeRouteImport } from './routes/_dashboard/$slug/billing/upgrade'
+import { Route as DashboardSlugSettingsIndexRouteImport } from './routes/_dashboard/$slug/settings/index'
+import { Route as DashboardSlugSettingsApiKeysRouteImport } from './routes/_dashboard/$slug/settings/api-keys'
+import { Route as DashboardSlugSettingsDangerRouteImport } from './routes/_dashboard/$slug/settings/danger'
+import { Route as DashboardSlugWebhooksIndexRouteImport } from './routes/_dashboard/$slug/webhooks/index'
+import { Route as DashboardSlugWebhooksWebhookIdRouteRouteImport } from './routes/_dashboard/$slug/webhooks/$webhookId/route'
+import { Route as DashboardSlugWebhooksNewRouteImport } from './routes/_dashboard/$slug/webhooks/new'
 import { Route as HostingSiteDefaultIndexRouteImport } from './routes/[_]hosting/$site/_default/index'
 import { Route as HostingSiteDefaultSearchRouteImport } from './routes/[_]hosting/$site/_default/search'
 import { Route as DashboardSlugNamespaceSlugPlaygroundIndexRouteImport } from './routes/_dashboard/$slug/$namespaceSlug/playground/index'
 import { Route as DashboardSlugNamespaceSlugPlaygroundSearchRouteImport } from './routes/_dashboard/$slug/$namespaceSlug/playground/search'
 import { Route as DashboardSlugNamespaceSlugSettingsDangerRouteImport } from './routes/_dashboard/$slug/$namespaceSlug/settings/danger'
+import { Route as DashboardSlugWebhooksWebhookIdIndexRouteImport } from './routes/_dashboard/$slug/webhooks/$webhookId/index'
+import { Route as DashboardSlugWebhooksWebhookIdEditRouteImport } from './routes/_dashboard/$slug/webhooks/$webhookId/edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -89,6 +106,11 @@ const Char91__blockedChar93SplatRoute =
     path: '/__blocked/$',
     getParentRoute: () => rootRouteImport,
   } as any)
+const DashboardSlugRouteRoute = DashboardSlugRouteRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const HostingSiteRouteRoute = HostingSiteRouteRouteImport.update({
   id: '/_hosting/$site',
   path: '/_hosting/$site',
@@ -125,14 +147,42 @@ const InvitationIdRoute = InvitationIdRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardSlugIndexRoute = DashboardSlugIndexRouteImport.update({
-  id: '/$slug/',
-  path: '/$slug/',
-  getParentRoute: () => DashboardRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardSlugRouteRoute,
 } as any)
 const DashboardSlugNamespaceSlugRouteRoute =
   DashboardSlugNamespaceSlugRouteRouteImport.update({
-    id: '/$slug/$namespaceSlug',
-    path: '/$slug/$namespaceSlug',
+    id: '/$namespaceSlug',
+    path: '/$namespaceSlug',
+    getParentRoute: () => DashboardSlugRouteRoute,
+  } as any)
+const DashboardSlugSettingsRouteRoute =
+  DashboardSlugSettingsRouteRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => DashboardSlugRouteRoute,
+  } as any)
+const DashboardSlugTeamRoute = DashboardSlugTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => DashboardSlugRouteRoute,
+} as any)
+const DashboardSlugWebhooksRouteRoute =
+  DashboardSlugWebhooksRouteRouteImport.update({
+    id: '/webhooks',
+    path: '/webhooks',
+    getParentRoute: () => DashboardSlugRouteRoute,
+  } as any)
+const DashboardProfileIndexRoute = DashboardProfileIndexRouteImport.update({
+  id: '/profile/',
+  path: '/profile/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardProfileSecurityRoute =
+  DashboardProfileSecurityRouteImport.update({
+    id: '/profile/security',
+    path: '/profile/security',
     getParentRoute: () => DashboardRoute,
   } as any)
 const HostingSiteDefaultRoute = HostingSiteDefaultRouteImport.update({
@@ -194,6 +244,60 @@ const DashboardSlugNamespaceSlugQuickStartRoute =
     path: '/quick-start',
     getParentRoute: () => DashboardSlugNamespaceSlugRouteRoute,
   } as any)
+const DashboardSlugBillingIndexRoute =
+  DashboardSlugBillingIndexRouteImport.update({
+    id: '/billing/',
+    path: '/billing/',
+    getParentRoute: () => DashboardSlugRouteRoute,
+  } as any)
+const DashboardSlugBillingInvoicesRoute =
+  DashboardSlugBillingInvoicesRouteImport.update({
+    id: '/billing/invoices',
+    path: '/billing/invoices',
+    getParentRoute: () => DashboardSlugRouteRoute,
+  } as any)
+const DashboardSlugBillingUpgradeRoute =
+  DashboardSlugBillingUpgradeRouteImport.update({
+    id: '/billing/upgrade',
+    path: '/billing/upgrade',
+    getParentRoute: () => DashboardSlugRouteRoute,
+  } as any)
+const DashboardSlugSettingsIndexRoute =
+  DashboardSlugSettingsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardSlugSettingsRouteRoute,
+  } as any)
+const DashboardSlugSettingsApiKeysRoute =
+  DashboardSlugSettingsApiKeysRouteImport.update({
+    id: '/api-keys',
+    path: '/api-keys',
+    getParentRoute: () => DashboardSlugSettingsRouteRoute,
+  } as any)
+const DashboardSlugSettingsDangerRoute =
+  DashboardSlugSettingsDangerRouteImport.update({
+    id: '/danger',
+    path: '/danger',
+    getParentRoute: () => DashboardSlugSettingsRouteRoute,
+  } as any)
+const DashboardSlugWebhooksIndexRoute =
+  DashboardSlugWebhooksIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardSlugWebhooksRouteRoute,
+  } as any)
+const DashboardSlugWebhooksWebhookIdRouteRoute =
+  DashboardSlugWebhooksWebhookIdRouteRouteImport.update({
+    id: '/$webhookId',
+    path: '/$webhookId',
+    getParentRoute: () => DashboardSlugWebhooksRouteRoute,
+  } as any)
+const DashboardSlugWebhooksNewRoute =
+  DashboardSlugWebhooksNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => DashboardSlugWebhooksRouteRoute,
+  } as any)
 const HostingSiteDefaultIndexRoute = HostingSiteDefaultIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -223,6 +327,18 @@ const DashboardSlugNamespaceSlugSettingsDangerRoute =
     path: '/settings/danger',
     getParentRoute: () => DashboardSlugNamespaceSlugRouteRoute,
   } as any)
+const DashboardSlugWebhooksWebhookIdIndexRoute =
+  DashboardSlugWebhooksWebhookIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => DashboardSlugWebhooksWebhookIdRouteRoute,
+  } as any)
+const DashboardSlugWebhooksWebhookIdEditRoute =
+  DashboardSlugWebhooksWebhookIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => DashboardSlugWebhooksWebhookIdRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -232,6 +348,7 @@ export interface FileRoutesByFullPath {
   '/openapi.json': typeof OpenapiDotjsonRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/$slug': typeof DashboardSlugRouteRouteWithChildren
   '/_hosting/$site': typeof HostingSiteRouteRouteWithChildren
   '/__blocked/$': typeof Char91__blockedChar93SplatRoute
   '/api/$': typeof ApiSplatRoute
@@ -241,22 +358,38 @@ export interface FileRoutesByFullPath {
   '/api/hosting-search': typeof ApiHostingSearchRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/$slug/$namespaceSlug': typeof DashboardSlugNamespaceSlugRouteRouteWithChildren
+  '/$slug/settings': typeof DashboardSlugSettingsRouteRouteWithChildren
+  '/$slug/webhooks': typeof DashboardSlugWebhooksRouteRouteWithChildren
+  '/$slug/team': typeof DashboardSlugTeamRoute
+  '/profile/security': typeof DashboardProfileSecurityRoute
   '/_hosting/$site/login': typeof HostingSiteLoginRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/$slug/': typeof DashboardSlugIndexRoute
+  '/profile/': typeof DashboardProfileIndexRoute
+  '/$slug/webhooks/$webhookId': typeof DashboardSlugWebhooksWebhookIdRouteRouteWithChildren
   '/$slug/$namespaceSlug/connectors': typeof DashboardSlugNamespaceSlugConnectorsRoute
   '/$slug/$namespaceSlug/documents': typeof DashboardSlugNamespaceSlugDocumentsRoute
   '/$slug/$namespaceSlug/hosting': typeof DashboardSlugNamespaceSlugHostingRoute
   '/$slug/$namespaceSlug/quick-start': typeof DashboardSlugNamespaceSlugQuickStartRoute
+  '/$slug/billing/invoices': typeof DashboardSlugBillingInvoicesRoute
+  '/$slug/billing/upgrade': typeof DashboardSlugBillingUpgradeRoute
+  '/$slug/settings/api-keys': typeof DashboardSlugSettingsApiKeysRoute
+  '/$slug/settings/danger': typeof DashboardSlugSettingsDangerRoute
+  '/$slug/webhooks/new': typeof DashboardSlugWebhooksNewRoute
   '/_hosting/$site/search': typeof HostingSiteDefaultSearchRoute
   '/$slug/$namespaceSlug/': typeof DashboardSlugNamespaceSlugIndexRoute
+  '/$slug/billing/': typeof DashboardSlugBillingIndexRoute
+  '/$slug/settings/': typeof DashboardSlugSettingsIndexRoute
+  '/$slug/webhooks/': typeof DashboardSlugWebhooksIndexRoute
   '/_hosting/$site/': typeof HostingSiteDefaultIndexRoute
   '/$slug/$namespaceSlug/playground/search': typeof DashboardSlugNamespaceSlugPlaygroundSearchRoute
   '/$slug/$namespaceSlug/settings/danger': typeof DashboardSlugNamespaceSlugSettingsDangerRoute
+  '/$slug/webhooks/$webhookId/edit': typeof DashboardSlugWebhooksWebhookIdEditRoute
   '/$slug/$namespaceSlug/playground/': typeof DashboardSlugNamespaceSlugPlaygroundIndexRoute
+  '/$slug/webhooks/$webhookId/': typeof DashboardSlugWebhooksWebhookIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -274,21 +407,34 @@ export interface FileRoutesByTo {
   '/api/hosting-chat': typeof ApiHostingChatRoute
   '/api/hosting-search': typeof ApiHostingSearchRoute
   '/invitation/$id': typeof InvitationIdRoute
+  '/$slug/team': typeof DashboardSlugTeamRoute
+  '/profile/security': typeof DashboardProfileSecurityRoute
   '/_hosting/$site/login': typeof HostingSiteLoginRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/$slug': typeof DashboardSlugIndexRoute
+  '/profile': typeof DashboardProfileIndexRoute
   '/$slug/$namespaceSlug/connectors': typeof DashboardSlugNamespaceSlugConnectorsRoute
   '/$slug/$namespaceSlug/documents': typeof DashboardSlugNamespaceSlugDocumentsRoute
   '/$slug/$namespaceSlug/hosting': typeof DashboardSlugNamespaceSlugHostingRoute
   '/$slug/$namespaceSlug/quick-start': typeof DashboardSlugNamespaceSlugQuickStartRoute
+  '/$slug/billing/invoices': typeof DashboardSlugBillingInvoicesRoute
+  '/$slug/billing/upgrade': typeof DashboardSlugBillingUpgradeRoute
+  '/$slug/settings/api-keys': typeof DashboardSlugSettingsApiKeysRoute
+  '/$slug/settings/danger': typeof DashboardSlugSettingsDangerRoute
+  '/$slug/webhooks/new': typeof DashboardSlugWebhooksNewRoute
   '/_hosting/$site/search': typeof HostingSiteDefaultSearchRoute
   '/$slug/$namespaceSlug': typeof DashboardSlugNamespaceSlugIndexRoute
+  '/$slug/billing': typeof DashboardSlugBillingIndexRoute
+  '/$slug/settings': typeof DashboardSlugSettingsIndexRoute
+  '/$slug/webhooks': typeof DashboardSlugWebhooksIndexRoute
   '/$slug/$namespaceSlug/playground/search': typeof DashboardSlugNamespaceSlugPlaygroundSearchRoute
   '/$slug/$namespaceSlug/settings/danger': typeof DashboardSlugNamespaceSlugSettingsDangerRoute
+  '/$slug/webhooks/$webhookId/edit': typeof DashboardSlugWebhooksWebhookIdEditRoute
   '/$slug/$namespaceSlug/playground': typeof DashboardSlugNamespaceSlugPlaygroundIndexRoute
+  '/$slug/webhooks/$webhookId': typeof DashboardSlugWebhooksWebhookIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -300,6 +446,7 @@ export interface FileRoutesById {
   '/openapi.json': typeof OpenapiDotjsonRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/_dashboard/$slug': typeof DashboardSlugRouteRouteWithChildren
   '/_hosting/$site': typeof HostingSiteRouteRouteWithChildren
   '/__blocked/$': typeof Char91__blockedChar93SplatRoute
   '/api/$': typeof ApiSplatRoute
@@ -309,6 +456,10 @@ export interface FileRoutesById {
   '/api/hosting-search': typeof ApiHostingSearchRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/_dashboard/$slug/$namespaceSlug': typeof DashboardSlugNamespaceSlugRouteRouteWithChildren
+  '/_dashboard/$slug/settings': typeof DashboardSlugSettingsRouteRouteWithChildren
+  '/_dashboard/$slug/webhooks': typeof DashboardSlugWebhooksRouteRouteWithChildren
+  '/_dashboard/$slug/team': typeof DashboardSlugTeamRoute
+  '/_dashboard/profile/security': typeof DashboardProfileSecurityRoute
   '/_hosting/$site/_default': typeof HostingSiteDefaultRouteWithChildren
   '/_hosting/$site/login': typeof HostingSiteLoginRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -316,16 +467,28 @@ export interface FileRoutesById {
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/_dashboard/$slug/': typeof DashboardSlugIndexRoute
+  '/_dashboard/profile/': typeof DashboardProfileIndexRoute
+  '/_dashboard/$slug/webhooks/$webhookId': typeof DashboardSlugWebhooksWebhookIdRouteRouteWithChildren
   '/_dashboard/$slug/$namespaceSlug/connectors': typeof DashboardSlugNamespaceSlugConnectorsRoute
   '/_dashboard/$slug/$namespaceSlug/documents': typeof DashboardSlugNamespaceSlugDocumentsRoute
   '/_dashboard/$slug/$namespaceSlug/hosting': typeof DashboardSlugNamespaceSlugHostingRoute
   '/_dashboard/$slug/$namespaceSlug/quick-start': typeof DashboardSlugNamespaceSlugQuickStartRoute
+  '/_dashboard/$slug/billing/invoices': typeof DashboardSlugBillingInvoicesRoute
+  '/_dashboard/$slug/billing/upgrade': typeof DashboardSlugBillingUpgradeRoute
+  '/_dashboard/$slug/settings/api-keys': typeof DashboardSlugSettingsApiKeysRoute
+  '/_dashboard/$slug/settings/danger': typeof DashboardSlugSettingsDangerRoute
+  '/_dashboard/$slug/webhooks/new': typeof DashboardSlugWebhooksNewRoute
   '/_hosting/$site/_default/search': typeof HostingSiteDefaultSearchRoute
   '/_dashboard/$slug/$namespaceSlug/': typeof DashboardSlugNamespaceSlugIndexRoute
+  '/_dashboard/$slug/billing/': typeof DashboardSlugBillingIndexRoute
+  '/_dashboard/$slug/settings/': typeof DashboardSlugSettingsIndexRoute
+  '/_dashboard/$slug/webhooks/': typeof DashboardSlugWebhooksIndexRoute
   '/_hosting/$site/_default/': typeof HostingSiteDefaultIndexRoute
   '/_dashboard/$slug/$namespaceSlug/playground/search': typeof DashboardSlugNamespaceSlugPlaygroundSearchRoute
   '/_dashboard/$slug/$namespaceSlug/settings/danger': typeof DashboardSlugNamespaceSlugSettingsDangerRoute
+  '/_dashboard/$slug/webhooks/$webhookId/edit': typeof DashboardSlugWebhooksWebhookIdEditRoute
   '/_dashboard/$slug/$namespaceSlug/playground/': typeof DashboardSlugNamespaceSlugPlaygroundIndexRoute
+  '/_dashboard/$slug/webhooks/$webhookId/': typeof DashboardSlugWebhooksWebhookIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -337,6 +500,7 @@ export interface FileRouteTypes {
     | '/openapi.json'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/$slug'
     | '/_hosting/$site'
     | '/__blocked/$'
     | '/api/$'
@@ -346,22 +510,38 @@ export interface FileRouteTypes {
     | '/api/hosting-search'
     | '/invitation/$id'
     | '/$slug/$namespaceSlug'
+    | '/$slug/settings'
+    | '/$slug/webhooks'
+    | '/$slug/team'
+    | '/profile/security'
     | '/_hosting/$site/login'
     | '/api/auth/$'
     | '/api/rpc/$'
     | '/api/stripe/webhook'
     | '/api/v1/$'
     | '/$slug/'
+    | '/profile/'
+    | '/$slug/webhooks/$webhookId'
     | '/$slug/$namespaceSlug/connectors'
     | '/$slug/$namespaceSlug/documents'
     | '/$slug/$namespaceSlug/hosting'
     | '/$slug/$namespaceSlug/quick-start'
+    | '/$slug/billing/invoices'
+    | '/$slug/billing/upgrade'
+    | '/$slug/settings/api-keys'
+    | '/$slug/settings/danger'
+    | '/$slug/webhooks/new'
     | '/_hosting/$site/search'
     | '/$slug/$namespaceSlug/'
+    | '/$slug/billing/'
+    | '/$slug/settings/'
+    | '/$slug/webhooks/'
     | '/_hosting/$site/'
     | '/$slug/$namespaceSlug/playground/search'
     | '/$slug/$namespaceSlug/settings/danger'
+    | '/$slug/webhooks/$webhookId/edit'
     | '/$slug/$namespaceSlug/playground/'
+    | '/$slug/webhooks/$webhookId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -379,21 +559,34 @@ export interface FileRouteTypes {
     | '/api/hosting-chat'
     | '/api/hosting-search'
     | '/invitation/$id'
+    | '/$slug/team'
+    | '/profile/security'
     | '/_hosting/$site/login'
     | '/api/auth/$'
     | '/api/rpc/$'
     | '/api/stripe/webhook'
     | '/api/v1/$'
     | '/$slug'
+    | '/profile'
     | '/$slug/$namespaceSlug/connectors'
     | '/$slug/$namespaceSlug/documents'
     | '/$slug/$namespaceSlug/hosting'
     | '/$slug/$namespaceSlug/quick-start'
+    | '/$slug/billing/invoices'
+    | '/$slug/billing/upgrade'
+    | '/$slug/settings/api-keys'
+    | '/$slug/settings/danger'
+    | '/$slug/webhooks/new'
     | '/_hosting/$site/search'
     | '/$slug/$namespaceSlug'
+    | '/$slug/billing'
+    | '/$slug/settings'
+    | '/$slug/webhooks'
     | '/$slug/$namespaceSlug/playground/search'
     | '/$slug/$namespaceSlug/settings/danger'
+    | '/$slug/webhooks/$webhookId/edit'
     | '/$slug/$namespaceSlug/playground'
+    | '/$slug/webhooks/$webhookId'
   id:
     | '__root__'
     | '/'
@@ -404,6 +597,7 @@ export interface FileRouteTypes {
     | '/openapi.json'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/_dashboard/$slug'
     | '/_hosting/$site'
     | '/__blocked/$'
     | '/api/$'
@@ -413,6 +607,10 @@ export interface FileRouteTypes {
     | '/api/hosting-search'
     | '/invitation/$id'
     | '/_dashboard/$slug/$namespaceSlug'
+    | '/_dashboard/$slug/settings'
+    | '/_dashboard/$slug/webhooks'
+    | '/_dashboard/$slug/team'
+    | '/_dashboard/profile/security'
     | '/_hosting/$site/_default'
     | '/_hosting/$site/login'
     | '/api/auth/$'
@@ -420,16 +618,28 @@ export interface FileRouteTypes {
     | '/api/stripe/webhook'
     | '/api/v1/$'
     | '/_dashboard/$slug/'
+    | '/_dashboard/profile/'
+    | '/_dashboard/$slug/webhooks/$webhookId'
     | '/_dashboard/$slug/$namespaceSlug/connectors'
     | '/_dashboard/$slug/$namespaceSlug/documents'
     | '/_dashboard/$slug/$namespaceSlug/hosting'
     | '/_dashboard/$slug/$namespaceSlug/quick-start'
+    | '/_dashboard/$slug/billing/invoices'
+    | '/_dashboard/$slug/billing/upgrade'
+    | '/_dashboard/$slug/settings/api-keys'
+    | '/_dashboard/$slug/settings/danger'
+    | '/_dashboard/$slug/webhooks/new'
     | '/_hosting/$site/_default/search'
     | '/_dashboard/$slug/$namespaceSlug/'
+    | '/_dashboard/$slug/billing/'
+    | '/_dashboard/$slug/settings/'
+    | '/_dashboard/$slug/webhooks/'
     | '/_hosting/$site/_default/'
     | '/_dashboard/$slug/$namespaceSlug/playground/search'
     | '/_dashboard/$slug/$namespaceSlug/settings/danger'
+    | '/_dashboard/$slug/webhooks/$webhookId/edit'
     | '/_dashboard/$slug/$namespaceSlug/playground/'
+    | '/_dashboard/$slug/webhooks/$webhookId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -520,6 +730,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char91__blockedChar93SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_dashboard/$slug': {
+      id: '/_dashboard/$slug'
+      path: '/$slug'
+      fullPath: '/$slug'
+      preLoaderRoute: typeof DashboardSlugRouteRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/_hosting/$site': {
       id: '/_hosting/$site'
       path: '/_hosting/$site'
@@ -571,16 +788,51 @@ declare module '@tanstack/react-router' {
     }
     '/_dashboard/$slug/': {
       id: '/_dashboard/$slug/'
-      path: '/$slug'
+      path: '/'
       fullPath: '/$slug/'
       preLoaderRoute: typeof DashboardSlugIndexRouteImport
-      parentRoute: typeof DashboardRoute
+      parentRoute: typeof DashboardSlugRouteRoute
     }
     '/_dashboard/$slug/$namespaceSlug': {
       id: '/_dashboard/$slug/$namespaceSlug'
-      path: '/$slug/$namespaceSlug'
+      path: '/$namespaceSlug'
       fullPath: '/$slug/$namespaceSlug'
       preLoaderRoute: typeof DashboardSlugNamespaceSlugRouteRouteImport
+      parentRoute: typeof DashboardSlugRouteRoute
+    }
+    '/_dashboard/$slug/settings': {
+      id: '/_dashboard/$slug/settings'
+      path: '/settings'
+      fullPath: '/$slug/settings'
+      preLoaderRoute: typeof DashboardSlugSettingsRouteRouteImport
+      parentRoute: typeof DashboardSlugRouteRoute
+    }
+    '/_dashboard/$slug/team': {
+      id: '/_dashboard/$slug/team'
+      path: '/team'
+      fullPath: '/$slug/team'
+      preLoaderRoute: typeof DashboardSlugTeamRouteImport
+      parentRoute: typeof DashboardSlugRouteRoute
+    }
+    '/_dashboard/$slug/webhooks': {
+      id: '/_dashboard/$slug/webhooks'
+      path: '/webhooks'
+      fullPath: '/$slug/webhooks'
+      preLoaderRoute: typeof DashboardSlugWebhooksRouteRouteImport
+      parentRoute: typeof DashboardSlugRouteRoute
+    }
+    '/_dashboard/profile/': {
+      id: '/_dashboard/profile/'
+      path: '/profile'
+      fullPath: '/profile/'
+      preLoaderRoute: typeof DashboardProfileIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_dashboard/profile/security': {
+      id: '/_dashboard/profile/security'
+      path: '/profile/security'
+      fullPath: '/profile/security'
+      preLoaderRoute: typeof DashboardProfileSecurityRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/_hosting/$site/_default': {
@@ -660,6 +912,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSlugNamespaceSlugQuickStartRouteImport
       parentRoute: typeof DashboardSlugNamespaceSlugRouteRoute
     }
+    '/_dashboard/$slug/billing/': {
+      id: '/_dashboard/$slug/billing/'
+      path: '/billing'
+      fullPath: '/$slug/billing/'
+      preLoaderRoute: typeof DashboardSlugBillingIndexRouteImport
+      parentRoute: typeof DashboardSlugRouteRoute
+    }
+    '/_dashboard/$slug/billing/invoices': {
+      id: '/_dashboard/$slug/billing/invoices'
+      path: '/billing/invoices'
+      fullPath: '/$slug/billing/invoices'
+      preLoaderRoute: typeof DashboardSlugBillingInvoicesRouteImport
+      parentRoute: typeof DashboardSlugRouteRoute
+    }
+    '/_dashboard/$slug/billing/upgrade': {
+      id: '/_dashboard/$slug/billing/upgrade'
+      path: '/billing/upgrade'
+      fullPath: '/$slug/billing/upgrade'
+      preLoaderRoute: typeof DashboardSlugBillingUpgradeRouteImport
+      parentRoute: typeof DashboardSlugRouteRoute
+    }
+    '/_dashboard/$slug/settings/': {
+      id: '/_dashboard/$slug/settings/'
+      path: '/'
+      fullPath: '/$slug/settings/'
+      preLoaderRoute: typeof DashboardSlugSettingsIndexRouteImport
+      parentRoute: typeof DashboardSlugSettingsRouteRoute
+    }
+    '/_dashboard/$slug/settings/api-keys': {
+      id: '/_dashboard/$slug/settings/api-keys'
+      path: '/api-keys'
+      fullPath: '/$slug/settings/api-keys'
+      preLoaderRoute: typeof DashboardSlugSettingsApiKeysRouteImport
+      parentRoute: typeof DashboardSlugSettingsRouteRoute
+    }
+    '/_dashboard/$slug/settings/danger': {
+      id: '/_dashboard/$slug/settings/danger'
+      path: '/danger'
+      fullPath: '/$slug/settings/danger'
+      preLoaderRoute: typeof DashboardSlugSettingsDangerRouteImport
+      parentRoute: typeof DashboardSlugSettingsRouteRoute
+    }
+    '/_dashboard/$slug/webhooks/': {
+      id: '/_dashboard/$slug/webhooks/'
+      path: '/'
+      fullPath: '/$slug/webhooks/'
+      preLoaderRoute: typeof DashboardSlugWebhooksIndexRouteImport
+      parentRoute: typeof DashboardSlugWebhooksRouteRoute
+    }
+    '/_dashboard/$slug/webhooks/$webhookId': {
+      id: '/_dashboard/$slug/webhooks/$webhookId'
+      path: '/$webhookId'
+      fullPath: '/$slug/webhooks/$webhookId'
+      preLoaderRoute: typeof DashboardSlugWebhooksWebhookIdRouteRouteImport
+      parentRoute: typeof DashboardSlugWebhooksRouteRoute
+    }
+    '/_dashboard/$slug/webhooks/new': {
+      id: '/_dashboard/$slug/webhooks/new'
+      path: '/new'
+      fullPath: '/$slug/webhooks/new'
+      preLoaderRoute: typeof DashboardSlugWebhooksNewRouteImport
+      parentRoute: typeof DashboardSlugWebhooksRouteRoute
+    }
     '/_hosting/$site/_default/': {
       id: '/_hosting/$site/_default/'
       path: '/'
@@ -694,6 +1009,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/$slug/$namespaceSlug/settings/danger'
       preLoaderRoute: typeof DashboardSlugNamespaceSlugSettingsDangerRouteImport
       parentRoute: typeof DashboardSlugNamespaceSlugRouteRoute
+    }
+    '/_dashboard/$slug/webhooks/$webhookId/': {
+      id: '/_dashboard/$slug/webhooks/$webhookId/'
+      path: '/'
+      fullPath: '/$slug/webhooks/$webhookId/'
+      preLoaderRoute: typeof DashboardSlugWebhooksWebhookIdIndexRouteImport
+      parentRoute: typeof DashboardSlugWebhooksWebhookIdRouteRoute
+    }
+    '/_dashboard/$slug/webhooks/$webhookId/edit': {
+      id: '/_dashboard/$slug/webhooks/$webhookId/edit'
+      path: '/edit'
+      fullPath: '/$slug/webhooks/$webhookId/edit'
+      preLoaderRoute: typeof DashboardSlugWebhooksWebhookIdEditRouteImport
+      parentRoute: typeof DashboardSlugWebhooksWebhookIdRouteRoute
     }
   }
 }
@@ -733,15 +1062,97 @@ const DashboardSlugNamespaceSlugRouteRouteWithChildren =
     DashboardSlugNamespaceSlugRouteRouteChildren,
   )
 
-interface DashboardRouteChildren {
+interface DashboardSlugSettingsRouteRouteChildren {
+  DashboardSlugSettingsApiKeysRoute: typeof DashboardSlugSettingsApiKeysRoute
+  DashboardSlugSettingsDangerRoute: typeof DashboardSlugSettingsDangerRoute
+  DashboardSlugSettingsIndexRoute: typeof DashboardSlugSettingsIndexRoute
+}
+
+const DashboardSlugSettingsRouteRouteChildren: DashboardSlugSettingsRouteRouteChildren =
+  {
+    DashboardSlugSettingsApiKeysRoute: DashboardSlugSettingsApiKeysRoute,
+    DashboardSlugSettingsDangerRoute: DashboardSlugSettingsDangerRoute,
+    DashboardSlugSettingsIndexRoute: DashboardSlugSettingsIndexRoute,
+  }
+
+const DashboardSlugSettingsRouteRouteWithChildren =
+  DashboardSlugSettingsRouteRoute._addFileChildren(
+    DashboardSlugSettingsRouteRouteChildren,
+  )
+
+interface DashboardSlugWebhooksWebhookIdRouteRouteChildren {
+  DashboardSlugWebhooksWebhookIdEditRoute: typeof DashboardSlugWebhooksWebhookIdEditRoute
+  DashboardSlugWebhooksWebhookIdIndexRoute: typeof DashboardSlugWebhooksWebhookIdIndexRoute
+}
+
+const DashboardSlugWebhooksWebhookIdRouteRouteChildren: DashboardSlugWebhooksWebhookIdRouteRouteChildren =
+  {
+    DashboardSlugWebhooksWebhookIdEditRoute:
+      DashboardSlugWebhooksWebhookIdEditRoute,
+    DashboardSlugWebhooksWebhookIdIndexRoute:
+      DashboardSlugWebhooksWebhookIdIndexRoute,
+  }
+
+const DashboardSlugWebhooksWebhookIdRouteRouteWithChildren =
+  DashboardSlugWebhooksWebhookIdRouteRoute._addFileChildren(
+    DashboardSlugWebhooksWebhookIdRouteRouteChildren,
+  )
+
+interface DashboardSlugWebhooksRouteRouteChildren {
+  DashboardSlugWebhooksWebhookIdRouteRoute: typeof DashboardSlugWebhooksWebhookIdRouteRouteWithChildren
+  DashboardSlugWebhooksNewRoute: typeof DashboardSlugWebhooksNewRoute
+  DashboardSlugWebhooksIndexRoute: typeof DashboardSlugWebhooksIndexRoute
+}
+
+const DashboardSlugWebhooksRouteRouteChildren: DashboardSlugWebhooksRouteRouteChildren =
+  {
+    DashboardSlugWebhooksWebhookIdRouteRoute:
+      DashboardSlugWebhooksWebhookIdRouteRouteWithChildren,
+    DashboardSlugWebhooksNewRoute: DashboardSlugWebhooksNewRoute,
+    DashboardSlugWebhooksIndexRoute: DashboardSlugWebhooksIndexRoute,
+  }
+
+const DashboardSlugWebhooksRouteRouteWithChildren =
+  DashboardSlugWebhooksRouteRoute._addFileChildren(
+    DashboardSlugWebhooksRouteRouteChildren,
+  )
+
+interface DashboardSlugRouteRouteChildren {
   DashboardSlugNamespaceSlugRouteRoute: typeof DashboardSlugNamespaceSlugRouteRouteWithChildren
+  DashboardSlugSettingsRouteRoute: typeof DashboardSlugSettingsRouteRouteWithChildren
+  DashboardSlugWebhooksRouteRoute: typeof DashboardSlugWebhooksRouteRouteWithChildren
+  DashboardSlugTeamRoute: typeof DashboardSlugTeamRoute
   DashboardSlugIndexRoute: typeof DashboardSlugIndexRoute
+  DashboardSlugBillingInvoicesRoute: typeof DashboardSlugBillingInvoicesRoute
+  DashboardSlugBillingUpgradeRoute: typeof DashboardSlugBillingUpgradeRoute
+  DashboardSlugBillingIndexRoute: typeof DashboardSlugBillingIndexRoute
+}
+
+const DashboardSlugRouteRouteChildren: DashboardSlugRouteRouteChildren = {
+  DashboardSlugNamespaceSlugRouteRoute:
+    DashboardSlugNamespaceSlugRouteRouteWithChildren,
+  DashboardSlugSettingsRouteRoute: DashboardSlugSettingsRouteRouteWithChildren,
+  DashboardSlugWebhooksRouteRoute: DashboardSlugWebhooksRouteRouteWithChildren,
+  DashboardSlugTeamRoute: DashboardSlugTeamRoute,
+  DashboardSlugIndexRoute: DashboardSlugIndexRoute,
+  DashboardSlugBillingInvoicesRoute: DashboardSlugBillingInvoicesRoute,
+  DashboardSlugBillingUpgradeRoute: DashboardSlugBillingUpgradeRoute,
+  DashboardSlugBillingIndexRoute: DashboardSlugBillingIndexRoute,
+}
+
+const DashboardSlugRouteRouteWithChildren =
+  DashboardSlugRouteRoute._addFileChildren(DashboardSlugRouteRouteChildren)
+
+interface DashboardRouteChildren {
+  DashboardSlugRouteRoute: typeof DashboardSlugRouteRouteWithChildren
+  DashboardProfileSecurityRoute: typeof DashboardProfileSecurityRoute
+  DashboardProfileIndexRoute: typeof DashboardProfileIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
-  DashboardSlugNamespaceSlugRouteRoute:
-    DashboardSlugNamespaceSlugRouteRouteWithChildren,
-  DashboardSlugIndexRoute: DashboardSlugIndexRoute,
+  DashboardSlugRouteRoute: DashboardSlugRouteRouteWithChildren,
+  DashboardProfileSecurityRoute: DashboardProfileSecurityRoute,
+  DashboardProfileIndexRoute: DashboardProfileIndexRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(

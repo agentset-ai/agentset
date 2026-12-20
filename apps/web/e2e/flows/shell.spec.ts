@@ -1,9 +1,10 @@
 /**
- * The app shell, the same on both builds (L3-07): the document head of the
- * shared page table (src/lib/seo.ts: title, description, Open Graph and
- * Twitter tags, charset, viewport, manifest, icons), a hosting's own title
- * and icon, the 404 page, hosting logos (EU: from the assets host only) and
- * PostHog capture through the app's proxy (US).
+ * The app shell, the same on both builds (L3-07, L3-08): the document head
+ * of the shared page table (src/lib/seo.ts: title, description, Open Graph
+ * and Twitter tags, charset, viewport, manifest, icons) on the auth and
+ * dashboard pages, a hosting's own title and icon, the 404 page (alone,
+ * never inside the dashboard), hosting logos (EU: from the assets host only)
+ * and PostHog capture through the app's proxy (US).
  */
 import type { Page } from "@playwright/test";
 import { devices } from "@playwright/test";
@@ -91,6 +92,105 @@ test("create-organization page title @smoke", async ({ page, loginAs }) => {
     "twitter:title": "Create Organization",
   });
   expect(await icons(page)).toEqual(APP_ICONS);
+});
+
+/** Dashboard pages and their titles: the root's where Next had none. */
+const DASHBOARD_TITLES: [path: string, title: string][] = [
+  ["", "Agentset Console"],
+  ["/team", "Team | Agentset"],
+  ["/settings", "Settings | Agentset"],
+  ["/settings/api-keys", "API Keys | Agentset"],
+  ["/settings/danger", "Danger | Agentset"],
+  ["/billing", "Billing | Agentset"],
+  ["/billing/invoices", "Agentset Console"],
+  ["/billing/upgrade", "Agentset Console"],
+  ["/webhooks", "Webhooks | Agentset"],
+  ["/webhooks/new", "Agentset Console"],
+];
+
+test("dashboard page titles @org", async ({
+  page,
+  tenant,
+  loginAs,
+  pageErrors,
+}) => {
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+  const pages = [
+    ...DASHBOARD_TITLES.map(
+      ([path, title]) => [`/${tenant.organizationSlug}${path}`, title] as const,
+    ),
+    ["/profile", "Profile | General"] as const,
+    ["/profile/security", "Profile | Security"] as const,
+  ];
+  for (const [path, title] of pages) {
+    // not "load": twelve pages in a row, and a page's load can wait on
+    // PostHog's lazily loaded scripts through the app's proxy (US)
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    // the page's header: rendered, so its head is too
+    await expect(
+      page.getByRole("heading", { level: 1 }).first(),
+      path,
+    ).toBeVisible();
+    await expect(page, path).toHaveTitle(title);
+  }
+
+  await page.goto(`/${tenant.organizationSlug}/team`, {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(page).toHaveTitle("Team | Agentset");
+  await expectTags(page, {
+    description: DESCRIPTION,
+    "og:title": "Team",
+    "twitter:title": "Team",
+  });
+  await page.goto("/profile", { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveTitle("Profile | General");
+  await expectTags(page, {
+    description: DESCRIPTION,
+    "og:title": "Profile | General",
+    "twitter:title": "Profile | General",
+  });
+  expect(pageErrors).toEqual([]);
+});
+
+test("an organization the user is not in is the 404 page, without the dashboard @org", async ({
+  page,
+  tenant,
+  loginAs,
+}) => {
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+  await page.goto(`/${WORLD.org.slug}/team`);
+  await expect(
+    page.getByRole("heading", { name: "Page not found" }),
+  ).toBeVisible();
+  await expect(page.locator('[data-sidebar="sidebar"]')).toHaveCount(0);
+  await expect(page.getByText(WORLD.owner.email)).toHaveCount(0);
+});
+
+test("an unknown page of an organization is the 404 page, without the dashboard @org", async ({
+  page,
+  tenant,
+  loginAs,
+}) => {
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+  for (const path of [
+    "/settings/no-such-page",
+    "/webhooks/wh_x/no-such-page",
+  ]) {
+    const response = await page.goto(`/${tenant.organizationSlug}${path}`);
+    expect(response?.status(), path).toBe(404);
+    await expect(
+      page.getByRole("heading", { name: "Page not found" }),
+      path,
+    ).toBeVisible();
+    await expect(page.locator('[data-sidebar="sidebar"]'), path).toHaveCount(0);
+  }
 });
 
 test("a hosting page has the hosting's title, image and icon @smoke @hosting", async ({
