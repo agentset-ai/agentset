@@ -8,7 +8,7 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 
 import { logError } from "@agentset/utils";
 
-import { auth, getAppSession } from "./auth";
+import { auth, getAppSession } from "../auth";
 
 export type InvitationPageResult =
   | { status: "login" }

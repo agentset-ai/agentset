@@ -51,7 +51,7 @@ const hostingRow: Hosting = {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.doUnmock("@agentset/db/client");
-  vi.doUnmock("@/lib/start/auth");
+  vi.doUnmock("@/lib/auth");
 });
 
 describe("toPublicHosting", () => {
@@ -111,7 +111,7 @@ describe("hosting page", () => {
         },
       },
     }));
-    vi.doMock("@/lib/start/auth", () => ({ loadSessionForHost }));
+    vi.doMock("@/lib/auth", () => ({ loadSessionForHost }));
 
     const { loadHostingPage } = await import("@/lib/start/hosting.server");
     const page = () =>

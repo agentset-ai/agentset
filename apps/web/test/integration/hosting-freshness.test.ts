@@ -53,7 +53,7 @@ const startRequest = { headers: new Headers() };
 const setCookie = vi.fn();
 
 const loadModules = async () => {
-  vi.doMock("@/lib/start/auth", () => ({ loadSessionForHost }));
+  vi.doMock("@/lib/auth", () => ({ loadSessionForHost }));
   vi.doMock("@tanstack/react-start/server", () => ({
     getRequestHeaders: () => startRequest.headers,
     setCookie,
@@ -124,7 +124,7 @@ for (const region of ["us", "eu"] as const) {
     afterAll(async () => {
       await serving.dispose();
       await updating.dispose();
-      vi.doUnmock("@/lib/start/auth");
+      vi.doUnmock("@/lib/auth");
       vi.doUnmock("@tanstack/react-start/server");
     });
 

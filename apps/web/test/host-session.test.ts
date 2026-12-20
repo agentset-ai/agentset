@@ -56,7 +56,7 @@ const load = async (
     },
   }));
   const loadSessionForHost = vi.fn(lookup);
-  vi.doMock("@/lib/start/auth", () => ({ loadSessionForHost }));
+  vi.doMock("@/lib/auth", () => ({ loadSessionForHost }));
   vi.doMock("@agentset/db/client", () => ({
     db: {
       hosting: { findFirst: () => Promise.resolve(HOSTING) },
@@ -92,7 +92,7 @@ afterEach(() => {
   for (const name of [
     "@/env.client",
     "@/env.server",
-    "@/lib/start/auth",
+    "@/lib/auth",
     "@agentset/db/client",
   ]) {
     vi.doUnmock(name);

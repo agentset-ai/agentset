@@ -1,5 +1,5 @@
+import { getAppSession } from "@/lib/auth";
 import { isAppHost } from "@/lib/session-host";
-import { getAppSession } from "@/lib/start/auth";
 import { getBaseUrl } from "@/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
 

@@ -49,7 +49,7 @@ const load = async ({
   vi.doMock("@agentset/api/redis", () => ({ redis }));
 
   // the session lookup resolves the cookie to a signed-in user
-  vi.doMock("@/lib/start/auth", () => ({
+  vi.doMock("@/lib/auth", () => ({
     loadSessionForHost: () =>
       Promise.resolve({ user: { id: "user_1", email }, session: {} }),
   }));
@@ -108,7 +108,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   for (const path of [
     "@agentset/api/redis",
-    "@/lib/start/auth",
+    "@/lib/auth",
     "@agentset/db/client",
   ]) {
     vi.doUnmock(path);

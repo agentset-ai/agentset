@@ -72,7 +72,7 @@ const loadAuth = async (region: Region, env: Record<string, unknown> = {}) => {
     WelcomeEmail: () => null,
   }));
 
-  const { makeAuth } = await import("@/lib/start/auth");
+  const { makeAuth } = await import("@/lib/auth");
 
   const post = (baseUrl: string, path: string, body: object) =>
     makeAuth({ baseUrl, isHosting: false }).handler(

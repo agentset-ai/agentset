@@ -5,7 +5,7 @@ import { normalizeId } from "@agentset/utils";
 
 import type { Session } from "../auth-types";
 
-/** The app session of request headers (Next or Start auth module). */
+/** The app session of request headers (lib/auth.ts). */
 export type GetAppSession = (headers: Headers) => Promise<Session | null>;
 
 type AuthenticateSessionResult<T extends string | undefined> = T extends string

@@ -63,7 +63,7 @@ const load = (region: Region, env: Record<string, unknown>, email: string) => {
   const loadSessionForHost = vi.fn((_headers: Headers, _host: string) =>
     Promise.resolve({ user, session: { activeOrganizationId: null } }),
   );
-  vi.doMock("@/lib/start/auth", () => ({ loadSessionForHost }));
+  vi.doMock("@/lib/auth", () => ({ loadSessionForHost }));
 
   const findHosting = ({
     where,
@@ -106,7 +106,7 @@ afterEach(() => {
   for (const name of [
     "@/env.client",
     "@/env.server",
-    "@/lib/start/auth",
+    "@/lib/auth",
     "@agentset/db/client",
   ]) {
     vi.doUnmock(name);

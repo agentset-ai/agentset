@@ -52,7 +52,7 @@ const load = (
     },
   }));
 
-  vi.doMock("@/lib/start/auth", () => ({
+  vi.doMock("@/lib/auth", () => ({
     loadSessionForHost: vi.fn(
       typeof session === "function" ? session : () => Promise.resolve(session),
     ),
@@ -78,7 +78,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.doUnmock("@/env.client");
   vi.doUnmock("@/env.server");
-  vi.doUnmock("@/lib/start/auth");
+  vi.doUnmock("@/lib/auth");
   vi.doUnmock("@agentset/db/client");
 });
 

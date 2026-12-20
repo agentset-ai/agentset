@@ -1,5 +1,5 @@
 import { createChatRoute } from "@/lib/api/routes/chat";
-import { getAppSession } from "@/lib/start/auth";
+import { getAppSession } from "@/lib/auth";
 import { methodHandlers } from "@/lib/start/server-routes";
 import { createFileRoute } from "@tanstack/react-router";
 

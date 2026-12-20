@@ -17,13 +17,13 @@ import {
   getHostingPageAccess,
 } from "@agentset/api/hosting/page";
 
+import { loadSessionForHost } from "../auth";
 import {
   DELETED_COOKIE,
   getHostSession,
   SESSION_COOKIES,
 } from "../host-session";
 import { isAppHost } from "../session-host";
-import { loadSessionForHost } from "./auth";
 
 export type HostingPageResult =
   | { status: "ok"; hosting: PublicHosting; head: HeadInput }

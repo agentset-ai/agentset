@@ -31,7 +31,7 @@ const loadRoute = async () => {
   const getAppSession = vi.fn((_headers: Headers) =>
     Promise.resolve<typeof SESSION | null>(null),
   );
-  vi.doMock("@/lib/start/auth", () => ({ getAppSession }));
+  vi.doMock("@/lib/auth", () => ({ getAppSession }));
 
   const { Route } = await import("@/routes/api/rpc/$");
   return { route: Route, getAppSession };
@@ -67,7 +67,7 @@ afterEach(() => {
   vi.doUnmock("@/env.client");
   vi.doUnmock("@/env.server");
   vi.doUnmock("@agentset/db/client");
-  vi.doUnmock("@/lib/start/auth");
+  vi.doUnmock("@/lib/auth");
 });
 
 // each test imports the whole app router afresh: slow on a busy machine

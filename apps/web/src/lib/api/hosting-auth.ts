@@ -6,7 +6,7 @@ import type { Session } from "../auth-types";
 import type { SessionAccess } from "../session-host";
 import { canUseSession, isHostingDomainHost } from "../session-host";
 
-/** The session of request headers on a host (Next or Start auth module). */
+/** The session of request headers on a host (lib/auth.ts). */
 export type GetSessionForHost = (
   headers: Headers,
   host: string | null,

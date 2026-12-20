@@ -1,5 +1,5 @@
 /**
- * Host-bound sessions on Start: better-auth per host (lib/start/auth.ts,
+ * Host-bound sessions on Start: better-auth per host (lib/auth.ts,
  * its route src/routes/api/auth/$.ts), the app-side helpers, and page loads
  * through the server's own steps (test/helpers/start-visit.ts). Sessions
  * live in a memory store; nothing is fetched.
@@ -117,7 +117,7 @@ const load = async (
   // welcome emails are sent after the response, through the platform
   vi.doMock("@vercel/functions", () => ({ waitUntil: vi.fn() }));
 
-  const lib = await import("@/lib/start/auth");
+  const lib = await import("@/lib/auth");
   const { Route } = await import("@/routes/api/auth/$");
 
   const call = (
@@ -543,7 +543,7 @@ describe("session host storage", () => {
     vi.doMock("@agentset/emails", () => ({ sendEmail: vi.fn() }));
     vi.doMock("@vercel/functions", () => ({ waitUntil: vi.fn() }));
 
-    const { makeAuth } = await import("@/lib/start/auth");
+    const { makeAuth } = await import("@/lib/auth");
 
     for (const host of [HOSTING_HOST, "app.agentset.ai"]) {
       const { internalAdapter } = await makeAuth({
