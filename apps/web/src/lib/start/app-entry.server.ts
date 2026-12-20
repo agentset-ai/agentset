@@ -19,14 +19,16 @@ import {
   SESSION_COOKIES,
 } from "../host-session";
 import { loadSessionForHost } from "./auth";
+import { isApiPath } from "./request";
 
 /**
- * Paths of the app host the rules apply to: not static files, `/api/*` or
- * server functions (H1), path-mode hostings, or the internal hosting
- * subtree (a direct 404, M-12).
+ * Paths of the app host the rules apply to: not static files, `/api` and
+ * `/api/*` in any case or encoding, or server functions (H1), path-mode
+ * hostings, or the internal hosting subtree (a direct 404, M-12).
  */
 export const appEntryApplies = (pathname: string) =>
   !isPassthroughPath(pathname) &&
+  !isApiPath(pathname) &&
   !pathname.startsWith(HOSTING_PREFIX) &&
   !isHostingSubtree(pathname);
 
