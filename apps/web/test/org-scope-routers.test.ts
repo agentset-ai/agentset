@@ -98,6 +98,7 @@ const createDb = (role: Role | null) => {
       ),
     },
     domain: {
+      findFirst: vi.fn(() => Promise.resolve(null)),
       findUnique: vi.fn(() =>
         Promise.resolve({ id: "dom_1", slug: "docs.example.com" }),
       ),
@@ -197,6 +198,7 @@ const mockModules = () => {
     verifyDomain: vi.fn(() => Promise.resolve({})),
   }));
   vi.doMock("@agentset/api/domains/utils", () => ({
+    normalizeDomain: (domain: string) => domain.trim().toLowerCase(),
     validateDomain: vi.fn(() => Promise.resolve({ error: null })),
   }));
 

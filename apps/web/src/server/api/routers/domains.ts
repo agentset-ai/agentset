@@ -6,7 +6,7 @@ import {
   isDomainOnProject,
 } from "@/lib/domains/get-domain-response";
 import { removeDomainFromVercel } from "@/lib/domains/remove-domain";
-import { validateDomain } from "@/lib/domains/utils";
+import { normalizeDomain, validateDomain } from "@/lib/domains/utils";
 import { verifyDomain } from "@/lib/domains/verify-domain";
 import { ADMIN_ROLES, memberFilter } from "@/server/api/auth";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
@@ -52,6 +52,9 @@ export const domainsRouter = createTRPCRouter({
   add: protectedProcedure
     .input(commonInput.extend({ domain: z.string() }))
     .mutation(async ({ ctx, input }) => {
+      // stored as hosts are looked up; refused when any hosting has the
+      // name in any case
+      const slug = normalizeDomain(input.domain);
       const hosting = await getHosting(ctx, input, ADMIN_ROLES);
       if (!hosting) {
         throw new TRPCError({
@@ -74,7 +77,7 @@ export const domainsRouter = createTRPCRouter({
         });
       }
 
-      const validDomain = await validateDomain(input.domain);
+      const validDomain = await validateDomain(slug);
 
       if (validDomain.error) {
         throw new TRPCError({
@@ -83,7 +86,7 @@ export const domainsRouter = createTRPCRouter({
         });
       }
 
-      const vercelResponse = await addDomainToVercel(input.domain);
+      const vercelResponse = await addDomainToVercel(slug);
       if (
         vercelResponse.error &&
         vercelResponse.error.code !== "domain_already_in_use" // ignore this error
@@ -98,7 +101,7 @@ export const domainsRouter = createTRPCRouter({
       if (
         isEuRegion &&
         vercelResponse.error?.code === "domain_already_in_use" &&
-        !(await isDomainOnProject(input.domain))
+        !(await isDomainOnProject(slug))
       ) {
         throw new TRPCError({
           code: "CONFLICT",
@@ -109,7 +112,7 @@ export const domainsRouter = createTRPCRouter({
       const created = await ctx.db.domain.create({
         data: {
           hostingId: hosting.id,
-          slug: input.domain,
+          slug,
         },
       });
 
@@ -244,13 +247,24 @@ export const domainsRouter = createTRPCRouter({
         });
       }
 
-      const vercelResponse = await removeDomainFromVercel(domain.slug);
-      // ignore not_found error
-      if (vercelResponse.error && vercelResponse.error.code !== "not_found") {
-        throw new TRPCError({
-          code: "UNPROCESSABLE_CONTENT",
-          message: vercelResponse.error.message,
-        });
+      // the project's entry stays while another row has the name in another
+      // case (stored before names were lowercased)
+      const shared = await ctx.db.domain.findFirst({
+        where: {
+          id: { not: domain.id },
+          slug: { equals: domain.slug, mode: "insensitive" },
+        },
+        select: { id: true },
+      });
+      if (!shared) {
+        const vercelResponse = await removeDomainFromVercel(domain.slug);
+        // ignore not_found error
+        if (vercelResponse.error && vercelResponse.error.code !== "not_found") {
+          throw new TRPCError({
+            code: "UNPROCESSABLE_CONTENT",
+            message: vercelResponse.error.message,
+          });
+        }
       }
 
       const deleted = await ctx.db.domain.delete({
