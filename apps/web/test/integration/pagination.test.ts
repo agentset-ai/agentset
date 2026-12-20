@@ -22,10 +22,14 @@ const decode = (cursor: string | null) =>
 describe("cursor pagination", () => {
   let app: ApiApp;
 
-  const list = async (resource: "ingest-jobs" | "documents", query: string) => {
+  const list = async (
+    resource: "ingest-jobs" | "documents",
+    query: string,
+    namespaceId = "ns_pagens",
+  ) => {
     const res = await app.fetch({
       method: "GET",
-      path: `/v1/namespace/ns_pagens/${resource}?${query}`,
+      path: `/v1/namespace/${namespaceId}/${resource}?${query}`,
       headers: { authorization: `Bearer ${KEY}` },
     });
     expect(res.status).toBe(200);
@@ -113,7 +117,7 @@ describe("cursor pagination", () => {
     expect(back.pagination.hasMore).toBe(false);
   });
 
-  it("backward with more rows than perPage keeps the far rows (B-7)", async () => {
+  it("backward with more rows than perPage returns the rows next to the cursor (B-7)", async () => {
     const page3 = await list(
       "ingest-jobs",
       `perPage=3&cursor=${Buffer.from(`job_pagejob2:${seedDate(2).getTime()}`).toString("base64")}`,
@@ -124,10 +128,95 @@ describe("cursor pagination", () => {
       "ingest-jobs",
       `perPage=3&cursorDirection=backward&cursor=${page3.pagination.prevCursor}`,
     );
-    // legacy drops the row next to the cursor (pagejob2) instead of the far
-    // one; P2 fixes the row selection (decision register B-7)
-    expect(back.ids).toEqual(["job_pagejob5", "job_pagejob4", "job_pagejob3"]);
+    // legacy dropped the row next to the cursor (pagejob2), not the far one
+    expect(back.ids).toEqual(["job_pagejob4", "job_pagejob3", "job_pagejob2"]);
     expect(back.pagination.hasMore).toBe(true);
+  });
+
+  describe("ids out of createdAt order, with ties (B-7)", () => {
+    // [id, minute]: neither the ids nor their order follow createdAt
+    const ROWS = [
+      ["pgm", 1],
+      ["pgc", 2],
+      ["pgx", 3],
+      ["pga", 3],
+      ["pgk", 3],
+      ["pgz", 5],
+      ["pgb", 6],
+      ["pgq", 7],
+    ] as const;
+    const ASC = ["pgm", "pgc", "pga", "pgk", "pgx", "pgz", "pgb", "pgq"];
+
+    beforeEach(async () => {
+      const seed = createSeeder();
+      await seed.namespace({ id: "pagemixed", organizationId: "orgpage" });
+      for (const [id, minute] of ROWS) {
+        const createdAt = seedDate(minute);
+        await seed.ingestJob({
+          id: `${id}job`,
+          namespaceId: "pagemixed",
+          createdAt,
+          updatedAt: createdAt,
+        });
+        await seed.document({
+          id: `${id}doc`,
+          namespaceId: "pagemixed",
+          ingestJobId: `${id}job`,
+          createdAt,
+          updatedAt: createdAt,
+        });
+      }
+    });
+
+    const RESOURCES = [
+      ["ingest-jobs", (id: string) => `job_${id}job`],
+      ["documents", (id: string) => `doc_${id}doc`],
+    ] as const;
+
+    it.each(
+      RESOURCES.flatMap(([resource, apiId]) =>
+        (["desc", "asc"] as const).map(
+          (order) => [resource, order, apiId] as const,
+        ),
+      ),
+    )(
+      "%s %s: forward pages, then backward pages back to the first",
+      async (resource, order, apiId) => {
+        const expected = (order === "asc" ? ASC : [...ASC].reverse()).map(
+          apiId,
+        );
+        const page = (query: string) =>
+          list(resource, `perPage=3&order=${order}&${query}`, "ns_pagemixed");
+
+        const forward = [await page("")];
+        while (forward.at(-1)!.pagination.hasMore) {
+          forward.push(
+            await page(
+              `cursor=${encodeURIComponent(forward.at(-1)!.pagination.nextCursor!)}`,
+            ),
+          );
+        }
+        expect(forward.map((p) => p.ids)).toEqual([
+          expected.slice(0, 3),
+          expected.slice(3, 6),
+          expected.slice(6),
+        ]);
+
+        const backward: Page[] = [];
+        let cursor = forward.at(-1)!.pagination.prevCursor!;
+        do {
+          const back = await page(
+            `cursorDirection=backward&cursor=${encodeURIComponent(cursor)}`,
+          );
+          backward.push(back);
+          cursor = back.pagination.prevCursor!;
+        } while (backward.at(-1)!.pagination.hasMore);
+        expect(backward.map((p) => p.ids)).toEqual([
+          expected.slice(3, 6),
+          expected.slice(0, 3),
+        ]);
+      },
+    );
   });
 
   it("pages documents oldest first in both directions", async () => {

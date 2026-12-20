@@ -194,11 +194,11 @@ export const CASES: Case[] = [
   },
   {
     id: "A3b",
-    title: "backward cursor keeps the legacy row drop (B-7)",
+    title: "backward cursor: the row next to the cursor (B-7)",
     method: "GET",
     path: `${DOCS}?perPage=1&cursorDirection=backward&cursor=${encodedCursor(2)}`,
     headers: PRO,
-    expect: docsPage([4], { next: 4, prev: 4, hasMore: true }),
+    expect: docsPage([3], { next: 3, prev: 3, hasMore: true }),
   },
   {
     id: "A4",

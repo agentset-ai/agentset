@@ -124,6 +124,64 @@ const B1_HOSTING_CASES = [
   "sdk-options-body-ignored",
 ] as const;
 
+interface ListRow {
+  id: string;
+  createdAt: string;
+}
+
+interface ListBody {
+  success: true;
+  data: ListRow[];
+  pagination: {
+    nextCursor: string | null;
+    prevCursor: string | null;
+    hasMore: boolean;
+  };
+}
+
+/** A cursor as goldens record it (normalize.ts): `cursor(<id>@<ms>)`. */
+const goldenCursor = (row: ListRow) =>
+  `cursor(${row.id}@${Date.parse(row.createdAt)})`;
+
+/**
+ * The response body with `ids` as the page, each row as the op's `defaults`
+ * golden lists it (every nsdocs row), and cursors from the visible edges
+ * like paginateResults.
+ */
+const listPage =
+  (region: Region, op: string, ids: string[], hasMore: boolean) =>
+  (golden: Recording): Recording => {
+    const all = readGolden(region, op, "defaults")?.response.body as
+      ListBody | undefined;
+    if (!all) throw new Error(`no golden for ${region}/${op}/defaults`);
+    const data = ids.map((id) => {
+      const row = all.data.find((r) => r.id === id);
+      if (!row) throw new Error(`${id} is not in ${region}/${op}/defaults`);
+      return row;
+    });
+    const first = data[0];
+    const last = data.at(-1);
+    const body: ListBody = {
+      success: true,
+      data,
+      pagination: {
+        nextCursor: hasMore && last ? goldenCursor(last) : null,
+        prevCursor: first ? goldenCursor(first) : null,
+        hasMore,
+      },
+    };
+    return { ...golden, response: { ...golden.response, body } };
+  };
+
+// B-7: a backward page drops the extra row from the far end of the scan,
+// not the row next to the cursor
+const B7_BACKWARD_PAGES = {
+  // perPage=1 before docqueued (newest first)
+  listDocuments: ["doc_docdeleting"],
+  // perPage=2 before jobtenant (newest first)
+  listIngestJobs: ["job_jobprocessing", "job_jobqueued"],
+} as const;
+
 export const overrides: Override[] = [
   {
     case: "us/createIngestJob/enterprise",
@@ -170,6 +228,13 @@ export const overrides: Override[] = [
         { op: "deleteHosting", case: name },
         "DELETE /v1/namespace/[namespaceId]/hosting",
       ),
+    })),
+  ),
+  ...(["us", "eu"] as const).flatMap((region) =>
+    Object.entries(B7_BACKWARD_PAGES).map(([op, ids]) => ({
+      case: `${region}/${op}/cursor-backward`,
+      decision: "B-7",
+      patch: listPage(region, op, [...ids], true),
     })),
   ),
 ];
