@@ -10,7 +10,7 @@ import { assertJobsEuConfig, assertJobsRunRegion } from "./region-guard";
 // follow the current pool, so tasks may keep them across waits
 const ClientsLocal = locals.create<TriggerClients>("db");
 
-/** Prisma, for tasks not yet ported (L4-05, L4-06). */
+/** Prisma, for tasks not yet ported (L4-06). */
 export function getDb(): TriggerClients["prisma"] {
   return locals.getOrThrow(ClientsLocal).prisma;
 }

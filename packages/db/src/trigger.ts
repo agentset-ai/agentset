@@ -46,7 +46,7 @@ const forwardingPool = (getPool: () => Pool) =>
   });
 
 export interface TriggerClients {
-  /** Prisma, for tasks not yet ported (L4-05, L4-06). */
+  /** Prisma, for tasks not yet ported (L4-06). */
   prisma: PrismaClient;
   /** Drizzle on the same pool. */
   drizzle: Db;

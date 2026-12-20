@@ -47,8 +47,9 @@ connections:
   config and builds a pool of its own: `test/integration/web-client.test.ts`
   checks that Prisma's queries open connections on `pool`.
 - **jobs**: `tasks.middleware("db")` (`packages/jobs/src/db.ts`) creates the
-  run's clients (`createTriggerClients()`): `getDb()` is Prisma (tasks not
-  yet ported, L4-05/L4-06), `getDrizzle()` is Drizzle. A pg.Pool can't be
+  run's clients (`createTriggerClients()`): `getDb()` is Prisma (send-webhook,
+  meter-org-documents and the usage cron until L4-06), `getDrizzle()` is
+  Drizzle (the ingest and delete tasks since L4-05). A pg.Pool can't be
   reused after `end()`, and the run ends it while it waits (`onWait`) and
   builds a new one on resume, so neither client holds a pool: Drizzle is a
   proxy over the current pool, Prisma's adapter gets a stand-in pool that
@@ -58,6 +59,10 @@ connections:
   Prisma's run transactions keep `maxWait` 7 s / `timeout` 15 s; a Drizzle
   transaction has no timeout of its own: set one inside it
   (`set local statement_timeout = 15000`) where it matters.
+  `packages/jobs/test/integration/harness.ts` runs the tasks in-process on
+  the harness Postgres the way the SDK does (schema, middleware, onWait /
+  onResume around every wait, onFailure); `duringNextWait` writes while a
+  run waits (R8 cases). N-1 payloads: `packages/jobs/test/fixtures`.
 
 ## Enums and row types outside packages/db
 
