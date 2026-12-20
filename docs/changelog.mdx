@@ -21,7 +21,6 @@ rss: true
 
 ### Changed
 
-- Namespace responses mask provider credentials for API key requests, as the dashboard does: the `apiKey` in a namespace's `embeddingConfig` and `vectorStoreConfig` reads `••••` followed by its last 4 characters (`••••` alone for keys under 12 characters). The field is still returned as a string, so SDK models keep parsing it; the stored key is unchanged and still used
 - `POST /v1/namespace/{namespaceId}/ingest-jobs/{jobId}/re-ingest` sends the `ingest_job.queued_for_resync` webhook event, as re-ingests from the dashboard already did, so webhooks subscribed to it also hear about re-ingests made through the API
 
 ### Improved
