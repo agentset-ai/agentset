@@ -1,14 +1,18 @@
 /**
  * Namespace flows in the dashboard: create a namespace, upload a file
  * (presigned PUT to the fake bucket), see the job and documents, search in
- * the playground, chat with the mock model.
+ * the playground, chat with the mock model; switch and delete namespaces,
+ * taken slugs, onboarding progress, sample namespaces.
  */
 import { eventually, fakes } from "../fakes/client";
 import { DEFAULT_CHAT_REPLY } from "../fakes/providers";
 import { region } from "../support/config";
 import { expect, test } from "../support/fixtures";
 import {
+  addMember,
   createDocument,
+  createNamespace,
+  createOrganization,
   getPool,
   uid,
   vectorNamespaceName,
@@ -151,4 +155,124 @@ test("playground chat answers with the mock model @namespace", async ({
     timeout: 30_000,
   });
   expect(pageErrors).toEqual([]);
+});
+
+test("switch namespaces, delete one @namespace", async ({
+  page,
+  tenant,
+  loginAs,
+  pageErrors,
+}) => {
+  const second = { id: `n2${tenant.id}`, slug: `ns2-${tenant.id}` };
+  await createNamespace(getPool(), {
+    ...second,
+    organizationId: tenant.organizationId,
+    name: `Second ${tenant.id}`,
+  });
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+
+  await page.goto(`/${tenant.organizationSlug}/${tenant.namespaceSlug}`);
+  await page
+    .getByRole("button", { name: `Namespace ${tenant.id}`, exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: `Second ${tenant.id}` }).click();
+  await expect(page).toHaveURL(`/${tenant.organizationSlug}/${second.slug}`);
+  await expect(
+    page.getByRole("heading", { name: `Second ${tenant.id}` }),
+  ).toBeVisible();
+
+  await page.goto(`/${tenant.organizationSlug}/${second.slug}/settings/danger`);
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByPlaceholder(`Second ${tenant.id}`)
+    .fill(`Second ${tenant.id}`);
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText("Namespace deleted")).toBeVisible();
+  await expect(page).toHaveURL(`/${tenant.organizationSlug}`);
+  await expect(
+    page.getByRole("link", { name: new RegExp(`^Namespace ${tenant.id} `) }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: new RegExp(`^Second ${tenant.id} `) }),
+  ).toHaveCount(0);
+
+  const { rows } = await getPool().query<{ status: string }>(
+    `select status from namespace where id = $1`,
+    [second.id],
+  );
+  expect(rows).toEqual([{ status: "DELETING" }]);
+  expect(pageErrors).toEqual([]);
+});
+
+test("the create dialog rejects a taken slug @namespace", async ({
+  page,
+  tenant,
+  loginAs,
+}) => {
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+  await page.goto(`/${tenant.organizationSlug}`);
+  await page.getByRole("button", { name: "New Namespace" }).first().click();
+  const create = page.getByRole("dialog");
+  await create.getByLabel("Name", { exact: true }).fill("Taken");
+  await create.getByLabel("Slug").fill(tenant.namespaceSlug);
+  await create.getByRole("button", { name: "Next" }).click();
+  await expect(create.getByText("Slug is already taken")).toBeVisible();
+});
+
+test("quick start shows the onboarding progress @namespace", async ({
+  page,
+  tenant,
+  loginAs,
+}) => {
+  await getPool().query(
+    `UPDATE namespace SET "totalIngestJobs" = 1 WHERE id = $1`,
+    [tenant.namespaceId],
+  );
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+  await page.goto(
+    `/${tenant.organizationSlug}/${tenant.namespaceSlug}/quick-start`,
+  );
+  // ingested, never used the playground: the playground is the next step
+  await expect(page.locator('[aria-current="step"]')).toContainText(
+    "Playground",
+  );
+});
+
+test("create a sample namespace from a template @namespace", async ({
+  page,
+  loginAs,
+  tenant,
+}) => {
+  test.skip(region === "eu", "no sample namespaces in the EU region");
+  // an organization without namespaces shows the templates
+  const org = { id: `oe${tenant.id}`, slug: `empty-${tenant.id}` };
+  await createOrganization(getPool(), org);
+  await addMember(getPool(), {
+    organizationId: org.id,
+    userId: tenant.user.id,
+  });
+  await loginAs(tenant.user.id, { activeOrganizationId: org.id });
+
+  await page.goto(`/${org.slug}`);
+  await expect(page.getByText("Create your first namespace")).toBeVisible();
+  await page.getByRole("button", { name: /Academic Research/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/${org.slug}/[a-z-]+/documents$`));
+
+  const { rows } = await getPool().query<{ id: string; demoId: string }>(
+    `select id, "demoId" from namespace where "organizationId" = $1`,
+    [org.id],
+  );
+  expect(rows).toHaveLength(1);
+  expect(rows[0]!.demoId).toBeTruthy();
+  const runs = await eventually(() =>
+    fakes.runs({ taskId: "seed-demo-namespace", contains: rows[0]!.id }),
+  );
+  expect(runs).toHaveLength(1);
 });
