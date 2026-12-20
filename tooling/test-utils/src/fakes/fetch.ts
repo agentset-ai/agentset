@@ -30,7 +30,10 @@ export const installFetchFake = (handlers: FetchHandler[] = []) => {
   if (fetchFake.original) return;
   const original = globalThis.fetch;
   fetchFake.original = original;
-  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = async (
+    input: Parameters<typeof fetch>[0],
+    init?: RequestInit,
+  ) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
     const handler = fetchFake.handlers.get(url.host);
