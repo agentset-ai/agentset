@@ -42,7 +42,6 @@ const MASKED_CONFIGS = {
 
 afterEach(() => {
   vi.resetModules();
-  vi.doUnmock("@/lib/auth");
   vi.doUnmock("@agentset/db/client");
   vi.doUnmock("@agentset/jobs");
   vi.doUnmock("@agentset/api/services/namespaces/validate");

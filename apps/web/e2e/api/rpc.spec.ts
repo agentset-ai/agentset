@@ -3,7 +3,7 @@
  * hosts only (M-2), POST only, same-origin only, the app session, the
  * organization from `x-organization-id` (X-2), native Dates. Procedure
  * semantics and G-authz rows run in-process (packages/api/test/authz);
- * these rows pin the mount and its routing, on both targets.
+ * these rows pin the mount and its routing.
  */
 import type { RawResponse } from "../support/http";
 import { login } from "../support/auth";
@@ -28,7 +28,7 @@ const ORG = { "x-organization-id": WORLD.org.id };
 
 const rpcError = (res: RawResponse) => res.json<RpcBody<RpcError>>().json;
 
-test.describe("dashboard RPC @api @start", () => {
+test.describe("dashboard RPC @api", () => {
   const cookies = {} as Record<Principal, string>;
 
   test.beforeAll(async () => {

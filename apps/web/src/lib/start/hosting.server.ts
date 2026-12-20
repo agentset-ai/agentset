@@ -1,7 +1,6 @@
 /**
  * What a hosting page shows on TanStack Start, decided from the hosting as
- * stored now (never the route cache) and the request's session: the same
- * decisions as the Next proxy (src/lib/middleware/hosting.ts), with the
+ * stored now (never the route cache) and the request's session, with the
  * R:SS§5.3 fixes. Server-only: called from the `getHostingPage` server
  * function.
  */
@@ -18,13 +17,13 @@ import {
   getHostingPageAccess,
 } from "@agentset/api/hosting/page";
 
+import { loadSessionForHost } from "../auth";
 import {
   DELETED_COOKIE,
   getHostSession,
   SESSION_COOKIES,
 } from "../host-session";
 import { isAppHost } from "../session-host";
-import { loadSessionForHost } from "./auth";
 
 export type HostingPageResult =
   | { status: "ok"; hosting: PublicHosting; head: HeadInput }
@@ -38,13 +37,17 @@ const NOT_FOUND: HostingPageResult = { status: "not-found" };
 /**
  * The hosting a `$site` param names: `d.<host>` only on that host (the host
  * rewrite builds it from the request host; a server function call could
- * name any), `s.<slug>` only on app hosts.
+ * name any), `s.<slug>` only on app hosts. The host is normalized once:
+ * `www.www.docs.acme.com` is not `docs.acme.com`
+ * (findHostingPage would strip a second `www.`).
  */
 const lookupFor = (site: string, host: string): HostingPageLookup | null => {
   const value = site.slice(2);
   if (!value) return null;
   if (site.startsWith("d.")) {
-    return value === host ? { mode: "domain", value } : null;
+    return value === host && normalizeHost(value) === value
+      ? { mode: "domain", value }
+      : null;
   }
   if (site.startsWith("s.")) {
     return isAppHost(host) ? { mode: "slug", value } : null;
@@ -60,7 +63,7 @@ const deleteSessionCookie = () => {
 /**
  * The signed-in user of a request to a protected hosting, through the auth
  * instance of the request host: only a cookie the lookup confirms has no
- * session is deleted (three states, as the Next proxy).
+ * session is deleted (three states).
  */
 const loadUser = async (headers: Headers, host: string | undefined) => {
   if (!getSessionCookie(headers)) return null;

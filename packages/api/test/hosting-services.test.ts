@@ -485,8 +485,7 @@ describe("canAccessHosting on eu", () => {
 });
 
 describe("findHostingPage", () => {
-  it.each<[string, { mode: "id" | "domain" | "slug"; value: string }, object]>([
-    ["an id", { mode: "id", value: "hosting_1" }, { id: "hosting_1" }],
+  it.each<[string, { mode: "domain" | "slug"; value: string }, object]>([
     [
       "a domain",
       { mode: "domain", value: " WWW.Docs.Example.com " },

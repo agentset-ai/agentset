@@ -26,8 +26,7 @@ function RouteError({ reset }: ErrorComponentProps) {
 export function getRouter() {
   const queryClient = new QueryClient({
     defaultOptions: {
-      // as the dashboard's (lib/query-client.ts): no refetch right after
-      // hydration, no retries of final oRPC errors
+      // no refetch right after hydration, no retries of final oRPC errors
       queries: { staleTime: 30 * 1000, retry: retryQuery },
     },
   });

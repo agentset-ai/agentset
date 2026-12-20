@@ -1,5 +1,5 @@
 /**
- * Host routing of the Start app (replaces src/proxy.ts): a router `rewrite`
+ * Host routing of the Start app: a router `rewrite`
  * that maps the public URL to the internal route tree, on the server and in
  * the browser, so only client-safe imports here.
  * - API host: `/v1/*` → `/api/v1/*` (every path gets the `/api` prefix);
@@ -15,7 +15,7 @@ import { normalizeHost } from "@agentset/api/hosting/normalize-host";
 
 import { API_HOSTNAMES, APP_HOSTNAMES } from "./constants";
 
-/** Never rewritten, on any host (src/proxy.ts matcher exclusions + Start/Vite internals). */
+/** Never rewritten, on any host (static files, API, Start/Vite internals). */
 const PASSTHROUGH =
   /^\/(?:api\/|_serverFn\/|_proxy\/|assets\/|icons\/|favicon\.ico$|robots\.txt$|sitemap\.xml$|manifest\.webmanifest$|openapi\.json$)/;
 

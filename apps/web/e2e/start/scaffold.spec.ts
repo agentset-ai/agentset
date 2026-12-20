@@ -1,22 +1,18 @@
 /**
- * TanStack Start scaffold (L3-04, E2E_TARGET=start only): host rewrite of
+ * TanStack Start scaffold (L3-04): host rewrite of
  * the API mounts, JSON 404s (M-1), the API trailing-slash 308 (M-17), 405 +
  * Allow on hand-written routes (M-16) and the CSRF scope (server functions
  * and `/api/rpc/*`, never the public API). Raw requests with a `Host`
- * header. The REST handler serves the procedures cut over to oRPC
- * (test/contract/cutover.json, L2-06/L2-07): a known `/v1` path with an
- * unknown key gets the JSON 401 of the API key check once its procedure is
- * on oRPC, else the JSON 404 of unmatched paths. An allowed RPC request
+ * header. The REST handler serves every public procedure (L2-06/L2-07): a
+ * known `/v1` path with an unknown key gets the JSON 401 of the API key
+ * check, an unknown path the JSON 404 of unmatched paths. An allowed RPC request
  * reaches the RPC route (L3-05): a procedure's answer on app hosts, the
  * JSON 404 elsewhere (M-2).
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { login } from "../support/auth";
 import { HOSTS, region } from "../support/config";
-import { target, webRoot } from "../support/env";
 import { expect, test } from "../support/fixtures";
 import { bearer, hostRequest, HTML, JSON_ACCEPT } from "../support/http";
 import { WORLD } from "../support/world";
@@ -60,11 +56,6 @@ const jsonNotFound: Case["expect"] = (res) => {
   expect(res.headers["content-type"]).toBe("application/json");
   expect(res.json()).toEqual(NOT_FOUND);
 };
-
-/** Procedures the REST handler serves (`"orpc"`) or legacy route files serve. */
-const cutover = JSON.parse(
-  readFileSync(join(webRoot, "test/contract/cutover.json"), "utf8"),
-) as Record<string, "legacy" | "orpc">;
 
 /** An unknown `agentset_` key: EU points it to the US API before any lookup. */
 const invalidApiKey: Case["expect"] = (res) => {
@@ -144,7 +135,7 @@ const CASES: Case[] = [
     host: api,
     path: "/v1/namespace/ns_1/search?x=1",
     ...post(bearer("agentset_e2e_unknown_key")),
-    expect: cutover.search === "orpc" ? invalidApiKey : jsonNotFound,
+    expect: invalidApiKey,
   },
   {
     id: "API1",
@@ -509,9 +500,7 @@ const CASES: Case[] = [
   },
 ];
 
-test.describe("Start scaffold @start", () => {
-  test.skip(target !== "start", "TanStack Start build only");
-
+test.describe("Start scaffold", () => {
   let cookie = "";
   test.beforeAll(async () => {
     cookie = (

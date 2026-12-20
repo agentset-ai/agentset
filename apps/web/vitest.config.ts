@@ -20,7 +20,7 @@ const unit = {
     name: "unit",
     environment: "node",
     include: ["test/**/*.test.ts"],
-    exclude: ["test/integration/**", "test/contract/**", "**/node_modules/**"],
+    exclude: ["test/integration/**", "**/node_modules/**"],
   },
 } satisfies TestProjectInlineConfiguration;
 
@@ -33,29 +33,17 @@ const integration = {
   },
 } satisfies TestProjectInlineConfiguration;
 
-const contract = {
-  extends: true,
-  test: {
-    ...harness,
-    name: "contract",
-    include: ["test/contract/**/*.test.ts"],
-    // replay walks every case in order; one worker per file
-    testTimeout: 60_000,
-  },
-} satisfies TestProjectInlineConfiguration;
-
 /**
  * `vitest run --project unit` (bun run test) needs nothing running;
- * integration and contract need the slot's services, see
- * tooling/test-utils/README.md.
+ * integration needs the slot's services, see tooling/test-utils/README.md.
  */
 export default defineConfig({
-  // tsconfig sets jsx: preserve for Next; tests need JSX compiled
+  // JSX with the automatic runtime, as the app build
   oxc: { jsx: { runtime: "automatic" } },
   resolve: { alias },
   test: {
     // route handlers log every error response; show logs of failing tests only
     silent: "passed-only",
-    projects: [unit, integration, contract],
+    projects: [unit, integration],
   },
 });

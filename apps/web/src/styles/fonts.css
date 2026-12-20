@@ -1,7 +1,7 @@
 /*
  * Inter, self-hosted: the same files, unicode ranges and fallback metrics
  * next/font/google generated for `Inter({ subsets: ["latin"], variable:
- * "--font-inter" })`. The bundler emits the files under /_next/static/media.
+ * "--font-inter" })`. The bundler emits the files with the other assets.
  * `.font-inter-variable` is what `inter.variable` was: it defines
  * --font-inter on the element that carries it (<body>).
  */

@@ -9,11 +9,10 @@
 # Options: --region us|eu (default: eu when the host has an "eu" label, else
 # us), --app-url <url> (login page check; default: the base URL itself,
 # eu.<domain> for api.eu.<domain>, app.<domain> for api.<domain>), --no-login
-# (skip the login page check: the Start build has no pages yet),
-# --function-region <id> (the health check must run in that Vercel region),
-# --api-not-found (the namespace checks expect the JSON 404 not_found envelope
-# of unmatched API paths (M-1) instead of the 401: a Start build whose REST
-# handler does not serve the namespace list yet, see preview-start.sh).
+# (skip the login page check), --function-region <id> (the health check must
+# run in that Vercel region), --api-not-found (the namespace checks expect the
+# JSON 404 not_found envelope of unmatched API paths (M-1) instead of the
+# 401).
 #
 # Checks: /api/health healthy, in the right region; /openapi.json equals
 # openapi/<region>.json (canonical jq -S hash; OPENAPI_DIR overrides the

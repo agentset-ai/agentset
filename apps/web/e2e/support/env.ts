@@ -20,23 +20,10 @@ export const isCI = !!read("CI");
 /** Deployment region the app under test is built for (`E2E_REGION`). */
 export const region: E2ERegion = read("E2E_REGION") === "eu" ? "eu" : "us";
 
-export type E2ETarget = "next" | "start";
-
-const readTarget = (): E2ETarget => {
-  const value = read("E2E_TARGET") ?? "next";
-  if (value !== "next" && value !== "start") {
-    throw new Error(`E2E_TARGET=${value}: expected next or start`);
-  }
-  return value;
-};
-
-/** App build under test: `next`, or the TanStack Start build (`start`). */
-export const target = readTarget();
-
 export const port = Number(read("E2E_PORT") ?? 3000);
 export const fakesPort = Number(read("E2E_FAKES_PORT") ?? port + 1000);
 
-/** Skip `next build` and reuse the last e2e build of the same config. */
+/** Skip the build and reuse the last e2e build of the same config. */
 export const skipBuild = read("E2E_SKIP_BUILD") === "1";
 
 export const harness = getHarnessConfig();
@@ -71,7 +58,7 @@ export const assertE2EEnvironment = (what: string) => {
 const appHost = `localhost:${port}`;
 const appUrl = `http://${appHost}`;
 
-/** Server env for `next build` + `next start` under test. */
+/** Server env for the build and the server under test. */
 export const serverEnv = (
   forRegion: E2ERegion = region,
 ): Record<string, string | undefined> => {
@@ -79,7 +66,6 @@ export const serverEnv = (
     NODE_ENV: "production",
     E2E: "1",
     PORT: String(port),
-    NEXT_TELEMETRY_DISABLED: "1",
     NEXT_PUBLIC_DEPLOYMENT_REGION: forRegion,
     NEXT_PUBLIC_APP_HOSTNAME: appHost,
     NEXT_PUBLIC_API_HOSTNAME: `api.localhost:${port}`,

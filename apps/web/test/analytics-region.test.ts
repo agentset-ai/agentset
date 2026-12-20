@@ -50,15 +50,15 @@ afterEach(() => {
   vi.doUnmock("@agentset/api/env");
   vi.doUnmock("posthog-js");
   vi.doUnmock("posthog-node");
-  vi.doUnmock("jiti");
 });
 
 describe("browser analytics", () => {
   it("initialises PostHog before capturing events on us", async () => {
     const { posthog } = setup("us");
 
-    await import("@/instrumentation-client");
-    const { logEvent } = await import("@/lib/analytics");
+    // what src/client.tsx runs before the app hydrates
+    const { initPosthog, logEvent } = await import("@/lib/analytics");
+    initPosthog();
     logEvent("event_name", { id: "1" }, { sendInstantly: true });
     await vi.waitFor(() => expect(posthog.capture).toHaveBeenCalled());
 
@@ -80,8 +80,9 @@ describe("browser analytics", () => {
   it("captures events without a key on us, as before", async () => {
     const { posthog } = setup("us", {});
 
-    await import("@/instrumentation-client");
-    const { logEvent } = await import("@/lib/analytics");
+    // what src/client.tsx runs before the app hydrates
+    const { initPosthog, logEvent } = await import("@/lib/analytics");
+    initPosthog();
     logEvent("event_name");
     await vi.waitFor(() => expect(posthog.capture).toHaveBeenCalled());
 
@@ -94,8 +95,9 @@ describe("browser analytics", () => {
   it("never loads posthog-js on eu", async () => {
     const { posthog, loadPosthogJs } = setup("eu");
 
-    await import("@/instrumentation-client");
-    const { loadPosthog, logEvent } = await import("@/lib/analytics");
+    const { initPosthog, loadPosthog, logEvent } =
+      await import("@/lib/analytics");
+    initPosthog();
     logEvent("event_name", { id: "1" });
     await flush();
 
@@ -139,35 +141,28 @@ describe("server analytics", () => {
   });
 });
 
-describe("PostHog proxy rewrites", () => {
-  const loadRewrites = async (region: Region) => {
+describe("PostHog proxy", () => {
+  // the Start build's route rules (vite.config.ts), per region
+  const loadRouteRules = async (region: Region) => {
     vi.resetModules();
     vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-    vi.doMock("jiti", () => ({
-      createJiti: () => ({
-        import: (id: string) =>
-          id === "@agentset/utils" ? import("@agentset/utils") : {},
-      }),
-    }));
-
-    const { default: config } = await import("../next.config");
-    return (await config).rewrites!();
+    const { REGION_FEATURES } = await import("@agentset/utils");
+    const { posthogRouteRules } = await import("../start-build");
+    return posthogRouteRules(REGION_FEATURES.productAnalytics);
   };
 
   it("proxies PostHog on us", async () => {
-    expect(await loadRewrites("us")).toEqual([
-      {
-        source: "/_proxy/posthog/ingest/static/:path*",
-        destination: "https://us-assets.i.posthog.com/static/:path*",
+    expect(await loadRouteRules("us")).toEqual({
+      "/_proxy/posthog/ingest/static/**": {
+        proxy: "https://us-assets.i.posthog.com/static/**",
       },
-      {
-        source: "/_proxy/posthog/ingest/:path*",
-        destination: "https://us.i.posthog.com/:path*",
+      "/_proxy/posthog/ingest/**": {
+        proxy: "https://us.i.posthog.com/**",
       },
-    ]);
+    });
   });
 
   it("has no PostHog proxy on eu", async () => {
-    expect(await loadRewrites("eu")).toEqual([]);
+    expect(await loadRouteRules("eu")).toEqual({});
   });
 });

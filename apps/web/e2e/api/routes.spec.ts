@@ -1,10 +1,9 @@
 /**
- * The raw API routes over HTTP, on both targets (L3-05 mounts them on
- * Start): better-auth (`/api/auth/*`, per-host instances, host-bound
- * sessions), the chat streams, hosting search and the Stripe webhook. The
- * RPC mount has its own file (rpc.spec.ts). Each route answers every
- * method: OPTIONS 204 + `Allow`, others 405 with no body, plus `Allow` on
- * Start (M-16).
+ * The raw API routes over HTTP: better-auth (`/api/auth/*`, per-host
+ * instances, host-bound sessions), the chat streams, hosting search and the
+ * Stripe webhook. The RPC mount has its own file (rpc.spec.ts). Each route
+ * answers every method: OPTIONS 204 + `Allow`, others 405 with no body and
+ * `Allow` (M-16).
  */
 import { createHmac } from "node:crypto";
 
@@ -12,7 +11,6 @@ import type { RawResponse } from "../support/http";
 import { DEFAULT_CHAT_REPLY } from "../fakes/providers";
 import { login } from "../support/auth";
 import { HOSTS, port, SESSION_COOKIE } from "../support/config";
-import { target } from "../support/env";
 import { expect, test } from "../support/fixtures";
 import { hostRequest } from "../support/http";
 import { loginCode, magicLink } from "../support/mail";
@@ -84,7 +82,7 @@ const signInWithCode = async (host: string, email: string) => {
   return cookie!;
 };
 
-test.describe("raw API routes @api @start", () => {
+test.describe("raw API routes @api", () => {
   test.describe("methods", () => {
     for (const [path, methods] of ROUTES) {
       const allow = allowFor(methods);
@@ -106,10 +104,7 @@ test.describe("raw API routes @api @start", () => {
           });
           expect(res.status).toBe(405);
           expect(res.body).toBe("");
-          // M-16: Next's route handlers send no Allow
-          expect(res.headers.allow).toBe(
-            target === "start" ? allow : undefined,
-          );
+          expect(res.headers.allow).toBe(allow);
         });
       }
     }

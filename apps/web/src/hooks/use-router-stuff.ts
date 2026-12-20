@@ -14,7 +14,7 @@ export function useRouterStuff() {
       exclude?: string[];
     },
   ) => {
-    let newParams = new URLSearchParams(searchParams);
+    let newParams = new URLSearchParams(searchParams.toString());
     if (opts?.include && Array.isArray(opts.include)) {
       const filteredParams = new URLSearchParams();
       searchParams.forEach((value, key) => {
@@ -50,7 +50,7 @@ export function useRouterStuff() {
       getNewPath?: boolean;
       arrayDelimiter?: string;
     }) => {
-      const newParams = new URLSearchParams(searchParams);
+      const newParams = new URLSearchParams(searchParams.toString());
       if (set) {
         Object.entries(set).forEach(([k, v]) =>
           newParams.set(k, Array.isArray(v) ? v.join(arrayDelimiter) : v),

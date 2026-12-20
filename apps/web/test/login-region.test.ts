@@ -16,7 +16,7 @@ const withRegion = (region: Region) => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.doUnmock("@/lib/auth-client");
-  vi.doUnmock("next/navigation");
+  vi.doUnmock("@/lib/navigation");
   vi.doUnmock("usehooks-ts");
 });
 
@@ -27,7 +27,7 @@ const renderLoginForm = async (
   form: "dashboard" | "hosting",
 ) => {
   withRegion(region);
-  vi.doMock("next/navigation", () => ({
+  vi.doMock("@/lib/navigation", () => ({
     useSearchParams: () => new URLSearchParams(),
   }));
   vi.doMock("@/lib/auth-client", () => ({

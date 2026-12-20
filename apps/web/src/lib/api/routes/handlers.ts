@@ -11,7 +11,7 @@ import { handleAndReturnErrorResponse } from "../response";
 import { authenticateRequestSession } from "../session";
 import { getSearchParams } from "../utils";
 
-/** What a framework passes a route handler besides the request (Next: params). */
+/** What a route passes its handler besides the request. */
 interface RouteContext {
   params?: Promise<Record<string, string> | undefined>;
 }

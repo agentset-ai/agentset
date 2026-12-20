@@ -11,6 +11,7 @@ import { getDefaultOrganizationSlug } from "@agentset/api/hosting/default-org";
 
 import type { AppEntryPath } from "./app-entry.functions";
 import { defaultOrganizationInput, resolveAppEntry } from "../app-entry";
+import { loadSessionForHost } from "../auth";
 import { HOSTING_PREFIX } from "../constants";
 import { hostKind, isHostingSubtree, isPassthroughPath } from "../host-rewrite";
 import {
@@ -18,7 +19,6 @@ import {
   getHostSession,
   SESSION_COOKIES,
 } from "../host-session";
-import { loadSessionForHost } from "./auth";
 import { isApiPath } from "./request";
 
 /**

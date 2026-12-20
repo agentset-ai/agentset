@@ -7,7 +7,12 @@ const unit = {
     name: "api",
     environment: "node",
     include: ["test/**/*.test.ts"],
-    exclude: ["test/authz/**", "test/integration/**", "**/node_modules/**"],
+    exclude: [
+      "test/authz/**",
+      "test/contract/**",
+      "test/integration/**",
+      "**/node_modules/**",
+    ],
   },
 } satisfies TestProjectInlineConfiguration;
 
@@ -21,6 +26,25 @@ const authz = {
     globalSetup: ["@agentset/test-utils/vitest/global-setup"],
     setupFiles: ["@agentset/test-utils/vitest/setup"],
     pool: "forks",
+    testTimeout: 60_000,
+    hookTimeout: 120_000,
+  },
+} satisfies TestProjectInlineConfiguration;
+
+/**
+ * G-contract: the public API goldens (US + EU, both mounts) replayed
+ * in-process against the REST handler, on the slot's PG + Redis.
+ */
+const contract = {
+  extends: true,
+  test: {
+    name: "contract",
+    environment: "node",
+    include: ["test/contract/**/*.test.ts"],
+    globalSetup: ["@agentset/test-utils/vitest/global-setup"],
+    setupFiles: ["@agentset/test-utils/vitest/setup"],
+    pool: "forks",
+    // replay walks every case in order; one worker per file
     testTimeout: 60_000,
     hookTimeout: 120_000,
   },
@@ -42,8 +66,9 @@ const integration = {
 } satisfies TestProjectInlineConfiguration;
 
 /**
- * `vitest run --project api` (bun run test) needs nothing running; authz
- * and integration need the slot's services, see tooling/test-utils/README.md.
+ * `vitest run --project api` (bun run test) needs nothing running; authz,
+ * contract and integration need the slot's services, see
+ * tooling/test-utils/README.md.
  */
 export default defineConfig({
   // tsconfig sets jsx: preserve; services import the email templates. The
@@ -53,6 +78,6 @@ export default defineConfig({
   test: {
     // services log the errors they map; show logs of failing tests only
     silent: "passed-only",
-    projects: [unit, authz, integration],
+    projects: [unit, authz, contract, integration],
   },
 });
