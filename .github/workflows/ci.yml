@@ -548,7 +548,10 @@ jobs:
             npx --yes squawk-cli@2.75.0 --config .squawk.toml "${sql[@]}" || status=1
           fi
 
-          if ! jq -e 'any(. == "migration")' <<<"$LABELS" >/dev/null; then
+          # deploy.yml applies only Prisma migrations until L4-02 switches it
+          # to Drizzle: packages/db/drizzle is linted above but needs no hold
+          mapfile -t held < <(git diff --name-only HEAD^1 HEAD -- packages/db/prisma)
+          if [ "${#held[@]}" -gt 0 ] && ! jq -e 'any(. == "migration")' <<<"$LABELS" >/dev/null; then
             echo "::error::Schema/migration change: add the 'migration' label and release with the migration-first hold (docs/ops/migrations.md)"
             status=1
           fi
