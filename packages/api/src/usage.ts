@@ -21,3 +21,15 @@ export const incrementSearchUsage = (namespaceId: string, queries: number) => {
     })(),
   );
 };
+
+/** One search against the organization's `searchLimit`, after the response. */
+export const incrementOrganizationSearchUsage = (organizationId: string) => {
+  waitUntil(
+    (async () => {
+      await db.organization.update({
+        where: { id: organizationId },
+        data: { searchUsage: { increment: 1 } },
+      });
+    })(),
+  );
+};

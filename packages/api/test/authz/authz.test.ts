@@ -1,7 +1,7 @@
 /**
  * G-authz over the app router: a row per procedure, every principal gets
  * the expected outcome and no secret, and no procedure's key path is a REST
- * route (L2-05; rows grow with L2-06/L2-07).
+ * route (L2-05; rows P1–P8 from L2-06, P9–P25 with L2-07).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -30,7 +30,7 @@ for (const region of ["us", "eu"] as const) {
         procedures: mounted.procedures,
         rows,
         call: mounted.call,
-        reset: seedWorld,
+        reset: () => seedWorld(region),
       });
       expect(failures).toEqual([]);
     });

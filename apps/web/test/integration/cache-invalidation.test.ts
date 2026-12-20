@@ -11,8 +11,8 @@ import { createSeeder, getTestPool } from "@agentset/test-utils";
 import { vercelFunctionsFake } from "@agentset/test-utils/fakes";
 import { getRedisJson, redisCommand } from "@agentset/test-utils/redis";
 
-import type { LegacyApp } from "../harness/legacy";
-import { loadLegacyApp, readJson, resetState } from "../harness/legacy";
+import type { ApiApp } from "../harness/api";
+import { loadApiApp, readJson, resetState } from "../harness/api";
 
 const loadModules = async () => {
   const { createCallerFactory } = await import("@/server/api/trpc");
@@ -50,7 +50,7 @@ const sql = (text: string, values: unknown[] = []) =>
 
 for (const region of ["us", "eu"] as const) {
   describe(`cache invalidation (${region})`, () => {
-    let app: LegacyApp<Awaited<ReturnType<typeof loadModules>>>;
+    let app: ApiApp<Awaited<ReturnType<typeof loadModules>>>;
     const [key, otherKey] = KEYS[region];
 
     const get = (path: string, apiKey: string = key) =>
@@ -71,7 +71,7 @@ for (const region of ["us", "eu"] as const) {
       }) as ReturnType<Awaited<ReturnType<typeof loadModules>>[T]>;
 
     beforeAll(async () => {
-      app = await loadLegacyApp(region, loadModules);
+      app = await loadApiApp(region, loadModules);
     });
     afterAll(() => app.dispose());
 

@@ -38,7 +38,6 @@ const SHIMS = [
   "lib/webhook/validate-webhook.ts",
   "services/api-key/create.ts",
   "services/documents/delete.ts",
-  "services/hosting/delete.ts",
   "services/hosting/enable.ts",
   "services/hosting/get.ts",
   "services/hosting/member.ts",

@@ -5,11 +5,12 @@
  * Handler behaviour (bodies, errors, side effects) is pinned by the
  * in-process goldens (test/contract). The same table replays on Start
  * (E2E_TARGET=start): rows tagged @start need no public procedure and run
- * there from L3-04, the rest from L3-05; expected diffs are M-16 (405 +
- * Allow) and M-17 (API trailing slash) only, listed in `LEGACY` below. M-1
- * (JSON 404) shipped with the oRPC catch-all (`/api/v1/[[...rest]]`, L2-05).
- * The hand-written routes (health, openapi, robots, sitemap, manifest) close
- * the file.
+ * there from L3-04, the rest from L3-05; the expected diff there is M-17 (API
+ * trailing slash) only, listed in `LEGACY` below. M-1 (JSON 404) shipped with
+ * the oRPC catch-all (`/api/v1/[[...rest]]`, L2-05); M-16 (405 + Allow) holds
+ * on every path since the catch-all serves them all (L2-06, L2-07). The
+ * hand-written routes (health, openapi, robots, sitemap, manifest) close the
+ * file.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -52,12 +53,18 @@ const MOUNTS = [
   { name: "api host /v1", host: HOSTS.api, prefix: "" },
 ] as const;
 
-/** Current Next behaviour that later targets change (by decision id). */
+/** Next behaviour that later targets change (by decision id). */
 const LEGACY = {
-  /** M-16: 405 has an empty body and no Allow header today */
+  /** M-16: Next's hand-written routes answer 405 with an empty body, no Allow */
   unsupportedMethod: { status: 405, body: "", allow: undefined },
   /** M-17: trailing slash → 308 to the slashless path on both mounts */
   trailingSlash: { status: 308 },
+  /**
+   * Next rejects a malformed percent-escape in the path before any handler
+   * runs: a plain-text 500, no envelope (pre-existing). L3-05 decides the
+   * Start answer (M-1).
+   */
+  malformedEscape: { status: 500, contentType: "text/plain" },
 };
 
 /** M-1: unmatched API paths answer a JSON `not_found` (was Next's HTML 404). */
@@ -168,6 +175,36 @@ test.describe("public API over HTTP @api", () => {
         });
       }
 
+      // M-1 note: the catch-all resolves dot segments (WHATWG URL) before
+      // routing; legacy Next answered its HTML 404 on the app host
+      test("dot segments resolve before routing", async () => {
+        const t = await createTenant(getPool(), { prefix: "api" });
+        const res = await hostRequest(
+          mount.host,
+          `${mount.prefix}/v1/namespace/ns_x/../ns_${t.namespaceId}`,
+          { headers: bearer(t.apiKey) },
+        );
+        expect(res.status).toBe(200);
+        expect(res.headers["content-type"]).toBe("application/json");
+        expect(res.json()).toMatchObject({
+          success: true,
+          data: { id: `ns_${t.namespaceId}` },
+        });
+      });
+
+      test("malformed percent-escape in a path parameter", async () => {
+        const t = await createTenant(getPool(), { prefix: "api" });
+        const res = await hostRequest(
+          mount.host,
+          `${mount.prefix}/v1/namespace/ns_%E0%A4%A`,
+          { headers: bearer(t.apiKey) },
+        );
+        expect(res.status).toBe(LEGACY.malformedEscape.status);
+        expect(res.headers["content-type"]).toBe(
+          LEGACY.malformedEscape.contentType,
+        );
+      });
+
       for (const [template, methods] of PATHS) {
         test.describe(template, () => {
           test("HEAD", async () => {
@@ -222,9 +259,10 @@ test.describe("public API over HTTP @api", () => {
                   body: "{}",
                 },
               );
-              expect(res.status).toBe(LEGACY.unsupportedMethod.status);
-              expect(res.body).toBe(LEGACY.unsupportedMethod.body);
-              expect(res.headers.allow).toBe(LEGACY.unsupportedMethod.allow);
+              // M-16: 405, empty body, Allow
+              expect(res.status).toBe(405);
+              expect(res.body).toBe("");
+              expect(res.headers.allow).toBe(allowFor(methods));
             });
           }
 

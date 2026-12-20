@@ -39,7 +39,7 @@ const contract = {
     ...harness,
     name: "contract",
     include: ["test/contract/**/*.test.ts"],
-    // record and replay walk every case in order; one worker per file
+    // replay walks every case in order; one worker per file
     testTimeout: 60_000,
   },
 } satisfies TestProjectInlineConfiguration;

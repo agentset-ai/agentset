@@ -18,7 +18,6 @@
     "start": "bun --env-file=../../.env run next start",
     "test": "vitest run --project unit",
     "test:contract": "vitest run --project contract",
-    "test:contract:record": "CONTRACT_RECORD=1 vitest run --project contract",
     "test:integration": "vitest run --project integration",
     "test:watch": "vitest --project unit",
     "typecheck": "bun run typegen:ci && bun check --no-script && bun check --no-script -p tsconfig.start.json",

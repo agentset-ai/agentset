@@ -12,16 +12,6 @@
       "count": 1
     }
   },
-  "apps/web/src/app/api/(public-api)/v1/namespace/[namespaceId]/route.ts": {
-    "@typescript-eslint/require-await": {
-      "count": 1
-    }
-  },
-  "apps/web/src/app/api/(public-api)/v1/namespace/[namespaceId]/search/route.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "apps/web/src/app/global-error.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1

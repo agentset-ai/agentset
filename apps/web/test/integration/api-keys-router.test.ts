@@ -4,8 +4,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createSeeder, getTestPool } from "@agentset/test-utils";
 import { redisCommand } from "@agentset/test-utils/redis";
 
-import type { LegacyApp } from "../harness/legacy";
-import { loadLegacyApp, resetState } from "../harness/legacy";
+import type { ApiApp } from "../harness/api";
+import { loadApiApp, resetState } from "../harness/api";
 
 const loadRouter = async () => {
   const { createCallerFactory } = await import("@/server/api/trpc");
@@ -26,7 +26,7 @@ const keyIds = async () =>
 
 for (const region of ["us", "eu"] as const) {
   describe(`apiKeys router (${region})`, () => {
-    let app: LegacyApp<Awaited<ReturnType<typeof loadRouter>>>;
+    let app: ApiApp<Awaited<ReturnType<typeof loadRouter>>>;
 
     const callerFor = (userId: string) =>
       app.modules.createCaller({
@@ -39,7 +39,7 @@ for (const region of ["us", "eu"] as const) {
       });
 
     beforeAll(async () => {
-      app = await loadLegacyApp(region, loadRouter);
+      app = await loadApiApp(region, loadRouter);
     });
     afterAll(() => app.dispose());
 

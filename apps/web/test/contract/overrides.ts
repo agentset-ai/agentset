@@ -4,9 +4,8 @@ import type { Recording } from "./types";
 import { readGolden } from "./record";
 
 /**
- * Intentional differences from a golden, each allowed by a decision. They
- * apply to every target: a decision can land in the legacy handlers before
- * cutover (cutover.json), and the goldens stay the recorded baseline.
+ * Intentional differences from a golden, each allowed by a decision. The
+ * goldens stay the baseline recorded from the legacy handlers.
  *
  * `case`: `<op>/<case>` (both regions) or `<region>/<op>/<case>`.
  * `decision`: the decision register id that allows the change (e.g. "B-1").
@@ -14,6 +13,8 @@ import { readGolden } from "./record";
  * still applies. Preferred over `expected`.
  * `expected`: replaces the golden's `response` and/or `sideEffects` (whole
  * values, normalized like goldens), applied after `patch`.
+ * Several overrides of one case apply in list order, each on the result of
+ * the one before.
  */
 export interface Override {
   case: string;
@@ -38,7 +39,7 @@ const enterprisePriority = (golden: Recording): Recording => {
 
 // B-4 (L2-04): the Redis namespace cache revives dates, so a request served
 // from it answers like the first read (the `ok` case); only the rate limit
-// counter is one lower. Delete still answers 500 until B-1 (L2-06).
+// counter is one lower. The delete case then gets B-1 (below).
 const likeFirstRead =
   (region: Region, op: string) =>
   (golden: Recording): Recording => {
@@ -56,6 +57,72 @@ const likeFirstRead =
       sideEffects: first.sideEffects,
     };
   };
+
+interface PosthogEvent {
+  type: string;
+  properties?: Record<string, unknown>;
+}
+
+interface GoldenRef {
+  op: string;
+  case: string;
+}
+
+// B-1: a DELETE that answered 500 after deleting answers 200 with the
+// resource and sends the PostHog `api_request` event the 500 lost. The body
+// and the event read like the GET golden `read`: deleteNamespace (L2-06)
+// returns a fresh row whose documented fields read like GET's;
+// deleteHosting (L2-07) returns the configuration read before the delete.
+// Side effects and headers are otherwise the golden's.
+const answersLikeRead =
+  (region: Region, read: GoldenRef, deletion: GoldenRef, routeName: string) =>
+  (golden: Recording): Recording => {
+    const readGoldenFile = readGolden(region, read.op, read.case);
+    const deleteGoldenFile = readGolden(region, deletion.op, deletion.case);
+    if (!readGoldenFile || !deleteGoldenFile) {
+      throw new Error(
+        `no golden for ${region} B-1 ${deletion.op}/${deletion.case} or ${read.op}/${read.case}`,
+      );
+    }
+    const posthog = (readGoldenFile.sideEffects.posthog as PosthogEvent[]).map(
+      (event) =>
+        event.type === "capture"
+          ? {
+              ...event,
+              properties: {
+                ...event.properties,
+                routeName,
+                pathname: deleteGoldenFile.request.path,
+                method: "DELETE",
+              },
+            }
+          : event,
+    );
+    return {
+      response: {
+        ...golden.response,
+        status: 200,
+        body: readGoldenFile.response.body,
+      },
+      sideEffects: { ...golden.sideEffects, posthog },
+    };
+  };
+
+/** deleteNamespace cases that reach the delete, and the GET golden of their namespace. */
+const B1_NAMESPACE_CASES = {
+  ok: "ok",
+  "after-cached-read": "ok",
+  "junk-body-ignored": "ok",
+  "sdk-options-body-ignored": "ok",
+  "prefixed-id": "own-store-config",
+} as const;
+
+/** deleteHosting cases that reach the delete (all of the docs namespace). */
+const B1_HOSTING_CASES = [
+  "ok",
+  "junk-body-ignored",
+  "sdk-options-body-ignored",
+] as const;
 
 export const overrides: Override[] = [
   {
@@ -80,4 +147,29 @@ export const overrides: Override[] = [
       patch: likeFirstRead(region, "deleteNamespace"),
     },
   ]),
+  // after B-4: after-cached-read becomes the ok case first
+  ...(["us", "eu"] as const).flatMap((region) =>
+    Object.entries(B1_NAMESPACE_CASES).map(([name, getCase]) => ({
+      case: `${region}/deleteNamespace/${name}`,
+      decision: "B-1",
+      patch: answersLikeRead(
+        region,
+        { op: "getNamespace", case: getCase },
+        { op: "deleteNamespace", case: name },
+        "DELETE /v1/namespace/[namespaceId]",
+      ),
+    })),
+  ),
+  ...(["us", "eu"] as const).flatMap((region) =>
+    B1_HOSTING_CASES.map((name) => ({
+      case: `${region}/deleteHosting/${name}`,
+      decision: "B-1",
+      patch: answersLikeRead(
+        region,
+        { op: "getHosting", case: "ok" },
+        { op: "deleteHosting", case: name },
+        "DELETE /v1/namespace/[namespaceId]/hosting",
+      ),
+    })),
+  ),
 ];

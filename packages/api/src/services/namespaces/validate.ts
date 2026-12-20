@@ -10,6 +10,8 @@ import {
   getVectorStoreRegionIssue,
 } from "@agentset/validation";
 
+import { AgentsetApiError } from "../../errors";
+
 const modelToDimensions: Record<
   PrismaJson.NamespaceEmbeddingConfig["model"],
   number
@@ -105,5 +107,36 @@ export const validateEmbeddingModel = async (
       error:
         "Failed to validate embedding model, make sure the API key is valid",
     };
+  }
+};
+
+/**
+ * The vector store, then the embedding model (live provider calls, a billed
+ * `embed()`): the first failure → 400 with its message.
+ */
+export const assertValidNamespaceConfigs = async ({
+  vectorStoreConfig,
+  embeddingConfig,
+}: {
+  vectorStoreConfig: NonNullable<Namespace["vectorStoreConfig"]>;
+  embeddingConfig: NonNullable<Namespace["embeddingConfig"]>;
+}) => {
+  const vectorStore = await validateVectorStoreConfig(
+    vectorStoreConfig,
+    embeddingConfig,
+  );
+  if (!vectorStore.success) {
+    throw new AgentsetApiError({
+      code: "bad_request",
+      message: vectorStore.error,
+    });
+  }
+
+  const embedding = await validateEmbeddingModel(embeddingConfig);
+  if (!embedding.success) {
+    throw new AgentsetApiError({
+      code: "bad_request",
+      message: embedding.error,
+    });
   }
 };
