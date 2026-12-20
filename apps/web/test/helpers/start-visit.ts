@@ -5,13 +5,15 @@
  * 1. the request middleware (src/start.ts): the trailing-slash 308, then
  *    the app host's entry rules A1–A3 (lib/start/app-entry.server.ts);
  * 2. the host rewrite (lib/host-rewrite.ts) to the internal path;
- * 3. on a hosting (`/_hosting/<site>/*`), what its routes do with
- *    `loadHostingPage` (lib/start/hosting.server.ts): an unknown hosting is
- *    a 404; without a usable session the page redirects to the login (the
- *    app's `/login?r=` in path mode, the domain's `/login`), whose page
- *    sends anyone else home; not-allowed renders in place
- *    (routes/[_]hosting/$site/route.tsx and login.tsx; the e2e host matrix
- *    replays the same rows over HTTP).
+ * 3. on a hosting (`/_hosting/<site>/*`), `loadHostingPage`
+ *    (lib/start/hosting.server.ts) and what its routes do with it, the same
+ *    `hostingRouteDecision` (lib/start/hosting-route.ts): an unknown hosting
+ *    is a 404; without a usable session the page redirects to the login
+ *    (the app's `/login?r=` in path mode, the domain's `/login`), whose
+ *    page sends anyone else home; not-allowed renders in place. Router
+ *    redirects to internal paths go out through the host rewrite's
+ *    `output`, as the router sends them (the e2e host matrix replays the
+ *    same rows over HTTP).
  *
  * The answer: status, Location, Set-Cookie and the page that rendered.
  */
@@ -58,7 +60,13 @@ export const visit = async (
   const { appEntryResponse } = await import("@/lib/start/app-entry.server");
   const { hostRewrite } = await import("@/lib/host-rewrite");
   const { loadHostingPage } = await import("@/lib/start/hosting.server");
-  const { HOSTING_PREFIX } = await import("@/lib/constants");
+  const { hostingRouteDecision } = await import("@/lib/start/hosting-route");
+
+  /** Where the router sends a redirect to an internal path. */
+  const publicPath = (internalPath: string) => {
+    const url = new URL(internalPath, request.url);
+    return (hostRewrite.output({ url }) ?? url).pathname;
+  };
 
   const { result, setCookies } = await inStartRequest(
     request,
@@ -74,25 +82,27 @@ export const visit = async (
       if (!hosting) return rendered(`app:${pathname}`);
 
       const site = hosting[1]!;
-      const isLogin = hosting[2] === "/login";
-      const pathMode = site.startsWith("s.");
-      const page = await loadHostingPage(site);
+      const decision = hostingRouteDecision(await loadHostingPage(site), {
+        site,
+        isLogin: hosting[2] === "/login",
+      });
 
-      if (page.status === "not-found") return rendered("not-found", 404);
-      if (page.status === "login") {
-        if (isLogin) return rendered("hosting:login");
-        return redirectTo(
-          pathMode
-            ? `/login?r=${encodeURIComponent(`${HOSTING_PREFIX}${page.slug}`)}`
-            : "/login",
-        );
+      switch (decision.action) {
+        case "not-found":
+          return rendered("not-found", 404);
+        case "app-login":
+          return redirectTo(decision.href);
+        case "hosting-login":
+          return redirectTo(publicPath(`/_hosting/${site}/login`));
+        case "hosting-home":
+          return redirectTo(publicPath(`/_hosting/${site}`));
+        case "render":
+          return rendered(
+            decision.page === "content"
+              ? "hosting:page"
+              : `hosting:${decision.page}`,
+          );
       }
-      if (isLogin) {
-        return redirectTo(pathMode ? `${HOSTING_PREFIX}${site.slice(2)}` : "/");
-      }
-      return rendered(
-        page.status === "not-allowed" ? "hosting:not-allowed" : "hosting:page",
-      );
     },
   );
 

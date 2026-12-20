@@ -1,7 +1,7 @@
 import type { NotFoundRouteProps } from "@tanstack/react-router";
 import HostingNotFound from "@/features/hosting-site/components/hosting-not-found-page";
 import NotAllowed from "@/features/hosting-site/components/not-allowed-page";
-import { HOSTING_PREFIX } from "@/lib/constants";
+import { hostingRouteDecision } from "@/lib/start/hosting-route";
 import { getHostingPage } from "@/lib/start/hosting.functions";
 import { NotFound } from "@/lib/start/not-found";
 import {
@@ -39,25 +39,26 @@ export const Route = createFileRoute("/_hosting/$site")({
       // again by its APIs
       staleTime: (query) => (query.state.data?.status === "ok" ? 30_000 : 0),
     });
-    if (page.status === "not-found") {
+    const decision = hostingRouteDecision(page, {
+      site: params.site,
+      isLogin: matches.some(
+        (match) => match.routeId === "/_hosting/$site/login",
+      ),
+    });
+    if (decision.action === "not-found") {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router catches its own not-found
       throw notFound({ data: UNKNOWN_HOSTING });
     }
-
-    const isLogin = matches.some(
-      (match) => match.routeId === "/_hosting/$site/login",
-    );
-    if (page.status === "login" && !isLogin) {
-      // path mode → the app's login, back to the hosting after; a custom
-      // domain → its own login page
+    if (decision.action === "app-login") {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router catches its own redirects
-      throw params.site.startsWith("s.")
-        ? redirect({
-            href: `/login?r=${encodeURIComponent(`${HOSTING_PREFIX}${page.slug}`)}`,
-          })
-        : redirect({ to: "/_hosting/$site/login", params });
+      throw redirect({ href: decision.href });
+    }
+    if (decision.action === "hosting-login") {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router catches its own redirects
+      throw redirect({ to: "/_hosting/$site/login", params });
     }
 
+    // "hosting-home": the login page's beforeLoad redirects
     return { hostingPage: page };
   },
   headers: () => ({ "Cache-Control": "private, no-store" }),

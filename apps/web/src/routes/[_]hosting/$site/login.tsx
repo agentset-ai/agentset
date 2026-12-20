@@ -1,5 +1,6 @@
 import { HostingLoginPage } from "@/features/hosting-site/components/login-page";
 import { pageHead } from "@/lib/seo";
+import { hostingRouteDecision } from "@/lib/start/hosting-route";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 /**
@@ -8,7 +9,11 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
  */
 export const Route = createFileRoute("/_hosting/$site/login")({
   beforeLoad: ({ context, params }) => {
-    if (context.hostingPage.status !== "login") {
+    const decision = hostingRouteDecision(context.hostingPage, {
+      site: params.site,
+      isLogin: true,
+    });
+    if (decision.action === "hosting-home") {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router catches its own redirects
       throw redirect({ to: "/_hosting/$site", params });
     }
