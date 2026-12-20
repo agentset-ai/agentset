@@ -9,7 +9,9 @@
     "./client": "./src/client.ts",
     "./browser": "./src/browser.ts",
     "./schemas": "./src/schemas.ts",
-    "./ssl": "./src/ssl.ts"
+    "./ssl": "./src/ssl.ts",
+    "./drizzle": "./src/drizzle/client.ts",
+    "./drizzle-trigger": "./src/drizzle/trigger.ts"
   },
   "scripts": {
     "postinstall": "bun run db:generate",
@@ -22,13 +24,17 @@
     "db:status:eu": "bun --env-file=../../.env.eu.local run prisma migrate status",
     "db:studio": "bun --env-file=../../.env run prisma studio",
     "db:migrate": "bun --env-file=../../.env run prisma migrate dev",
-    "typecheck": "bun check --no-script"
+    "drizzle:generate": "drizzle-kit generate",
+    "typecheck": "bun check --no-script && bun check --no-script -p tsconfig.prisma.json",
+    "test": "vitest run --project unit",
+    "test:watch": "vitest --project unit"
   },
   "dependencies": {
     "@agentset/utils": "workspace:*",
     "@prisma/adapter-pg": "^7.4.1",
     "@prisma/client": "^7.4.1",
     "@vercel/functions": "^3.3.6",
+    "drizzle-orm": "1.0.0-rc.6",
     "pg": "^8.23.1",
     "zod": "catalog:"
   },
@@ -38,16 +44,21 @@
   "devDependencies": {
     "@agentset/eslint-config": "workspace:*",
     "@agentset/prettier-config": "workspace:*",
+    "@agentset/test-utils": "workspace:*",
     "@agentset/tsconfig": "workspace:*",
     "@agentset/validation": "workspace:*",
+    "@better-auth/drizzle-adapter": "1.7.31",
     "@types/node": "catalog:",
     "@types/pg": "^8.23.1",
+    "better-auth": "^1.7.31",
+    "drizzle-kit": "1.0.0-rc.6",
     "eslint": "catalog:",
     "prettier": "catalog:",
     "prisma": "^7.4.1",
     "prisma-json-types-generator": "^4.1.1",
     "typescript": "catalog:",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.76.0",
+    "vitest": "catalog:"
   },
   "prettier": "@agentset/prettier-config"
 }
