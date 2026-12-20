@@ -44,6 +44,8 @@ Next, you'll need to set up any PostgreSQL database (e.g. [Supabase](https://sup
 
     It applies the pending migrations in `packages/db/drizzle` to `DIRECT_URL` in one transaction. Run it again after every update.
 
+    For a Supabase `DIRECT_URL`, it verifies the TLS certificate against Supabase's root CA and refuses connection strings with query parameters (such as `?sslmode=`), so use the session pooler string as Supabase shows it.
+
     <Note>
       A database set up with an earlier version (Prisma migrations) needs a one-time baseline before its first `bun db:deploy`:
 

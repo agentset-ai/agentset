@@ -22,7 +22,8 @@ export type ChatStoreState = {
 
 type ChatStore = StoreApi<ChatStoreState>;
 
-const createChatStore = (chat: Chat<MyUIMessage>): ChatStore =>
+/** @internal exported for tests */
+export const createChatStore = (chat: Chat<MyUIMessage>): ChatStore =>
   createStore<ChatStoreState>()(() => ({
     messages: chat.messages,
     status: chat.status,
@@ -36,8 +37,11 @@ const createChatStore = (chat: Chat<MyUIMessage>): ChatStore =>
     },
   }));
 
-/** Mirrors the chat's state into the store until the returned cleanup. */
-const syncChatStore = (chat: Chat<MyUIMessage>, store: ChatStore) => {
+/**
+ * Mirrors the chat's state into the store until the returned cleanup.
+ * @internal exported for tests
+ */
+export const syncChatStore = (chat: Chat<MyUIMessage>, store: ChatStore) => {
   const sync = () =>
     store.setState({
       messages: chat.messages,

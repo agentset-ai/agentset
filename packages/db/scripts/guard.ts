@@ -9,11 +9,13 @@
  * Every target: a postgresql:// URL with no query parameters: pg applies
  * them over the TLS config and the host (`?sslmode=`, `?host=`). migrate.ts
  * and baseline.ts also take `self-host` (`bun db:deploy`, a self-hosted
- * deployment's own database): any host, TLS as its URL says. us and eu:
+ * deployment's own database): any host, TLS as its URL says, except a
+ * Supabase host (the documented self-host database), which gets the
+ * Supabase CA and the same no-query-parameters rule as us/eu. us and eu:
  * port 5432, the Supabase session pooler (IPv4; never the 6543 transaction
- * pooler), and the connection must report TLS in pg_stat_ssl before
- * anything runs. Exported as `@agentset/db/script-guard` for scripts in
- * other packages.
+ * pooler). us, eu and self-host on Supabase: the connection must report TLS
+ * in pg_stat_ssl before anything runs. Exported as
+ * `@agentset/db/script-guard` for scripts in other packages.
  */
 import type pg from "pg";
 
@@ -66,7 +68,16 @@ export const clientConfig = (
       `${name} uses the transaction pooler (6543): use the session pooler (5432)`,
     );
   }
-  if (target === SELF_HOST) return { connectionString: raw };
+  if (target === SELF_HOST) {
+    const ssl = getSupabaseSslConfig(raw);
+    if (!ssl) return { connectionString: raw };
+    if (url.search) {
+      throw new ScriptError(
+        `self-host: ${name} points to Supabase and must not have query parameters: TLS is set here`,
+      );
+    }
+    return { connectionString: raw, ssl };
+  }
   if (url.search) {
     throw new ScriptError(
       `${name} must not have query parameters: TLS is set here`,
@@ -100,12 +111,16 @@ export const clientConfig = (
   return { connectionString: raw, ssl };
 };
 
-/** us and eu: the live connection must use TLS. */
+/**
+ * us and eu, and self-host when clientConfig set TLS (a Supabase host): the
+ * live connection must use TLS.
+ */
 export const assertTls = async (
   target: Target,
   client: Pick<pg.Client, "query">,
+  { ssl }: Pick<pg.ClientConfig, "ssl"> = {},
 ) => {
-  if (target === "local" || target === SELF_HOST) return;
+  if (target === "local" || (target === SELF_HOST && !ssl)) return;
   const { rows } = await client.query<{ ssl: boolean | null }>(
     "SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()",
   );

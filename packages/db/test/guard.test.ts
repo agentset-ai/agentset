@@ -142,17 +142,40 @@ describe("clientConfig", () => {
 
   it.each([
     LOCAL,
-    US,
-    `${US}?sslmode=require`,
+    "postgresql://u:p@db.example.com:5432/agentset",
     "postgresql://u:p@db.example.com:5433/agentset?sslmode=verify-full",
+    "postgresql://u:p@db.example.com/agentset?sslmode=disable",
   ])("self-host: %s as given (TLS as the URL says)", (url) => {
     expect(clientConfig("self-host", url)).toEqual({ connectionString: url });
+  });
+
+  it.each([
+    US,
+    EU,
+    "postgresql://postgres:p@db.abcdefghijklmnop.supabase.co:5432/postgres",
+  ])("self-host: %s gets the Supabase CA", (url) => {
+    expect(clientConfig("self-host", url)).toEqual({
+      connectionString: url,
+      ssl: { ca: expect.stringContaining("BEGIN CERTIFICATE") },
+    });
   });
 
   it.each([
     [US.replace(":5432/", ":6543/"), "transaction pooler (6543)"],
     ["mysql://u:p@db.example.com/x", "DIRECT_URL must be a postgresql:// URL"],
     [undefined, "DIRECT_URL is required"],
+    [
+      `${US}?sslmode=disable`,
+      "self-host: DIRECT_URL points to Supabase and must not have query parameters",
+    ],
+    [
+      `${EU}?sslmode=require`,
+      "self-host: DIRECT_URL points to Supabase and must not have query parameters",
+    ],
+    [
+      `${US}?host=db.example.com`,
+      "self-host: DIRECT_URL points to Supabase and must not have query parameters",
+    ],
   ])("self-host: refuses %s", (url, message) => {
     expect(() => clientConfig("self-host", url)).toThrow(message);
   });
@@ -189,4 +212,14 @@ describe("assertTls", () => {
       expect(local.query).not.toHaveBeenCalled();
     },
   );
+
+  it("self-host with the Supabase CA: refuses a connection without TLS", async () => {
+    const { ssl } = clientConfig("self-host", US);
+    await expect(
+      assertTls("self-host", client([{ ssl: true }]), { ssl }),
+    ).resolves.toBeUndefined();
+    await expect(
+      assertTls("self-host", client([{ ssl: false }]), { ssl }),
+    ).rejects.toThrow("self-host: connection is not using TLS");
+  });
 });

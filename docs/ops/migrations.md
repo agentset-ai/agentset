@@ -27,7 +27,11 @@ recorded it as applied without running it
   relations (code stops selecting it); commit the generated drop migration
   rewritten as a no-op with a comment; (2) ≥ 7 days later, a new migration
   with `DROP … IF EXISTS`, after old Trigger.dev versions have no running runs
-  (max 3600 s × 3 attempts).
+  (max 3600 s × 3 attempts). Step 2 carries the line
+  `-- requires: <step 1 folder> applied at least 7 days ago`: on us/eu,
+  `status.ts` and `migrate.ts` refuse it until step 1's row in
+  `drizzle.__drizzle_migrations` is that old, so both steps never run in one
+  deploy.
 - **Dependent app code merges only after the migration ran in both regions.**
   Payload-shape changes ship task-side first; the dependent PR merges only
   after that `deploy.yml` run is green. Tasks accept N-1 payload shapes.
@@ -142,8 +146,11 @@ Both scripts (`scripts/guard.ts`, `scripts/history.ts`):
   `drizzle.__drizzle_migrations`. Refused: a recorded migration missing from
   `drizzle/`, recorded twice, or whose `migration.sql` changed since it ran
   (sha256); a pending baseline on us/eu ("not baselined": it never runs
-  there); a history table the role can't read or that row level security
-  hides from it.
+  there); on us/eu, a pending migration whose `-- requires:` folder is not
+  recorded or not yet as old as it asks (drop step 2, rules above); a
+  `-- requires:` line that can't be read or names no earlier folder; a
+  history table the role can't read or that row level security hides from
+  it.
 - **Apply**: a session advisory lock (one run at a time),
   all pending migrations in one transaction, then the history is read again.
 - **Logs**: migration names, error classes and SQLSTATE codes only. Actions
