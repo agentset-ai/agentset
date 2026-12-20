@@ -1,6 +1,6 @@
 import { embed } from "ai";
 
-import type { Namespace } from "@agentset/db";
+import type { Namespace, NamespaceEmbeddingConfig } from "@agentset/db/types";
 import {
   getNamespaceEmbeddingModel,
   getNamespaceVectorStore,
@@ -12,10 +12,7 @@ import {
 
 import { AgentsetApiError } from "../../errors";
 
-const modelToDimensions: Record<
-  PrismaJson.NamespaceEmbeddingConfig["model"],
-  number
-> = {
+const modelToDimensions: Record<NamespaceEmbeddingConfig["model"], number> = {
   // openai
   "text-embedding-3-large": 3072,
   "text-embedding-3-small": 1536,

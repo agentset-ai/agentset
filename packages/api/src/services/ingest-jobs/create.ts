@@ -2,9 +2,10 @@ import type { z } from "zod/v4";
 import { waitUntil } from "@vercel/functions";
 
 import type { createIngestJobSchema } from "@agentset/api-contract/schemas/ingest-job";
+import type { IngestJobPayload } from "@agentset/db/types";
 import type { IngestJobBatchItem } from "@agentset/validation";
-import { IngestJobStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
+import { IngestJobStatus } from "@agentset/db/enums";
 import { triggerIngestionJob } from "@agentset/jobs";
 import { checkFileExists } from "@agentset/storage";
 import { REGION_FEATURES } from "@agentset/utils";
@@ -36,7 +37,7 @@ export const createIngestJob = async ({
     throw regionUnavailableError("YouTube");
   }
 
-  let finalPayload: PrismaJson.IngestJobPayload | null = null;
+  let finalPayload: IngestJobPayload | null = null;
 
   if (data.payload.type === "BATCH") {
     const finalItems: IngestJobBatchItem[] = [];

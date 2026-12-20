@@ -1,4 +1,4 @@
-import type { Document } from "@agentset/db";
+import type { Document } from "@agentset/db/types";
 import type { DocumentProperties } from "@agentset/validation";
 import { prefixId } from "@agentset/utils";
 import { documentPropertiesSchema } from "@agentset/validation";

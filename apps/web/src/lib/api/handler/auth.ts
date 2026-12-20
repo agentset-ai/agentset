@@ -1,7 +1,7 @@
 import type { Session } from "@/lib/auth-types";
 import { logRequestError } from "@/lib/log";
 
-import type { Namespace } from "@agentset/db";
+import type { Namespace } from "@agentset/db/types";
 
 import type { GetAppSession } from "../session";
 import type { HandlerParams, RouteContext } from "./base";

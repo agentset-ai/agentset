@@ -405,6 +405,10 @@ jobs:
             bunx playwright test --project chromium
           fi
 
+      # L4-03: the browser bundles import db enums and types only
+      - name: Client bundles carry no database code
+        run: bun scripts/ci/client-bundles.ts apps/web/.next/static
+
       - name: Report (failures only)
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -456,6 +460,9 @@ jobs:
       - name: Playwright @start (${{ matrix.region }})
         working-directory: apps/web
         run: bunx playwright test --project chromium --grep @start
+
+      - name: Client bundles carry no database code
+        run: bun scripts/ci/client-bundles.ts apps/web/.output/public
 
       - name: Report (failures only)
         if: failure()

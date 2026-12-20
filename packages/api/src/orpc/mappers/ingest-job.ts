@@ -1,4 +1,4 @@
-import type { IngestJob } from "@agentset/db";
+import type { IngestJob } from "@agentset/db/types";
 import { prefixId } from "@agentset/utils";
 
 import type { Viewer } from "../context";

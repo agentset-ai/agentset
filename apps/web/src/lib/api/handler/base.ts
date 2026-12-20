@@ -1,4 +1,4 @@
-import type { Organization } from "@agentset/db";
+import type { Organization } from "@agentset/db/types";
 
 import type { ApiKeyInfo } from "../api-key";
 

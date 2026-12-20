@@ -7,6 +7,10 @@ export default [
   },
   ...baseConfig,
   {
+    // the one package that imports Prisma (until L4-10)
+    rules: { "@typescript-eslint/no-restricted-imports": "off" },
+  },
+  {
     // tsconfig.json leaves it to tsconfig.prisma.json (see there)
     files: ["src/trigger.ts"],
     languageOptions: {

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import type { BadgeProps } from "@agentset/ui/badge";
-import { DocumentStatus } from "@agentset/db/browser";
+import { DocumentStatus } from "@agentset/db/enums";
 import { Badge } from "@agentset/ui/badge";
 import { Button } from "@agentset/ui/button";
 import { YouTubeIcon } from "@agentset/ui/icons/youtube";

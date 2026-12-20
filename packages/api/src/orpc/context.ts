@@ -4,7 +4,7 @@ import type {
 } from "@orpc/server/plugins";
 
 import type { MemberRole } from "@agentset/api-contract";
-import type { Namespace } from "@agentset/db";
+import type { Namespace } from "@agentset/db/types";
 
 import type { ApiKeyInfo } from "../api-key";
 

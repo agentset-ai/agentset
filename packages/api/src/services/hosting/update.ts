@@ -2,6 +2,7 @@ import { waitUntil } from "@vercel/functions";
 import { nanoid } from "nanoid";
 import { z } from "zod/v4";
 
+import type { HostingRerankConfig } from "@agentset/db/types";
 import { updateHostingSchema } from "@agentset/api-contract/schemas/hosting";
 import { Prisma } from "@agentset/db";
 import { db } from "@agentset/db/client";
@@ -25,9 +26,9 @@ type UpdateHostingInput = z.infer<typeof updateHostingSchema>;
  * nothing was stored and nothing is set.
  */
 export const mergeRerankConfig = (
-  stored: Partial<PrismaJson.HostingRerankConfig> | null,
+  stored: Partial<HostingRerankConfig> | null,
   input: Pick<UpdateHostingInput, "rerankModel" | "rerankLimit">,
-): PrismaJson.HostingRerankConfig | null => {
+): HostingRerankConfig | null => {
   if (!stored && !input.rerankModel && input.rerankLimit === undefined) {
     return null;
   }

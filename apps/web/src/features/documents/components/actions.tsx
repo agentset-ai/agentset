@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { IngestJobStatus } from "@agentset/db/browser";
+import { IngestJobStatus } from "@agentset/db/enums";
 import { Button } from "@agentset/ui/button";
 import {
   DropdownMenu,

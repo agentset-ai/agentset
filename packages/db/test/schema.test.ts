@@ -5,8 +5,10 @@
  * (z.enum / OpenAPI order).
  */
 import { getTableColumns, isTable } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
+import type * as P from "../generated/client";
+import type * as T from "../src/types";
 import { Prisma } from "../generated/client";
 import * as prismaEnums from "../generated/enums";
 import * as enums from "../src/schema/enums";
@@ -57,5 +59,31 @@ describe("Drizzle schema vs Prisma client", () => {
     expect(Object.keys(relations).sort()).toEqual(
       tables.map(([key]) => key).sort(),
     );
+  });
+});
+
+// Services still return Prisma rows into code typed with the Drizzle row
+// types (@agentset/db/types), so every Prisma row must fit its Drizzle type.
+// Webhook.triggers is the exception: JsonValue in Prisma, string[] here.
+describe("Drizzle row types vs Prisma rows", () => {
+  it("each Prisma row fits the Drizzle row type", () => {
+    expectTypeOf<P.User>().toExtend<T.User>();
+    expectTypeOf<P.Session>().toExtend<T.Session>();
+    expectTypeOf<P.Account>().toExtend<T.Account>();
+    expectTypeOf<P.Verification>().toExtend<T.Verification>();
+    expectTypeOf<P.Organization>().toExtend<T.Organization>();
+    expectTypeOf<P.Member>().toExtend<T.Member>();
+    expectTypeOf<P.Invitation>().toExtend<T.Invitation>();
+    expectTypeOf<P.OrganizationApiKey>().toExtend<T.OrganizationApiKey>();
+    expectTypeOf<P.Namespace>().toExtend<T.Namespace>();
+    expectTypeOf<P.Hosting>().toExtend<T.Hosting>();
+    expectTypeOf<P.Domain>().toExtend<T.Domain>();
+    expectTypeOf<P.Connection>().toExtend<T.Connection>();
+    expectTypeOf<P.IngestJob>().toExtend<T.IngestJob>();
+    expectTypeOf<P.Document>().toExtend<T.Document>();
+    expectTypeOf<P.NamespaceWebhook>().toExtend<T.NamespaceWebhook>();
+    expectTypeOf<Omit<P.Webhook, "triggers">>().toExtend<
+      Omit<T.Webhook, "triggers">
+    >();
   });
 });

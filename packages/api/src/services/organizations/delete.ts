@@ -1,5 +1,5 @@
-import { OrganizationStatus } from "@agentset/db";
 import { db } from "@agentset/db/client";
+import { OrganizationStatus } from "@agentset/db/enums";
 import { triggerDeleteOrganization } from "@agentset/jobs";
 import { cancelSubscription } from "@agentset/stripe";
 
