@@ -2,8 +2,6 @@ import { useState } from "react";
 import { useOrganization } from "@/hooks/use-organization";
 import { logEvent } from "@/lib/analytics";
 import { useRouter } from "@/lib/navigation";
-import { useTRPC } from "@/trpc/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRightIcon,
   FoldersIcon,
@@ -18,6 +16,11 @@ import { Button } from "@agentset/ui/button";
 import { Separator, SeparatorContent } from "@agentset/ui/separator";
 import { Spinner } from "@agentset/ui/spinner";
 import { REGION_FEATURES } from "@agentset/utils";
+
+import {
+  useCreateDemoNamespace,
+  useOrganizationNamespacesCache,
+} from "../hooks";
 
 function TemplateCard({
   template,
@@ -64,30 +67,24 @@ export function NamespacesEmptyState({
   onCreateClick: () => void;
 }) {
   const router = useRouter();
-  const trpc = useTRPC();
   const organization = useOrganization();
   const [creatingTemplateId, setCreatingTemplateId] =
     useState<DemoTemplateId | null>(null);
-  const queryClient = useQueryClient();
+  const namespacesCache = useOrganizationNamespacesCache(organization);
 
-  const { mutate: createDemoNamespace, isPending: isCreatingDemo } =
-    useMutation(
-      trpc.namespace.createDemoNamespace.mutationOptions({
-        onSuccess: (namespace) => {
-          const queryKey = trpc.namespace.getOrgNamespaces.queryKey({
-            slug: organization.slug,
-          });
-          void queryClient.invalidateQueries({ queryKey });
-          router.push(`/${organization.slug}/${namespace.slug}/documents`);
-        },
-        onError: (error) => {
-          toast.error(error.message);
-        },
-        onSettled: () => {
-          setCreatingTemplateId(null);
-        },
-      }),
-    );
+  const { createDemoNamespace, isPending: isCreatingDemo } =
+    useCreateDemoNamespace(organization, {
+      onSuccess: (namespace) => {
+        void namespacesCache.invalidate();
+        router.push(`/${organization.slug}/${namespace.slug}/documents`);
+      },
+      onError: (error) => {
+        toast.error(error.message);
+      },
+      onSettled: () => {
+        setCreatingTemplateId(null);
+      },
+    });
 
   const onTemplateSelect = (templateId: DemoTemplateId) => {
     if (isCreatingDemo) return;
@@ -96,10 +93,7 @@ export function NamespacesEmptyState({
     logEvent("demo_template_selected", {
       templateId,
     });
-    createDemoNamespace({
-      orgId: organization.id,
-      templateId,
-    });
+    createDemoNamespace(templateId);
   };
 
   return (

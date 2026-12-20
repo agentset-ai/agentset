@@ -1,12 +1,13 @@
+import type { DashboardNamespace } from "@/features/namespaces/hooks";
 import { useState, useTransition } from "react";
-import { useNamespace } from "@/hooks/use-namespace";
+import {
+  useNamespace,
+  useOrganizationNamespaces,
+} from "@/features/namespaces/hooks";
 import { useOrganization } from "@/hooks/use-organization";
 import { useParams, usePathname, useRouter } from "@/lib/navigation";
-import { useTRPC } from "@/trpc/react";
-import { useQuery } from "@tanstack/react-query";
 import { ChevronsUpDownIcon, PlusIcon } from "lucide-react";
 
-import type { Namespace } from "@agentset/db/browser";
 import { Button } from "@agentset/ui/button";
 import {
   DropdownMenu,
@@ -40,18 +41,14 @@ export const NamespaceSwitcher = () => {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const trpc = useTRPC();
-  const { data: namespaces, isLoading } = useQuery(
-    trpc.namespace.getOrgNamespaces.queryOptions({
-      slug: orgSlug,
-    }),
-  );
+  const { data: namespaces, isLoading } =
+    useOrganizationNamespaces(organization);
 
   if (namespace.isLoading) {
     return <NamespaceSwitcherSkeleton />;
   }
 
-  const handleNamespaceChange = (newNamespace: Namespace) => {
+  const handleNamespaceChange = (newNamespace: DashboardNamespace) => {
     const relativePath = pathname.replace(
       `/${orgSlug}/${namespace.slug}`,
       `/${orgSlug}/${newNamespace.slug}`,

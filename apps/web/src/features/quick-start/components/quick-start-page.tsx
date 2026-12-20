@@ -1,29 +1,15 @@
 "use client";
 
 import { useMemo } from "react";
-import { useNamespace } from "@/hooks/use-namespace";
-import { useTRPC } from "@/trpc/react";
-import { useQuery } from "@tanstack/react-query";
+import { useNamespace, useOnboardingStatus } from "@/features/namespaces/hooks";
 
 import type { OnboardingStatus } from "./onboarding-progress";
 import NamespaceOnboardingProgress from "./onboarding-progress";
 
 export default function GetStartedClientPage() {
-  const { baseUrl, organization, ...activeNamespace } = useNamespace();
-  const trpc = useTRPC();
-
-  const { data: onboardingStatus } = useQuery(
-    trpc.namespace.getOnboardingStatus.queryOptions(
-      {
-        orgSlug: organization.slug,
-        slug: activeNamespace.slug,
-      },
-      {
-        refetchOnMount: true,
-        refetchOnWindowFocus: true,
-      },
-    ),
-  );
+  const namespace = useNamespace();
+  const { baseUrl, organization } = namespace;
+  const { data: onboardingStatus } = useOnboardingStatus(namespace);
 
   const steps = useMemo(() => {
     // if it's still loading, don't show anything
