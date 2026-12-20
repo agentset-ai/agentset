@@ -27,12 +27,12 @@ export const getHarnessConfig = (
     );
   }
 
-  const srhPort = Number(env.SRH_PORT ?? 57180 + offset);
+  const srhPort = Number(env.SRH_PORT ?? 27180 + offset);
 
   return {
     slot,
     pgHost: env.PG_HOST ?? "127.0.0.1",
-    pgPort: Number(env.PG_PORT ?? 55132 + offset),
+    pgPort: Number(env.PG_PORT ?? 25132 + offset),
     pgUser: env.PG_USER ?? "agentset",
     pgPassword: env.PG_PASSWORD ?? "agentset",
     srhUrl: env.SRH_URL ?? `http://127.0.0.1:${srhPort}`,

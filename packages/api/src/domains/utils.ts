@@ -17,10 +17,14 @@ const agentsetDomainRegex = /^(agentset\.ai|.*\.agentset\.ai)$/i;
 export const isReservedDomain = (domain: string) =>
   isEuRegion && agentsetDomainRegex.test(domain);
 
+/** Domain names are stored as hosts are looked up: trimmed, lowercase. */
+export const normalizeDomain = (domain: string) => domain.trim().toLowerCase();
+
+// in any case: rows stored before names were lowercased count too
 export const domainExists = async (domain: string) => {
   const response = await db.domain.findFirst({
     where: {
-      slug: domain,
+      slug: { equals: domain, mode: "insensitive" },
     },
     select: {
       slug: true,

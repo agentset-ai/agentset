@@ -3,7 +3,7 @@ import { isEuRegion } from "@agentset/utils";
 
 import { addDomainToVercel } from "../../domains/add-domain";
 import { isDomainOnProject } from "../../domains/get-domain-response";
-import { validateDomain } from "../../domains/utils";
+import { normalizeDomain, validateDomain } from "../../domains/utils";
 import { AgentsetApiError } from "../../errors";
 import { expireHostingCache } from "../../hosting/cache";
 import { hostingNotFound } from "./errors";
@@ -11,15 +11,18 @@ import { getHostingWithDomain } from "./get";
 
 /**
  * I20: sets the custom domain of the namespace's hosting, on the Vercel
- * project too. A domain already on another project is refused on EU only.
+ * project too. The name is stored lowercase, and refused when any hosting
+ * has it in any case. A domain already on another project is refused on
+ * EU only.
  */
 export const addDomain = async ({
   namespaceId,
-  domain,
+  domain: input,
 }: {
   namespaceId: string;
   domain: string;
 }) => {
+  const domain = normalizeDomain(input);
   const hosting = await getHostingWithDomain({ namespaceId });
   if (!hosting) throw hostingNotFound();
   if (hosting.domain) {
