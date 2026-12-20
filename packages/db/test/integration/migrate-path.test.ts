@@ -312,6 +312,43 @@ describe("migration timeouts", () => {
   });
 });
 
+describe("late-merged migrations", () => {
+  it("an older-timestamped folder merged after a newer one is pending, then applied", async () => {
+    const db = await scratchDatabase();
+    expect(migrate(db).code).toBe(0);
+    await grantHistory(db);
+    const newer = "29990101000000_newer";
+    const newerSql = `${TIMEOUTS}ALTER TABLE "namespace" ADD COLUMN "newer" text;`;
+    expect(
+      migrate(db, "--dir", migrationsWith({ [newer]: newerSql })).code,
+    ).toBe(0);
+
+    // a branch with an earlier timestamp merges after `newer` was applied
+    const older = "29980101000000_older";
+    const dir = migrationsWith({
+      [newer]: newerSql,
+      [older]: `${TIMEOUTS}ALTER TABLE "namespace" ADD COLUMN "older" text;`,
+    });
+
+    const pending = status(db, "--dir", dir);
+    expect(pending.code, pending.output).toBe(0);
+    expect(pending.output).toContain(
+      `local: 1 pending migration(s):\n  ${older}`,
+    );
+    expect(pending.githubOutput).toBe("pending_local=true\n");
+
+    const applied = migrate(db, "--dir", dir);
+    expect(applied.code, applied.output).toBe(0);
+    expect(applied.output).toMatch(/^migrate: 1 applied, /);
+    expect(await hasColumn(db, "older")).toBe(true);
+    expect(await recordedNames(db)).toEqual([...folders, newer, older]);
+
+    const after = status(db, "--dir", dir);
+    expect(after.code, after.output).toBe(0);
+    expect(after.githubOutput).toBe("pending_local=false\n");
+  });
+});
+
 describe("connection rules (TLS-negative)", () => {
   it.each<[string, "status" | "migrate", string[], string, string]>([
     [
