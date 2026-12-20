@@ -3,11 +3,10 @@
  * Start's `_dashboard/$slug/**` routes): they fill the query cache under the
  * keys the pages' hooks read, start a page's queries only where the page
  * runs them, and never throw (the page shows a failed call itself), except
- * the namespace pages' loader: a namespace it can't load is the whole-page
- * 404.
+ * ensureNamespace: the namespace pages' loader turns its rejection into the
+ * whole-page 404 (test/start/namespace-route.test.ts).
  */
 import { QueryClient } from "@tanstack/react-query";
-import { isNotFound, rootRouteId } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const requests: Request[] = [];
@@ -152,49 +151,6 @@ describe("ensureNamespace", () => {
         slug: "gone",
       }),
     ).rejects.toThrow();
-  });
-});
-
-describe("namespace route loader", () => {
-  const runLoader = async (queryClient: QueryClient) => {
-    const { Route } =
-      await import("@/routes/_dashboard/$slug/$namespaceSlug/route");
-    const loader = Route.options.loader as unknown as (args: {
-      context: { queryClient: QueryClient };
-      params: { slug: string; namespaceSlug: string };
-    }) => Promise<unknown>;
-    return loader({
-      context: { queryClient },
-      params: { slug: "acme", namespaceSlug: "docs" },
-    });
-  };
-
-  it("loads the namespace before the pages render", async () => {
-    const { orpc } = await load();
-    reply = () => rpcResponse(200, NAMESPACE);
-    const queryClient = new QueryClient();
-
-    await runLoader(queryClient);
-
-    expect(
-      queryClient.getQueryData(
-        orpc.internal.namespaces.getBySlug.queryKey({
-          input: { orgSlug: "acme", slug: "docs" },
-        }),
-      ),
-    ).toEqual(NAMESPACE);
-  });
-
-  it("is the whole-page 404 when the namespace can't be loaded", async () => {
-    reply = () =>
-      rpcResponse(404, { ...NOT_FOUND, message: "Namespace not found" });
-
-    const thrown: unknown = await runLoader(new QueryClient()).catch(
-      (error: unknown) => error,
-    );
-
-    expect(isNotFound(thrown)).toBe(true);
-    expect(thrown).toMatchObject({ routeId: rootRouteId });
   });
 });
 
