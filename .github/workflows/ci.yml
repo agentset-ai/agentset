@@ -466,12 +466,17 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # G-sdk on both builds until L3-11: Next, and Start (Nitro node-server)
   sdk-compat:
-    name: sdk-compat
+    name: sdk-compat (${{ matrix.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [next, start]
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       E2E: "1"
@@ -479,6 +484,7 @@ jobs:
       AGENTSET_TEST_SLOT: a
       E2E_PORT: "3100"
       E2E_REGION: us
+      E2E_TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -493,7 +499,7 @@ jobs:
       - uses: ./.github/actions/setup # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
 
       - name: Expected SDK failures only shrink
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && matrix.target == 'next'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bun apps/web/e2e/sdk/check-expected-failures.ts "$BASE_SHA"
@@ -504,7 +510,7 @@ jobs:
       - name: Loopback names for the API host
         run: echo "127.0.0.1 api.localhost" | sudo tee -a /etc/hosts
 
-      - name: TS agentset@1.9.1 + Python agentset==0.7.1
+      - name: TS agentset@1.9.1 + Python agentset==0.7.1 (${{ matrix.target }})
         working-directory: apps/web
         run: bunx playwright test --project sdk
 
