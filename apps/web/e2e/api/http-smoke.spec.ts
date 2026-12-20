@@ -60,6 +60,12 @@ const LEGACY = {
   unsupportedMethod: { status: 405, body: "", allow: undefined },
   /** M-17: trailing slash → 308 to the slashless path on both mounts */
   trailingSlash: { status: 308 },
+  /**
+   * Next rejects a malformed percent-escape in the path before any handler
+   * runs: a plain-text 500, no envelope (pre-existing). L3-05 decides the
+   * Start answer (M-1).
+   */
+  malformedEscape: { status: 500, contentType: "text/plain" },
 };
 
 /** M-1: unmatched API paths answer a JSON `not_found` (was Next's HTML 404). */
@@ -169,6 +175,36 @@ test.describe("public API over HTTP @api", () => {
           else expect(res.json()).toEqual(NOT_FOUND);
         });
       }
+
+      // M-1 note: the catch-all resolves dot segments (WHATWG URL) before
+      // routing; legacy Next answered its HTML 404 on the app host
+      test("dot segments resolve before routing", async () => {
+        const t = await createTenant(getPool(), { prefix: "api" });
+        const res = await hostRequest(
+          mount.host,
+          `${mount.prefix}/v1/namespace/ns_x/../ns_${t.namespaceId}`,
+          { headers: bearer(t.apiKey) },
+        );
+        expect(res.status).toBe(200);
+        expect(res.headers["content-type"]).toBe("application/json");
+        expect(res.json()).toMatchObject({
+          success: true,
+          data: { id: `ns_${t.namespaceId}` },
+        });
+      });
+
+      test("malformed percent-escape in a path parameter", async () => {
+        const t = await createTenant(getPool(), { prefix: "api" });
+        const res = await hostRequest(
+          mount.host,
+          `${mount.prefix}/v1/namespace/ns_%E0%A4%A`,
+          { headers: bearer(t.apiKey) },
+        );
+        expect(res.status).toBe(LEGACY.malformedEscape.status);
+        expect(res.headers["content-type"]).toBe(
+          LEGACY.malformedEscape.contentType,
+        );
+      });
 
       for (const [template, methods] of PATHS) {
         test.describe(template, () => {
