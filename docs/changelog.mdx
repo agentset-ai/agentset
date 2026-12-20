@@ -16,6 +16,7 @@ rss: true
 - Documents return their `properties` (`fileSize` and `mimeType`) when known instead of always `null`
 - `GET /v1/namespace` no longer lists namespaces that are being deleted
 - The `statuses` filter of the document and ingest job lists accepts repeated keys (`statuses=COMPLETED&statuses=FAILED`, as the Python SDK sends it) as well as a comma-separated list. It used to filter by the last key only
+- Listing documents or ingest jobs with a malformed `cursor` answers `422` instead of a `500` error, and a `perPage` that is not a whole number answers `422` instead of being rounded down
 
 ### Improved
 

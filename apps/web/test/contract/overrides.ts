@@ -208,6 +208,32 @@ const withoutDeletingNamespace = (golden: Recording): Recording => {
 const completedOrFailed = (rows: ListRow[]) =>
   rows.filter((row) => ["COMPLETED", "FAILED"].includes(row.status));
 
+// B-13: a cursor that does not decode (legacy: 500) and a non-integer
+// perPage (legacy: 200, the row count truncated) are 422s, answered like
+// any other bad query (the op's `statuses-invalid` golden) with zod's message
+const unprocessable =
+  (region: Region, op: string, message: string) =>
+  (golden: Recording): Recording => {
+    const invalid = readGolden(region, op, "statuses-invalid");
+    if (!invalid)
+      throw new Error(`no golden for ${region}/${op}/statuses-invalid`);
+    const body = structuredClone(invalid.response.body) as {
+      error: { message: string };
+    };
+    body.error.message = message;
+    return {
+      ...golden,
+      response: { ...invalid.response, body },
+      sideEffects: invalid.sideEffects,
+    };
+  };
+
+const B13_CASES = {
+  "invalid-cursor": "custom: cursor: Invalid cursor",
+  "per-page-fraction":
+    "invalid_type: perPage: Invalid input: expected int, received number",
+} as const;
+
 /** listNamespaces cases of the org with nsdeleting (both regions). */
 const B5_CASES = ["ok", "remaining-counts-down", "tenant-64-chars"] as const;
 
@@ -304,6 +330,15 @@ export const overrides: Override[] = [
       decision: "B-10",
       patch: listPage(region, op, completedOrFailed, false),
     })),
+  ),
+  ...(["us", "eu"] as const).flatMap((region) =>
+    ["listDocuments", "listIngestJobs"].flatMap((op) =>
+      Object.entries(B13_CASES).map(([name, message]) => ({
+        case: `${region}/${op}/${name}`,
+        decision: "B-13",
+        patch: unprocessable(region, op, message),
+      })),
+    ),
   ),
   ...B5_CASES.map((name) => ({
     case: `listNamespaces/${name}`,

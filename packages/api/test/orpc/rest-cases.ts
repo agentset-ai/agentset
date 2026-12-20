@@ -7,8 +7,9 @@
 import type { z } from "zod/v4";
 import { expect } from "vitest";
 
+import { encodeCursor } from "@agentset/api-contract/cursor";
+
 import type { Boundary } from "./harness";
-import { encodeCursor } from "../../src/cursor";
 import * as fake from "./fake";
 import { BAD_OUTPUT_NAME } from "./harness";
 
@@ -330,11 +331,35 @@ export const CASES: Case[] = [
   },
   {
     id: "A14",
-    title: "invalid cursor: plain Error → generic 500",
+    title: "invalid cursor: 422 (B-13)",
     method: "GET",
     path: `${DOCS}?cursor=!!!`,
     headers: PRO,
-    expect: fixed(500, GENERIC_500, PRO_RL),
+    expect: fixed(
+      422,
+      errBody(
+        "unprocessable_entity",
+        "custom: cursor: Invalid cursor",
+        "unprocessable-entity",
+      ),
+      PRO_RL,
+    ),
+  },
+  {
+    id: "A14b",
+    title: "non-integer perPage: 422 (B-13)",
+    method: "GET",
+    path: `${DOCS}?perPage=2.5`,
+    headers: PRO,
+    expect: fixed(
+      422,
+      errBody(
+        "unprocessable_entity",
+        "invalid_type: perPage: Invalid input: expected int, received number",
+        "unprocessable-entity",
+      ),
+      PRO_RL,
+    ),
   },
   {
     id: "A15",

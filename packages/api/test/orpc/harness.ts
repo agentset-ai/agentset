@@ -70,7 +70,7 @@ const loadModules = async () => {
     import("../../src/errors"),
     import("../../src/orpc/mappers/ingest-job"),
     import("../../src/orpc/mappers/namespace"),
-    import("../../src/cursor"),
+    import("@agentset/api-contract/cursor"),
     import("../../src/services/pagination"),
     import("@agentset/utils"),
     import("@orpc/server"),
