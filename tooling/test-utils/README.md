@@ -31,7 +31,7 @@ changes. `bun run db:check` (G-db) checks its schema against
   (SRH token `srh_test_w<n>`), and a synthetic env (`env.ts`).
 - `region.ts` `importForRegion(region, load, { env: "harness" })` loads code
   as the US or EU deployment runs it (EU env passes the region guard).
-- `seed.ts` factories for all 16 tables (plain SQL, deterministic ids).
+- `seed.ts` factories for the 15 schema tables (plain SQL, deterministic ids).
 - `fakes/` Trigger task recorder, `@vercel/functions` (waitUntil drain,
   runtime cache with Vercel's JSON round trip), in-memory Upstash Redis for
   unit tests of the API cache (`createFakeRedis`), PostHog sink, in-memory

@@ -13,7 +13,9 @@ import * as enums from "../src/schema/enums";
 import { relations } from "../src/schema/relations";
 import * as schema from "../src/schema/schema";
 
-// recorded from the Prisma client (`<Model>ScalarFieldEnum`, generated enums)
+// recorded from the Prisma client (`<Model>ScalarFieldEnum`, generated enums),
+// minus the dead `connection` model, its enums and namespace.keywordEnabled
+// (L4-11, drop step 1: still in the database until L4-12)
 const COLUMNS = {
   user: [
     "id",
@@ -62,18 +64,6 @@ const COLUMNS = {
     "identifier",
     "value",
     "expiresAt",
-    "createdAt",
-    "updatedAt",
-  ],
-  connection: [
-    "id",
-    "name",
-    "type",
-    "status",
-    "statusDetails",
-    "clientRedirectUrl",
-    "config",
-    "namespaceId",
     "createdAt",
     "updatedAt",
   ],
@@ -134,7 +124,6 @@ const COLUMNS = {
     "totalDocuments",
     "totalPages",
     "totalPlaygroundUsage",
-    "keywordEnabled",
     "status",
     "createdAt",
     "updatedAt",
@@ -233,8 +222,6 @@ const COLUMNS = {
 } as const;
 
 const ENUM_KEYS = {
-  ConnectionStatus: ["PENDING", "CONNECTED", "FAILED", "REVOKED"],
-  ConnectionType: ["NOTION", "GOOGLE_DRIVE", "DROPBOX", "ONE_DRIVE"],
   DocumentStatus: [
     "BACKLOG",
     "QUEUED",

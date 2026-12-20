@@ -396,7 +396,7 @@ describe("late-merged migrations", () => {
   });
 });
 
-describe("L4-11 FK indexes, created by hand first (docs/ops/migrations.md)", () => {
+describe("L4-11 on production: FK indexes made by hand first, drop step 1", () => {
   const FK_INDEXES = [
     ["invitation", "invitation_inviterId_idx", "inviterId"],
     [
@@ -445,6 +445,14 @@ describe("L4-11 FK indexes, created by hand first (docs/ops/migrations.md)", () 
     // same index objects: IF NOT EXISTS skipped both
     expect(await indexes(db)).toEqual(before);
     expect(await recordedNames(db)).toEqual(folders);
+
+    // drop step 1 runs nothing: what older deployments select stays (L4-12)
+    expect(await hasColumn(db, "keywordEnabled")).toBe(true);
+    const { rows } = await admin<{ table: string | null }>(
+      "SELECT to_regclass('public.connection')::text AS table",
+      db,
+    );
+    expect(rows).toEqual([{ table: "connection" }]);
   });
 
   it("an invalid index left by a failed CONCURRENTLY build fails it; nothing is recorded", async () => {

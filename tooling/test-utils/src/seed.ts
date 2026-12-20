@@ -1,5 +1,5 @@
 /**
- * Seed factories for the 16 application tables, written as plain SQL (no
+ * Seed factories for the 15 schema tables, written as plain SQL (no
  * ORM: they outlived Prisma). Ids and timestamps are deterministic; override
  * anything per call.
  *
@@ -131,16 +131,6 @@ const TABLES = {
       id: `domain${n}`,
       slug: `docs${n}.example.test`,
       lastChecked: seedDate(n),
-      ...stamps(n),
-    }),
-  },
-  connection: {
-    table: "connection",
-    json: ["config"],
-    defaults: (n) => ({
-      id: `connection${n}`,
-      name: `Connection ${n}`,
-      type: "NOTION",
       ...stamps(n),
     }),
   },

@@ -31,7 +31,6 @@ const NAMESPACE = {
   totalDocuments: 2,
   totalPages: 3,
   totalPlaygroundUsage: 0,
-  keywordEnabled: false,
   status: "ACTIVE",
   createdAt: new Date("2025-01-01T00:08:00Z"),
   updatedAt: new Date("2025-01-02T00:00:00Z"),

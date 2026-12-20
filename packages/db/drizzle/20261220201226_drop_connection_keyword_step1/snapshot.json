@@ -1,0 +1,147 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fe4e2057-6982-4f8b-a6f3-58194729f80a",
+  "prevIds": [
+    "b549e972-6929-4ce6-a534-342fa70d3612"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "connection"
+      ],
+      "writes": [
+        "s|tbl|public.connection",
+        "n|tbl|public.connection",
+        "e|tbl|public.connection",
+        "n|rel|public.connection",
+        "n|type|public.connection"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "namespace",
+        "keywordEnabled"
+      ],
+      "writes": [
+        "s|col|public.namespace.keywordEnabled",
+        "n|col|public.namespace.keywordEnabled",
+        "e|col|public.namespace.keywordEnabled"
+      ],
+      "reads": [
+        "n|tbl|public.namespace",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ConnectionStatus"
+      ],
+      "writes": [
+        "s|enum|public.ConnectionStatus",
+        "n|enum|public.ConnectionStatus",
+        "e|enum|public.ConnectionStatus",
+        "n|type|public.ConnectionStatus"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ConnectionType"
+      ],
+      "writes": [
+        "s|enum|public.ConnectionType",
+        "n|enum|public.ConnectionType",
+        "e|enum|public.ConnectionType",
+        "n|type|public.ConnectionType"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"connection\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"ConnectionStatus\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"ConnectionType\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"connection\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"connection\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"connection\",\"type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"connection\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"connection\",\"statusDetails\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"connection\",\"clientRedirectUrl\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"connection\",\"config\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"connection\",\"namespaceId\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"connection\",\"createdAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"connection\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"namespace\",\"keywordEnabled\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"connection\",\"connection_namespaceId_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"connection\",\"connection_pkey\"]"
+    }
+  ]
+}

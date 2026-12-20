@@ -5,7 +5,6 @@
  */
 export type {
   Account,
-  Connection,
   Document,
   Domain,
   Hosting,
@@ -21,7 +20,6 @@ export type {
   User,
   Verification,
   Webhook,
-  ConnectionConfig,
   DocumentConfig,
   DocumentProperties,
   DocumentSource,

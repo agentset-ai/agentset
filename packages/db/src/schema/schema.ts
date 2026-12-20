@@ -20,6 +20,10 @@
 //    drizzle-kit default-text diff.
 //  - text[] columns are NULLABLE in the DB (Prisma never emitted NOT NULL for
 //    scalar lists) even though Prisma typed them string[].
+//  - Drops take two steps (GR7, docs/ops/migrations.md). Step 1 (L4-11) took
+//    the dead `connection` table, its enums ConnectionType/ConnectionStatus
+//    and namespace.keywordEnabled out of this file, so no code selects them;
+//    they stay in the database until step 2 (L4-12) drops them.
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -47,8 +51,6 @@ import type {
 } from "@agentset/validation";
 
 import {
-  CONNECTION_STATUS_DB_ORDER,
-  CONNECTION_TYPE_DB_ORDER,
   DOCUMENT_STATUS_DB_ORDER,
   INGEST_JOB_STATUS_DB_ORDER,
   NAMESPACE_STATUS_DB_ORDER,
@@ -57,10 +59,6 @@ import {
 import { createId } from "./id";
 
 // ---------- JSON column types (Prisma's `PrismaJson.*` before L4-10) -------
-export type ConnectionConfig = {
-  authType: "OAUTH2";
-  credentials: { accessToken: string; refreshToken: string | null };
-};
 export type NamespaceFileStoreConfig = {
   provider: "S3";
   bucket: string;
@@ -79,14 +77,6 @@ export type DocumentConfig = IngestJobConfig;
 export type { DocumentProperties, IngestJobConfig, IngestJobPayload };
 
 // ---------- enums ----------------------------------------------------------
-export const connectionTypeEnum = pgEnum(
-  "ConnectionType",
-  CONNECTION_TYPE_DB_ORDER,
-);
-export const connectionStatusEnum = pgEnum(
-  "ConnectionStatus",
-  CONNECTION_STATUS_DB_ORDER,
-);
 export const documentStatusEnum = pgEnum(
   "DocumentStatus",
   DOCUMENT_STATUS_DB_ORDER,
@@ -373,7 +363,6 @@ export const namespace = pgTable(
       .default(sql`0.0`)
       .notNull(),
     totalPlaygroundUsage: integer().default(0).notNull(),
-    keywordEnabled: boolean().default(false).notNull(), // unused ("TODO: remove")
     status: namespaceStatusEnum().default("ACTIVE").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -455,32 +444,6 @@ export const domain = pgTable(
       ...fk("Domain_hostingId_fkey"),
       columns: [t.hostingId],
       foreignColumns: [hosting.id],
-    })
-      .onUpdate("cascade")
-      .onDelete("cascade"),
-  ],
-);
-
-// DEAD: no call sites anywhere (candidate for removal after the port)
-export const connection = pgTable(
-  "connection",
-  {
-    id: cuidId(),
-    name: text().notNull(),
-    type: connectionTypeEnum().notNull(),
-    status: connectionStatusEnum().default("PENDING").notNull(),
-    statusDetails: text(),
-    clientRedirectUrl: text(),
-    config: jsonb().$type<ConnectionConfig>(),
-    namespaceId: text().notNull(),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [
-    foreignKey({
-      ...fk("connection_namespaceId_fkey"),
-      columns: [t.namespaceId],
-      foreignColumns: [namespace.id],
     })
       .onUpdate("cascade")
       .onDelete("cascade"),
@@ -694,7 +657,6 @@ export type OrganizationApiKey = typeof organizationApiKey.$inferSelect;
 export type Namespace = typeof namespace.$inferSelect;
 export type Hosting = typeof hosting.$inferSelect;
 export type Domain = typeof domain.$inferSelect;
-export type Connection = typeof connection.$inferSelect;
 export type IngestJob = typeof ingestJob.$inferSelect;
 export type Document = typeof document.$inferSelect;
 export type Webhook = typeof webhook.$inferSelect;

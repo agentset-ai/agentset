@@ -5,36 +5,6 @@
 // physical Postgres enum order (ALTER TYPE ... ADD VALUE appends), and MUST be
 // what pgEnum() receives so drizzle-kit sees no diff.
 
-export const ConnectionType = {
-  NOTION: "NOTION",
-  GOOGLE_DRIVE: "GOOGLE_DRIVE",
-  DROPBOX: "DROPBOX",
-  ONE_DRIVE: "ONE_DRIVE",
-} as const;
-export type ConnectionType =
-  (typeof ConnectionType)[keyof typeof ConnectionType];
-export const CONNECTION_TYPE_DB_ORDER = [
-  "NOTION",
-  "GOOGLE_DRIVE",
-  "DROPBOX",
-  "ONE_DRIVE",
-] as const;
-
-export const ConnectionStatus = {
-  PENDING: "PENDING",
-  CONNECTED: "CONNECTED",
-  FAILED: "FAILED",
-  REVOKED: "REVOKED",
-} as const;
-export type ConnectionStatus =
-  (typeof ConnectionStatus)[keyof typeof ConnectionStatus];
-export const CONNECTION_STATUS_DB_ORDER = [
-  "PENDING",
-  "CONNECTED",
-  "FAILED",
-  "REVOKED",
-] as const;
-
 export const DocumentStatus = {
   BACKLOG: "BACKLOG",
   QUEUED: "QUEUED",
