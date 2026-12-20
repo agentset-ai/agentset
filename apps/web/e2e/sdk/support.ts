@@ -99,7 +99,7 @@ export const sdkWorld = async (pool: pg.Pool) => {
   const [get, update, remove, hosted, hostingRemove] = await Promise.all(
     ["get", "update", "delete", "hosted", "unhost"].map(namespace),
   );
-  // BYO provider keys, returned masked (S-4); EU offers no BYO embeddings
+  // display-form configs (decision S-4); EU offers no BYO embeddings
   const byo = `nbyo${uid()}`;
   await createNamespace(pool, {
     id: byo,
