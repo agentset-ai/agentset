@@ -1,7 +1,7 @@
+import { namespaceIdInput } from "@/server/api/ids";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { createBatchUpload } from "@/services/uploads";
 import { TRPCError } from "@trpc/server";
-import { z } from "zod/v4";
 
 import { batchUploadSchema } from "@agentset/api-contract/schemas/upload";
 
@@ -11,7 +11,7 @@ export const uploadsRouter = createTRPCRouter({
   getPresignedUrls: protectedProcedure
     .input(
       batchUploadSchema.extend({
-        namespaceId: z.string(),
+        namespaceId: namespaceIdInput,
       }),
     )
     .mutation(async ({ ctx, input }) => {

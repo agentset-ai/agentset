@@ -4,7 +4,7 @@
  * members, namespaces, documents and ingest jobs. Synthetic data only.
  */
 import type { MemberRole } from "@agentset/api-contract";
-import type { IngestJob, Namespace } from "@agentset/db";
+import type { Hosting, IngestJob, Namespace } from "@agentset/db";
 
 export interface FakeOrg {
   id: string;
@@ -157,6 +157,21 @@ const crawlJob = () =>
     failedAt: null,
   }) as unknown as IngestJob;
 
+/** The hosting of nsA, rerank and LLM configs unset (the output fills them in). */
+const hosting = () =>
+  ({
+    id: "hA",
+    namespaceId: "nsA",
+    title: "Hosted",
+    slug: "hosted",
+    rerankConfig: null,
+    llmConfig: null,
+    createdAt: date("2025-01-02T10:00:00.000Z"),
+    updatedAt: date("2025-01-02T10:00:00.000Z"),
+  }) as unknown as Hosting;
+
+export const HOSTING_UPDATED_AT = date("2025-04-02T08:00:00.456Z");
+
 const initial = () => ({
   namespaces: [
     namespace("nsA", "cpro1"),
@@ -167,6 +182,7 @@ const initial = () => ({
   ],
   documents: documents(),
   ingestJobs: [crawlJob()],
+  hostings: [hosting()],
   /** Arguments of each PostHog `api_request` event */
   events: [] as unknown[][],
   /** Each key getApiKeyInfo looked up */
@@ -268,6 +284,13 @@ export const sessionFromHeaders = (headers: Headers) => {
 export const sessionCookie = (user: UserAlias) => ({
   cookie: `session=${USERS[user].id}`,
 });
+
+/** The app host of the RPC mount in these tests (M-2). */
+export const APP_HOST = "localhost:3000";
+export const isAppHost = (host: string) => host === APP_HOST;
+
+/** What a browser adds to the dashboard's same-origin fetch. */
+export const SAME_ORIGIN = { "sec-fetch-site": "same-origin" } as const;
 
 export const analytics = {
   identifyOrganization: () => undefined,

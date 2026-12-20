@@ -1,7 +1,10 @@
 /**
- * The RPC transport (dashboard) over the same procedures as REST: session
- * principals only, raw outputs with native Dates, legacy error codes, the
+ * The RPC transport (dashboard) over the same procedures as REST: app
+ * hosts, POST and same-origin requests only (M-2), session principals
+ * only, raw outputs with native Dates, legacy error codes, the
  * principal-aware mappers (S-4, S-8) and the role check (meta.minRole).
+ * The 12 RPC cases of the compatibility spike (orpc-spike-v1) are ported
+ * as R1–R11.
  */
 import {
   afterAll,
@@ -28,19 +31,37 @@ const legacyError = (code: string, status: number, message: string) => ({
   data: { doc_url: DOC_URL + code.replaceAll("_", "-") },
 });
 
+interface RawCall {
+  /** Default: the app host. */
+  host?: string;
+  method?: string;
+  /** Default: a same-origin page's `Sec-Fetch-Site`. */
+  headers?: Record<string, string>;
+  body?: string;
+}
+
+/** A raw request to the RPC mount, as a browser on `host` sends it. */
 const call = (
   b: Boundary,
   path: string,
-  init: { method?: string; headers?: Record<string, string>; body?: string },
+  {
+    host = fake.APP_HOST,
+    method = "POST",
+    headers = fake.SAME_ORIGIN,
+    body,
+  }: RawCall,
 ) =>
   b.handleRpc(
-    new Request(`http://localhost:3000/api/rpc${path}`, {
-      method: init.method ?? "POST",
-      headers: { "content-type": "application/json", ...init.headers },
-      body: init.body,
+    new Request(`http://${host}/api/rpc${path}`, {
+      method,
+      headers: { host, "content-type": "application/json", ...headers },
+      body,
     }),
-    { getSession: () => fake.sessionFromHeaders(new Headers(init.headers)) },
+    { getSession: () => fake.sessionFromHeaders(new Headers(headers)) },
   );
+
+/** A request body of the RPC wire format. */
+const rpcBody = (input: unknown) => JSON.stringify({ json: input });
 
 describe("RPC transport", () => {
   let b: Boundary;
@@ -83,8 +104,8 @@ describe("RPC transport", () => {
 
   it("sends Dates in the RPC meta, not as superjson", async () => {
     const response = await call(b, "/public/documents/list", {
-      headers: fake.sessionCookie("member"),
-      body: JSON.stringify({ json: { namespaceId: NS } }),
+      headers: { ...fake.SAME_ORIGIN, ...fake.sessionCookie("member") },
+      body: rpcBody({ namespaceId: NS }),
     });
     const body = (await response.json()) as {
       json: { data: { completedAt: string | null }[] };
@@ -264,30 +285,7 @@ describe("RPC transport", () => {
     );
   });
 
-  describe("the mount", () => {
-    it("answers anything but POST with 405 + Allow: POST", async () => {
-      const response = await call(b, "/public/documents/list", {
-        method: "GET",
-        headers: fake.sessionCookie("member"),
-      });
-      expect(response.status).toBe(405);
-      expect(response.headers.get("allow")).toBe("POST");
-      expect(await response.text()).toBe("");
-    });
-
-    it("answers an unknown procedure with a JSON 404", async () => {
-      const response = await call(b, "/public/nope", {
-        headers: fake.sessionCookie("member"),
-        body: JSON.stringify({ json: {} }),
-      });
-      expect(response.status).toBe(404);
-      expect(response.headers.get("content-type")).toBe("application/json");
-      expect(await response.json()).toMatchObject({
-        success: false,
-        error: { code: "not_found" },
-      });
-    });
-
+  describe("internal procedures", () => {
     it("serves internal procedures", async () => {
       await expect(as("member").internal.ping()).resolves.toBe("pong");
     });
@@ -310,6 +308,32 @@ describe("RPC transport", () => {
       );
     });
 
+    it("never serve an API key, whatever transport mounts them", async () => {
+      const procedure = b.router.internal.organizationScoped;
+      const failure = await b
+        .callProcedure(
+          procedure,
+          {},
+          {
+            context: {
+              transport: "rest",
+              allowedAuth: ["apiKey", "session"],
+              getSession: () => Promise.resolve(null),
+              reqHeaders: new Headers({
+                authorization: "Bearer agentset_prokey",
+                "x-organization-id": "org_cpro1",
+              }),
+              requestLog: {},
+            },
+          },
+        )
+        .catch((error: unknown) => error);
+
+      expect(failure).toMatchObject({ code: "unauthorized" });
+    });
+  });
+
+  describe("errors", () => {
     it("answers an unknown error with the generic 500 (RT-S9)", async () => {
       const failure = await as("member")
         .public.ingestJobs.create({
@@ -327,6 +351,280 @@ describe("RPC transport", () => {
       );
       expect(JSON.stringify(failure)).not.toContain(fake.LEAK_MARKER);
       expect(String(failure)).not.toContain(fake.LEAK_MARKER);
+    });
+  });
+
+  describe("spike cases (orpc-spike-v1; R8 now 404)", () => {
+    it("R1: documents.list returns the raw page with Dates, no envelope", async () => {
+      const page = await as("member").public.documents.list({
+        namespaceId: NS,
+        perPage: 2,
+      });
+
+      expect(page).not.toHaveProperty("success");
+      expect(page.data[0]?.createdAt).toEqual(
+        new Date("2025-02-05T10:00:00.000Z"),
+      );
+      expect(page.data[0]?.completedAt).toBeNull();
+      expect(page.data[1]?.createdAt).toBeInstanceOf(Date);
+      expect(page.pagination.hasMore).toBe(true);
+      expect(typeof page.pagination.nextCursor).toBe("string");
+    });
+
+    it("R1b: milliseconds survive; an array takes the CSV input as is", async () => {
+      const page = await as("member").public.documents.list({
+        namespaceId: NS,
+        statuses: ["COMPLETED"],
+      });
+      const d1 = page.data.find((d) => d.id === "doc_d1");
+
+      expect(d1?.completedAt).toBeInstanceOf(Date);
+      expect(d1?.completedAt?.toISOString()).toBe("2025-02-01T10:05:00.123Z");
+    });
+
+    it("R2: ingestJobs.create returns a Date and the defaults", async () => {
+      const job = await as("member").public.ingestJobs.create({
+        namespaceId: NS,
+        payload: { type: "TEXT", text: "hi" },
+      });
+
+      expect(job.id).toBe("job_jnew");
+      expect(job.externalId).toBeNull();
+      expect(job.createdAt).toBeInstanceOf(Date);
+      expect(job.createdAt.getTime()).toBe(fake.NEW_JOB_CREATED_AT.getTime());
+    });
+
+    it("R3: hosting.update returns a Date and the output transforms", async () => {
+      const hosting = await as("admin").public.hosting.update({
+        namespaceId: NS,
+        title: "Via RPC",
+      });
+
+      expect(hosting.title).toBe("Via RPC");
+      expect(hosting.updatedAt).toEqual(fake.HOSTING_UPDATED_AT);
+      expect(hosting.rerankConfig).toEqual({
+        model: "cohere:rerank-v4.0-pro",
+        limit: 15,
+      });
+    });
+
+    it("R4: namespaces.delete returns the namespace (B-1), masked", async () => {
+      const deleted = await as("admin").public.namespaces.delete({
+        namespaceId: NS,
+      });
+
+      expect(deleted).toMatchObject({ id: NS });
+      expect(deleted.createdAt).toBeInstanceOf(Date);
+      expect(fake.state.namespaces.find((n) => n.id === "nsA")?.status).toBe(
+        "DELETING",
+      );
+      expect(JSON.stringify(deleted)).not.toContain(fake.PROVIDER_KEY);
+    });
+
+    it("R5: a validation error is the legacy 422 with the zod message", async () => {
+      await expect(
+        as("member").public.ingestJobs.create({
+          namespaceId: NS,
+          payload: { type: "TEXT", text: "x" },
+          config: { chunkSize: 1 },
+        }),
+      ).rejects.toMatchObject(
+        legacyError(
+          "unprocessable_entity",
+          422,
+          "too_small: config.chunkSize: Too small: expected number to be >=32",
+        ),
+      );
+    });
+
+    it("R6: no session → 401", async () => {
+      await expect(
+        b.rpcClient().public.documents.list({ namespaceId: NS }),
+      ).rejects.toMatchObject(legacyError("unauthorized", 401, "Unauthorized"));
+    });
+
+    it("R7: an API key is no credential on RPC → 401", async () => {
+      await expect(
+        b
+          .rpcClient({ authorization: "Bearer agentset_prokey" })
+          .public.documents.list({ namespaceId: NS }),
+      ).rejects.toMatchObject(legacyError("unauthorized", 401, "Unauthorized"));
+    });
+
+    it("R8: another organization's namespace → 404 (the spike had 401)", async () => {
+      await expect(
+        as("member").public.documents.list({ namespaceId: "ns_nsOther" }),
+      ).rejects.toMatchObject(
+        legacyError("not_found", 404, "Namespace not found"),
+      );
+    });
+
+    it("R9: REST takes no session cookie → 401 invalid API key", async () => {
+      const response = await b.handleRest(
+        new Request(`http://localhost:3000/api/v1/namespace/${NS}/documents`, {
+          headers: fake.sessionCookie("member"),
+        }),
+      );
+
+      expect(response.status).toBe(401);
+      expect(await response.json()).toMatchObject({
+        success: false,
+        error: {
+          code: "unauthorized",
+          message: "Unauthorized: Invalid API key.",
+        },
+      });
+    });
+
+    it("R10: the wire format carries Date meta (no superjson)", async () => {
+      const response = await call(b, "/public/documents/list", {
+        headers: { ...fake.SAME_ORIGIN, ...fake.sessionCookie("member") },
+        body: rpcBody({ namespaceId: NS, perPage: 1 }),
+      });
+      const text = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(text).toMatch(/"meta"\s*:\s*\[/);
+      expect(text).not.toContain('"superjson"');
+    });
+
+    it("R11: the hidden PUT alias is callable over RPC", async () => {
+      const hosting = await as("admin").public.hosting.updatePut({
+        namespaceId: NS,
+        title: "alias",
+      });
+      expect(hosting.title).toBe("alias");
+    });
+  });
+
+  describe("the mount: app hosts, POST, same origin", () => {
+    const listBody = rpcBody({ namespaceId: NS });
+    const member = (headers: Record<string, string> = fake.SAME_ORIGIN) => ({
+      ...headers,
+      ...fake.sessionCookie("member"),
+    });
+
+    it("serves a same-origin POST on the app host", async () => {
+      const response = await call(b, "/public/documents/list", {
+        headers: member(),
+        body: listBody,
+      });
+      expect(response.status).toBe(200);
+    });
+
+    it.each([
+      ["the API host", "api.localhost:3000"],
+      ["a custom domain", "docs.example.test"],
+      ["a custom domain on the app host's port", "acme.localhost:3000"],
+    ])(
+      "answers a JSON 404 on %s, signed in and same-origin (M-2)",
+      async (_, host) => {
+        const response = await call(b, "/public/documents/list", {
+          host,
+          headers: member(),
+          body: listBody,
+        });
+
+        expect(response.status).toBe(404);
+        expect(response.headers.get("content-type")).toBe("application/json");
+        expect(await response.json()).toMatchObject({
+          success: false,
+          error: { code: "not_found" },
+        });
+      },
+    );
+
+    it("checks the host before the method", async () => {
+      const response = await call(b, "/public/documents/list", {
+        host: "api.localhost:3000",
+        method: "GET",
+        headers: member(),
+      });
+      expect(response.status).toBe(404);
+    });
+
+    it("answers anything but POST with 405 + Allow: POST", async () => {
+      for (const method of ["GET", "PUT", "DELETE", "OPTIONS"]) {
+        const response = await call(b, "/public/documents/list", {
+          method,
+          headers: member(),
+        });
+        expect(response.status).toBe(405);
+        expect(response.headers.get("allow")).toBe("POST");
+        expect(await response.text()).toBe("");
+      }
+    });
+
+    it.each([
+      ["Sec-Fetch-Site cross-site", { "sec-fetch-site": "cross-site" }],
+      ["Sec-Fetch-Site same-site", { "sec-fetch-site": "same-site" }],
+      ["Sec-Fetch-Site none", { "sec-fetch-site": "none" }],
+      [
+        "Sec-Fetch-Site cross-site with a same Origin",
+        { "sec-fetch-site": "cross-site", origin: "http://localhost:3000" },
+      ],
+      ["a foreign Origin", { origin: "https://evil.example" }],
+      ["a sibling host's Origin", { origin: "http://api.localhost:3000" }],
+      ["another scheme's Origin", { origin: "https://localhost:3000" }],
+      ["Origin null", { origin: "null" }],
+      ["a foreign Referer", { referer: "https://evil.example/page" }],
+      ["no Origin, Referer or Sec-Fetch-Site", {}],
+    ])("rejects %s with 403", async (_, headers) => {
+      const response = await call(b, "/public/documents/list", {
+        headers: member(headers),
+        body: listBody,
+      });
+
+      expect(response.status).toBe(403);
+      expect(await response.text()).toBe("Forbidden");
+    });
+
+    it.each([
+      ["Sec-Fetch-Site same-origin", { "sec-fetch-site": "same-origin" }],
+      ["the same Origin", { origin: "http://localhost:3000" }],
+      [
+        "the same Origin, host in upper case",
+        { origin: "http://LOCALHOST:3000" },
+      ],
+      ["a same-origin Referer", { referer: "http://localhost:3000/acme/ns" }],
+    ])("accepts %s", async (_, headers) => {
+      const response = await call(b, "/public/documents/list", {
+        headers: member(headers),
+        body: listBody,
+      });
+      expect(response.status).toBe(200);
+    });
+
+    it("rejects a cross-origin request before it reads the session", async () => {
+      const getSession = vi.fn(() => fake.sessionFromHeaders(new Headers()));
+      const response = await b.handleRpc(
+        new Request("http://localhost:3000/api/rpc/public/documents/list", {
+          method: "POST",
+          headers: {
+            host: fake.APP_HOST,
+            origin: "https://evil.example",
+            ...fake.sessionCookie("member"),
+          },
+          body: listBody,
+        }),
+        { getSession },
+      );
+
+      expect(response.status).toBe(403);
+      expect(getSession).not.toHaveBeenCalled();
+    });
+
+    it("answers an unknown procedure with a JSON 404", async () => {
+      const response = await call(b, "/public/nope", {
+        headers: member(),
+        body: rpcBody({}),
+      });
+      expect(response.status).toBe(404);
+      expect(response.headers.get("content-type")).toBe("application/json");
+      expect(await response.json()).toMatchObject({
+        success: false,
+        error: { code: "not_found" },
+      });
     });
   });
 });

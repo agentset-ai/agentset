@@ -9,6 +9,7 @@ import { removeDomainFromVercel } from "@/lib/domains/remove-domain";
 import { validateDomain } from "@/lib/domains/utils";
 import { verifyDomain } from "@/lib/domains/verify-domain";
 import { ADMIN_ROLES, memberFilter } from "@/server/api/auth";
+import { namespaceIdInput } from "@/server/api/ids";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
@@ -18,7 +19,7 @@ import { expireHostingCache } from "@agentset/api/cache/runtime-cache";
 import { isEuRegion } from "@agentset/utils";
 
 const commonInput = z.object({
-  namespaceId: z.string(),
+  namespaceId: namespaceIdInput,
 });
 
 export type DomainVerificationStatusProps =

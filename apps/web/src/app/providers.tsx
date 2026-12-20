@@ -1,6 +1,7 @@
 "use client";
 
 import { NavigationProgressProvider } from "@/lib/navigation/progress";
+import { ORPCProvider } from "@/lib/orpc-provider";
 import { TRPCReactProvider } from "@/trpc/react";
 
 import { Toaster } from "@agentset/ui/sonner";
@@ -22,7 +23,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         shallowRouting
       >
         <TRPCReactProvider>
-          <TooltipProvider>{children}</TooltipProvider>
+          <ORPCProvider>
+            <TooltipProvider>{children}</TooltipProvider>
+          </ORPCProvider>
         </TRPCReactProvider>
       </NavigationProgressProvider>
 
