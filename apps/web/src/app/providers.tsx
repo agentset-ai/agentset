@@ -2,13 +2,16 @@
 
 import { NavigationProgressProvider } from "@/lib/navigation/progress";
 import { ORPCProvider } from "@/lib/orpc-provider";
-import { TRPCReactProvider } from "@/trpc/react";
+import { getQueryClient } from "@/lib/query-client";
+import { QueryClientProvider } from "@tanstack/react-query";
 
 import { Toaster } from "@agentset/ui/sonner";
 import { ThemeProvider } from "@agentset/ui/theme-provider";
 import { TooltipProvider } from "@agentset/ui/tooltip";
 
 export default function Providers({ children }: { children: React.ReactNode }) {
+  const queryClient = getQueryClient();
+
   return (
     <ThemeProvider
       attribute="class"
@@ -22,11 +25,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         options={{ showSpinner: false }}
         shallowRouting
       >
-        <TRPCReactProvider>
+        <QueryClientProvider client={queryClient}>
           <ORPCProvider>
             <TooltipProvider>{children}</TooltipProvider>
           </ORPCProvider>
-        </TRPCReactProvider>
+        </QueryClientProvider>
       </NavigationProgressProvider>
 
       <Toaster />

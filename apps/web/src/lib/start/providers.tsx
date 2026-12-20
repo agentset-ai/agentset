@@ -6,7 +6,7 @@ import { ThemeProvider } from "@agentset/ui/theme-provider";
 import { TooltipProvider } from "@agentset/ui/tooltip";
 
 /**
- * The providers of every Start page: src/app/providers.tsx without the tRPC
+ * The providers of every Start page: src/app/providers.tsx without the query
  * and oRPC clients, which arrive with the dashboard (L3-07, L3-08).
  */
 export function Providers({ children }: { children: ReactNode }) {

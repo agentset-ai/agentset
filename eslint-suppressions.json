@@ -302,11 +302,6 @@
       "count": 1
     }
   },
-  "apps/web/test/trpc-method-region.test.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    }
-  },
   "packages/api/src/analytics.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1

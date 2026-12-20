@@ -7,7 +7,6 @@ vi.stubGlobal("React", React);
 
 afterEach(() => {
   vi.doUnmock("@agentset/ui/copy-button");
-  vi.doUnmock("@/trpc/react");
   vi.doUnmock("@/hooks/use-namespace");
 });
 
@@ -125,7 +124,6 @@ describe("dns record instructions", () => {
 
 describe("chunks drawer search pattern", () => {
   const loadEscape = async () => {
-    vi.doMock("@/trpc/react", () => ({ trpcClient: {} }));
     vi.doMock("@/hooks/use-namespace", () => ({ useNamespace: () => ({}) }));
     const { escapeRegExp } =
       await import("@/features/documents/components/chunks-drawer");

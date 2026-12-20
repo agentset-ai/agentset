@@ -8,7 +8,7 @@ import { routeTree } from "./routeTree.gen";
 /** One router and query client per request (server) or page load (browser). */
 export function getRouter() {
   const queryClient = new QueryClient({
-    // as the tRPC query client: no refetch right after hydration
+    // as the dashboard's (lib/query-client.ts): no refetch right after hydration
     defaultOptions: { queries: { staleTime: 30 * 1000 } },
   });
 

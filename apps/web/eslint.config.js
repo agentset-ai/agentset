@@ -35,22 +35,19 @@ const nextCache = {
 };
 
 // Server code that still uses Next server APIs (next/server, next/headers,
-// Metadata). It leaves Next with the route handler moves (L2-15, L3-05), the
-// in-process host services (L3-01) and the Start head (L3-07); shrink this
-// list as it does.
+// Metadata). It leaves Next with the in-process host services (L3-01) and
+// the Start head (L3-07); shrink this list as it does.
 const NEXT_SERVER_CODE = [
   "src/proxy.ts",
   "src/lib/auth.ts",
   "src/lib/metadata.ts",
-  "src/lib/api/**",
   "src/lib/middleware/**",
-  "src/server/**",
 ];
 
 // Components reach the API through their feature's hooks
-// (src/features/<feature>/hooks.ts), never the tRPC or oRPC clients.
+// (src/features/<feature>/hooks.ts), never the oRPC client.
 const apiClients = {
-  group: ["@/trpc", "@/trpc/*", "@/lib/orpc", "@/lib/orpc-provider"],
+  group: ["@/lib/orpc", "@/lib/orpc-provider"],
   message:
     "Call the API through the feature's hooks (src/features/<feature>/hooks.ts).",
 };
@@ -106,8 +103,7 @@ export default [
       "src/hooks/**",
       "src/lib/orpc.ts",
       "src/lib/orpc-provider.tsx",
-      "src/trpc/**",
-      "src/server/**",
+      "src/lib/query-client.ts",
       "src/app/providers.tsx",
       "src/app/api/**",
     ],

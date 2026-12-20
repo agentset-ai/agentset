@@ -203,7 +203,6 @@ afterEach(() => {
     "@agentset/db/client",
     "@agentset/api/services/api-key/create",
     "@agentset/emails",
-    "@agentset/engine/errors",
     "@vercel/functions",
     "next/server",
     "@agentset/api/hosting/resolve",
@@ -434,23 +433,6 @@ describe.each(CASES)(
         });
       },
     );
-
-    // tRPC and the proxy are Next only
-    it.runIf(framework === "next")("gives tRPC no session", async () => {
-      const { signIn, headersFor } = await load(region, env, framework);
-      const cookie = await signIn(HOSTING_HOST);
-      vi.doMock("@agentset/engine/errors", () => ({
-        isProviderUnavailableError: () => false,
-      }));
-      const { createTRPCContext } = await import("@/server/api/trpc");
-
-      for (const host of [appHost, HOSTING_HOST]) {
-        const ctx = await createTRPCContext({
-          headers: headersFor(host, cookie),
-        });
-        expect(ctx.session).toBeNull();
-      }
-    });
 
     it("is resolved by the host session lookup for its host only", async () => {
       const { signIn, lib } = await load(region, env, framework);
