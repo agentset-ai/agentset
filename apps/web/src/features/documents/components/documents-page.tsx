@@ -16,9 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@agentset/ui/tabs";
 import { prefixId } from "@agentset/utils";
 
 import type { JobsTableMeta } from "./columns";
-import { useDocuments } from "../hooks/use-documents";
-import { useJobs } from "../hooks/use-jobs";
-import { useHasPendingJobs } from "../hooks/use-pending-jobs";
+import { useDocuments, useHasPendingJobs, useJobs } from "../hooks";
 import { columns } from "./columns";
 import { documentColumns } from "./documents-columns";
 import { PaginatedTable } from "./paginated-table";

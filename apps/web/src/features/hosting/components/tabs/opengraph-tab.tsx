@@ -13,10 +13,7 @@ import { Input } from "@agentset/ui/input";
 import { Separator } from "@agentset/ui/separator";
 import { Textarea } from "@agentset/ui/textarea";
 
-import type {
-  HostingData,
-  HostingFormValues,
-} from "../../hooks/use-hosting-form";
+import type { HostingData, HostingFormValues } from "../../form";
 
 interface OpenGraphTabProps {
   form: UseFormReturn<HostingFormValues>;

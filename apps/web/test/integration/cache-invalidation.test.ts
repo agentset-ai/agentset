@@ -15,8 +15,9 @@ import type { ApiApp } from "../harness/api";
 import { loadApiApp, readJson, resetState } from "../harness/api";
 
 const loadModules = async () => {
-  const { createCallerFactory } = await import("@/server/api/trpc");
-  const { domainsRouter } = await import("@/server/api/routers/domains");
+  const { addDomain } = await import("@agentset/api/services/domains/add");
+  const { removeDomain } =
+    await import("@agentset/api/services/domains/remove");
   const { updateOrganizationPlan } =
     await import("@/app/api/(internal-api)/stripe/webhook/utils");
   const { deleteOrganization } =
@@ -27,9 +28,9 @@ const loadModules = async () => {
     await import("@agentset/api/cache/redis-cache");
   const { resolveHosting } = await import("@agentset/api/hosting/resolve");
   const { PLANS } = await import("@agentset/stripe/plans");
-  const { db } = await import("@agentset/db/client");
   return {
-    domains: createCallerFactory(domainsRouter),
+    addDomain,
+    removeDomain,
     updateOrganizationPlan,
     deleteOrganization,
     deleteApiKey,
@@ -37,7 +38,6 @@ const loadModules = async () => {
     TOMBSTONE,
     resolveHosting,
     PLANS,
-    db,
   };
 };
 
@@ -60,16 +60,6 @@ for (const region of ["us", "eu"] as const) {
         path,
         headers: { authorization: `Bearer ${apiKey}` },
       });
-
-    const callerFor = <T extends "domains">(router: T) =>
-      app.modules[router]({
-        db: app.modules.db,
-        headers: new Headers(),
-        session: {
-          user: { id: "cacheadmin" },
-          session: { id: "session-cacheadmin" },
-        } as never,
-      }) as ReturnType<Awaited<ReturnType<typeof loadModules>>[T]>;
 
     beforeAll(async () => {
       app = await loadApiApp(region, loadModules);
@@ -307,7 +297,7 @@ for (const region of ["us", "eu"] as const) {
       });
 
       it("stops serving a removed domain on the next request", async () => {
-        await callerFor("domains").remove({ namespaceId: "cachens" });
+        await app.modules.removeDomain({ namespaceId: "cachens" });
 
         expect(await resolveDomain()).toBeNull();
         // every route of the hosting was tombstoned, the old runtime cache
@@ -328,7 +318,7 @@ for (const region of ["us", "eu"] as const) {
       it("serves a newly added domain on the next request", async () => {
         await sql(`DELETE FROM "Domain" WHERE id = 'cachedomain'`);
 
-        await callerFor("domains").add({
+        await app.modules.addDomain({
           namespaceId: "cachens",
           domain: "new.cache.example.test",
         });

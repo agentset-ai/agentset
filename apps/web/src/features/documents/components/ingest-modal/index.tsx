@@ -1,10 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useNamespace } from "@/hooks/use-namespace";
 import { useOrganization } from "@/hooks/use-organization";
-import { useTRPC } from "@/trpc/react";
-import { useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@agentset/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@agentset/ui/tooltip";
 import { REGION_FEATURES } from "@agentset/utils";
 
+import { useIsIngesting } from "../../hooks";
 import CrawlForm from "./crawl-form";
 import FilesForm from "./files-form";
 import TextForm from "./text-form";
@@ -48,21 +46,15 @@ export function IngestModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] =
     useState<(typeof TABS)[number]["value"]>("files");
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
   const organization = useOrganization();
-  const namespace = useNamespace();
 
+  // the form's useIngest refetches the job lists
   const handleSuccess = useCallback(() => {
     setIsOpen(false);
-    void queryClient.invalidateQueries(
-      trpc.ingestJob.all.queryFilter({ namespaceId: namespace.id }),
-    );
     toast.success(SUCCESS_MESSAGES[activeTab]);
-  }, [queryClient, trpc.ingestJob.all, namespace.id, activeTab]);
+  }, [activeTab]);
 
-  const isPending =
-    queryClient.isMutating(trpc.ingestJob.ingest.mutationOptions()) > 0;
+  const isPending = useIsIngesting();
 
   const isOverLimit =
     isFreePlan(organization.plan) &&

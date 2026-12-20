@@ -129,7 +129,7 @@
   },
   "apps/web/src/features/documents/components/chunks-drawer.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -205,14 +205,6 @@
       "count": 1
     }
   },
-  "apps/web/src/features/hosting/hooks/use-hosting-form.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
-    }
-  },
   "apps/web/src/features/invitations/components/invitation-card.tsx": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -261,11 +253,6 @@
   },
   "apps/web/src/hooks/use-auth.ts": {
     "react-compiler/react-compiler": {
-      "count": 1
-    }
-  },
-  "apps/web/src/hooks/use-cursor-pagination.ts": {
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
@@ -330,7 +317,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 4
+      "count": 3
     }
   },
   "packages/api/src/services/ingest-jobs/create.ts": {

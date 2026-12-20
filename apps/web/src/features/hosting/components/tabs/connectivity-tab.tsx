@@ -9,21 +9,20 @@ import {
   FormLabel,
 } from "@agentset/ui/form";
 import { Separator } from "@agentset/ui/separator";
+import { Skeleton } from "@agentset/ui/skeleton";
 import { Switch } from "@agentset/ui/switch";
 
-import type {
-  HostingData,
-  HostingFormValues,
-} from "../../hooks/use-hosting-form";
+import type { HostingFormValues } from "../../form";
+import { useHostingDomain } from "../../hooks";
 import { CustomDomainConfigurator } from "../domain-card";
 
 interface ConnectivityTabProps {
   form: UseFormReturn<HostingFormValues>;
-  data: HostingData;
 }
 
-export function ConnectivityTab({ form, data }: ConnectivityTabProps) {
+export function ConnectivityTab({ form }: ConnectivityTabProps) {
   const searchEnabled = form.watch("searchEnabled");
+  const { domain, isLoading: isDomainLoading } = useHostingDomain();
 
   return (
     <div className="space-y-10">
@@ -80,7 +79,11 @@ export function ConnectivityTab({ form, data }: ConnectivityTabProps) {
 
         <Separator className="my-4" />
 
-        <CustomDomainConfigurator defaultDomain={data.domain?.slug} />
+        {isDomainLoading ? (
+          <Skeleton className="h-20 w-full" />
+        ) : (
+          <CustomDomainConfigurator defaultDomain={domain?.slug} />
+        )}
       </section>
     </div>
   );

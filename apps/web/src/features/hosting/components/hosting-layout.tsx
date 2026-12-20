@@ -5,7 +5,7 @@ import { Form } from "@agentset/ui/form";
 import { ScrollArea } from "@agentset/ui/scroll-area";
 
 import type { TabValue } from "./tabs/types";
-import { HostingData, useHostingForm } from "../hooks/use-hosting-form";
+import { HostingData, useHostingForm } from "../form";
 import { DeploymentStatusBar } from "./deployment-status-bar";
 import { HostingPreview, MobilePreviewButton } from "./hosting-preview";
 import { HostingTabs } from "./hosting-tabs";
