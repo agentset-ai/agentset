@@ -49,19 +49,17 @@ const loadModules = async () => {
     errors,
     { toIngestJobOutput },
     { toNamespaceOutput },
+    { toHostingOutput },
     { decodeCursor },
     { paginateResults },
     utils,
-    { os },
+    orpcServer,
     { createORPCClient },
     { RPCLink },
     documentSchemas,
     ingestJobSchemas,
     namespaceSchemas,
-    { mw },
-    { authMiddleware },
-    { tenantMiddleware },
-    { namespaceMiddleware },
+    { internal },
     { z },
   ] = await Promise.all([
     import("../../src/orpc/base"),
@@ -70,6 +68,7 @@ const loadModules = async () => {
     import("../../src/errors"),
     import("../../src/orpc/mappers/ingest-job"),
     import("../../src/orpc/mappers/namespace"),
+    import("../../src/orpc/mappers/hosting"),
     import("../../src/cursor"),
     import("../../src/services/pagination"),
     import("@agentset/utils"),
@@ -79,10 +78,7 @@ const loadModules = async () => {
     import("@agentset/api-contract/schemas/document"),
     import("@agentset/api-contract/schemas/ingest-job"),
     import("@agentset/api-contract/schemas/namespace"),
-    import("../../src/orpc/middleware/meta"),
-    import("../../src/orpc/middleware/auth"),
-    import("../../src/orpc/middleware/tenant"),
-    import("../../src/orpc/middleware/namespace"),
+    import("../../src/orpc/internal"),
     import("zod/v4"),
   ]);
   const { AgentsetApiError } = errors;
@@ -201,14 +197,32 @@ const loadModules = async () => {
 
   const search = pub.search.execute.handler(() => []);
 
+  // `PUT = PATCH`, as for namespaces
+  type UpdateHostingOptions = Parameters<
+    Parameters<typeof pub.hosting.update.handler>[0]
+  >[0];
+  const updateHostingFields = ({ input, context }: UpdateHostingOptions) => {
+    const { namespaceId: _namespaceId, ...data } = input;
+    const hosting = fake.state.hostings.find(
+      (h) => h.namespaceId === context.namespace!.id,
+    );
+    if (!hosting) {
+      throw new AgentsetApiError({
+        code: "not_found",
+        message: "Hosting is not enabled for this namespace",
+      });
+    }
+    Object.assign(hosting, data, { updatedAt: fake.HOSTING_UPDATED_AT });
+    return toHostingOutput(hosting);
+  };
+  const updateHosting = pub.hosting.update.handler(updateHostingFields);
+  const updateHostingPut = pub.hosting.updatePut.handler(updateHostingFields);
+
   /** RPC only: no REST route, whatever its key path. */
-  const ping = os.handler(() => "pong");
+  const ping = orpcServer.os.handler(() => "pong");
 
   /** RPC only, scoped by `meta.scope` (default organization). */
-  const scoped = mw()
-    .use(authMiddleware)
-    .use(tenantMiddleware)
-    .use(namespaceMiddleware);
+  const scoped = internal;
   const scopeIds = ({
     context,
   }: {
@@ -235,17 +249,20 @@ const loadModules = async () => {
         delete: deleteNamespace,
       },
       search: { execute: search },
+      hosting: { update: updateHosting, updatePut: updateHostingPut },
     },
     internal: { ping, organizationScoped, namespaceScoped },
   };
 
-  const handleRpc = rpc.createRpcHandler(router);
-  /** An oRPC client of the RPC mount; `headers` are the browser's. */
+  const handleRpc = rpc.createRpcHandler(router, {
+    isAppHost: fake.isAppHost,
+  });
+  /** An oRPC client of the RPC mount, sending what a same-origin page sends plus `headers`. */
   const rpcClient = (headers: Record<string, string> = {}) =>
     createORPCClient<RouterClient<typeof router>>(
       new RPCLink({
         url: "http://localhost:3000/api/rpc",
-        headers,
+        headers: { ...fake.SAME_ORIGIN, ...headers },
         fetch: (request) =>
           handleRpc(request, {
             getSession: () => fake.sessionFromHeaders(request.headers),
@@ -263,6 +280,8 @@ const loadModules = async () => {
     handleRest: rest.createRestHandler(router),
     handleRpc,
     rpcClient,
+    /** Calls a procedure in process with the given context (no transport). */
+    callProcedure: orpcServer.call,
   };
 };
 
