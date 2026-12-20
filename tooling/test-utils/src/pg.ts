@@ -7,7 +7,8 @@ import pg from "pg";
 import type { HarnessConfig } from "./config";
 import { getHarnessConfig, getWorkerId, repoRoot } from "./config";
 
-const MIGRATIONS_DIR = join(repoRoot, "packages/db/prisma/migrations");
+const DB_PACKAGE_DIR = join(repoRoot, "packages/db");
+const MIGRATIONS_DIR = join(DB_PACKAGE_DIR, "drizzle");
 
 export const databaseUrl = (
   config: HarnessConfig,
@@ -62,18 +63,19 @@ export const migrationsHash = () => {
 };
 
 /**
- * Applies the schema to an empty database. Prisma today; switches to the
- * Drizzle migrator in L4-01.
+ * Applies the schema to an empty database with the Drizzle migrator
+ * (packages/db/scripts/migrate.ts). `bun run db:check` (G-db) proves the
+ * result has the same catalog fingerprint as `prisma migrate deploy`.
  */
 export const migrateDatabase = (url: string) => {
-  const result = spawnSync("bun", ["x", "prisma", "migrate", "deploy"], {
-    cwd: join(repoRoot, "packages/db"),
+  const result = spawnSync("bun", ["scripts/migrate.ts"], {
+    cwd: DB_PACKAGE_DIR,
     env: { ...process.env, DIRECT_URL: url, DATABASE_URL: url },
     encoding: "utf8",
   });
   if (result.status !== 0) {
     throw new Error(
-      `prisma migrate deploy failed:\n${result.stdout}\n${result.stderr}`,
+      `drizzle migrate failed:\n${result.stdout}\n${result.stderr}`,
     );
   }
 };

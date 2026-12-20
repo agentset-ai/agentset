@@ -17,8 +17,9 @@ bun run test:authz                               # G-authz (packages/api)
 
 Slots use separate compose projects and ports (PG 55132/55232/55332, Redis
 56179/…, SRH 57180/…), so worktrees can run the suites at the same time. The
-template database (`agentset_template_<slot>`) is rebuilt with
-`prisma migrate deploy` only when `packages/db/prisma/migrations` changes.
+template database (`agentset_template_<slot>`) is rebuilt with the Drizzle
+migrator (`packages/db/scripts/migrate.ts`) only when `packages/db/drizzle`
+changes. `bun run db:check` (G-db) proves it matches the Prisma-built schema.
 
 ## Pieces
 
