@@ -50,8 +50,6 @@ interface Skip {
 
 /** Start serves the app shell and dashboard from L3-07 */
 const APP_SHELL: Skip = { skip: "app pages on Start: L3-07" };
-/** Start serves better-auth from L3-05 */
-const AUTH_API: Skip = { skip: "/api/auth on Start: L3-05" };
 const HOSTING = ["@start"];
 
 const PAGE = {
@@ -678,7 +676,7 @@ const ROWS: Row[] = [
     path: "/api/auth/get-session",
     status: 200,
     check: (r) => expect(r.body).toBe("null"),
-    start: AUTH_API,
+    tags: ["@start"],
   },
   {
     id: "AUTH1",
@@ -688,7 +686,7 @@ const ROWS: Row[] = [
     as: "alice",
     status: 200,
     contains: WORLD.alice.email,
-    start: AUTH_API,
+    tags: ["@start"],
   },
 ];
 

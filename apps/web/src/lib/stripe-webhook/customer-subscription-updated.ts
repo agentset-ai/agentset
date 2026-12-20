@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import type { Stripe } from "@agentset/stripe";
 import { db } from "@agentset/db/client";
 
@@ -43,7 +41,7 @@ export async function customerSubscriptionUpdated(event: Stripe.Event) {
         stripeId +
         "`* not found in Stripe webhook `customer.subscription.updated` callback",
     );
-    return NextResponse.json({ received: true });
+    return Response.json({ received: true });
   }
 
   await updateOrganizationPlan({

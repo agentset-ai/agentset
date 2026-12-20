@@ -15,6 +15,7 @@
     // TanStack Start: tsconfig.start.json
     "vite.config.ts",
     "src/start.ts",
+    "src/server.ts",
     "src/router.tsx",
     "src/client.tsx",
     "src/routeTree.gen.ts",

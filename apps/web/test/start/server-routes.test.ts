@@ -1,4 +1,8 @@
-import { getOnlyHandlers, methodNotAllowed } from "@/lib/start/server-routes";
+import {
+  getOnlyHandlers,
+  methodHandlers,
+  methodNotAllowed,
+} from "@/lib/start/server-routes";
 import { describe, expect, it } from "vitest";
 
 describe("getOnlyHandlers", () => {
@@ -30,5 +34,30 @@ describe("methodNotAllowed", () => {
     const res = methodNotAllowed("POST, OPTIONS")();
     expect(res.status).toBe(405);
     expect(res.headers.get("allow")).toBe("POST, OPTIONS");
+  });
+});
+
+describe("methodHandlers", () => {
+  const POST = () => new Response("ok");
+
+  it("serves the given methods, Allow listing them (POST only)", async () => {
+    const handlers = methodHandlers({ POST });
+    expect(handlers.POST).toBe(POST);
+    expect(handlers).not.toHaveProperty("GET");
+    const options = handlers.OPTIONS();
+    expect(options.status).toBe(204);
+    expect(options.headers.get("allow")).toBe("OPTIONS, POST");
+    expect(await options.text()).toBe("");
+    const other = handlers.ANY();
+    expect(other.status).toBe(405);
+    expect(other.headers.get("allow")).toBe("OPTIONS, POST");
+    expect(other.body).toBeNull();
+  });
+
+  it("adds HEAD with GET (GET + POST)", () => {
+    const handlers = methodHandlers({ GET: POST, POST });
+    expect(handlers.ANY().headers.get("allow")).toBe(
+      "GET, HEAD, OPTIONS, POST",
+    );
   });
 });

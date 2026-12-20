@@ -14,7 +14,8 @@ import { router } from "@agentset/api/router/index";
  * `*.vercel.app` included: F-3); the API host (`/rpc/*` is rewritten to
  * `/api/rpc/*`) and custom domains get a JSON 404 (M-2). POST and
  * same-origin requests only. Billing's Stripe return URLs stay on the
- * deployment's app URL. Start mounts the same handler in L3-05.
+ * deployment's app URL. Start mounts the same handler
+ * (src/routes/api/rpc/$.ts).
  */
 const handleRpc = createRpcHandler(router, {
   isAppHost: (host) => isAppHost(normalizeHost(host)),

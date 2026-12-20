@@ -18,6 +18,7 @@
     "vite.config.ts",
     "start-build.ts",
     "src/start.ts",
+    "src/server.ts",
     "src/router.tsx",
     "src/client.tsx",
     "src/routeTree.gen.ts",

@@ -1,7 +1,6 @@
-import type { NextRequest } from "next/server";
 import { logRequestError } from "@/lib/log";
 
-import type { HandlerParams } from "./base";
+import type { HandlerParams, RouteContext } from "./base";
 import { handleAndReturnErrorResponse } from "../errors";
 import { getSearchParams } from "../utils";
 
@@ -12,10 +11,7 @@ interface PublicHandler {
 }
 
 export const withPublicApiHandler = (handler: PublicHandler) => {
-  return async (
-    req: NextRequest,
-    { params }: { params: Promise<Record<string, string> | undefined> },
-  ) => {
+  return async (req: Request, { params }: RouteContext = {}) => {
     const routeParams = await params;
     const searchParams = getSearchParams(req);
 

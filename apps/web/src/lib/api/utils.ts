@@ -1,9 +1,8 @@
-import type { NextRequest } from "next/server";
 import { logRequestError } from "@/lib/log";
 
 import { AgentsetApiError } from "./errors";
 
-export const getSearchParams = (req: NextRequest) => {
+export const getSearchParams = (req: Request) => {
   // Create a params object
   const params = {} as Record<string, string>;
 
@@ -14,7 +13,7 @@ export const getSearchParams = (req: NextRequest) => {
   return params;
 };
 
-export const parseRequestBody = async (req: NextRequest) => {
+export const parseRequestBody = async (req: Request) => {
   try {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return await req.json();

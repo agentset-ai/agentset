@@ -1,19 +1,24 @@
-import type { NextRequest } from "next/server";
-
 import type { Hosting } from "@agentset/db";
 import { db } from "@agentset/db/client";
 
+import type { Session } from "../auth-types";
 import type { SessionAccess } from "../session-host";
-import { getSessionForHost } from "../auth";
 import { canUseSession, isHostingDomainHost } from "../session-host";
 import { AgentsetApiError } from "./errors";
 
+/** The session of request headers on a host (Next or Start auth module). */
+export type GetSessionForHost = (
+  headers: Headers,
+  host: string | null,
+) => Promise<Session | null>;
+
 export const hostingAuth = async (
-  req: NextRequest,
+  req: Request,
   hosting: Pick<
     Hosting,
     "protected" | "allowedEmails" | "allowedEmailDomains"
   > & { namespace: { id: string }; domain: { slug: string } | null },
+  getSessionForHost: GetSessionForHost,
 ) => {
   if (!hosting.protected) return true;
 

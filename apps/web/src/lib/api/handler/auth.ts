@@ -1,10 +1,10 @@
 import type { Session } from "@/lib/auth-types";
-import type { NextRequest } from "next/server";
 import { logRequestError } from "@/lib/log";
 
 import type { Namespace } from "@agentset/db";
 
-import type { HandlerParams } from "./base";
+import type { GetAppSession } from "../session";
+import type { HandlerParams, RouteContext } from "./base";
 import { AgentsetApiError, handleAndReturnErrorResponse } from "../errors";
 import { ratelimit } from "../rate-limit";
 import { authenticateRequestSession } from "../session";
@@ -22,12 +22,12 @@ interface AuthHandler {
 
 export const withAuthApiHandler = (
   handler: AuthHandler,
-  { requireNamespace = true }: { requireNamespace?: boolean } = {},
+  {
+    getAppSession,
+    requireNamespace = true,
+  }: { getAppSession: GetAppSession; requireNamespace?: boolean },
 ) => {
-  return async (
-    req: NextRequest,
-    { params }: { params: Promise<Record<string, string> | undefined> },
-  ) => {
+  return async (req: Request, { params }: RouteContext = {}) => {
     const routeParams = await params;
     const searchParams = getSearchParams(req);
 
@@ -47,6 +47,7 @@ export const withAuthApiHandler = (
       const { namespace, session } = await authenticateRequestSession(
         req,
         namespaceId,
+        getAppSession,
       );
 
       userId = session.user.id;

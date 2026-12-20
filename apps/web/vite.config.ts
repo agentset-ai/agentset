@@ -66,6 +66,10 @@ export default defineConfig(async () => {
         },
       }),
       nitro({
+        // errors outside Start's handling, logged with EU redaction
+        errorHandler: fileURLToPath(
+          new URL("./src/lib/start/nitro-error.ts", import.meta.url),
+        ),
         vercel: {
           // one function for every route (M-4); pinned runtime, else Nitro
           // derives it from the build (`bun --bun` gives bun1.x)

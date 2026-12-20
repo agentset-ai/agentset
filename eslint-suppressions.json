@@ -1,17 +1,4 @@
 {
-  "apps/web/src/app/api/(internal-api)/stripe/webhook/route.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 4
-    }
-  },
-  "apps/web/src/app/api/(internal-api)/stripe/webhook/utils.ts": {
-    "@typescript-eslint/await-thenable": {
-      "count": 1
-    }
-  },
   "apps/web/src/app/global-error.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -284,6 +271,19 @@
   },
   "apps/web/src/lib/constants.ts": {
     "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "apps/web/src/lib/stripe-webhook/handler.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 4
+    }
+  },
+  "apps/web/src/lib/stripe-webhook/utils.ts": {
+    "@typescript-eslint/await-thenable": {
       "count": 1
     }
   },

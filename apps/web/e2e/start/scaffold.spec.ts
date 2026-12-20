@@ -6,17 +6,20 @@
  * header. The REST handler serves the procedures cut over to oRPC
  * (test/contract/cutover.json, L2-06/L2-07): a known `/v1` path with an
  * unknown key gets the JSON 401 of the API key check once its procedure is
- * on oRPC, else the JSON 404 of unmatched paths. The RPC route lands in
- * L3-05, so allowed RPC requests expect "not 403".
+ * on oRPC, else the JSON 404 of unmatched paths. An allowed RPC request
+ * reaches the RPC route (L3-05): a procedure's answer on app hosts, the
+ * JSON 404 elsewhere (M-2).
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { login } from "../support/auth";
 import { HOSTS, region } from "../support/config";
 import { target, webRoot } from "../support/env";
 import { expect, test } from "../support/fixtures";
 import { bearer, hostRequest, HTML, JSON_ACCEPT } from "../support/http";
+import { WORLD } from "../support/world";
 
 const { app, api, apiProd, publicDomain } = HOSTS;
 
@@ -47,6 +50,8 @@ interface Case {
   method?: string;
   headers?: Record<string, string>;
   body?: string;
+  /** sent with the owner's session cookie */
+  session?: boolean;
   expect: (res: Awaited<ReturnType<typeof hostRequest>>) => void;
 }
 
@@ -105,6 +110,24 @@ const methodNotAllowed: Case["expect"] = (res) => {
 const pong: Case["expect"] = (res) => {
   expect(res.status).toBe(200);
   expect(res.body).toMatch(PONG);
+};
+
+/** A dashboard procedure (WORLD's organization). */
+const RPC_LIST = "/api/rpc/public/namespaces/list";
+
+const rpcPost = (headers: Record<string, string>) => ({
+  method: "POST",
+  headers: {
+    "content-type": "application/json",
+    "x-organization-id": WORLD.org.id,
+    ...headers,
+  },
+  body: "{}",
+  session: true,
+});
+
+const ok: Case["expect"] = (res) => {
+  expect(res.status, res.body).toBe(200);
 };
 
 const post = (headers: Record<string, string> = {}) => ({
@@ -343,11 +366,19 @@ const CASES: Case[] = [
   },
   {
     id: "CSRF",
-    desc: "RPC, same Origin: not 403",
+    desc: "RPC, same Origin: the procedure answers",
     host: app,
-    path: "/api/rpc/x",
-    ...post({ origin: `http://${app}` }),
-    expect: (res) => expect(res.status).not.toBe(403),
+    path: RPC_LIST,
+    ...rpcPost({ origin: `http://${app}` }),
+    expect: ok,
+  },
+  {
+    id: "CSRF",
+    desc: "RPC, Sec-Fetch-Site same-origin: the procedure answers",
+    host: app,
+    path: RPC_LIST,
+    ...rpcPost({ "sec-fetch-site": "same-origin" }),
+    expect: ok,
   },
   {
     id: "CSRF",
@@ -367,11 +398,11 @@ const CASES: Case[] = [
   },
   {
     id: "CSRF",
-    desc: "custom domain RPC, own Origin: not 403",
+    desc: "custom domain RPC, own Origin: JSON 404 (M-2)",
     host: publicDomain,
-    path: "/api/rpc/x",
-    ...post({ origin: `http://${publicDomain}` }),
-    expect: (res) => expect(res.status).not.toBe(403),
+    path: RPC_LIST,
+    ...rpcPost({ origin: `http://${publicDomain}` }),
+    expect: jsonNotFound,
   },
   {
     id: "CSRF",
@@ -403,7 +434,13 @@ const CASES: Case[] = [
     host: app,
     path: "/api/chat?n=1",
     ...post(),
-    expect: jsonNotFound,
+    expect: (res) => {
+      expect(res.status).toBe(400);
+      expect(res.json()).toMatchObject({
+        success: false,
+        error: { code: "bad_request", message: "Namespace ID is required" },
+      });
+    },
   },
   {
     id: "CSRF",
@@ -470,11 +507,18 @@ const CASES: Case[] = [
 test.describe("Start scaffold @start", () => {
   test.skip(target !== "start", "TanStack Start build only");
 
+  let cookie = "";
+  test.beforeAll(async () => {
+    cookie = (
+      await login(WORLD.owner.id, { activeOrganizationId: WORLD.org.id })
+    ).header;
+  });
+
   for (const c of CASES) {
     test(`${c.id} ${c.host}${c.path} — ${c.desc}`, async () => {
       const res = await hostRequest(c.host, c.path, {
         method: c.method,
-        headers: c.headers,
+        headers: { ...c.headers, ...(c.session && { cookie }) },
         body: c.body,
       });
       c.expect(res);
