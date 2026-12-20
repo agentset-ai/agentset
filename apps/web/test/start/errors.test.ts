@@ -1,5 +1,11 @@
-import { isAnsweredError, logUnhandledError } from "@/lib/start/errors";
+import {
+  isAnsweredError,
+  logUnhandledError,
+  sanitizeServerFnError,
+} from "@/lib/start/errors";
 import nitroErrorHandler from "@/lib/start/nitro-error";
+import { startInstance } from "@/start";
+import { notFound, redirect } from "@tanstack/react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const logRequestError = vi.hoisted(() => vi.fn());
@@ -96,5 +102,76 @@ describe("Nitro error handler", () => {
     expect(logRequestError).not.toHaveBeenCalled();
     expect(res.status).toBe(400);
     expect(await res.text()).toBe("Bad Request");
+  });
+});
+
+// what a failed database call throws: connection details in the message
+const dbError = () =>
+  Object.assign(
+    new Error(
+      "\nInvalid `prisma.hosting.findFirst()` invocation:\n\nCan't reach database server at db.internal.example:5432",
+    ),
+    { name: "PrismaClientInitializationError", errorCode: "P1001" },
+  );
+
+describe("sanitizeServerFnError", () => {
+  it("logs the error and hands back a bare 500 without its message", () => {
+    const error = dbError();
+    const sanitized = sanitizeServerFnError(error);
+
+    expect(logRequestError).toHaveBeenCalledExactlyOnceWith(
+      "Server function error",
+      error,
+    );
+    expect(sanitized).toBeInstanceOf(Error);
+    expect(sanitized).toMatchObject({
+      message: "Internal Server Error",
+      status: 500,
+    });
+    // Start serializes an error's own properties, the stack included
+    expect(Object.keys(sanitized as object)).toEqual(["status"]);
+    expect(sanitized).not.toHaveProperty("stack");
+  });
+
+  it.each([
+    ["a redirect", () => redirect({ href: "/login" })],
+    ["a not-found", () => notFound()],
+    ["a thrown Response", () => new Response(null, { status: 403 })],
+  ])("passes %s through unlogged", (_, make) => {
+    const thrown = make();
+    expect(sanitizeServerFnError(thrown)).toBe(thrown);
+    expect(logRequestError).not.toHaveBeenCalled();
+  });
+});
+
+describe("server function middleware", () => {
+  const serverMiddleware = async () => {
+    const { functionMiddleware = [] } = await startInstance.getOptions();
+    expect(functionMiddleware).toHaveLength(1);
+    const server = functionMiddleware[0]?.options.server;
+    if (!server) throw new Error("no server middleware");
+    return (next: () => Promise<unknown>) =>
+      server({ next } as unknown as Parameters<typeof server>[0]);
+  };
+
+  it("runs for every server function and answers a failure with a bare 500", async () => {
+    const run = await serverMiddleware();
+
+    const failure: unknown = await run(() => Promise.reject(dbError())).catch(
+      (error: unknown) => error,
+    );
+    expect(failure).toMatchObject({ message: "Internal Server Error" });
+    expect(String((failure as Error).message)).not.toMatch(/prisma/i);
+    expect(logRequestError).toHaveBeenCalledOnce();
+  });
+
+  it("returns a result and rethrows redirects as they are", async () => {
+    const run = await serverMiddleware();
+    const result = { result: { status: "ok" } };
+    await expect(run(() => Promise.resolve(result))).resolves.toBe(result);
+
+    const thrown = redirect({ href: "/login" });
+    await expect(run(() => Promise.reject(thrown))).rejects.toBe(thrown);
+    expect(logRequestError).not.toHaveBeenCalled();
   });
 });
