@@ -1,11 +1,14 @@
 import { limiter } from "@/lib/bottleneck";
 import { APP_DOMAIN } from "@/lib/constants";
 
+import type { PlanFields } from "@agentset/api/services/billing/stripe-events";
 import type { Stripe } from "@agentset/stripe";
 import { log } from "@agentset/api/log";
+import {
+  organizationExists,
+  subscribeOrganization,
+} from "@agentset/api/services/billing/stripe-events";
 import { expireOrganizationCache } from "@agentset/api/services/organizations/cache";
-import { Prisma } from "@agentset/db";
-import { db } from "@agentset/db/client";
 import { sendEmail, UpgradeEmail } from "@agentset/emails";
 import { triggerMeterOrgDocuments } from "@agentset/jobs";
 import {
@@ -46,16 +49,7 @@ export async function checkoutSessionCompleted(event: Stripe.Event) {
   const organizationId = checkoutSession.client_reference_id;
 
   // the organization may belong to the other region's database
-  const existingOrganization = await db.organization.findUnique({
-    where: {
-      id: organizationId,
-    },
-    select: {
-      id: true,
-    },
-  });
-
-  if (!existingOrganization) {
+  if (!(await organizationExists(organizationId))) {
     console.log(
       "Organization *`" +
         organizationId +
@@ -83,7 +77,7 @@ export async function checkoutSessionCompleted(event: Stripe.Event) {
     : await parseEnterprisePlanMetadata(items);
 
   let planName: string;
-  let planData: Prisma.OrganizationUpdateInput;
+  let planData: PlanFields;
 
   if (plan) {
     planName = capitalize(plan.name) as string;
@@ -100,51 +94,14 @@ export async function checkoutSessionCompleted(event: Stripe.Event) {
   }
 
   // when the organization subscribes to a plan, set their stripe customer ID
-  // in the database for easy identification in future webhook events
-  // also update the billingCycleStart to today's date
-  const organization = await db.organization.update({
-    where: {
-      id: organizationId,
-    },
-    data: {
-      stripeId,
-      billingCycleStart: new Date().getDate(),
-      paymentFailedAt: null,
-      ...planData,
-    },
-    select: {
-      slug: true,
-      deletedPages: true,
-      members: {
-        select: {
-          user: {
-            select: {
-              name: true,
-              email: true,
-            },
-          },
-        },
-        where: {
-          OR: [{ role: "owner" }, { role: "admin" }],
-        },
-      },
-    },
+  // in the database for easy identification in future webhook events, and
+  // start a new billing cycle today: pages deleted during the previous cycle
+  // stop counting towards the quota
+  const organization = await subscribeOrganization({
+    organizationId,
+    stripeId,
+    plan: planData,
   });
-
-  // subscribing starts a new billing cycle (billingCycleStart above), so
-  // pages deleted during the previous cycle stop counting towards the quota
-  if (organization.deletedPages > 0) {
-    await db.organization.updateMany({
-      where: {
-        id: organizationId,
-        deletedPages: { gte: organization.deletedPages },
-      },
-      data: {
-        totalPages: { decrement: organization.deletedPages },
-        deletedPages: { decrement: organization.deletedPages },
-      },
-    });
-  }
 
   // K5: API keys and namespaces reload with the new plan
   await expireOrganizationCache(organizationId);

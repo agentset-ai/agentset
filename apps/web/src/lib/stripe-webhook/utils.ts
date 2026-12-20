@@ -1,9 +1,13 @@
-import type { Prisma } from "@agentset/db";
+import type { PlanFields } from "@agentset/api/services/billing/stripe-events";
 import type { Organization } from "@agentset/db/types";
 import type { Stripe } from "@agentset/stripe";
 import { log } from "@agentset/api/log";
+import {
+  disableOrganizationWebhooks,
+  setOrganizationPlan,
+  setPaymentFailedAt,
+} from "@agentset/api/services/billing/stripe-events";
 import { expireOrganizationCache } from "@agentset/api/services/organizations/cache";
-import { db } from "@agentset/db/client";
 import { sendEmail } from "@agentset/emails";
 import {
   parseEnterprisePlanMetadata,
@@ -75,7 +79,7 @@ export async function updateOrganizationPlan({
     : await parseEnterprisePlanMetadata(items);
 
   let newPlanName: string;
-  let planData: Prisma.OrganizationUpdateInput;
+  let planData: PlanFields;
 
   if (newPlan) {
     newPlanName = newPlan.name.toLowerCase();
@@ -94,18 +98,10 @@ export async function updateOrganizationPlan({
   const shouldDisableWebhooks = newPlanName === "free";
 
   if (organization.plan !== newPlanName) {
-    await db.organization.update({
-      where: {
-        id: organization.id,
-      },
-      data: {
-        paymentFailedAt: null,
-        ...planData,
-        ...(shouldDisableWebhooks && { webhookEnabled: false }),
-      },
-      select: {
-        id: true,
-      },
+    await setOrganizationPlan({
+      organizationId: organization.id,
+      plan: planData,
+      disableWebhooks: shouldDisableWebhooks,
     });
 
     // K5: API keys and namespaces reload with the new plan
@@ -113,25 +109,11 @@ export async function updateOrganizationPlan({
 
     // Disable the webhooks if the new plan does not support webhooks
     if (shouldDisableWebhooks) {
-      await db.webhook.updateMany({
-        where: {
-          organizationId: organization.id,
-        },
-        data: {
-          disabledAt: new Date(),
-        },
-      });
+      await disableOrganizationWebhooks(organization.id);
 
       await webhookCache.invalidateOrg(organization.id);
     }
   } else if (organization.paymentFailedAt) {
-    await db.organization.update({
-      where: {
-        id: organization.id,
-      },
-      data: {
-        paymentFailedAt: null,
-      },
-    });
+    await setPaymentFailedAt(organization.id, null);
   }
 }
