@@ -1,7 +1,7 @@
 /**
  * The host services the proxy calls in process (L3-01): F1 resolveHosting
- * (Redis cache), expireHostingCache, F2 canAccessHosting, F3
- * getDefaultOrganizationSlug. The database and Redis are fakes.
+ * (Redis cache), expireHostingCache, F2 canAccessHosting, the hosting
+ * page's fresh lookup and access check, F3 getDefaultOrganizationSlug. The database and Redis are fakes.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -57,6 +57,7 @@ const load = (
       ...(await import("../src/hosting/resolve")),
       ...(await import("../src/hosting/cache")),
       ...(await import("../src/hosting/access")),
+      ...(await import("../src/hosting/page")),
       ...(await import("../src/hosting/default-org")),
     };
   });
@@ -480,6 +481,104 @@ describe("canAccessHosting on eu", () => {
         email: "someone@example.com",
       }),
     ).toBe(false);
+  });
+});
+
+describe("findHostingPage", () => {
+  it.each<[string, { mode: "id" | "domain" | "slug"; value: string }, object]>([
+    ["an id", { mode: "id", value: "hosting_1" }, { id: "hosting_1" }],
+    [
+      "a domain",
+      { mode: "domain", value: " WWW.Docs.Example.com " },
+      { domain: { slug: "docs.example.com" } },
+    ],
+    ["a slug", { mode: "slug", value: "docs" }, { slug: "docs" }],
+  ])(
+    "reads the hosting by %s from the database",
+    async (_label, lookup, where) => {
+      const db = hostingDb(FULL_HOSTING);
+      const { findHostingPage } = await load("us", db);
+
+      for (let i = 0; i < 2; i++) {
+        expect(await findHostingPage(lookup)).toEqual(FULL_HOSTING);
+      }
+      // never cached
+      expect(db.hosting.findFirst).toHaveBeenCalledTimes(2);
+      expect(db.hosting.findFirst).toHaveBeenCalledWith({
+        where,
+        include: {
+          namespace: { select: { organization: { select: { name: true } } } },
+        },
+      });
+      expect(redis.commands).toEqual([]);
+    },
+  );
+
+  it("finds nothing for an empty host or slug", async () => {
+    const db = hostingDb(FULL_HOSTING);
+    const { findHostingPage } = await load("us", db);
+
+    expect(await findHostingPage({ mode: "domain", value: " " })).toBeNull();
+    expect(await findHostingPage({ mode: "slug", value: "" })).toBeNull();
+    expect(db.hosting.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe("getHostingPageAccess", () => {
+  const user = (email: string) => () =>
+    Promise.resolve({ id: "user_1", email });
+
+  it("opens a public hosting without loading the user", async () => {
+    const { getHostingPageAccess } = await load("us", accessDb());
+    const loadUser = vi.fn(user("user@other.com"));
+
+    expect(
+      await getHostingPageAccess(
+        { ...FULL_HOSTING, protected: false },
+        loadUser,
+      ),
+    ).toBe("ok");
+    expect(loadUser).not.toHaveBeenCalled();
+  });
+
+  it.each<
+    [
+      string,
+      () => Promise<{ id: string; email: string } | null>,
+      boolean,
+      string,
+    ]
+  >([
+    ["no user", () => Promise.resolve(null), false, "login"],
+    ["an allowed email", user("someone@example.com"), false, "ok"],
+    ["an allowed email domain", user("user@allowed.com"), false, "ok"],
+    ["a member", user("user@other.com"), true, "ok"],
+    ["anyone else", user("user@other.com"), false, "not-allowed"],
+  ])(
+    "answers %s on both regions from the hosting given",
+    async (_label, loadUser, member, expected) => {
+      for (const region of ["us", "eu"] as const) {
+        const db = accessDb({ member });
+        const { getHostingPageAccess } = await load(region, db);
+
+        expect(await getHostingPageAccess(FULL_HOSTING, loadUser), region).toBe(
+          expected,
+        );
+        expect(db.hosting.findUnique).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it("denies access when the check fails", async () => {
+    const db = accessDb();
+    db.member.findFirst.mockImplementation(() =>
+      Promise.reject(new Error("db down")),
+    );
+    const { getHostingPageAccess } = await load("us", db);
+
+    expect(
+      await getHostingPageAccess(FULL_HOSTING, user("user@other.com")),
+    ).toBe("not-allowed");
   });
 });
 
