@@ -3,9 +3,10 @@
 Internal notes for the Prisma → Drizzle port (P4). Since L4-02
 `deploy.yml` applies Drizzle migrations ([migrations.md](./migrations.md)).
 Runtime queries move over package by package (L4-04: `packages/webhooks`,
-L4-05/L4-06: every Trigger.dev task, Drizzle only); the web app's still go
-through the Prisma client, on the same pool (below), so `prisma/schema`
-mirrors the Drizzle schema until L4-10.
+L4-05/L4-06: every Trigger.dev task, Drizzle only; L4-07: the namespace,
+ingest job, document and search usage services in `packages/api`); the rest
+of the web app's still go through the Prisma client, on the same pool
+(below), so `prisma/schema` mirrors the Drizzle schema until L4-10.
 
 ## What's in packages/db
 
@@ -47,6 +48,18 @@ no connections. Jobs: Drizzle only (L4-06).
   `db`. The adapter treats anything that is not a `pg.Pool` instance as a
   config and builds a pool of its own: `test/integration/web-client.test.ts`
   checks that Prisma's queries open connections on `pool`.
+- **API errors** (`packages/api/src/errors.ts`, `toApiError`): a
+  `NotFoundError` (R8, a row gone between the read and the write) answers
+  404 `not_found` with the generic "The requested resource was not found."
+  (its own message is internal); Prisma's P2025 keeps its mapping until
+  L4-10. A unique violation is matched on SQLSTATE 23505
+  (`isUniqueViolation`, any constraint, as P2002 was) where the services
+  answered 409.
+- **Prisma parity in web ports**: Prisma's update with nothing to set
+  leaves `updatedAt` as it is, Drizzle's `$onUpdate` always sets it, so a
+  port reads the row instead of updating with empty values
+  (`services/namespaces/update.ts`). Return `?? null` where callers (or the
+  Redis cache, which stores anything but `null`) expect Prisma's `null`.
 - **jobs**: `tasks.middleware("db")` (`packages/jobs/src/db.ts`) creates the
   run's database (`createTriggerRunDb()`); tasks get it with `getDrizzle()`.
   A pg.Pool can't be reused after `end()`, and the run ends it while it
