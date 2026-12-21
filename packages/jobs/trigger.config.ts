@@ -3,7 +3,7 @@ import { defineConfig } from "@trigger.dev/sdk";
 
 export default defineConfig({
   project: process.env.TRIGGER_PROJECT_ID!,
-  runtime: "node-22",
+  runtime: "node-24",
   logLevel: "log",
   maxDuration: 3600,
   retries: {
