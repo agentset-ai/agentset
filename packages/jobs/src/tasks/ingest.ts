@@ -1,5 +1,7 @@
 import { schemaTask, wait } from "@trigger.dev/sdk";
+import { eq } from "drizzle-orm";
 
+import type { Db } from "@agentset/db/drizzle";
 import type { Document } from "@agentset/db/types";
 import type {
   CrawlPartitionBody,
@@ -7,13 +9,24 @@ import type {
   YoutubePartitionBody,
   YoutubePartitionResult,
 } from "@agentset/engine";
-import { Prisma } from "@agentset/db";
+import {
+  document as documentTable,
+  firstOrThrow,
+  ingestJob as ingestJobTable,
+  NotFoundError,
+  updateOrThrow,
+  whereOf,
+} from "@agentset/db/drizzle";
 import { DocumentStatus, IngestJobStatus } from "@agentset/db/enums";
 import { env } from "@agentset/engine/env";
 import { isFreePlan } from "@agentset/stripe/plans";
 import { chunkArray, REGION_FEATURES } from "@agentset/utils";
 
-import { getDb } from "../db";
+import {
+  updateNamespaceCounters,
+  updateOrganizationCounters,
+} from "../counters";
+import { getDrizzle } from "../db";
 import {
   getTaskFailureMessage,
   sanitizeHookErrors,
@@ -34,6 +47,24 @@ import { processDocument } from "./process-document";
 
 const BATCH_SIZE = 30;
 
+// the ingest job fields of its webhooks
+const ingestJobEventColumns = {
+  id: ingestJobTable.id,
+  name: ingestJobTable.name,
+  namespaceId: ingestJobTable.namespaceId,
+  status: ingestJobTable.status,
+  error: ingestJobTable.error,
+  createdAt: ingestJobTable.createdAt,
+  updatedAt: ingestJobTable.updatedAt,
+};
+
+/** Prisma `document.create`: inserts one document and returns its row. */
+const insertDocument = async (
+  db: Db,
+  values: typeof documentTable.$inferInsert,
+) =>
+  firstOrThrow((await db.insert(documentTable).values(values).returning())[0]);
+
 export const ingestJob = schemaTask({
   id: TRIGGER_INGESTION_JOB_ID,
   maxDuration: 60 * 60 * 12, // 12 hours
@@ -45,28 +76,23 @@ export const ingestJob = schemaTask({
   },
   schema: triggerIngestionJobBodySchema,
   onFailure: sanitizeHookErrors(async ({ payload, error }) => {
-    const db = getDb();
+    const db = getDrizzle();
 
     const errorMessage = getTaskFailureMessage(error);
 
     try {
-      const ingestJob = await db.ingestJob.update({
-        where: { id: payload.jobId },
-        data: {
-          status: IngestJobStatus.FAILED,
-          error: errorMessage,
-          failedAt: new Date(),
-        },
-        select: {
-          id: true,
-          name: true,
-          namespaceId: true,
-          status: true,
-          error: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      });
+      const ingestJob = await updateOrThrow(
+        db
+          .update(ingestJobTable)
+          .set({
+            status: IngestJobStatus.FAILED,
+            error: errorMessage,
+            failedAt: new Date(),
+          })
+          .where(eq(ingestJobTable.id, payload.jobId))
+          .returning(ingestJobEventColumns),
+        "Ingestion job not found",
+      );
 
       // Emit ingest_job.error webhook
       await emitIngestJobWebhook({
@@ -78,10 +104,7 @@ export const ingestJob = schemaTask({
       });
     } catch (e) {
       // skip not found errors
-      if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === "P2025"
-      ) {
+      if (e instanceof NotFoundError) {
         return;
       }
 
@@ -89,19 +112,21 @@ export const ingestJob = schemaTask({
     }
   }),
   run: sanitizeRunErrors(async ({ jobId }, { ctx }) => {
-    const db = getDb();
+    const db = getDrizzle();
 
     // Get ingestion job configuration
-    const ingestionJob = await db.ingestJob.findUnique({
-      where: { id: jobId },
-      include: {
+    const ingestionJob = await db.query.ingestJob.findFirst({
+      where: whereOf({ id: jobId }),
+      with: {
         namespace: {
-          select: {
+          columns: {
             id: true,
             embeddingConfig: true,
             vectorStoreConfig: true,
+          },
+          with: {
             organization: {
-              select: {
+              columns: {
                 id: true,
                 plan: true,
                 stripeId: true,
@@ -124,21 +149,24 @@ export const ingestJob = schemaTask({
     }
 
     // Update status to pre-processing
-    await db.ingestJob.update({
-      where: { id: ingestionJob.id },
-      data: {
-        status: IngestJobStatus.PRE_PROCESSING,
-        preProcessingAt: new Date(),
-      },
-      select: { id: true },
-    });
+    await updateOrThrow(
+      db
+        .update(ingestJobTable)
+        .set({
+          status: IngestJobStatus.PRE_PROCESSING,
+          preProcessingAt: new Date(),
+        })
+        .where(eq(ingestJobTable.id, ingestionJob.id))
+        .returning({ id: ingestJobTable.id }),
+      "Ingestion job not found",
+    );
 
     const commonData = {
       status: DocumentStatus.QUEUED,
       tenantId: ingestionJob.tenantId,
       ingestJobId: ingestionJob.id,
       namespaceId: ingestionJob.namespace.id,
-    } satisfies Partial<Prisma.DocumentCreateArgs["data"]>;
+    } satisfies Partial<typeof documentTable.$inferInsert>;
 
     let documentsIds: string[] = [];
     let overLimitCount = 0;
@@ -187,10 +215,13 @@ export const ingestJob = schemaTask({
       if (!result || result.status !== 200) throw new Error("Partition Error");
 
       // Fetch fresh org data for limit checks
-      const org = await db.organization.findUniqueOrThrow({
-        where: { id: ingestionJob.namespace.organization.id },
-        select: { plan: true, pagesLimit: true, totalPages: true },
-      });
+      const org = firstOrThrow(
+        await db.query.organization.findFirst({
+          where: whereOf({ id: ingestionJob.namespace.organization.id }),
+          columns: { plan: true, pagesLimit: true, totalPages: true },
+        }),
+        "Organization not found",
+      );
 
       const allowOverage = !isFreePlan(org.plan);
       const availablePages = allowOverage
@@ -231,10 +262,10 @@ export const ingestJob = schemaTask({
           };
         });
 
-        const createdDocs = await db.document.createManyAndReturn({
-          select: { id: true, status: true },
-          data: docsWithStatus,
-        });
+        const createdDocs = await db
+          .insert(documentTable)
+          .values(docsWithStatus)
+          .returning({ id: documentTable.id, status: documentTable.status });
 
         // Only add QUEUED docs to processing queue
         documentsIds = documentsIds.concat(
@@ -286,10 +317,13 @@ export const ingestJob = schemaTask({
       }
 
       // Fetch fresh org data for limit checks
-      const org = await db.organization.findUniqueOrThrow({
-        where: { id: ingestionJob.namespace.organization.id },
-        select: { plan: true, pagesLimit: true, totalPages: true },
-      });
+      const org = firstOrThrow(
+        await db.query.organization.findFirst({
+          where: whereOf({ id: ingestionJob.namespace.organization.id }),
+          columns: { plan: true, pagesLimit: true, totalPages: true },
+        }),
+        "Organization not found",
+      );
 
       const allowOverage = !isFreePlan(org.plan);
       const availablePages = allowOverage
@@ -331,9 +365,10 @@ export const ingestJob = schemaTask({
           };
         });
 
-        const createdDocs = await db.document.createManyAndReturn({
-          data: docsWithStatus,
-        });
+        const createdDocs = await db
+          .insert(documentTable)
+          .values(docsWithStatus)
+          .returning();
 
         // Emit document.queued webhooks for all created documents (bulk operation)
         await emitBulkDocumentWebhooks({
@@ -368,30 +403,26 @@ export const ingestJob = schemaTask({
       // Handle single document types
       if (ingestionJob.payload.type === "TEXT") {
         const { text } = ingestionJob.payload;
-        const document = await db.document.create({
-          data: {
-            ...commonData,
-            ...commonDocumentData,
-            source: {
-              type: "TEXT",
-              text,
-            },
-            totalCharacters: text.length,
+        const document = await insertDocument(db, {
+          ...commonData,
+          ...commonDocumentData,
+          source: {
+            type: "TEXT",
+            text,
           },
+          totalCharacters: text.length,
         });
 
         createdDocument = document;
         documentsIds = [document.id];
       } else if (ingestionJob.payload.type === "FILE") {
         const { fileUrl } = ingestionJob.payload;
-        const document = await db.document.create({
-          data: {
-            ...commonData,
-            ...commonDocumentData,
-            source: {
-              type: "FILE",
-              fileUrl: fileUrl,
-            },
+        const document = await insertDocument(db, {
+          ...commonData,
+          ...commonDocumentData,
+          source: {
+            type: "FILE",
+            fileUrl: fileUrl,
           },
         });
 
@@ -399,14 +430,12 @@ export const ingestJob = schemaTask({
         documentsIds = [document.id];
       } else if (ingestionJob.payload.type === "MANAGED_FILE") {
         const { key } = ingestionJob.payload;
-        const document = await db.document.create({
-          data: {
-            ...commonData,
-            ...commonDocumentData,
-            source: {
-              type: "MANAGED_FILE",
-              key: key,
-            },
+        const document = await insertDocument(db, {
+          ...commonData,
+          ...commonDocumentData,
+          source: {
+            type: "MANAGED_FILE",
+            key: key,
           },
         });
 
@@ -429,23 +458,26 @@ export const ingestJob = schemaTask({
 
       for (let i = 0; i < batches.length; i++) {
         const fileBatch = batches[i]!;
-        const batchResult = await db.document.createManyAndReturn({
-          data: fileBatch.map(
-            ({
-              config,
-              fileName,
-              // externalId,
-              ...file
-            }) => ({
-              ...commonData,
-              // TODO: bring this back when we implement document external ID
-              // externalId: file.externalId,
-              name: fileName,
-              source: file,
-              config,
-            }),
-          ),
-        });
+        const batchResult = await db
+          .insert(documentTable)
+          .values(
+            fileBatch.map(
+              ({
+                config,
+                fileName,
+                // externalId,
+                ...file
+              }) => ({
+                ...commonData,
+                // TODO: bring this back when we implement document external ID
+                // externalId: file.externalId,
+                name: fileName,
+                source: file,
+                config,
+              }),
+            ),
+          )
+          .returning();
 
         // Emit document.queued webhooks for all created documents (bulk operation)
         await emitBulkDocumentWebhooks({
@@ -461,40 +493,29 @@ export const ingestJob = schemaTask({
       }
     }
 
-    const [, , updatedJobForProcessing] = await db.$transaction([
+    const updatedJobForProcessing = await db.transaction(async (tx) => {
       // Update total documents in namespace + organization
-      db.namespace.update({
-        where: { id: ingestionJob.namespace.id },
-        data: {
-          totalDocuments: { increment: documentsIds.length },
-        },
-        select: { id: true },
-      }),
-      db.organization.update({
-        where: { id: ingestionJob.namespace.organization.id },
-        data: {
-          totalDocuments: { increment: documentsIds.length },
-        },
-        select: { id: true },
-      }),
+      await updateNamespaceCounters(tx, ingestionJob.namespace.id, {
+        totalDocuments: documentsIds.length,
+      });
+      await updateOrganizationCounters(
+        tx,
+        ingestionJob.namespace.organization.id,
+        { totalDocuments: documentsIds.length },
+      );
       // Update status to processing
-      db.ingestJob.update({
-        where: { id: ingestionJob.id },
-        data: {
-          status: IngestJobStatus.PROCESSING,
-          processingAt: new Date(),
-        },
-        select: {
-          id: true,
-          name: true,
-          namespaceId: true,
-          status: true,
-          error: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      }),
-    ]);
+      return updateOrThrow(
+        tx
+          .update(ingestJobTable)
+          .set({
+            status: IngestJobStatus.PROCESSING,
+            processingAt: new Date(),
+          })
+          .where(eq(ingestJobTable.id, ingestionJob.id))
+          .returning(ingestJobEventColumns),
+        "Ingestion job not found",
+      );
+    });
 
     // Emit ingest_job.processing webhook
     await emitIngestJobWebhook({
@@ -532,15 +553,6 @@ export const ingestJob = schemaTask({
       }
     }
 
-    const pagesUpdate = (
-      totalPages >= 0
-        ? { totalPages: { increment: totalPages } }
-        : {
-            // add negative to make it positive, because we're decrementing the total pages
-            totalPages: { decrement: -totalPages },
-          }
-    ) satisfies Prisma.NamespaceUpdateInput | Prisma.OrganizationUpdateInput;
-
     const jobFailed = !success || overLimitCount > 0;
     const jobError = !success
       ? "Failed to process documents"
@@ -548,45 +560,40 @@ export const ingestJob = schemaTask({
         ? `${overLimitCount} document(s) exceeded pages limit`
         : null;
 
-    const [updatedJob] = await db.$transaction([
-      db.ingestJob.update({
-        where: { id: ingestionJob.id },
-        data: {
-          ...(!jobFailed
-            ? {
-                status: IngestJobStatus.COMPLETED,
-                completedAt: new Date(),
-                failedAt: null,
-                error: null,
-              }
-            : {
-                status: IngestJobStatus.FAILED,
-                completedAt: null,
-                failedAt: new Date(),
-                error: jobError,
-              }),
-        },
-        select: {
-          id: true,
-          name: true,
-          namespaceId: true,
-          status: true,
-          error: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      }),
-      db.namespace.update({
-        where: { id: ingestionJob.namespace.id },
-        data: pagesUpdate,
-        select: { id: true },
-      }),
-      db.organization.update({
-        where: { id: ingestionJob.namespace.organization.id },
-        data: pagesUpdate,
-        select: { id: true },
-      }),
-    ]);
+    const updatedJob = await db.transaction(async (tx) => {
+      const job = await updateOrThrow(
+        tx
+          .update(ingestJobTable)
+          .set(
+            !jobFailed
+              ? {
+                  status: IngestJobStatus.COMPLETED,
+                  completedAt: new Date(),
+                  failedAt: null,
+                  error: null,
+                }
+              : {
+                  status: IngestJobStatus.FAILED,
+                  completedAt: null,
+                  failedAt: new Date(),
+                  error: jobError,
+                },
+          )
+          .where(eq(ingestJobTable.id, ingestionJob.id))
+          .returning(ingestJobEventColumns),
+        "Ingestion job not found",
+      );
+      // totalPages is negative when re-processing shrank documents
+      await updateNamespaceCounters(tx, ingestionJob.namespace.id, {
+        totalPages,
+      });
+      await updateOrganizationCounters(
+        tx,
+        ingestionJob.namespace.organization.id,
+        { totalPages },
+      );
+      return job;
+    });
 
     // Emit webhook for job completion
     await emitIngestJobWebhook({

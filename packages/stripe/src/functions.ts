@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 
-import type { Prisma } from "@agentset/db";
+import type { OrganizationUpdate } from "@agentset/db/types";
 import { INFINITY_NUMBER } from "@agentset/utils";
 
 import { stripe } from "./instance";
@@ -37,7 +37,7 @@ export const planToOrganizationFields = (plan: (typeof PLANS)[number]) => {
     searchLimit: plan.limits.retrievals,
     apiRatelimit: plan.limits.api,
     // TODO: add other limits
-  } satisfies Prisma.OrganizationUpdateInput;
+  } satisfies OrganizationUpdate;
 };
 
 export const parseEnterprisePlanMetadata = async (
@@ -79,5 +79,5 @@ export const parseEnterprisePlanMetadata = async (
     apiRatelimit,
     pagesLimit,
     searchLimit,
-  } satisfies Prisma.OrganizationUpdateInput;
+  } satisfies OrganizationUpdate;
 };

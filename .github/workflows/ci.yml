@@ -67,6 +67,15 @@ jobs:
           esac
           bun scripts/lint-ratchet.ts "$base"
 
+      # trigger build: bundles the tasks like deploy, no Trigger.dev
+      # credentials or API; fails on Prisma in the bundle (L4-06)
+      - name: Jobs bundle
+        if: ${{ !cancelled() }}
+        working-directory: packages/jobs
+        env:
+          TRIGGER_TELEMETRY_DISABLED: "1"
+        run: bun run bundle:check
+
       - name: actionlint
         if: ${{ !cancelled() }}
         uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667

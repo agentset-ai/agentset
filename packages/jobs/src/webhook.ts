@@ -10,7 +10,7 @@ import {
   emitIngestJobWebhook as emitIngestJobWebhookBase,
 } from "@agentset/webhooks/server";
 
-import { getDb } from "./db";
+import { getDrizzle } from "./db";
 import { triggerSendWebhook } from "./schema";
 
 export const emitDocumentWebhook = async ({
@@ -20,7 +20,7 @@ export const emitDocumentWebhook = async ({
   trigger: DocumentWebhookTrigger;
   document: DocumentEventPayload;
 }) => {
-  const db = getDb();
+  const db = getDrizzle();
   return emitDocumentWebhookBase({
     db,
     triggerSendWebhook,
@@ -36,7 +36,7 @@ export const emitIngestJobWebhook = async ({
   trigger: IngestJobWebhookTrigger;
   ingestJob: IngestJobEventPayload;
 }) => {
-  const db = getDb();
+  const db = getDrizzle();
   return emitIngestJobWebhookBase({
     db,
     triggerSendWebhook,
@@ -60,7 +60,7 @@ export const emitBulkDocumentWebhooks = async ({
   organizationId: string;
   namespaceId?: string;
 }) => {
-  const db = getDb();
+  const db = getDrizzle();
   return emitBulkDocumentWebhooksBase({
     db,
     triggerSendWebhook,

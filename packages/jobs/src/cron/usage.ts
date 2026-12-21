@@ -1,8 +1,14 @@
 import { schedules } from "@trigger.dev/sdk";
+import { and, eq, gte, inArray } from "drizzle-orm";
 
+import {
+  decrement,
+  organization as organizationTable,
+  whereOf,
+} from "@agentset/db/drizzle";
 import { getAdjustedBillingCycleStart } from "@agentset/utils";
 
-import { getDb } from "../db";
+import { getDrizzle } from "../db";
 import { sanitizeRunErrors } from "../errors";
 
 const limit = 100;
@@ -12,36 +18,33 @@ export const usageCronJob = schedules.task({
   // Runs once every day at noon UTC (0 12 * * *)
   cron: "0 12 * * *",
   run: sanitizeRunErrors(async () => {
-    const db = getDb();
+    const db = getDrizzle();
 
     while (true) {
-      const organizations = await db.organization.findMany({
-        where: {
+      const organizations = await db.query.organization.findMany({
+        where: whereOf({
           // Check only organizations that haven't been checked in the last 12 hours
           usageLastChecked: {
             lt: new Date(new Date().getTime() - 12 * 60 * 60 * 1000),
           },
-        },
-        include: {
+        }),
+        with: {
           members: {
-            select: {
+            columns: {},
+            with: {
               user: true,
             },
-            where: {
+            where: whereOf({
               role: "owner",
-            },
-            take: 10, // Only send to the first 10 users
+            }),
+            limit: 10, // Only send to the first 10 users
           },
         },
-        orderBy: [
-          {
-            usageLastChecked: "asc",
-          },
-          {
-            createdAt: "asc",
-          },
-        ],
-        take: limit,
+        orderBy: {
+          usageLastChecked: "asc",
+          createdAt: "asc",
+        },
+        limit,
       });
 
       if (organizations.length === 0) break;
@@ -77,42 +80,63 @@ export const usageCronJob = schedules.task({
           billingReset
             .filter(({ deletedPages }) => deletedPages > 0)
             .map(({ id, deletedPages }) =>
-              db.organization.updateMany({
-                where: { id, deletedPages: { gte: deletedPages } },
-                data: {
-                  totalPages: { decrement: deletedPages },
-                  deletedPages: { decrement: deletedPages },
-                },
-              }),
+              // a port of updateMany: no row matches once the organization
+              // is gone or another run released its pages
+              // ast-grep-ignore: drizzle-r8-returning
+              db
+                .update(organizationTable)
+                .set({
+                  totalPages: decrement(
+                    organizationTable.totalPages,
+                    deletedPages,
+                  ),
+                  deletedPages: decrement(
+                    organizationTable.deletedPages,
+                    deletedPages,
+                  ),
+                })
+                .where(
+                  and(
+                    eq(organizationTable.id, id),
+                    gte(organizationTable.deletedPages, deletedPages),
+                  ),
+                ),
             ),
         );
 
         // Reset search usage for billing cycle restart
-        await db.organization.updateMany({
-          where: {
-            id: {
-              in: billingReset.map(({ id }) => id),
-            },
-          },
-          data: {
+        // a port of updateMany: organizations deleted since the findMany
+        // are skipped
+        // ast-grep-ignore: drizzle-r8-returning
+        await db
+          .update(organizationTable)
+          .set({
             searchUsage: 0,
             usageLastChecked: new Date(),
-          },
-        });
+          })
+          .where(
+            inArray(
+              organizationTable.id,
+              billingReset.map(({ id }) => id),
+            ),
+          );
       }
 
       // Update usageLastChecked for organizations
       if (nonBillingReset.length > 0) {
-        await db.organization.updateMany({
-          where: {
-            id: {
-              in: nonBillingReset.map(({ id }) => id),
-            },
-          },
-          data: {
+        // a port of updateMany, like the reset above
+        // ast-grep-ignore: drizzle-r8-returning
+        await db
+          .update(organizationTable)
+          .set({
             usageLastChecked: new Date(),
-          },
-        });
+          })
+          .where(
+            inArray(
+              organizationTable.id,
+              nonBillingReset.map(({ id }) => id),
+            ),
+          );
       }
 
       // Get all organizations that have exceeded usage

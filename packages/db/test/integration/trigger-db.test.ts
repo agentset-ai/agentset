@@ -1,7 +1,7 @@
 /**
- * `@agentset/db/drizzle-trigger`: a task keeps `const db = getDb()` across a
- * Trigger.dev wait, while the run's pool is ended on wait and rebuilt on
- * resume. The proxy must follow the current pool.
+ * `@agentset/db/drizzle-trigger`: a task keeps `const db = getDrizzle()`
+ * across a Trigger.dev wait, while the run's pool is ended on wait and
+ * rebuilt on resume. The proxy must follow the current pool.
  */
 import { eq, sql } from "drizzle-orm";
 import pg from "pg";

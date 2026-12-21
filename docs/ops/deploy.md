@@ -49,7 +49,10 @@ Jobs:
    `bun run deploy --env prod --project-ref <ref> --external-id <sha> --skip-sync-env-vars`.
    Each environment's `TRIGGER_ACCESS_TOKEN` is that project's **prod
    Deploy-only key**, so a US key can't deploy the EU project. Env vars stay
-   managed in each Trigger.dev project.
+   managed in each Trigger.dev project. The bundle has no Prisma and keeps
+   `pg` external (`build.external`, installed in the image); CI's `static`
+   job checks both with `bun run bundle:check` (`trigger build`, no
+   credentials).
 
 Concurrency: one apply per region (`deploy-db-<region>`), one Trigger.dev
 deploy per region (`deploy-trigger-<region>`), never cancelled mid-way.

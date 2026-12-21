@@ -1,15 +1,18 @@
 import { locals, tasks } from "@trigger.dev/sdk";
 
+import type { TriggerRunDb } from "@agentset/db/trigger";
 import { checkRuntimeTimezone } from "@agentset/db/timezone";
-import { createTriggerPrisma } from "@agentset/db/trigger";
+import { createTriggerRunDb } from "@agentset/db/trigger";
 
 import { assertJobsEuConfig, assertJobsRunRegion } from "./region-guard";
 
-type Db = ReturnType<typeof createTriggerPrisma>;
-const DbLocal = locals.create<Db>("db");
+// One pg.Pool per run, ended while the run waits; `db` follows the current
+// pool, so tasks may keep it across waits
+const DbLocal = locals.create<TriggerRunDb>("db");
 
-export function getDb(): Db {
-  return locals.getOrThrow(DbLocal);
+/** Drizzle on the run's pool. */
+export function getDrizzle(): TriggerRunDb["db"] {
+  return locals.getOrThrow(DbLocal).db;
 }
 
 tasks.middleware("db", async ({ ctx, next }) => {
@@ -20,24 +23,21 @@ tasks.middleware("db", async ({ ctx, next }) => {
     environmentType: ctx.environment.type,
   });
   assertJobsEuConfig();
-  // GR11: log-only until L4-06 makes it throw
+  // GR11: log-only until prod logs show UTC in both regions
   checkRuntimeTimezone("jobs");
 
-  const db = locals.set(DbLocal, createTriggerPrisma());
+  const run = locals.set(DbLocal, createTriggerRunDb());
 
-  await db.$connect();
-  await next();
-  await db.$disconnect();
+  try {
+    await next();
+  } finally {
+    // also after a failed run; a failed close must not fail (and retry) it
+    await run.close().catch(() => undefined);
+  }
 });
 
-// Disconnect when the run is paused
+// End the pool while the run is paused; the first query after the resume
+// opens a new one
 tasks.onWait("db", async () => {
-  const db = getDb();
-  await db.$disconnect();
-});
-
-// Reconnect when the run is resumed
-tasks.onResume("db", async () => {
-  const db = getDb();
-  await db.$connect();
+  await locals.getOrThrow(DbLocal).suspend();
 });
