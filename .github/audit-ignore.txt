@@ -9,10 +9,6 @@
 
 GHSA-wc8c-qw6v-h7f6 2027-03-31 @hono/node-server
 GHSA-7h2j-956f-4vf2 2027-03-31 @isaacs/brace-expansion
-GHSA-22jm-h49p-29qw 2027-03-31 @modelcontextprotocol/sdk
-GHSA-46jr-4wx8-v453 2027-03-31 @modelcontextprotocol/sdk
-GHSA-6qxp-vccf-f47h 2027-03-31 @modelcontextprotocol/sdk
-GHSA-f897-62hf-6gxq 2027-03-31 @modelcontextprotocol/sdk
 GHSA-27r3-jxmh-p828 2027-03-31 body-parser
 GHSA-3jxr-9vmj-r5cp 2027-03-31 brace-expansion
 GHSA-6j4f-fj2g-mc7p 2027-03-31 brace-expansion
@@ -28,7 +24,6 @@ GHSA-m6qr-m48x-3xhh 2027-03-31 cross-spawn
 GHSA-w3gc-668g-rf8f 2027-03-31 cross-spawn
 GHSA-ggr8-5vv4-36mx 2027-03-31 deepmerge-ts
 GHSA-737v-mqg7-c878 2027-03-31 defu
-GHSA-hrxw-jjj6-2g2j 2027-03-31 dompurify
 GHSA-38f7-945m-qr2g 2027-03-31 effect
 GHSA-7589-6fvf-x4pw 2027-03-31 effect
 GHSA-2gc4-cqfq-p2gv 2027-03-31 engine.io
@@ -63,6 +58,7 @@ GHSA-23c5-xmqv-rm74 2027-03-31 minimatch
 GHSA-3ppc-4f35-3m26 2027-03-31 minimatch
 GHSA-7r86-cg39-jmmj 2027-03-31 minimatch
 GHSA-3f6p-5ww8-9rcr 2027-03-31 mysql2
+GHSA-f763-mv98-7rv9 2027-01-31 mysql2
 GHSA-28wg-ghj8-5hjv 2027-03-31 nanoid
 GHSA-2v37-7h3g-55p8 2027-03-31 nanoid
 GHSA-xwg4-73v4-xw9w 2027-03-31 nanoid
@@ -90,12 +86,6 @@ GHSA-j3q9-mxjg-w52f 2027-03-31 path-to-regexp
 GHSA-c2c7-rcm5-vvqj 2027-03-31 picomatch
 GHSA-6g55-p6wh-862q 2027-03-31 postcss
 GHSA-r28c-9q8g-f849 2027-03-31 postcss
-GHSA-66ff-xgx4-vchm 2027-03-31 protobufjs
-GHSA-685m-2w69-288q 2027-03-31 protobufjs
-GHSA-75px-5xx7-5xc7 2027-03-31 protobufjs
-GHSA-jvwf-75h9-cwgg 2027-03-31 protobufjs
-GHSA-wcpc-wj8m-hjx6 2027-03-31 protobufjs
-GHSA-xq3m-2v4x-88gg 2027-03-31 protobufjs
 GHSA-jqcg-44mw-7w3h 2027-03-31 proxy-addr
 GHSA-f88m-g3jw-g9cj 2027-03-31 sharp
 GHSA-rgj7-g3m4-5g8c 2027-03-31 sharp
