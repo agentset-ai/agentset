@@ -17,7 +17,7 @@ export const getSessionHost = (host: string | null | undefined) =>
 
 // where a session is being used
 export type SessionAccess =
-  // dashboard, tRPC, account and organization endpoints, internal routes
+  // dashboard, RPC, account and organization endpoints, internal routes
   | { scope: "app" }
   // public pages and APIs of the hosting served on `host`
   | { scope: "hosting"; host: string };

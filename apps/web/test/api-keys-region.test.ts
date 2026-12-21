@@ -10,7 +10,7 @@ const EU_KEY = "agentset_eu_AbCdEfGhIjKlMnOp";
 const importKeyRegion = async (region: Region) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-  return import("@/lib/api/api-key-region");
+  return import("@agentset/api/api-key-region");
 };
 
 afterEach(() => {
@@ -43,7 +43,8 @@ describe("API key prefix", () => {
       db: { organizationApiKey: { create } },
     }));
 
-    const { createApiKey } = await import("@/services/api-key/create");
+    const { createApiKey } =
+      await import("@agentset/api/services/api-key/create");
     const apiKey = await createApiKey({
       organizationId: "org_1",
       label: "Default API Key",

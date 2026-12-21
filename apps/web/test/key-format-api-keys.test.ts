@@ -12,7 +12,8 @@ const loadCreate = async (region: Region) => {
     db: { organizationApiKey: { create } },
   }));
 
-  const { createApiKey } = await import("@/services/api-key/create");
+  const { createApiKey } =
+    await import("@agentset/api/services/api-key/create");
   const newKey = async () =>
     (
       await createApiKey({

@@ -113,7 +113,7 @@ describe("server analytics", () => {
     const { posthogNode } = setup("us");
 
     const { logServerEvent, identifyOrganization } =
-      await import("@/lib/analytics-server");
+      await import("@agentset/api/analytics");
     logServerEvent("api_call", { organization, routeName: "search" });
     identifyOrganization(organization);
 
@@ -128,7 +128,7 @@ describe("server analytics", () => {
     const { posthogNode } = setup("eu");
 
     const { logServerEvent, identifyOrganization, flushServerEvents } =
-      await import("@/lib/analytics-server");
+      await import("@agentset/api/analytics");
     logServerEvent("api_call", { organization, routeName: "search" });
     identifyOrganization(organization);
 

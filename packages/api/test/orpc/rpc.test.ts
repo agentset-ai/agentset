@@ -102,7 +102,7 @@ describe("RPC transport", () => {
     expect(page.data.map((d) => d.id)).toEqual(["doc_d4", "doc_d2"]);
   });
 
-  it("sends Dates in the RPC meta, not as superjson", async () => {
+  it("sends Dates in the RPC meta", async () => {
     const response = await call(b, "/public/documents/list", {
       headers: { ...fake.SAME_ORIGIN, ...fake.sessionCookie("member") },
       body: rpcBody({ namespaceId: NS }),
@@ -352,6 +352,19 @@ describe("RPC transport", () => {
       expect(JSON.stringify(failure)).not.toContain(fake.LEAK_MARKER);
       expect(String(failure)).not.toContain(fake.LEAK_MARKER);
     });
+
+    it("answers a provider the region lacks with 400 bad_request", async () => {
+      const failure = await as("member")
+        .public.ingestJobs.create({
+          namespaceId: NS,
+          payload: { type: "TEXT", text: fake.UNAVAILABLE_PROVIDER_TEXT },
+        })
+        .catch((error: unknown) => error);
+
+      expect(failure).toMatchObject(
+        legacyError("bad_request", 400, fake.UNAVAILABLE_PROVIDER_MESSAGE),
+      );
+    });
   });
 
   describe("spike cases (orpc-spike-v1; R8 now 404)", () => {
@@ -476,16 +489,16 @@ describe("RPC transport", () => {
       });
     });
 
-    it("R10: the wire format carries Date meta (no superjson)", async () => {
+    it("R10: the wire format is the RPC serializer's json + Date meta only", async () => {
       const response = await call(b, "/public/documents/list", {
         headers: { ...fake.SAME_ORIGIN, ...fake.sessionCookie("member") },
         body: rpcBody({ namespaceId: NS, perPage: 1 }),
       });
-      const text = await response.text();
+      const body = (await response.json()) as Record<string, unknown>;
 
       expect(response.status).toBe(200);
-      expect(text).toMatch(/"meta"\s*:\s*\[/);
-      expect(text).not.toContain('"superjson"');
+      expect(Object.keys(body).sort()).toEqual(["json", "meta"]);
+      expect(body.meta).toContainEqual([1, "data", 0, "createdAt"]);
     });
 
     it("R11: the hidden PUT alias is callable over RPC", async () => {

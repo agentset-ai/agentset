@@ -3,11 +3,14 @@ import { useEffect, useState } from "react";
 import { useOrganization } from "@/hooks/use-organization";
 import { useZodForm } from "@/hooks/use-zod-form";
 import { Link } from "@/lib/navigation";
-import { getMaxUploadSize, uploadSizeLimitMessage } from "@/lib/upload-limits";
 import { toast } from "sonner";
 import { z } from "zod/v4";
 
 import { SUPPORTED_TYPES } from "@agentset/api-contract/file-types";
+import {
+  getMaxUploadSize,
+  uploadSizeLimitMessage,
+} from "@agentset/api/upload-limits";
 import { MAX_UPLOAD_SIZE } from "@agentset/storage/constants";
 import { isFreePlan } from "@agentset/stripe/plans";
 import { Badge } from "@agentset/ui/badge";

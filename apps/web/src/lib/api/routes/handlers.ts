@@ -1,27 +1,40 @@
 import type { Session } from "@/lib/auth-types";
-import { logRequestError } from "@/lib/log";
 
 import type { Namespace } from "@agentset/db/types";
+import { AgentsetApiError } from "@agentset/api/errors";
+import { logRequestError } from "@agentset/api/log";
+import { ratelimit } from "@agentset/api/rate-limit";
+import { getTenantFromRequest } from "@agentset/api/tenant";
 
 import type { GetAppSession } from "../session";
-import type { HandlerParams, RouteContext } from "./base";
-import { AgentsetApiError, handleAndReturnErrorResponse } from "../errors";
-import { ratelimit } from "../rate-limit";
+import { handleAndReturnErrorResponse } from "../response";
 import { authenticateRequestSession } from "../session";
-import { getTenantFromRequest } from "../tenant";
 import { getSearchParams } from "../utils";
 
-interface AuthHandler {
-  (
-    params: Omit<HandlerParams, "organization" | "apiScope"> & {
-      session: Session;
-      namespace: Namespace;
-    },
-  ): Promise<Response>;
+/** What a framework passes a route handler besides the request (Next: params). */
+interface RouteContext {
+  params?: Promise<Record<string, string> | undefined>;
 }
 
+interface RouteParams {
+  req: Request;
+  params: Record<string, string>;
+  searchParams: Record<string, string>;
+}
+
+/**
+ * A raw route for the app session (`?namespaceId=` of a namespace of one of
+ * its organizations unless `requireNamespace` is false): 600 requests a
+ * minute per user, errors in the API's error envelope.
+ */
 export const withAuthApiHandler = (
-  handler: AuthHandler,
+  handler: (
+    params: RouteParams & {
+      session: Session;
+      namespace: Namespace;
+      tenantId?: string;
+    },
+  ) => Promise<Response>,
   {
     getAppSession,
     requireNamespace = true,
@@ -84,6 +97,29 @@ export const withAuthApiHandler = (
         namespaceId,
         userId,
       });
+      return handleAndReturnErrorResponse(error, headers);
+    }
+  };
+};
+
+/** A raw route anyone may call (the handler checks access): errors in the API's error envelope. */
+export const withPublicApiHandler = (
+  handler: (params: RouteParams) => Promise<Response>,
+) => {
+  return async (req: Request, { params }: RouteContext = {}) => {
+    const routeParams = await params;
+    const searchParams = getSearchParams(req);
+
+    const headers = {};
+
+    try {
+      return await handler({
+        req,
+        params: routeParams ?? {},
+        searchParams,
+      });
+    } catch (error) {
+      logRequestError("Public API request failed", error);
       return handleAndReturnErrorResponse(error, headers);
     }
   };

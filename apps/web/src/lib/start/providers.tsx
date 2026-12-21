@@ -7,8 +7,9 @@ import { ThemeProvider } from "@agentset/ui/theme-provider";
 import { TooltipProvider } from "@agentset/ui/tooltip";
 
 /**
- * The providers of every Start page: src/app/providers.tsx without the tRPC
- * client. The query client comes from the router context (src/router.tsx).
+ * The providers of every Start page: src/app/providers.tsx without its
+ * QueryClientProvider. The query client comes from the router context
+ * (src/router.tsx).
  */
 export function Providers({ children }: { children: ReactNode }) {
   return (

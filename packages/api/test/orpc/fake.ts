@@ -5,6 +5,7 @@
  */
 import type { MemberRole } from "@agentset/api-contract";
 import type { Hosting, IngestJob, Namespace } from "@agentset/db/types";
+import { ProviderUnavailableError } from "@agentset/engine/errors";
 
 export interface FakeOrg {
   id: string;
@@ -309,6 +310,10 @@ export class FakeUniqueError extends Error {
 export const UNKNOWN_ERROR_TEXT = "__unknown_error__";
 /** In the unknown error's message: must never reach a response or an EU log. */
 export const LEAK_MARKER = "leak-marker-7f3a";
+/** Text that makes the fake service refuse a provider the region lacks. */
+export const UNAVAILABLE_PROVIDER_TEXT = "__unavailable_provider__";
+export const UNAVAILABLE_PROVIDER_MESSAGE =
+  "This model isn't available in this region";
 
 export const NEW_JOB_CREATED_AT = date("2025-04-01T12:34:56.789Z");
 
@@ -325,6 +330,9 @@ export const createIngestJob = (
   if (data.externalId === "dup") throw new FakeUniqueError("unique");
   if ((data.payload as { text?: string }).text === UNKNOWN_ERROR_TEXT) {
     throw new Error(`database exploded: ${LEAK_MARKER}`);
+  }
+  if ((data.payload as { text?: string }).text === UNAVAILABLE_PROVIDER_TEXT) {
+    throw new ProviderUnavailableError(UNAVAILABLE_PROVIDER_MESSAGE);
   }
   const job = {
     id: "jnew",

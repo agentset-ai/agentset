@@ -38,8 +38,21 @@ export const restrictEnvAccess = tseslint.config(
 );
 
 /**
- * Prisma stays inside packages/db (its eslint config turns this off) until
- * L4-10 removes it: enums come from @agentset/db/enums (browser-safe), row
+ * Imports no package may use. A config that sets its own
+ * `@typescript-eslint/no-restricted-imports` spreads these into its patterns.
+ */
+export const bannedImportPatterns = [
+  {
+    // L2-15 replaced tRPC with oRPC
+    group: ["@trpc/*"],
+    message:
+      "tRPC is gone: add an oRPC procedure (packages/api/src/router) and call it through the feature's hooks.",
+  },
+];
+
+/**
+ * Prisma stays inside packages/db (its eslint config keeps only
+ * bannedImportPatterns) until L4-10 removes it: enums come from @agentset/db/enums (browser-safe), row
  * and JSON column types from @agentset/db/types (Drizzle-inferred). A config
  * that sets `@typescript-eslint/no-restricted-imports` again replaces these
  * options, so it spreads them back in (apps/web).
@@ -124,7 +137,13 @@ export default tseslint.config(
       "@typescript-eslint/restrict-template-expressions": "off",
       "@typescript-eslint/no-unsafe-assignment": "off",
       "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
-      "@typescript-eslint/no-restricted-imports": ["error", dbImports],
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: dbImports.paths,
+          patterns: [...dbImports.patterns, ...bannedImportPatterns],
+        },
+      ],
     },
   },
   {

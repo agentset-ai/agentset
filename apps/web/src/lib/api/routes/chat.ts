@@ -1,12 +1,11 @@
 import type { SearchToolConfig } from "@/lib/agentic-search/tools";
 import { agenticSearchPipeline } from "@/lib/agentic-search";
 import { agenticTools } from "@/lib/agentic-search/tools";
-import { AgentsetApiError } from "@/lib/api/errors";
-import { withAuthApiHandler } from "@/lib/api/handler";
 import { parseRequestBody } from "@/lib/api/utils";
 import { waitUntil } from "@vercel/functions";
 import { convertToModelMessages, pruneMessages } from "ai";
 
+import { AgentsetApiError } from "@agentset/api/errors";
 import { db } from "@agentset/db/client";
 import { NamespaceStatus } from "@agentset/db/enums";
 import {
@@ -17,6 +16,7 @@ import {
 
 import type { RouteAuth } from "./types";
 import { chatSchema } from "./chat-schema";
+import { withAuthApiHandler } from "./handlers";
 
 const incrementUsage = (namespaceId: string, queries: number) => {
   waitUntil(
@@ -48,7 +48,7 @@ export const createChatRoute = ({
   getAppSession,
 }: Pick<RouteAuth, "getAppSession">) =>
   withAuthApiHandler(
-    async ({ req, namespace, tenantId, headers }) => {
+    async ({ req, namespace, tenantId }) => {
       // any org member can chat, but only with active namespaces
       if (namespace.status !== NamespaceStatus.ACTIVE) {
         throw new AgentsetApiError({
@@ -120,7 +120,6 @@ export const createChatRoute = ({
         afterRun: (totalQueries) => {
           incrementUsage(namespace.id, Math.max(totalQueries, 1));
         },
-        headers,
       });
     },
     { getAppSession },

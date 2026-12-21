@@ -14,7 +14,7 @@ const loadLimits = async () => {
     }),
   }));
 
-  return import("@/lib/api/hosting-limits");
+  return import("@agentset/api/hosting/limits");
 };
 
 const visitor = (ip: string) =>

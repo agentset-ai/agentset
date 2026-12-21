@@ -52,7 +52,7 @@ afterEach(() => {
   vi.doUnmock("@agentset/ui/ai/snippet");
 });
 
-const loadMask = () => import("@/services/namespaces/mask");
+const loadMask = () => import("@agentset/api/services/namespaces/mask");
 
 describe("maskNamespaceSecrets", () => {
   it("masks provider keys and keeps the rest of the configs", async () => {

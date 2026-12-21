@@ -249,10 +249,10 @@ test("members see webhooks without the signing secret and cannot change them @we
     userId: member.id,
     role: "member",
   });
-  // every API response the dashboard receives, whichever transport
+  // every API response the dashboard receives
   const bodies: Promise<string>[] = [];
   page.on("response", (response) => {
-    if (/\/api\/(trpc|rpc)\//.test(response.url())) {
+    if (/\/api\/rpc\//.test(response.url())) {
       bodies.push(response.text().catch(() => ""));
     }
   });

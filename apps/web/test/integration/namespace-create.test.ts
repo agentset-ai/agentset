@@ -23,8 +23,8 @@ const BYO_MESSAGE =
   "EU namespaces need your own Turbopuffer or Pinecone credentials";
 
 const loadServices = async () => ({
-  create: await import("@/services/namespaces/create"),
-  errors: await import("@/lib/api/errors"),
+  create: await import("@agentset/api/services/namespaces/create"),
+  errors: await import("@agentset/api/errors"),
 });
 
 const namespaceRows = async () =>

@@ -203,7 +203,6 @@ afterEach(() => {
     "@agentset/db/client",
     "@agentset/api/services/api-key/create",
     "@agentset/emails",
-    "@agentset/engine/errors",
     "@vercel/functions",
     "next/server",
     "@agentset/api/hosting/resolve",
@@ -398,22 +397,42 @@ describe.each(CASES)(
       }
     });
 
-    // tRPC and the proxy are Next only
-    it.runIf(framework === "next")("gives tRPC no session", async () => {
-      const { signIn, headersFor } = await load(region, env, framework);
-      const cookie = await signIn(HOSTING_HOST);
-      vi.doMock("@agentset/engine/errors", () => ({
-        isProviderUnavailableError: () => false,
-      }));
-      const { createTRPCContext } = await import("@/server/api/trpc");
+    // Start mounts the same RPC handler with its own getAppSession
+    it.runIf(framework === "next")(
+      "gets no session from the RPC route",
+      { timeout: 30_000 },
+      async () => {
+        const { signIn } = await load(region, env, framework);
+        const cookie = await signIn(HOSTING_HOST);
+        // the app router loads the packages' env and the Stripe client
+        vi.stubEnv("SKIP_ENV_VALIDATION", "1");
+        vi.stubEnv("STRIPE_API_KEY", "sk_test_session_host");
+        vi.stubEnv("RESEND_API_KEY", "re_test_session_host");
+        const { POST } =
+          await import("@/app/api/(internal-api)/rpc/[[...rest]]/route");
 
-      for (const host of [appHost, HOSTING_HOST]) {
-        const ctx = await createTRPCContext({
-          headers: headersFor(host, cookie),
+        const res = await POST(
+          new Request(
+            `https://${appHost}/api/rpc/internal/organizations/list`,
+            {
+              method: "POST",
+              headers: {
+                host: appHost,
+                cookie,
+                "content-type": "application/json",
+                "sec-fetch-site": "same-origin",
+              },
+              body: JSON.stringify({ json: {} }),
+            },
+          ),
+        );
+
+        expect(res.status).toBe(401);
+        expect(await res.json()).toMatchObject({
+          json: { code: "unauthorized" },
         });
-        expect(ctx.session).toBeNull();
-      }
-    });
+      },
+    );
 
     it("is resolved by the host session lookup for its host only", async () => {
       const { signIn, lib } = await load(region, env, framework);

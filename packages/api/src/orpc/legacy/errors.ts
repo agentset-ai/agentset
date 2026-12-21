@@ -87,8 +87,8 @@ export const legacyErrorBody = (error: {
  * code, status, message and doc_url. Unknown errors become the generic 500
  * (RT-S9). Failures are logged with logRequestError and logApiError (EU:
  * type and IDs only): every one on REST, as the legacy handlers did; on
- * RPC (the dashboard) only those answered with a 5xx, as the tRPC route
- * did.
+ * RPC (the dashboard) only those answered with a 5xx, as the previous
+ * dashboard route did.
  */
 export const legacyErrorInterceptor = async <T>({
   context,

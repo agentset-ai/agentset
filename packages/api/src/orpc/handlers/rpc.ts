@@ -68,8 +68,8 @@ const forbiddenResponse = () => new Response("Forbidden", { status: 403 });
 
 /**
  * The dashboard transport (`/api/rpc/*`, X-1, X-4): app hosts only (M-2),
- * POST only, same-origin only, session principals only, native Dates (no
- * superjson), errors with the legacy codes. In that order: another host
+ * POST only, same-origin only, session principals only, native Dates (the
+ * RPC serializer's meta), errors with the legacy codes. In that order: another host
  * → JSON 404, another method → 405 + `Allow: POST`, a cross-origin
  * request → 403, an unknown procedure → JSON 404.
  */
