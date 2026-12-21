@@ -44,7 +44,7 @@ const client = new pg.Client(config);
 try {
   const dir = migrationsDir(target, process.argv.slice(3));
   await client.connect();
-  await assertTls(target, client);
+  assertTls(target, client);
   await client.query("SET lock_timeout = '10s'");
   await client.query("SET statement_timeout = '15min'");
 

@@ -206,23 +206,3 @@ migrations; no other window open; low-traffic time.
    deleted. Rolling back that switch also restores the Framework Preset,
    Build Command and Node version recorded in the switch PR, plus an Instant
    Rollback to the last Next deployment.
-
-## Pending cleanup: /api/middleware/\*
-
-The proxy calls the host services in process (L3-01). The five
-`/api/middleware/*` routes (`apps/web/src/app/api/(internal-api)/middleware/`)
-and `INTERNAL_MIDDLEWARE_SECRET` stay one more release as a compat layer: the
-EU project's Skew Protection (max age 12 h) keeps the previous deployment's
-proxy serving pinned visitors, and that proxy fetches these routes on the app
-host. Without them, those visitors are sent to login and custom domains show
-"hosting not found". Nothing in the current code calls them.
-
-- Keep `INTERNAL_MIDDLEWARE_SECRET` set in both Vercel projects until the
-  follow-up is live; it is optional in the env schema, so builds don't need it.
-- Follow-up, once both regions have run the compat release for more than
-  12 h: delete the five routes, `apps/web/src/lib/internal-api.ts`, the
-  schema entry in `apps/web/src/env.server.ts`,
-  `apps/web/test/internal-middleware-compat.test.ts` and the `.env.example`
-  entry; make `findHosting` (`packages/api/src/hosting/resolve.ts`) private
-  again; tighten `apps/web/test/host-services-in-process.test.ts` back to
-  "routes gone". Then delete the variable from both Vercel projects.
