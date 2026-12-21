@@ -266,5 +266,10 @@ Per project:
    (serves Next at once, no build).
 2. Build and Deployment settings → the Rollback column, so later deployments
    build Next.
-3. Rollback leaves auto-assign off: fix forward, then **Undo Rollback** /
-   `vercel promote <new-url>` and auto-assign on ([Rollback](#rollback)).
+3. Rollback leaves auto-assign off, so merges don't go live. **Undo
+   Rollback** would put the Start deployment back; instead either:
+   - stay on Next: Deployments → latest production deployment of main HEAD →
+     Redeploy (build cache off; it builds Next, Vercel labels both Next.js),
+     smoke it, `vercel promote <url> --scope <team>`, auto-assign on;
+   - retry Start after a fix: merge it, then run the
+     [staged switch](#next--start-switch-window-b) again.
