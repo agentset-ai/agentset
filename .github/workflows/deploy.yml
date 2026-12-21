@@ -198,7 +198,7 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       # region host + session pooler rules, TLS verified against the Supabase
-      # CA and checked in pg_stat_ssl, the same checks as status (the
+      # CA and checked on the client socket, the same checks as status (the
       # baseline never runs here; every migration SETs its own timeouts),
       # migration lock, names-only logs: packages/db/scripts/migrate.ts
       - name: Apply migrations

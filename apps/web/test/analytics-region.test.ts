@@ -66,6 +66,7 @@ describe("browser analytics", () => {
       defaults: "2025-05-24",
       api_host: "/_proxy/posthog/ingest",
       ui_host: "https://us.posthog.com",
+      external_scripts_inject_target: "head",
     });
     expect(posthog.capture).toHaveBeenCalledWith(
       "event_name",
