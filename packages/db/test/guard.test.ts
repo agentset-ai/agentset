@@ -83,6 +83,21 @@ describe("clientConfig", () => {
     },
   );
 
+  it.each<Target>(["us", "eu"])(
+    "%s: session pooler port 5432 only (explicit or default)",
+    (target) => {
+      const url = target === "eu" ? EU : US;
+      expect(clientConfig(target, url.replace(":5432/", "/")).ssl).toEqual({
+        ca: expect.any(String),
+      });
+      for (const port of ["6432", "5433", "25132"]) {
+        expect(() =>
+          clientConfig(target, url.replace(":5432/", `:${port}/`)),
+        ).toThrow(`${target}: DIRECT_URL must use port 5432`);
+      }
+    },
+  );
+
   it.each([
     [undefined, "DIRECT_URL is required"],
     ["not a url", "DIRECT_URL is not a valid URL"],
@@ -98,6 +113,15 @@ describe("clientConfig", () => {
     ["us", `${US}?sslmode=disable`, "DATABASE_URL must not have query"],
   ])("names the variable the script reads (%s %s)", (target, url, message) => {
     expect(() => clientConfig(target, url, "DATABASE_URL")).toThrow(message);
+  });
+
+  it("status.ts reads DATABASE_URL_RO", () => {
+    expect(() => clientConfig("eu", US, "DATABASE_URL_RO")).toThrow(
+      "eu: DATABASE_URL_RO does not point to an EU region host",
+    );
+    expect(clientConfig("eu", EU, "DATABASE_URL_RO").ssl).toEqual({
+      ca: expect.any(String),
+    });
   });
 
   it.each([

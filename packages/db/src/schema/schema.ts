@@ -1,8 +1,10 @@
-// Drizzle schema (drizzle-orm / drizzle-kit 1.0.0-rc.6) for the database the
-// Prisma migrations build (packages/db/prisma/migrations). `bun run db:check`
-// proves it: drizzle/ applied from zero gives the same catalog fingerprint as
-// `prisma migrate deploy` (scripts/fingerprint.sql), and `drizzle-kit generate`
-// reports no changes. Relations live in ./relations.ts (defineRelations, RQBv2).
+// Drizzle schema (drizzle-orm / drizzle-kit 1.0.0-rc.6). Migrations come from
+// here (drizzle/); the baseline equals the frozen Prisma history
+// (packages/db/prisma/migrations). `bun run db:check` proves it: drizzle/
+// applied from zero gives the same catalog fingerprint as the Prisma history
+// plus the later Drizzle migrations (scripts/fingerprint.sql), and
+// `drizzle-kit generate` reports no changes. Relations live in ./relations.ts
+// (defineRelations, RQBv2).
 //
 // Until Prisma is removed (L4-10) every DDL change lands in both
 // prisma/schema/*.prisma and here (docs/ops/drizzle.md).

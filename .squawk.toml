@@ -1,13 +1,22 @@
-# squawk (https://squawkhq.com): lint for new migration SQL, run by
-# .github/workflows/migration-lint.yml. Silence a reviewed finding in the file:
+# squawk (https://squawkhq.com): lint for new Drizzle migration SQL
+# (packages/db/drizzle/<ts>_<name>/migration.sql, the baseline excepted), run
+# by the migration-lint job in .github/workflows/ci.yml. Silence a reviewed
+# finding in the file:
 #   -- squawk-ignore <rule>        (next statement; say why on the line above)
+#
+# On by default and required here: require-lock-timeout and
+# require-statement-timeout (every migration starts with both SETs;
+# packages/db/scripts/status.ts and migrate.ts refuse it otherwise).
 pg_version = "17.0"
+# scripts/migrate.ts applies every pending migration in one transaction:
+# flags CREATE INDEX CONCURRENTLY and explicit BEGIN/COMMIT
+assume_in_transaction = true
 excluded_rules = [
-  # Prisma emits plain CREATE/ALTER; migrations run once, in order
+  # drizzle-kit emits plain CREATE/ALTER; migrations run once, in order
   "prefer-robust-stmts",
-  # schema-wide type choices (Prisma DateTime -> timestamp(3), Int -> integer)
+  # schema-wide type choices (timestamp(3), integer), kept from Prisma
   "prefer-timestamp-tz",
   "prefer-bigint-over-int",
-  # Prisma appends enum values without BEFORE/AFTER
+  # enum values were appended without BEFORE/AFTER since the Prisma days
   "require-enum-value-ordering",
 ]

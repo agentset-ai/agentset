@@ -1,18 +1,17 @@
 /**
- * Connection rules of the scripts that change a database (migrate.ts,
- * baseline.ts; packages/api/scripts/repair-b11.ts reads DATABASE_URL
- * instead of DIRECT_URL), as scripts/ci/db-migrate.ts has them for Prisma.
- * The target is the script's first argument, never read from the
- * environment:
+ * Connection rules of the scripts that read or change a production database
+ * (migrate.ts and baseline.ts read DIRECT_URL, status.ts DATABASE_URL_RO,
+ * packages/api/scripts/repair-b11.ts DATABASE_URL). The target is the
+ * script's first argument, never read from the environment:
  *   - eu: an EU region host, TLS verified against the Supabase CA;
  *   - us: not an EU region host, TLS verified against the Supabase CA;
  *   - local: a loopback host (test harness, db:check), no TLS.
- * Every target: a postgresql:// URL on the direct/session port (never the
- * 6543 transaction pooler) with no query parameters: pg applies them over
- * the TLS config and the host (`?sslmode=`, `?host=`). us and eu
- * connections must then sit on a TLS socket with a verified certificate
- * before anything runs.
- * Exported as `@agentset/db/script-guard` for scripts in other packages.
+ * Every target: a postgresql:// URL with no query parameters: pg applies
+ * them over the TLS config and the host (`?sslmode=`, `?host=`). us and eu:
+ * port 5432, the Supabase session pooler (IPv4; never the 6543 transaction
+ * pooler), and the connection must sit on a TLS socket with a verified
+ * certificate before anything runs. Exported as `@agentset/db/script-guard`
+ * for scripts in other packages.
  */
 import type pg from "pg";
 
@@ -29,7 +28,7 @@ export type Target = (typeof TARGETS)[number];
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** The environment variable a script reads its connection string from. */
-export type UrlVariable = "DIRECT_URL" | "DATABASE_URL";
+export type UrlVariable = "DIRECT_URL" | "DATABASE_URL" | "DATABASE_URL_RO";
 
 export const parseTarget = (value: string | undefined): Target => {
   const target = TARGETS.find((t) => t === value);
@@ -80,6 +79,11 @@ export const clientConfig = (
   const ssl = getSupabaseSslConfig(raw);
   if (!ssl) {
     throw new ScriptError(`${target}: no CA for this host in src/ssl.ts`);
+  }
+  if (url.port !== "" && url.port !== "5432") {
+    throw new ScriptError(
+      `${target}: ${name} must use port 5432 (the session pooler)`,
+    );
   }
   return { connectionString: raw, ssl };
 };
