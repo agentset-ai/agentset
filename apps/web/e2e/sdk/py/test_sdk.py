@@ -74,7 +74,8 @@ def test_namespace_warm_up(sdk):
 
 
 def _search_extra(world):
-    # the SDK always sends its default reranker, which EU does not offer
+    # 0.7.1 always sends its default reranker, zeroentropy:zerank-2, which EU
+    # does not offer (0.8.0's default is offered there)
     if world["region"] == "eu":
         return {"rerank_model": "cohere:rerank-v4.0-fast"}
     return {}

@@ -8,9 +8,10 @@
  * DATABASE_URL_RO is the read-only role deploy_ro on the region's session
  * pooler (docs/ops/migrations.md#read-only-role); connection rules per
  * target in scripts/guard.ts (us/eu: TLS verified against the Supabase CA,
- * checked in pg_stat_ssl). The pooler drops startup options, so the role's
- * own defaults bound this session: lock_timeout 5 s and statement_timeout
- * 60 s are checked (the app's owner role has none, so its URL here fails).
+ * checked on the client's socket). The pooler drops startup options, so the
+ * role's own defaults bound this session: lock_timeout 5 s and
+ * statement_timeout 60 s are checked (the app's owner role has none, so its
+ * URL here fails).
  * Everything runs in a READ ONLY transaction.
  *
  * Compares drizzle/ with drizzle.__drizzle_migrations (scripts/history.ts)

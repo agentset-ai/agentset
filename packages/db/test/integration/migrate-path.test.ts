@@ -416,13 +416,13 @@ describe("connection rules (TLS-negative)", () => {
     await client.end().catch(() => undefined);
   });
 
-  it("pg_stat_ssl on a plain connection fails the us/eu TLS check", async () => {
+  it("a plain connection fails the us/eu TLS check", async () => {
     const client = new pg.Client({ connectionString: ownerUrl("postgres") });
     await client.connect();
     try {
       for (const target of ["us", "eu"] as const) {
-        await expect(assertTls(target, client)).rejects.toThrow(
-          `${target}: connection is not using TLS`,
+        expect(() => assertTls(target, client)).toThrow(
+          `${target}: connection is not using verified TLS`,
         );
       }
     } finally {

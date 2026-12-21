@@ -103,6 +103,11 @@
       ]
     },
     {
+      "description": "SDK compat suites test released SDKs (apps/web/e2e/sdk); add a lane by hand",
+      "matchPackageNames": ["agentset"],
+      "enabled": false
+    },
+    {
       "groupName": "github actions",
       "matchManagers": ["github-actions"]
     }

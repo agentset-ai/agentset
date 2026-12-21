@@ -126,8 +126,10 @@ Both scripts (`scripts/guard.ts`, `scripts/history.ts`):
   match `EU_DATABASE_HOST_PATTERN` (`packages/utils/src/region-guard.ts`),
   the US URL must not.
 - **TLS, both regions**: verified against the Supabase root CA in
-  `packages/db/src/ssl.ts`, chain and host name (`verify-full`), then
-  `pg_stat_ssl.ssl` checked on the live connection before anything else.
+  `packages/db/src/ssl.ts`, chain and host name (`verify-full`), then the
+  client's own socket checked (TLS, certificate verified) before anything
+  else. Not `pg_stat_ssl`: behind the pooler it shows the pooler's link to
+  Postgres, which is plain on US.
   `packages/db/test/tls/run.sh` checks this on Linux with the bun version
   CI runs (docker; a local TLS server with a throwaway CA under a Supabase
   pooler name): verified connection, untrusted chain, wrong host name and a

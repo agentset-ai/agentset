@@ -50,12 +50,8 @@ export interface HostingLookup {
   value: string;
 }
 
-/**
- * The database lookup behind `resolveHosting`: no normalization, no cache.
- * Exported only for the /api/middleware/hosting compat route; unexport it
- * when that route is deleted.
- */
-export const findHosting = async ({
+/** The database lookup behind `resolveHosting`: no normalization, no cache. */
+const findHosting = async ({
   mode,
   value,
 }: HostingLookup): Promise<ResolvedHosting | null> => {
