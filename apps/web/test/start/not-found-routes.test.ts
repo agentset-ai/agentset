@@ -4,11 +4,17 @@
  */
 import { describe, expect, it } from "vitest";
 
-const ROUTES = {
-  "/_next/$": () => import("@/routes/[_]next/$"),
-};
-
 type Handler = (ctx: { request: Request }) => Response | Promise<Response>;
+
+interface CatchAllRoute {
+  Route: { options: { server?: { handlers?: unknown } } };
+}
+
+const ROUTES: Record<string, () => Promise<CatchAllRoute>> = {
+  "/_next/$": () => import("@/routes/[_]next/$"),
+  "/icons/$": () => import("@/routes/icons/$"),
+  "/_proxy/$": () => import("@/routes/[_]proxy/$"),
+};
 
 describe.each(Object.entries(ROUTES))("%s", (path, load) => {
   const handlers = async () => {

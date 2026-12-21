@@ -109,7 +109,12 @@ const fileNotFound: Case["expect"] = (res) => {
 };
 
 /** Paths only files (or Next) served, on every host. */
-const FILE_PATHS = ["/_next/static/chunks/e2e-stale.js"];
+const FILE_PATHS = [
+  "/_next/static/chunks/e2e-stale.js",
+  "/icons/e2e-missing",
+  "/icons/nested/e2e-missing.png",
+  "/_proxy/e2e-missing",
+];
 
 const methodNotAllowed: Case["expect"] = (res) => {
   expect(res.status).toBe(405);

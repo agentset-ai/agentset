@@ -21,11 +21,13 @@ import { Route as Char91__blockedChar93SplatRouteImport } from './routes/[__bloc
 import { Route as DashboardSlugRouteRouteImport } from './routes/_dashboard/$slug/route'
 import { Route as HostingSiteRouteRouteImport } from './routes/[_]hosting/$site/route'
 import { Route as NextSplatRouteImport } from './routes/[_]next/$'
+import { Route as ProxySplatRouteImport } from './routes/[_]proxy/$'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiHostingChatRouteImport } from './routes/api/hosting-chat'
 import { Route as ApiHostingSearchRouteImport } from './routes/api/hosting-search'
+import { Route as IconsSplatRouteImport } from './routes/icons/$'
 import { Route as InvitationIdRouteImport } from './routes/invitation.$id'
 import { Route as DashboardSlugIndexRouteImport } from './routes/_dashboard/$slug/index'
 import { Route as DashboardSlugNamespaceSlugRouteRouteImport } from './routes/_dashboard/$slug/$namespaceSlug/route'
@@ -122,6 +124,11 @@ const NextSplatRoute = NextSplatRouteImport.update({
   path: '/_next/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProxySplatRoute = ProxySplatRouteImport.update({
+  id: '/_proxy/$',
+  path: '/_proxy/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
   path: '/api/$',
@@ -145,6 +152,11 @@ const ApiHostingChatRoute = ApiHostingChatRouteImport.update({
 const ApiHostingSearchRoute = ApiHostingSearchRouteImport.update({
   id: '/api/hosting-search',
   path: '/api/hosting-search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IconsSplatRoute = IconsSplatRouteImport.update({
+  id: '/icons/$',
+  path: '/icons/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InvitationIdRoute = InvitationIdRouteImport.update({
@@ -358,11 +370,13 @@ export interface FileRoutesByFullPath {
   '/_hosting/$site': typeof HostingSiteRouteRouteWithChildren
   '/__blocked/$': typeof Char91__blockedChar93SplatRoute
   '/_next/$': typeof NextSplatRoute
+  '/_proxy/$': typeof ProxySplatRoute
   '/api/$': typeof ApiSplatRoute
   '/api/chat': typeof ApiChatRoute
   '/api/health': typeof ApiHealthRoute
   '/api/hosting-chat': typeof ApiHostingChatRoute
   '/api/hosting-search': typeof ApiHostingSearchRoute
+  '/icons/$': typeof IconsSplatRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/$slug/$namespaceSlug': typeof DashboardSlugNamespaceSlugRouteRouteWithChildren
   '/$slug/settings': typeof DashboardSlugSettingsRouteRouteWithChildren
@@ -409,11 +423,13 @@ export interface FileRoutesByTo {
   '/_hosting/$site': typeof HostingSiteDefaultIndexRoute
   '/__blocked/$': typeof Char91__blockedChar93SplatRoute
   '/_next/$': typeof NextSplatRoute
+  '/_proxy/$': typeof ProxySplatRoute
   '/api/$': typeof ApiSplatRoute
   '/api/chat': typeof ApiChatRoute
   '/api/health': typeof ApiHealthRoute
   '/api/hosting-chat': typeof ApiHostingChatRoute
   '/api/hosting-search': typeof ApiHostingSearchRoute
+  '/icons/$': typeof IconsSplatRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/$slug/team': typeof DashboardSlugTeamRoute
   '/profile/security': typeof DashboardProfileSecurityRoute
@@ -458,11 +474,13 @@ export interface FileRoutesById {
   '/_hosting/$site': typeof HostingSiteRouteRouteWithChildren
   '/__blocked/$': typeof Char91__blockedChar93SplatRoute
   '/_next/$': typeof NextSplatRoute
+  '/_proxy/$': typeof ProxySplatRoute
   '/api/$': typeof ApiSplatRoute
   '/api/chat': typeof ApiChatRoute
   '/api/health': typeof ApiHealthRoute
   '/api/hosting-chat': typeof ApiHostingChatRoute
   '/api/hosting-search': typeof ApiHostingSearchRoute
+  '/icons/$': typeof IconsSplatRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/_dashboard/$slug/$namespaceSlug': typeof DashboardSlugNamespaceSlugRouteRouteWithChildren
   '/_dashboard/$slug/settings': typeof DashboardSlugSettingsRouteRouteWithChildren
@@ -513,11 +531,13 @@ export interface FileRouteTypes {
     | '/_hosting/$site'
     | '/__blocked/$'
     | '/_next/$'
+    | '/_proxy/$'
     | '/api/$'
     | '/api/chat'
     | '/api/health'
     | '/api/hosting-chat'
     | '/api/hosting-search'
+    | '/icons/$'
     | '/invitation/$id'
     | '/$slug/$namespaceSlug'
     | '/$slug/settings'
@@ -564,11 +584,13 @@ export interface FileRouteTypes {
     | '/_hosting/$site'
     | '/__blocked/$'
     | '/_next/$'
+    | '/_proxy/$'
     | '/api/$'
     | '/api/chat'
     | '/api/health'
     | '/api/hosting-chat'
     | '/api/hosting-search'
+    | '/icons/$'
     | '/invitation/$id'
     | '/$slug/team'
     | '/profile/security'
@@ -612,11 +634,13 @@ export interface FileRouteTypes {
     | '/_hosting/$site'
     | '/__blocked/$'
     | '/_next/$'
+    | '/_proxy/$'
     | '/api/$'
     | '/api/chat'
     | '/api/health'
     | '/api/hosting-chat'
     | '/api/hosting-search'
+    | '/icons/$'
     | '/invitation/$id'
     | '/_dashboard/$slug/$namespaceSlug'
     | '/_dashboard/$slug/settings'
@@ -666,11 +690,13 @@ export interface RootRouteChildren {
   HostingSiteRouteRoute: typeof HostingSiteRouteRouteWithChildren
   Char91__blockedChar93SplatRoute: typeof Char91__blockedChar93SplatRoute
   NextSplatRoute: typeof NextSplatRoute
+  ProxySplatRoute: typeof ProxySplatRoute
   ApiSplatRoute: typeof ApiSplatRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiHostingChatRoute: typeof ApiHostingChatRoute
   ApiHostingSearchRoute: typeof ApiHostingSearchRoute
+  IconsSplatRoute: typeof IconsSplatRoute
   InvitationIdRoute: typeof InvitationIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiRpcSplatRoute: typeof ApiRpcSplatRoute
@@ -764,6 +790,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NextSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_proxy/$': {
+      id: '/_proxy/$'
+      path: '/_proxy/$'
+      fullPath: '/_proxy/$'
+      preLoaderRoute: typeof ProxySplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/$': {
       id: '/api/$'
       path: '/api/$'
@@ -797,6 +830,13 @@ declare module '@tanstack/react-router' {
       path: '/api/hosting-search'
       fullPath: '/api/hosting-search'
       preLoaderRoute: typeof ApiHostingSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/icons/$': {
+      id: '/icons/$'
+      path: '/icons/$'
+      fullPath: '/icons/$'
+      preLoaderRoute: typeof IconsSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invitation/$id': {
@@ -1217,11 +1257,13 @@ const rootRouteChildren: RootRouteChildren = {
   HostingSiteRouteRoute: HostingSiteRouteRouteWithChildren,
   Char91__blockedChar93SplatRoute: Char91__blockedChar93SplatRoute,
   NextSplatRoute: NextSplatRoute,
+  ProxySplatRoute: ProxySplatRoute,
   ApiSplatRoute: ApiSplatRoute,
   ApiChatRoute: ApiChatRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiHostingChatRoute: ApiHostingChatRoute,
   ApiHostingSearchRoute: ApiHostingSearchRoute,
+  IconsSplatRoute: IconsSplatRoute,
   InvitationIdRoute: InvitationIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiRpcSplatRoute: ApiRpcSplatRoute,

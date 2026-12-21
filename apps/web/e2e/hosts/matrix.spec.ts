@@ -102,6 +102,22 @@ const staticRows = (host: string): Row[] => [
   },
   {
     id: "H1",
+    desc: "unknown icon",
+    host,
+    tags: ["@start"],
+    path: "/icons/e2e-missing",
+    status: 404,
+  },
+  {
+    id: "H1",
+    desc: "unknown proxy path",
+    host,
+    tags: ["@start"],
+    path: "/_proxy/e2e-missing",
+    status: 404,
+  },
+  {
+    id: "H1",
     desc: "robots",
     host,
     tags: ["@start"],
