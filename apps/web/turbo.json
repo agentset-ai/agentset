@@ -10,6 +10,7 @@
       "dependsOn": ["^build"],
       "env": [
         "NEXT_PUBLIC_*",
+        "VITE_*",
         "VERCEL",
         "VERCEL_ENV",
         "ASSETS_S3_URL",

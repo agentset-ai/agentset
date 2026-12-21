@@ -33,8 +33,9 @@ const NOT_FOUND = {
 };
 
 /**
- * `/_serverFn/<id>` of src/lib/start/ping.ts: a build hashes
- * `<file>--<compiled handler name>` (the 200 rows below prove the id).
+ * `/_serverFn/<id>` of src/lib/start/ping.ts, in e2e builds only
+ * (VITE_E2E=1): a build hashes `<file>--<compiled handler name>` (the 200
+ * rows below prove the id).
  */
 const PING = `/_serverFn/${createHash("sha256")
   .update("src/lib/start/ping.ts--ping_createServerFn_handler")

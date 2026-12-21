@@ -87,7 +87,12 @@ const buildStamp = createHash("sha256")
   .update(
     JSON.stringify(
       Object.entries(env)
-        .filter(([key]) => key.startsWith("NEXT_PUBLIC_") || key === "PORT")
+        .filter(
+          ([key]) =>
+            key.startsWith("NEXT_PUBLIC_") ||
+            key.startsWith("VITE_") ||
+            key === "PORT",
+        )
         .sort(),
     ),
   )
