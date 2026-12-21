@@ -13,9 +13,9 @@
  * Supabase host (the documented self-host database), which gets the
  * Supabase CA and the same no-query-parameters rule as us/eu. us and eu:
  * port 5432, the Supabase session pooler (IPv4; never the 6543 transaction
- * pooler). us, eu and self-host on Supabase: the connection must report TLS
- * in pg_stat_ssl before anything runs. Exported as
- * `@agentset/db/script-guard` for scripts in other packages.
+ * pooler). us, eu and self-host on Supabase: the client's own socket must
+ * use TLS with a verified certificate before anything runs (assertTls).
+ * Exported as `@agentset/db/script-guard` for scripts in other packages.
  */
 import type pg from "pg";
 
@@ -111,21 +111,28 @@ export const clientConfig = (
   return { connectionString: raw, ssl };
 };
 
+// pg's own socket, not in its types
+type WithSocket = {
+  connection?: {
+    stream?: { encrypted?: boolean; authorized?: boolean } | undefined;
+  };
+};
+
 /**
  * us and eu, and self-host when clientConfig set TLS (a Supabase host): the
- * live connection must use TLS.
+ * client's socket must be TLS with a verified certificate. Checked here, not
+ * with pg_stat_ssl: behind the Supabase pooler that view describes the
+ * pooler's link to Postgres, not this connection.
  */
-export const assertTls = async (
+export const assertTls = (
   target: Target,
-  client: Pick<pg.Client, "query">,
+  client: pg.Client | WithSocket,
   { ssl }: Pick<pg.ClientConfig, "ssl"> = {},
 ) => {
   if (target === "local" || (target === SELF_HOST && !ssl)) return;
-  const { rows } = await client.query<{ ssl: boolean | null }>(
-    "SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()",
-  );
-  if (rows[0]?.ssl !== true) {
-    throw new ScriptError(`${target}: connection is not using TLS`);
+  const stream = (client as WithSocket).connection?.stream;
+  if (stream?.encrypted !== true || stream.authorized !== true) {
+    throw new ScriptError(`${target}: connection is not using verified TLS`);
   }
 };
 
