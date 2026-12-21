@@ -204,7 +204,8 @@ target) until US was stable; L3-11 then deleted it from main.
 | Output Directory                          | override off                                                                                | override off                                                              |
 | Node.js Version                           | 24.x                                                                                        | 22.x                                                                      |
 
-The Rollback column builds Next only with L3-11 reverted.
+The Rollback column records the Next settings; main has no Next source since
+L3-11, so they no longer build main.
 
 Staged switch, per project:
 
@@ -248,12 +249,8 @@ Per project, while its last Next production deployment is still listed:
 
 1. Deployments → last Next production deployment → **Instant Rollback**
    (serves Next at once, no build).
-2. Rollback leaves auto-assign off, so merges don't go live. **Undo
-   Rollback** would put the Start deployment back; instead either:
-   - stay on Next: main has no Next source since L3-11, so revert L3-11
-     first; Build and Deployment settings → the Rollback column; Deployments
-     → latest production deployment of main HEAD → Redeploy (build cache
-     off; it builds Next), smoke it, `vercel promote <url> --scope <team>`,
-     auto-assign on;
-   - retry Start after a fix: merge it, then run the
-     [staged switch](#next--start-switch-window-b) again.
+2. Rollback leaves auto-assign off, so merges don't go live. Leave the
+   settings on the Start column and don't **Undo Rollback** (it would put
+   the Start deployment back). Merge a fix, then run the
+   [staged switch](#next--start-switch-window-b) again; its step 6 turns
+   auto-assign back on.
