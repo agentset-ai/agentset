@@ -3,6 +3,6 @@
   "compilerOptions": {
     "jsx": "preserve"
   },
-  "include": ["src", "scripts", "test"],
+  "include": ["src", "scripts", "test", "trigger.config.ts"],
   "exclude": ["node_modules"]
 }

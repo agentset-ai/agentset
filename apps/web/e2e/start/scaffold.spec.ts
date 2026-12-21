@@ -92,6 +92,21 @@ const redirect =
     expect(res.headers.refresh).toBe(`0;url=${location}`);
   };
 
+/** A bare 404 that no cache keeps: no page, redirect or hosting lookup. */
+const fileNotFound: Case["expect"] = (res) => {
+  expect(res.status).toBe(404);
+  expect(res.headers["cache-control"]).toBe("no-store");
+  expect(res.headers.location).toBeUndefined();
+};
+
+/** Paths only files (or Next) served, on every host. */
+const FILE_PATHS = [
+  "/_next/static/chunks/e2e-stale.js",
+  "/icons/e2e-missing",
+  "/icons/nested/e2e-missing.png",
+  "/_proxy/e2e-missing",
+];
+
 const methodNotAllowed: Case["expect"] = (res) => {
   expect(res.status).toBe(405);
   expect(res.body).toBe("");
@@ -325,6 +340,57 @@ const CASES: Case[] = [
     method: "PUT",
     expect: methodNotAllowed,
   },
+
+  // FILE: unknown file paths answer a fast 404 on every host
+  ...FILE_PATHS.flatMap((path) =>
+    [app, api, publicDomain].flatMap((host): Case[] => [
+      {
+        id: "FILE",
+        desc: "page load",
+        host,
+        path,
+        headers: HTML,
+        expect: fileNotFound,
+      },
+      {
+        id: "FILE",
+        desc: "POST with a session",
+        host,
+        path,
+        method: "POST",
+        session: true,
+        expect: fileNotFound,
+      },
+    ]),
+  ),
+  // bare /icons is a dashboard path (an org slug), as on Next
+  {
+    id: "FILE",
+    desc: "bare /icons with a session: the dashboard",
+    host: app,
+    path: "/icons",
+    headers: HTML,
+    session: true,
+    expect: (res) => {
+      expect(res.status).toBe(200);
+      expect(res.headers["content-type"]).toMatch(/^text\/html/);
+    },
+  },
+
+  // CORS: the API spec is readable from any origin (as Vercel served Next's)
+  ...[app, api].flatMap((host) =>
+    ["GET", "HEAD"].map((method): Case => ({
+      id: "CORS",
+      desc: `${method} /openapi.json`,
+      host,
+      path: "/openapi.json",
+      method,
+      expect: (res) => {
+        expect(res.status).toBe(200);
+        expect(res.headers["access-control-allow-origin"]).toBe("*");
+      },
+    })),
+  ),
 
   // BLK: the internal hosting subtree is not reachable directly
   {

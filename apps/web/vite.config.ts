@@ -60,6 +60,13 @@ export default defineConfig(async () => {
           new URL("./src/lib/start/nitro-error.ts", import.meta.url),
         ),
         vercel: {
+          // off while Next is the rollback target: with the project's skew
+          // protection on (EU), Nitro sets a `__vdpl` cookie on every page
+          // load, pinning the browser's API calls to that deployment for
+          // the skew window, past an Instant Rollback or a later deploy.
+          // Re-enable once no Next deployment is left to roll back to, if
+          // wanted.
+          skewProtection: false,
           // one function for every route (M-4); pinned runtime, else Nitro
           // derives it from the build (`bun --bun` gives bun1.x)
           functions: {

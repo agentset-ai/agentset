@@ -3,8 +3,11 @@
   "compilerOptions": {
     "lib": ["ES2022", "dom", "dom.iterable"],
     "jsx": "preserve",
-    "module": "esnext"
+    "module": "esnext",
+    // R1: `{ col: T | undefined }` in an RQBv2 `where` throws at runtime;
+    // the flag makes it a type error (packages/db does the same)
+    "exactOptionalPropertyTypes": true
   },
-  "include": ["src"],
+  "include": ["src", "test", "vitest.config.ts"],
   "exclude": ["node_modules"]
 }

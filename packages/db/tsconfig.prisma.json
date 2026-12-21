@@ -1,9 +1,0 @@
-{
-  // src/trigger.ts (Prisma's per-run client) predates exactOptionalPropertyTypes
-  // and stays as is until L4-04 rewrites it: checked (typecheck, eslint)
-  // without the flag
-  "extends": "./tsconfig.json",
-  "compilerOptions": { "exactOptionalPropertyTypes": false },
-  "include": ["src/trigger.ts"],
-  "exclude": ["node_modules"]
-}

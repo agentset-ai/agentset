@@ -2,7 +2,9 @@ import type { z } from "zod/v4";
 import { logger, schemaTask, wait } from "@trigger.dev/sdk";
 import { Ratelimit } from "@upstash/ratelimit";
 import { embedMany } from "ai";
+import { eq } from "drizzle-orm";
 
+import type { Db } from "@agentset/db/drizzle";
 import type { DocumentSource } from "@agentset/db/types";
 import type {
   CrawlPartitionResultDocument,
@@ -11,7 +13,13 @@ import type {
   PartitionResult,
   YoutubePartitionResultDocument,
 } from "@agentset/engine";
-import { Prisma } from "@agentset/db";
+import {
+  document as documentTable,
+  firstOrThrow,
+  NotFoundError,
+  updateOrThrow,
+  whereOf,
+} from "@agentset/db/drizzle";
 import { DocumentStatus } from "@agentset/db/enums";
 import {
   deletePartitionTextSource,
@@ -26,7 +34,7 @@ import { meterIngestedPages } from "@agentset/stripe";
 import { isFreePlan } from "@agentset/stripe/plans";
 import { chunkArray, isEuRegion } from "@agentset/utils";
 
-import { getDb } from "../db";
+import { getDrizzle } from "../db";
 import {
   getTaskFailureMessage,
   sanitizeHookErrors,
@@ -43,23 +51,42 @@ import { emitDocumentWebhook } from "../webhook";
 
 const BATCH_SIZE = 30;
 
+// the document fields of its webhooks
+const documentEventColumns = {
+  id: documentTable.id,
+  name: documentTable.name,
+  namespaceId: documentTable.namespaceId,
+  status: documentTable.status,
+  source: documentTable.source,
+  totalCharacters: documentTable.totalCharacters,
+  totalChunks: documentTable.totalChunks,
+  totalPages: documentTable.totalPages,
+  error: documentTable.error,
+  createdAt: documentTable.createdAt,
+  updatedAt: documentTable.updatedAt,
+};
+
 type DocumentJobBody = z.infer<typeof triggerDocumentJobBodySchema>;
 
 const loadIngestJob = async (payload: DocumentJobBody) => {
   if ("ingestJob" in payload) return payload.ingestJob;
 
-  const ingestJob = await getDb().ingestJob.findUnique({
-    where: { id: payload.ingestJobId },
-    select: {
+  const ingestJob = await getDrizzle().query.ingestJob.findFirst({
+    where: whereOf({ id: payload.ingestJobId }),
+    columns: {
       id: true,
       config: true,
+    },
+    with: {
       namespace: {
-        select: {
+        columns: {
           id: true,
           embeddingConfig: true,
           vectorStoreConfig: true,
+        },
+        with: {
           organization: {
-            select: {
+            columns: {
               id: true,
               plan: true,
               stripeId: true,
@@ -84,13 +111,31 @@ const getOrganizationId = async (
   if ("ingestJob" in payload)
     return payload.ingestJob.namespace.organization.id;
 
-  const namespace = await getDb().namespace.findUniqueOrThrow({
-    where: { id: namespaceId },
-    select: { organizationId: true },
-  });
+  const namespace = firstOrThrow(
+    await getDrizzle().query.namespace.findFirst({
+      where: whereOf({ id: namespaceId }),
+      columns: { organizationId: true },
+    }),
+    "Namespace not found",
+  );
 
   return namespace.organizationId;
 };
+
+/** Prisma `document.update`: a deleted document throws (P2025 before). */
+const setDocument = (
+  db: Db,
+  documentId: string,
+  values: Partial<typeof documentTable.$inferInsert>,
+) =>
+  updateOrThrow(
+    db
+      .update(documentTable)
+      .set(values)
+      .where(eq(documentTable.id, documentId))
+      .returning({ id: documentTable.id }),
+    "Document not found",
+  );
 
 const getPartitionBatchKeys = (result: PartitionResult) =>
   new Array(result.total_batches)
@@ -155,32 +200,23 @@ export const processDocument = schemaTask({
   },
   schema: triggerDocumentJobBodySchema,
   onFailure: sanitizeHookErrors(async ({ payload, error }) => {
-    const db = getDb();
+    const db = getDrizzle();
 
     const errorMessage = getTaskFailureMessage(error);
 
     try {
-      const document = await db.document.update({
-        where: { id: payload.documentId },
-        data: {
-          status: DocumentStatus.FAILED,
-          error: errorMessage,
-          failedAt: new Date(),
-        },
-        select: {
-          id: true,
-          name: true,
-          namespaceId: true,
-          status: true,
-          source: true,
-          totalCharacters: true,
-          totalChunks: true,
-          totalPages: true,
-          error: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      });
+      const document = await updateOrThrow(
+        db
+          .update(documentTable)
+          .set({
+            status: DocumentStatus.FAILED,
+            error: errorMessage,
+            failedAt: new Date(),
+          })
+          .where(eq(documentTable.id, payload.documentId))
+          .returning(documentEventColumns),
+        "Document not found",
+      );
 
       // Emit document.error webhook
       await emitDocumentWebhook({
@@ -194,48 +230,33 @@ export const processDocument = schemaTask({
         },
       });
     } catch (e) {
-      // skip not found errors
-      if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === "P2025"
-      )
-        return;
+      // skip not found errors (the document or its namespace)
+      if (e instanceof NotFoundError) return;
 
       throw e;
     }
   }),
   run: sanitizeRunErrors(async (payload) => {
     const { documentId, cleanup: shouldCleanup } = payload;
-    const db = getDb();
+    const db = getDrizzle();
     const ingestJob = await loadIngestJob(payload);
 
     // Update document status to processing and get document configuration
-    const document = await db.document.update({
-      where: { id: documentId },
-      data: {
-        status: DocumentStatus.PROCESSING,
-        processingAt: new Date(),
-      },
-      select: {
-        id: true,
-        name: true,
-        namespaceId: true,
-        status: true,
-        source: true,
-        config: true,
-        tenantId: true,
-        totalCharacters: true,
-        totalChunks: true,
-        totalPages: true,
-        error: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-
-    if (!document) {
-      throw new Error("Document not found");
-    }
+    const document = await updateOrThrow(
+      db
+        .update(documentTable)
+        .set({
+          status: DocumentStatus.PROCESSING,
+          processingAt: new Date(),
+        })
+        .where(eq(documentTable.id, documentId))
+        .returning({
+          ...documentEventColumns,
+          config: documentTable.config,
+          tenantId: documentTable.tenantId,
+        }),
+      "Document not found",
+    );
 
     // Emit document.processing webhook
     await emitDocumentWebhook({
@@ -294,7 +315,7 @@ export const processDocument = schemaTask({
         throw new Error("Document JSON not found");
       }
 
-      const newDocumentFields: Prisma.DocumentUpdateInput = {};
+      const newDocumentFields: Partial<typeof documentTable.$inferInsert> = {};
       if ("youtube_duration" in documentJson.metadata) {
         newDocumentFields.source = {
           ...document.source,
@@ -309,14 +330,10 @@ export const processDocument = schemaTask({
         } as Extract<DocumentSource, { type: "CRAWLED_PAGE" }>;
       }
 
-      await db.document.update({
-        where: { id: document.id },
-        data: {
-          status: DocumentStatus.PROCESSING,
-          processingAt: new Date(),
-          ...newDocumentFields,
-        },
-        select: { id: true },
+      await setDocument(db, document.id, {
+        status: DocumentStatus.PROCESSING,
+        processingAt: new Date(),
+        ...newDocumentFields,
       });
 
       totalPages = document.totalPages;
@@ -335,13 +352,9 @@ export const processDocument = schemaTask({
       }
     } else {
       // Update status to pre-processing
-      await db.document.update({
-        where: { id: document.id },
-        data: {
-          status: DocumentStatus.PRE_PROCESSING,
-          preProcessingAt: new Date(),
-        },
-        select: { id: true },
+      await setDocument(db, document.id, {
+        status: DocumentStatus.PRE_PROCESSING,
+        preProcessingAt: new Date(),
       });
       const token = await wait.createToken({ timeout: "2h" });
 
@@ -400,20 +413,16 @@ export const processDocument = schemaTask({
             : result.total_characters / 1000;
         totalChunks = result.total_chunks;
 
-        await db.document.update({
-          where: { id: document.id },
-          data: {
-            status: DocumentStatus.PROCESSING,
-            processingAt: new Date(),
-            totalCharacters: result.total_characters,
-            totalChunks,
-            totalPages,
-            documentProperties: {
-              fileSize: result.metadata.size_in_bytes,
-              mimeType: result.metadata.filetype,
-            },
+        await setDocument(db, document.id, {
+          status: DocumentStatus.PROCESSING,
+          processingAt: new Date(),
+          totalCharacters: result.total_characters,
+          totalChunks,
+          totalPages,
+          documentProperties: {
+            fileSize: result.metadata.size_in_bytes,
+            mimeType: result.metadata.filetype,
           },
-          select: { id: true },
         });
 
         // Process all batches and embed chunks
@@ -452,29 +461,20 @@ export const processDocument = schemaTask({
       await deleteRedisKeys(getPartitionBatchKeys(result));
     }
 
-    const completedDocument = await db.document.update({
-      where: { id: document.id },
-      data: {
-        status: DocumentStatus.COMPLETED,
-        totalTokens,
-        completedAt: new Date(),
-        failedAt: null,
-        error: null,
-      },
-      select: {
-        id: true,
-        name: true,
-        namespaceId: true,
-        status: true,
-        source: true,
-        totalCharacters: true,
-        totalChunks: true,
-        totalPages: true,
-        error: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+    const completedDocument = await updateOrThrow(
+      db
+        .update(documentTable)
+        .set({
+          status: DocumentStatus.COMPLETED,
+          totalTokens,
+          completedAt: new Date(),
+          failedAt: null,
+          error: null,
+        })
+        .where(eq(documentTable.id, document.id))
+        .returning(documentEventColumns),
+      "Document not found",
+    );
 
     // Emit document.ready webhook
     await emitDocumentWebhook({

@@ -39,6 +39,11 @@ export const initPosthog = () => {
       defaults: "2025-05-24",
       api_host: "/_proxy/posthog/ingest",
       ui_host: "https://us.posthog.com",
+      // lazy scripts (surveys, recorder) go in <head>, not before the first
+      // <body> script: React hydrates the whole document, adopts a script
+      // injected there as its own, and when PostHog removes one that failed
+      // to load, the next navigation throws on insertBefore
+      external_scripts_inject_target: "head",
     });
   });
 };

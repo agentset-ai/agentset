@@ -1,10 +1,18 @@
 import { schemaTask } from "@trigger.dev/sdk";
+import { eq } from "drizzle-orm";
 
+import {
+  namespace as namespaceTable,
+  namespaceWebhook as namespaceWebhookTable,
+  updateOrThrow,
+  whereOf,
+} from "@agentset/db/drizzle";
 import { deleteAsset } from "@agentset/storage";
 import { env } from "@agentset/storage/env";
 import { chunkArray } from "@agentset/utils";
 
-import { getDb } from "../db";
+import { updateOrganizationCounters } from "../counters";
+import { getDrizzle } from "../db";
 import { sanitizeRunErrors } from "../errors";
 import {
   DELETE_NAMESPACE_JOB_ID,
@@ -23,16 +31,18 @@ export const deleteNamespace = schemaTask({
   },
   schema: deleteNamespaceBodySchema,
   run: sanitizeRunErrors(async ({ namespaceId }) => {
-    const db = getDb();
+    const db = getDrizzle();
 
     // Get namespace data
-    const namespace = await db.namespace.findUnique({
-      where: { id: namespaceId },
-      select: {
+    const namespace = await db.query.namespace.findFirst({
+      where: whereOf({ id: namespaceId }),
+      columns: {
         id: true,
         organizationId: true,
+      },
+      with: {
         hosting: {
-          select: {
+          columns: {
             id: true,
             logo: true,
             ogImage: true,
@@ -50,14 +60,16 @@ export const deleteNamespace = schemaTask({
     }
 
     // Delete webhook links to prevent webhook events during cleanup
-    await db.namespaceWebhook.deleteMany({
-      where: { namespaceId: namespace.id },
-    });
+    // a port of deleteMany: the namespace may have no webhook links
+    // ast-grep-ignore: drizzle-r8-returning
+    await db
+      .delete(namespaceWebhookTable)
+      .where(eq(namespaceWebhookTable.namespaceId, namespace.id));
 
     // Get all ingest jobs for this namespace
-    const ingestJobs = await db.ingestJob.findMany({
-      where: { namespaceId: namespace.id },
-      select: { id: true },
+    const ingestJobs = await db.query.ingestJob.findMany({
+      where: whereOf({ namespaceId: namespace.id }),
+      columns: { id: true },
     });
 
     // Trigger ingest job deletion tasks (parent-child pattern)
@@ -95,18 +107,18 @@ export const deleteNamespace = schemaTask({
     }
 
     // Delete the namespace directly
-    await db.$transaction([
-      db.namespace.delete({
-        where: { id: namespace.id },
-        select: { id: true },
-      }),
-      db.organization.update({
-        where: { id: namespace.organizationId },
-        data: {
-          totalNamespaces: { decrement: 1 },
-        },
-      }),
-    ]);
+    await db.transaction(async (tx) => {
+      await updateOrThrow(
+        tx
+          .delete(namespaceTable)
+          .where(eq(namespaceTable.id, namespace.id))
+          .returning({ id: namespaceTable.id }),
+        "Namespace not found",
+      );
+      await updateOrganizationCounters(tx, namespace.organizationId, {
+        totalNamespaces: -1,
+      });
+    });
 
     return {
       namespaceId: namespace.id,

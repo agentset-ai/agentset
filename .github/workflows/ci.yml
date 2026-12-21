@@ -67,6 +67,15 @@ jobs:
           esac
           bun scripts/lint-ratchet.ts "$base"
 
+      # trigger build: bundles the tasks like deploy, no Trigger.dev
+      # credentials or API; fails on Prisma in the bundle (L4-06)
+      - name: Jobs bundle
+        if: ${{ !cancelled() }}
+        working-directory: packages/jobs
+        env:
+          TRIGGER_TELEMETRY_DISABLED: "1"
+        run: bun run bundle:check
+
       - name: actionlint
         if: ${{ !cancelled() }}
         uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
@@ -232,9 +241,9 @@ jobs:
       - name: G-db
         run: bun run db:check
 
-  # Trigger.dev tasks run on node-22 until L5-11; everything else here runs
-  # on Node 24. Unit suites (web, engine, jobs) and the goldens on Node 22;
-  # G-authz has its own job.
+  # Production runs Node 24 (Vercel, Trigger.dev node-24), like every other
+  # job here. `engines` still admits Node 22, so the unit suites (web,
+  # engine, jobs) and the goldens run on Node 22 too; G-authz has its own job.
   node22:
     name: node22 (unit + contract)
     runs-on: ubuntu-latest

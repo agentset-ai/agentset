@@ -1,0 +1,23 @@
+id: drizzle-r1-query-alias-tsx
+valid:
+  - "db.query.document.findMany({ where: whereOf({ namespaceId }) })"
+  - "tx.query.session.findFirst({ where: whereOf({ token }) })"
+  - "getDrizzle().query.webhook.findMany()"
+  - "drizzleDb.query.member.findFirst({ where: whereOf({ id }), columns: {} })"
+  - "ctx.db.query.namespace.findMany({ with: { documents: { where: whereOf({ status }) } } })"
+  - "const text = input.query.trim()"
+  - "search({ query: input.query })"
+  - "const { query } = input"
+  - "prisma.document.findMany({ where: { namespaceId } })"
+  - "pool.query('select 1')"
+  - "db.query.webhook.findMany({ columns: { ...webhookColumns }, with: { namespaces: { columns: { namespaceId: true } } } })"
+invalid:
+  - "const q = db.query.document"
+  - "const docs = db.query"
+  - "const { document } = db.query"
+  - "const { query } = db"
+  - "const { query: q } = getDrizzle()"
+  - "listAll(tx.query.document)"
+  - "const find = drizzleDb.query.document.findMany"
+  - "db.query.document.findMany(options)"
+  - "getDb().query.ingestJob.findFirst({ ...options })"

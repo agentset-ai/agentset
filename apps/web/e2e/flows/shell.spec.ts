@@ -3,8 +3,9 @@
  * of the shared page table (src/lib/seo.ts: title, description, Open Graph
  * and Twitter tags, charset, viewport, manifest, icons) on the auth and
  * dashboard pages, a hosting's own title and icon, the 404 page (alone,
- * never inside the dashboard), hosting logos (EU: from the assets host only)
- * and PostHog capture through the app's proxy (US).
+ * never inside the dashboard), hosting logos (EU: from the assets host only),
+ * PostHog capture through the app's proxy (US) and PostHog's lazy scripts
+ * kept out of <body>, which React hydrates (US).
  */
 import type { Page } from "@playwright/test";
 import { devices } from "@playwright/test";
@@ -325,4 +326,63 @@ test("PostHog captures the page view through the app's proxy (US) @smoke", async
     requests.filter((url) => new URL(url).hostname.endsWith("posthog.com")),
   ).toEqual([]);
   await context.close();
+});
+
+test("PostHog's lazy scripts stay out of <body>: the first client navigation survives one that fails to load (US) @smoke", async ({
+  page,
+  tenant,
+  loginAs,
+}) => {
+  test.skip(region === "eu", "no product analytics on EU");
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error" && !message.text().includes("ERR_BLOCKED"))
+      errors.push(message.text());
+  });
+  // a content blocker on the versioned extension scripts: PostHog removes
+  // the failed <script> and loads its fallback URL
+  await page.route(
+    /\/_proxy\/posthog\/ingest\/static\/\d+\.\d+\.\d+\//,
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await route.abort("blockedbyclient");
+    },
+  );
+  // a slow device: PostHog injects its script before React hydrates the
+  // document (with the script in <body>, React adopts it as next-themes'
+  // <script> and the navigation's insertBefore throws once it is removed)
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+  const fallback = page.waitForRequest(
+    /\/_proxy\/posthog\/ingest\/static\/surveys\.js\?v=/,
+  );
+  await page.goto(`/${tenant.organizationSlug}`);
+  await fallback;
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+
+  await page
+    .locator('[data-sidebar="sidebar"]')
+    .getByRole("link", { name: "Team", exact: true })
+    .click();
+  await expect(page).toHaveURL(`/${tenant.organizationSlug}/team`);
+  await expect(
+    page.getByText(tenant.user.email, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Something went wrong!" }),
+  ).toHaveCount(0);
+  expect(errors).toEqual([]);
+
+  // React never sees them: with the race lost, the navigation above passes
+  // either way
+  await expect(
+    page.locator('body > script[src*="/_proxy/posthog/"]'),
+  ).toHaveCount(0);
+  await expect(
+    page.locator('head > script[src*="/_proxy/posthog/"]').first(),
+  ).toBeAttached();
 });

@@ -36,7 +36,7 @@
     "test:authz": "cd packages/api && bun run test:authz",
     "test:contract": "cd packages/api && bun run test:contract",
     "test:coverage": "vitest run --coverage --project '!*(integration)' --project '!*(contract)' --project '!*(authz)'",
-    "test:integration": "cd apps/web && bun run test:integration && cd ../../packages/db && bun run test:integration && cd ../api && bun run test:integration",
+    "test:integration": "cd apps/web && bun run test:integration && cd ../../packages/db && bun run test:integration && cd ../api && bun run test:integration && cd ../jobs && bun run test:integration && cd ../webhooks && bun run test:integration",
     "test:services": "docker compose -f tooling/test-utils/compose.yml up -d --wait",
     "typecheck": "turbo run typecheck",
     "ui-add": "turbo run ui-add"
@@ -72,7 +72,7 @@
       "ai": "^5.0.44",
       "@tanstack/react-query": "^5.108.9",
       "vitest": "^5.1.2",
-      "@types/node": "^22.20.8",
+      "@types/node": "^24.19.5",
       "@vitest/coverage-v8": "^5.1.2",
       "vite": "8.4.4"
     },
@@ -84,5 +84,9 @@
         "@types/react-dom": "19.3.0"
       }
     }
+  },
+  "overrides": {
+    "hast-util-from-html": "2.1.0",
+    "hast-util-raw": "9.2.2"
   }
 }

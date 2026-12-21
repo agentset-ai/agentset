@@ -74,6 +74,28 @@ describe("sanitizeRunErrors", () => {
     );
   });
 
+  it("keeps a database error's SQLSTATE, not its query or detail, on eu", async () => {
+    const { sanitizeTaskError } = await importErrors("eu");
+    const dbError = Object.assign(
+      new Error('Failed query: update "document" ... params: secret text'),
+      {
+        name: "DrizzleQueryError",
+        cause: Object.assign(new Error("duplicate key value"), {
+          code: "23505",
+          detail: "Key (name)=(secret text) already exists.",
+        }),
+      },
+    );
+
+    const error = sanitizeTaskError(dbError, { documentId: "doc_1" });
+
+    expect(error.message).toBe("Task failed (code=23505, documentId=doc_1)");
+    expect(error).toMatchObject({ name: "DrizzleQueryError", code: "23505" });
+    expect(JSON.stringify({ ...error, stack: error.stack })).not.toMatch(
+      /secret text|update "document"/,
+    );
+  });
+
   it("keeps the fixed messages the jobs throw on eu", async () => {
     const { sanitizeTaskError } = await importErrors("eu");
 
