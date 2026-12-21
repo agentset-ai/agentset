@@ -227,8 +227,10 @@ Staged switch, per project:
 1. Settings → Environments → Production → Auto-assign Custom Production
    Domains = off.
 2. Build and Deployment settings → the Start column.
-3. Redeploy main to production: Deployments → current production deployment
-   → Redeploy (build cache off). It builds Start and gets no domain.
+3. Redeploy main to production: Deployments → latest production deployment
+   of main HEAD (check its commit: with auto-assign off it need not be the
+   current one) → Redeploy (build cache off). It builds Start and gets no
+   domain.
 4. Smoke the deployment URL (`https://<deployment>.vercel.app`; protected:
    `VERCEL_AUTOMATION_BYPASS_SECRET=…`, curl
    `-H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET"`):
