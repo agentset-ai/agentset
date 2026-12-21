@@ -85,5 +85,9 @@
         "@types/react-dom": "19.3.0"
       }
     }
+  },
+  "overrides": {
+    "hast-util-from-html": "2.1.0",
+    "hast-util-raw": "9.2.2"
   }
 }
