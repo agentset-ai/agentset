@@ -55,7 +55,9 @@ Where Drizzle rows type differently from Prisma's:
 - `eu`: the host must be an EU region host; `us`: it must not be. Both get
   TLS verified against the Supabase root CA (`src/ssl.ts`, host name
   checked); a host without a CA there is refused. After connecting, the
-  script checks `pg_stat_ssl` for the session and stops unless it uses TLS.
+  script stops unless its own socket uses TLS with a verified certificate
+  (not `pg_stat_ssl`: behind the pooler that shows the pooler's link to
+  Postgres, which is plain on US).
 - `local` (test harness, `db:check`): loopback hosts only, no TLS.
 - Every target: a `postgresql://` URL on the direct or session port (never
   the 6543 transaction pooler) and no query parameters, since pg applies
