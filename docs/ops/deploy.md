@@ -196,9 +196,11 @@ migrations; no other window open; low-traffic time.
    EU app host; log in; namespace list + search through a TS and a Python SDK
    script with your own test-org key, run locally; for task changes, one
    ingest + delete round-trip.
-4. **Watch 24 h**: 5xx by route and p95, new error classes in logs, API status
-   mix vs the previous day, auth success, Trigger.dev failures per task
-   (Next → Start: also SSE/chat completion and Stripe webhook deliveries).
+4. **Watch ~2 h** (24 h when the set moves Trigger.dev tasks to Drizzle:
+   daily crons run once a day): 5xx by route and p95, new error classes in
+   logs, API status mix vs the previous day, auth success, Trigger.dev
+   failures per task (Next → Start: also SSE/chat completion and Stripe
+   webhook deliveries).
    **Abort**: EU Instant Rollback (+ Trigger.dev promote EU) → fix forward →
    restart the window.
 5. **Promote US**: `vercel promote <latest US deployment>` (Next → Start:
