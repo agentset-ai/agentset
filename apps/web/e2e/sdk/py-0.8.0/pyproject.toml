@@ -1,0 +1,12 @@
+[project]
+name = "agentset-sdk-compat-0-8-0"
+version = "0.0.0"
+description = "agentset==0.8.0 environment for the Python SDK compat suite in ../py (apps/web/e2e/sdk/py.spec.ts)"
+requires-python = ">=3.10"
+dependencies = [
+  "agentset==0.8.0",
+  "pytest==9.0.3",
+]
+
+[tool.uv]
+package = false

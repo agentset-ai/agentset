@@ -140,8 +140,10 @@ and decides the connection rules (`scripts/guard.ts`):
 - `eu`: the host must be an EU region host; `us`: it must not be. Both get
   TLS verified against the Supabase root CA (`src/ssl.ts`, host name
   checked) and port 5432 (session pooler); a host without a CA there is
-  refused. After connecting, the script checks `pg_stat_ssl` for the session
-  and stops unless it uses TLS. `test/tls/run.sh` checks this on Linux.
+  refused. After connecting, the script stops unless its own socket uses
+  TLS with a verified certificate (not `pg_stat_ssl`: behind the pooler that
+  shows the pooler's link to Postgres, which is plain on US).
+  `test/tls/run.sh` checks this on Linux.
 - `local` (test harness, `db:check`, dev databases): loopback hosts only, no
   TLS.
 - Every target: a `postgresql://` URL with no query parameters, since pg

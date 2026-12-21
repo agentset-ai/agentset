@@ -21,6 +21,7 @@ rss: true
 
 ### Changed
 
+- Namespace responses mask provider credentials for API key requests, as the dashboard does: the `apiKey` in a namespace's `embeddingConfig` and `vectorStoreConfig` reads `••••` followed by its last 4 characters (`••••` alone for keys under 12 characters). The field is still returned as a string, so SDK models keep parsing it; the stored key is unchanged and still used
 - `POST /v1/namespace/{namespaceId}/ingest-jobs/{jobId}/re-ingest` sends the `ingest_job.queued_for_resync` webhook event, as re-ingests from the dashboard already did, so webhooks subscribed to it also hear about re-ingests made through the API
 
 ### Improved
@@ -37,6 +38,12 @@ The OpenAPI spec served at `/openapi.json` now matches the responses the API sen
 - The 4 `DELETE` endpoints (namespace, hosting, document, ingest job) are documented with `200` and the deleted resource, the response they send, instead of `204`. Python SDK 0.7.x accepts only `204`, so its `delete()` methods raise an unexpected-response error until that release
 - The `403` and `409` error responses also list the `exceeded_limit` and `invite_pending` codes, so generated clients accept them. The API does not return either code today: plan and quota limits still answer `429` with `rate_limit_exceeded`
 - Search results document `score` as optional, since keyword search can return results without one, and add the `rerankScore` that reranked results carry. Python SDK 0.7.x requires a `score`, so keyword searches without one raise a response validation error until that release
+
+### SDKs
+
+- [Python SDK 0.8.0](https://github.com/agentset-ai/agentset-python/releases/tag/v0.8.0) is that release. Its `delete()` methods return the deleted resource, keyword searches without a `score` parse, and it accepts the `exceeded_limit` and `invite_pending` codes. It adds the Turbopuffer region `gcp-europe-west1` and the `openai:gpt-5.5` hosting model, and accepts most enum values the API may add to its responses later. Upgrading changes some defaults, including a 300-second request timeout and the `cohere:rerank-v4.0-pro` reranker: see its release notes
+- In Python SDK 0.8.0, `hosting.update()` keeps the custom chat prompt when `system_prompt` is `None` or left out, and an empty string resets it to Agentset's default prompt. The API resets the prompt when `systemPrompt` is `null` or an empty string
+- [TypeScript SDK 1.10.0](https://www.npmjs.com/package/agentset/v/1.10.0) updates its OpenAPI types to this spec
 </Update>
 
 <Update label="July 2, 2026">

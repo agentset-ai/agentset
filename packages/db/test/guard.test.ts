@@ -134,31 +134,35 @@ describe("clientConfig", () => {
 });
 
 describe("assertTls", () => {
-  const client = (rows: { ssl: boolean | null }[]) => ({
-    query: vi.fn().mockResolvedValue({ rows }),
+  const client = (stream?: { encrypted?: boolean; authorized?: boolean }) => ({
+    connection: { stream },
   });
 
   it.each<Target>(["us", "eu"])(
-    "%s: passes on a TLS connection",
-    async (target) => {
-      await expect(
-        assertTls(target, client([{ ssl: true }])),
-      ).resolves.toBeUndefined();
+    "%s: passes on a verified TLS socket",
+    (target) => {
+      expect(() =>
+        assertTls(target, client({ encrypted: true, authorized: true })),
+      ).not.toThrow();
     },
   );
 
-  it.each([[[{ ssl: false }]], [[{ ssl: null }]], [[]]])(
-    "eu: refuses a connection without TLS (%j)",
-    async (rows) => {
-      await expect(assertTls("eu", client(rows))).rejects.toThrow(
-        "eu: connection is not using TLS",
+  it.each([
+    [{ encrypted: false, authorized: false }],
+    [{ encrypted: true, authorized: false }],
+    [{}],
+    [undefined],
+  ])("us and eu: refuse a socket without verified TLS (%j)", (stream) => {
+    for (const target of ["us", "eu"] as const) {
+      expect(() => assertTls(target, client(stream))).toThrow(
+        `${target}: connection is not using verified TLS`,
       );
-    },
-  );
+    }
+  });
 
-  it("local: does not query", async () => {
-    const local = client([]);
-    await assertTls("local", local);
-    expect(local.query).not.toHaveBeenCalled();
+  it("local: accepts a plain socket", () => {
+    expect(() =>
+      assertTls("local", client({ encrypted: false })),
+    ).not.toThrow();
   });
 });
