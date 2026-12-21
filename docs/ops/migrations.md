@@ -126,8 +126,10 @@ Both scripts (`scripts/guard.ts`, `scripts/history.ts`):
   match `EU_DATABASE_HOST_PATTERN` (`packages/utils/src/region-guard.ts`),
   the US URL must not.
 - **TLS, both regions**: verified against the Supabase root CA in
-  `packages/db/src/ssl.ts`, chain and host name (`verify-full`), then
-  `pg_stat_ssl.ssl` checked on the live connection before anything else.
+  `packages/db/src/ssl.ts`, chain and host name (`verify-full`), then the
+  client's own socket checked (TLS, certificate verified) before anything
+  else. Not `pg_stat_ssl`: behind the pooler it shows the pooler's link to
+  Postgres, which is plain on US.
   `packages/db/test/tls/run.sh` checks this on Linux with the bun version
   CI runs (docker; a local TLS server with a throwaway CA under a Supabase
   pooler name): verified connection, untrusted chain, wrong host name and a
@@ -221,8 +223,11 @@ prints no host or password.
    and must end with `baseline gate: PASS`: `FP|schema …|MATCH`,
    `FP|prisma_names …|MATCH`, `GATE|prisma_history|PASS`,
    `GATE|drizzle_not_baselined|PASS`, `GATE|no_unexpected_objects|PASS`.
-   US and EU may differ in `INFO|` lines only (and `FP|column_order`,
-   informational). The files stay on your machine; the PR lists PASS/MATCH
+   US and EU may differ in `INFO|` lines only, and in the informational
+   `FP|column_order`, `FP|enum_order` and `FP|rls` lines (label order and
+   RLS on/off are not hashed; policies and FORCE RLS are). A Prisma attempt
+   rolled back and then applied again (`PRISMA|rolled_back_then_applied|`)
+   counts as applied. The files stay on your machine; the PR lists PASS/MATCH
    lines only.
 
    The expected values come from postgres:17 (`db:check` builds the Prisma
