@@ -27,7 +27,6 @@ import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiHostingChatRouteImport } from './routes/api/hosting-chat'
 import { Route as ApiHostingSearchRouteImport } from './routes/api/hosting-search'
-import { Route as IconsSplatRouteImport } from './routes/icons/$'
 import { Route as InvitationIdRouteImport } from './routes/invitation.$id'
 import { Route as DashboardSlugIndexRouteImport } from './routes/_dashboard/$slug/index'
 import { Route as DashboardSlugNamespaceSlugRouteRouteImport } from './routes/_dashboard/$slug/$namespaceSlug/route'
@@ -42,6 +41,7 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiRpcSplatRouteImport } from './routes/api/rpc/$'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
+import { Route as IconsNameSplatRouteImport } from './routes/icons/$name/$'
 import { Route as DashboardSlugNamespaceSlugIndexRouteImport } from './routes/_dashboard/$slug/$namespaceSlug/index'
 import { Route as DashboardSlugNamespaceSlugConnectorsRouteImport } from './routes/_dashboard/$slug/$namespaceSlug/connectors'
 import { Route as DashboardSlugNamespaceSlugDocumentsRouteImport } from './routes/_dashboard/$slug/$namespaceSlug/documents'
@@ -154,11 +154,6 @@ const ApiHostingSearchRoute = ApiHostingSearchRouteImport.update({
   path: '/api/hosting-search',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IconsSplatRoute = IconsSplatRouteImport.update({
-  id: '/icons/$',
-  path: '/icons/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const InvitationIdRoute = InvitationIdRouteImport.update({
   id: '/invitation/$id',
   path: '/invitation/$id',
@@ -230,6 +225,11 @@ const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
 const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
   id: '/api/v1/$',
   path: '/api/v1/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IconsNameSplatRoute = IconsNameSplatRouteImport.update({
+  id: '/icons/$name/$',
+  path: '/icons/$name/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardSlugNamespaceSlugIndexRoute =
@@ -376,7 +376,6 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/api/hosting-chat': typeof ApiHostingChatRoute
   '/api/hosting-search': typeof ApiHostingSearchRoute
-  '/icons/$': typeof IconsSplatRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/$slug/$namespaceSlug': typeof DashboardSlugNamespaceSlugRouteRouteWithChildren
   '/$slug/settings': typeof DashboardSlugSettingsRouteRouteWithChildren
@@ -388,6 +387,7 @@ export interface FileRoutesByFullPath {
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/icons/$name/$': typeof IconsNameSplatRoute
   '/$slug/': typeof DashboardSlugIndexRoute
   '/profile/': typeof DashboardProfileIndexRoute
   '/$slug/webhooks/$webhookId': typeof DashboardSlugWebhooksWebhookIdRouteRouteWithChildren
@@ -429,7 +429,6 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/api/hosting-chat': typeof ApiHostingChatRoute
   '/api/hosting-search': typeof ApiHostingSearchRoute
-  '/icons/$': typeof IconsSplatRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/$slug/team': typeof DashboardSlugTeamRoute
   '/profile/security': typeof DashboardProfileSecurityRoute
@@ -438,6 +437,7 @@ export interface FileRoutesByTo {
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/icons/$name/$': typeof IconsNameSplatRoute
   '/$slug': typeof DashboardSlugIndexRoute
   '/profile': typeof DashboardProfileIndexRoute
   '/$slug/$namespaceSlug/connectors': typeof DashboardSlugNamespaceSlugConnectorsRoute
@@ -480,7 +480,6 @@ export interface FileRoutesById {
   '/api/health': typeof ApiHealthRoute
   '/api/hosting-chat': typeof ApiHostingChatRoute
   '/api/hosting-search': typeof ApiHostingSearchRoute
-  '/icons/$': typeof IconsSplatRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/_dashboard/$slug/$namespaceSlug': typeof DashboardSlugNamespaceSlugRouteRouteWithChildren
   '/_dashboard/$slug/settings': typeof DashboardSlugSettingsRouteRouteWithChildren
@@ -493,6 +492,7 @@ export interface FileRoutesById {
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/v1/$': typeof ApiV1SplatRoute
+  '/icons/$name/$': typeof IconsNameSplatRoute
   '/_dashboard/$slug/': typeof DashboardSlugIndexRoute
   '/_dashboard/profile/': typeof DashboardProfileIndexRoute
   '/_dashboard/$slug/webhooks/$webhookId': typeof DashboardSlugWebhooksWebhookIdRouteRouteWithChildren
@@ -537,7 +537,6 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/hosting-chat'
     | '/api/hosting-search'
-    | '/icons/$'
     | '/invitation/$id'
     | '/$slug/$namespaceSlug'
     | '/$slug/settings'
@@ -549,6 +548,7 @@ export interface FileRouteTypes {
     | '/api/rpc/$'
     | '/api/stripe/webhook'
     | '/api/v1/$'
+    | '/icons/$name/$'
     | '/$slug/'
     | '/profile/'
     | '/$slug/webhooks/$webhookId'
@@ -590,7 +590,6 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/hosting-chat'
     | '/api/hosting-search'
-    | '/icons/$'
     | '/invitation/$id'
     | '/$slug/team'
     | '/profile/security'
@@ -599,6 +598,7 @@ export interface FileRouteTypes {
     | '/api/rpc/$'
     | '/api/stripe/webhook'
     | '/api/v1/$'
+    | '/icons/$name/$'
     | '/$slug'
     | '/profile'
     | '/$slug/$namespaceSlug/connectors'
@@ -640,7 +640,6 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/hosting-chat'
     | '/api/hosting-search'
-    | '/icons/$'
     | '/invitation/$id'
     | '/_dashboard/$slug/$namespaceSlug'
     | '/_dashboard/$slug/settings'
@@ -653,6 +652,7 @@ export interface FileRouteTypes {
     | '/api/rpc/$'
     | '/api/stripe/webhook'
     | '/api/v1/$'
+    | '/icons/$name/$'
     | '/_dashboard/$slug/'
     | '/_dashboard/profile/'
     | '/_dashboard/$slug/webhooks/$webhookId'
@@ -696,12 +696,12 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   ApiHostingChatRoute: typeof ApiHostingChatRoute
   ApiHostingSearchRoute: typeof ApiHostingSearchRoute
-  IconsSplatRoute: typeof IconsSplatRoute
   InvitationIdRoute: typeof InvitationIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiRpcSplatRoute: typeof ApiRpcSplatRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
+  IconsNameSplatRoute: typeof IconsNameSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -832,13 +832,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHostingSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/icons/$': {
-      id: '/icons/$'
-      path: '/icons/$'
-      fullPath: '/icons/$'
-      preLoaderRoute: typeof IconsSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/invitation/$id': {
       id: '/invitation/$id'
       path: '/invitation/$id'
@@ -935,6 +928,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/$'
       fullPath: '/api/v1/$'
       preLoaderRoute: typeof ApiV1SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/icons/$name/$': {
+      id: '/icons/$name/$'
+      path: '/icons/$name/$'
+      fullPath: '/icons/$name/$'
+      preLoaderRoute: typeof IconsNameSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_dashboard/$slug/$namespaceSlug/': {
@@ -1263,12 +1263,12 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   ApiHostingChatRoute: ApiHostingChatRoute,
   ApiHostingSearchRoute: ApiHostingSearchRoute,
-  IconsSplatRoute: IconsSplatRoute,
   InvitationIdRoute: InvitationIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiRpcSplatRoute: ApiRpcSplatRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
+  IconsNameSplatRoute: IconsNameSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -10,13 +10,14 @@ interface CatchAllRoute {
   Route: { options: { server?: { handlers?: unknown } } };
 }
 
-const ROUTES: Record<string, () => Promise<CatchAllRoute>> = {
-  "/_next/$": () => import("@/routes/[_]next/$"),
-  "/icons/$": () => import("@/routes/icons/$"),
-  "/_proxy/$": () => import("@/routes/[_]proxy/$"),
-};
+/** Each route with a path it serves. */
+const ROUTES: [string, string, () => Promise<CatchAllRoute>][] = [
+  ["/_next/$", "/_next/static/chunks/a.js", () => import("@/routes/[_]next/$")],
+  ["/icons/$name/$", "/icons/a/b.svg", () => import("@/routes/icons/$name/$")],
+  ["/_proxy/$", "/_proxy/a/b", () => import("@/routes/[_]proxy/$")],
+];
 
-describe.each(Object.entries(ROUTES))("%s", (path, load) => {
+describe.each(ROUTES)("%s", (_route, path, load) => {
   const handlers = async () => {
     const { Route } = await load();
     return Route.options.server?.handlers as { ANY: Handler };
@@ -30,7 +31,7 @@ describe.each(Object.entries(ROUTES))("%s", (path, load) => {
     "%s: 404, no-store",
     async (method) => {
       const { ANY } = await handlers();
-      const url = `https://app.agentset.ai${path.replace("$", "static/chunks/a.js")}`;
+      const url = `https://app.agentset.ai${path}`;
       const res = await ANY({ request: new Request(url, { method }) });
 
       expect(res.status).toBe(404);

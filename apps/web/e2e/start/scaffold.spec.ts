@@ -372,6 +372,19 @@ const CASES: Case[] = [
       },
     ]),
   ),
+  // bare /icons is a dashboard path (an org slug), as on Next
+  {
+    id: "FILE",
+    desc: "bare /icons with a session: the dashboard",
+    host: app,
+    path: "/icons",
+    headers: HTML,
+    session: true,
+    expect: (res) => {
+      expect(res.status).toBe(200);
+      expect(res.headers["content-type"]).toMatch(/^text\/html/);
+    },
+  },
 
   // CORS: the API spec is readable from any origin (as Vercel served Next's)
   ...[app, api].flatMap((host) =>
