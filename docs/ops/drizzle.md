@@ -1,9 +1,9 @@
 # Drizzle beside Prisma
 
-Internal notes for the Prisma → Drizzle port (P4). Prisma owns
-production for now: `deploy.yml` runs Prisma migrations (until L4-02) and
-every runtime query goes through the Prisma client (ports start in L4-04).
-The Drizzle side is checked in CI and used by tests only.
+Internal notes for the Prisma → Drizzle port (P4). Since L4-02
+`deploy.yml` applies Drizzle migrations ([migrations.md](./migrations.md));
+every runtime query still goes through the Prisma client (ports start in
+L4-04), so `prisma/schema` mirrors the Drizzle schema until L4-10.
 
 ## What's in packages/db
 
@@ -16,11 +16,15 @@ The Drizzle side is checked in CI and used by tests only.
 | `src/drizzle/client.ts`               | `@agentset/db/drizzle`: `createDb(pool)`, schema, helpers (`opt`, `whereOf`, `increment`, `updateOrThrow`, error helpers) |
 | `src/drizzle/trigger.ts`              | `@agentset/db/drizzle-trigger`: `createTriggerDb(getPool)`, a stable proxy over the run's current pool                    |
 | `src/timezone.ts`                     | `@agentset/db/timezone`: the GR11 runtime time zone check                                                                 |
-| `drizzle/<ts>_baseline/`              | baseline migration = the 46 Prisma migrations; the only Drizzle migration until L4-02                                     |
-| `scripts/migrate.ts`                  | applies pending Drizzle migrations (`DIRECT_URL`, `us\|eu\|local`), `lock_timeout` 10 s, `statement_timeout` 15 min       |
+| `drizzle/<ts>_baseline/`              | baseline migration = the 46 Prisma migrations; recorded in production by `baseline.ts`, never run there                   |
+| `drizzle/<ts>_<name>/`                | later migrations (GR13: emergency DDL only until L4-10), each starting with `SET lock_timeout` + `SET statement_timeout`  |
+| `scripts/status.ts`                   | pending migrations and history checks, read-only (`DATABASE_URL_RO`); `deploy.yml` `migrate-status`                       |
+| `scripts/migrate.ts`                  | applies pending migrations in one transaction under an advisory lock (`DIRECT_URL`); `deploy.yml` `migrate-apply`         |
+| `scripts/history.ts`                  | shared by both: `drizzle/` vs `drizzle.__drizzle_migrations` (names, hashes), timeout check                               |
 | `scripts/baseline.ts`                 | records the baseline as applied on a Prisma-built database (L4-02, per region)                                            |
-| `scripts/guard.ts`                    | connection rules of both scripts per target (below)                                                                       |
+| `scripts/guard.ts`                    | connection rules of these scripts per target (below)                                                                      |
 | `scripts/fingerprint.sql`             | read-only catalog fingerprint of schema `public` plus migration-table gates                                               |
+| `scripts/fingerprint.ts`              | runs it with the script connection rules (`DATABASE_URL_RO`), output to `~/agentset-backups`                              |
 | `scripts/check.ts`                    | `bun run db:check` (G-db, CI job `db`)                                                                                    |
 
 Importing either entry point has no side effects; nothing connects until a
@@ -45,51 +49,48 @@ Where Drizzle rows type differently from Prisma's:
 - `Webhook.triggers` is `string[]` in Drizzle, `JsonValue` in Prisma rows:
   code that takes both types it `unknown` and casts where it reads it.
 
-## Running migrate.ts and baseline.ts
+## Running the migration scripts
 
-`DIRECT_URL=postgresql://... bun scripts/migrate.ts <us|eu|local>` (same for
-`baseline.ts`). The target is an argument, never read from
-`NEXT_PUBLIC_DEPLOYMENT_REGION`, and decides the connection rules
-(`scripts/guard.ts`, the same as `scripts/ci/db-migrate.ts` for Prisma):
+```bash
+DIRECT_URL=postgresql://... bun scripts/migrate.ts <us|eu|local>       # baseline.ts too
+DATABASE_URL_RO=postgresql://... bun scripts/status.ts <us|eu|local>   # fingerprint.ts too
+```
+
+The target is an argument, never read from `NEXT_PUBLIC_DEPLOYMENT_REGION`,
+and decides the connection rules (`scripts/guard.ts`):
 
 - `eu`: the host must be an EU region host; `us`: it must not be. Both get
   TLS verified against the Supabase root CA (`src/ssl.ts`, host name
-  checked); a host without a CA there is refused. After connecting, the
-  script stops unless its own socket uses TLS with a verified certificate
-  (not `pg_stat_ssl`: behind the pooler that shows the pooler's link to
-  Postgres, which is plain on US).
-- `local` (test harness, `db:check`): loopback hosts only, no TLS.
-- Every target: a `postgresql://` URL on the direct or session port (never
-  the 6543 transaction pooler) and no query parameters, since pg applies
-  them over the TLS config and the host (`?sslmode=`, `?host=`).
+  checked) and port 5432 (session pooler); a host without a CA there is
+  refused. After connecting, the script stops unless its own socket uses
+  TLS with a verified certificate (not `pg_stat_ssl`: behind the pooler that
+  shows the pooler's link to Postgres, which is plain on US).
+  `test/tls/run.sh` checks this on Linux.
+- `local` (test harness, `db:check`, dev databases): loopback hosts only, no
+  TLS.
+- Every target: a `postgresql://` URL with no query parameters, since pg
+  applies them over the TLS config and the host (`?sslmode=`, `?host=`).
 
-## Schema changes until L4-02
+What `status.ts` and `migrate.ts` check: [migrations.md](./migrations.md#how-deployyml-runs-migrations).
 
-Prisma migrations stay the production authority until L4-02 baselines both
-databases, so a Prisma-built database must equal "the baseline applied".
-A schema change therefore regenerates the baseline instead of adding a
-Drizzle migration after it (`db:check` refuses a second folder). In one PR
-with the `migration` label ([migrations.md](./migrations.md)):
+## Schema changes (GR13 freeze, L4-02 to L4-10)
 
-1. Prisma: schema + migration as before.
-2. Drizzle: the same change in `src/schema/schema.ts` (and `relations.ts`),
-   then delete `drizzle/<ts>_baseline/` and run
-   `cd packages/db && bun run drizzle:generate --name baseline`.
-3. `scripts/fingerprint.sql`: add the Prisma migration to the name list.
-4. `bun run db:check` (needs the slot's harness Postgres,
-   `tooling/test-utils/README.md`). It fails when `schema.ts` and the
-   snapshot disagree, when anything is left to generate, or when the
-   Drizzle-built schema differs from the Prisma-built one (it prints the
-   differing catalog lines). Then update `EXPECTED_SCHEMA_FP` /
-   `EXPECTED_PRISMA_*` in `fingerprint.sql` from the `FP|` lines it prints.
+Emergency DDL only. A change is a new Drizzle migration plus the same change
+in `prisma/schema` (Prisma's history in `prisma/migrations` is frozen: CI
+fails on any change there and on any edit of the baseline). Steps in
+[migrations.md](./migrations.md#writing-a-migration); `db:check` covers both
+paths:
 
-From L4-02 to L4-10 the schema is frozen (GR13): emergency DDL only,
-authored in Drizzle and mirrored in `schema.prisma`; L4-02 updates this
-section and `db:check` for that.
+- a fresh database (`migrate.ts`, all folders);
+- the production path: the Prisma history, then `baseline.ts`, then
+  `migrate.ts` for the later folders. Its schema must equal the fresh one,
+  and `prisma migrate diff` must find no difference to `prisma/schema`.
+
+`fingerprint.sql` describes the Prisma-built schema the baseline stands for
+(`EXPECTED_SCHEMA_FP`), so it doesn't change with later migrations.
 
 `squawk` skips only the baseline: it creates every table on an empty
-database and never runs in production (L4-02 records it with
-`scripts/baseline.ts`).
+database and never runs in production.
 
 ## Port rules (R1–R10)
 
@@ -144,12 +145,12 @@ jobs in L4-06, web in L4-09.
 Every `pg.Pool` here uses the node-postgres default of at most 10
 connections and opens them on demand. Upper bound per region:
 
-| Process                       | Pools                                                   | Max connections            |
-| ----------------------------- | ------------------------------------------------------- | -------------------------- |
-| web (per Vercel instance)     | one, `src/client.ts`, `DATABASE_URL`                    | 10 × instances             |
-| Trigger.dev (per running run) | one, `src/trigger.ts` (Prisma adapter), ended on waits  | 10 × concurrent runs       |
-| `deploy.yml` migrate          | one client per region, session pooler (`DIRECT_URL`)    | 1                          |
-| local / CI                    | harness: one pool per Vitest worker; `db:check`: one    | not production connections |
+| Process                       | Pools                                                                     | Max connections            |
+| ----------------------------- | ------------------------------------------------------------------------- | -------------------------- |
+| web (per Vercel instance)     | one, `src/client.ts`, `DATABASE_URL`                                      | 10 × instances             |
+| Trigger.dev (per running run) | one, `src/trigger.ts` (Prisma adapter), ended on waits                    | 10 × concurrent runs       |
+| `deploy.yml` migrate          | one client per job, session pooler (`DATABASE_URL_RO`, then `DIRECT_URL`) | 1                          |
+| local / CI                    | harness: one pool per Vitest worker; `db:check`: one                      | not production connections |
 
 Drizzle must not add a row: `createDb(pool)` and `createTriggerDb(getPool)`
 wrap the process's existing pool, and L4-04 has both ORMs share it. A second

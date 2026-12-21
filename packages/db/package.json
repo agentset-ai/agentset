@@ -22,8 +22,6 @@
     "dev": "tsc",
     "db:generate": "PRISMA_MODE=generate bun --env-file=../../.env run prisma generate",
     "db:deploy": "bun --env-file=../../.env run prisma migrate deploy",
-    "db:deploy:eu": "bun --env-file=../../.env.eu.local run prisma migrate deploy",
-    "db:status:eu": "bun --env-file=../../.env.eu.local run prisma migrate status",
     "db:studio": "bun --env-file=../../.env run prisma studio",
     "db:migrate": "bun --env-file=../../.env run prisma migrate dev",
     "db:check": "bun scripts/check.ts",
