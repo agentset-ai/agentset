@@ -49,7 +49,7 @@ const tryConnect = async (
   const client = new pg.Client(config);
   try {
     await client.connect();
-    await assertTls(target, client);
+    assertTls(target, client);
     const { rows } = await client.query<{ version: string; cipher: string }>(
       "SELECT version, cipher FROM pg_stat_ssl WHERE pid = pg_backend_pid()",
     );
