@@ -1,7 +1,10 @@
 "use client";
 
-import type { orpcClient } from "@/lib/orpc";
+import type { orpcClient, ORPCUtils } from "@/lib/orpc";
 import type { InferClientOutputs } from "@orpc/client";
+import type { QueryClient } from "@tanstack/react-query";
+// route loaders run outside React, without useORPC()
+import { orpc as loaderOrpc } from "@/lib/orpc";
 import { useORPC } from "@/lib/orpc-provider";
 import { organizationQuery } from "@/lib/orpc-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,12 +17,22 @@ export type ApiKeyListItem = Outputs["list"][number];
 /** The created key, with the key itself (shown once). */
 export type CreatedApiKey = Outputs["create"];
 
+const apiKeysOptions = (orpc: ORPCUtils, organizationId: string) => {
+  const list = orpc.internal.apiKeys.list;
+  return list.queryOptions(organizationQuery(list, organizationId));
+};
+
 /** The organization's API keys (admins only). */
 export function useApiKeys(organizationId: string) {
   const orpc = useORPC();
-  const list = orpc.internal.apiKeys.list;
-  return useQuery(list.queryOptions(organizationQuery(list, organizationId)));
+  return useQuery(apiKeysOptions(orpc, organizationId));
 }
+
+/** Route loaders: starts `useApiKeys()`'s query (admins only). */
+export const prefetchApiKeys = (
+  queryClient: QueryClient,
+  organizationId: string,
+) => queryClient.prefetchQuery(apiKeysOptions(loaderOrpc, organizationId));
 
 const useApiKeysCache = (organizationId: string) => {
   const orpc = useORPC();

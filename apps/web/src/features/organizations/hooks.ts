@@ -1,8 +1,11 @@
 "use client";
 
-import type { orpcClient } from "@/lib/orpc";
+import type { orpcClient, ORPCUtils } from "@/lib/orpc";
 import type { InferClientOutputs } from "@orpc/client";
+import type { QueryClient } from "@tanstack/react-query";
 import { useParams } from "@/lib/navigation";
+// route loaders run outside React, without useORPC()
+import { orpc as loaderOrpc } from "@/lib/orpc";
 import { useORPC } from "@/lib/orpc-provider";
 import { organizationQuery } from "@/lib/orpc-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,21 +19,22 @@ export type OrganizationListItem = Outputs["list"][number];
 
 export type OrganizationMembers = Outputs["members"];
 
+const organizationOptions = (orpc: ORPCUtils, slug: string) =>
+  orpc.internal.organizations.getBySlug.queryOptions({
+    input: { orgSlug: slug },
+    enabled: !!slug,
+    staleTime: Infinity,
+    refetchOnWindowFocus: true,
+    refetchOnMount: false,
+  });
+
 /** The organization of the URL's `[slug]`, with the user's role in it. */
 export function useOrganization() {
   const params = useParams();
   const slug = params.slug as string;
 
   const orpc = useORPC();
-  const { data, isLoading, error } = useQuery(
-    orpc.internal.organizations.getBySlug.queryOptions({
-      input: { orgSlug: slug },
-      enabled: !!slug,
-      staleTime: Infinity,
-      refetchOnWindowFocus: true,
-      refetchOnMount: false,
-    }),
-  );
+  const { data, isLoading, error } = useQuery(organizationOptions(orpc, slug));
 
   return {
     /**
@@ -44,6 +48,16 @@ export function useOrganization() {
     error,
   };
 }
+
+/**
+ * Route loaders: `useOrganization()`'s query for `slug`, from the cache or
+ * fetched; undefined when the call fails, which the page then shows
+ * (DashboardPageWrapper's not-found).
+ */
+export const ensureOrganization = (queryClient: QueryClient, slug: string) =>
+  queryClient
+    .ensureQueryData(organizationOptions(loaderOrpc, slug))
+    .catch(() => undefined);
 
 /** Refetches the organization of `slug` (after a rename). */
 export function useInvalidateOrganization() {
@@ -62,13 +76,21 @@ export function useOrganizations() {
   return useQuery(orpc.internal.organizations.list.queryOptions());
 }
 
+const membersOptions = (orpc: ORPCUtils, organizationId: string) => {
+  const members = orpc.internal.organizations.members;
+  return members.queryOptions(organizationQuery(members, organizationId));
+};
+
 export function useOrganizationMembers(organizationId: string) {
   const orpc = useORPC();
-  const members = orpc.internal.organizations.members;
-  return useQuery(
-    members.queryOptions(organizationQuery(members, organizationId)),
-  );
+  return useQuery(membersOptions(orpc, organizationId));
 }
+
+/** Route loaders: starts `useOrganizationMembers()`'s query. */
+export const prefetchOrganizationMembers = (
+  queryClient: QueryClient,
+  organizationId: string,
+) => queryClient.prefetchQuery(membersOptions(loaderOrpc, organizationId));
 
 /** Optimistic edits of the members query, then a refetch. */
 export function useOrganizationMembersCache(organizationId: string) {

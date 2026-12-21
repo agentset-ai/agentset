@@ -1,9 +1,12 @@
 "use client";
 
+import type { ORPCUtils } from "@/lib/orpc";
 import type { InferClientOutputs } from "@orpc/client";
+import type { QueryClient } from "@tanstack/react-query";
 import { useOrganization } from "@/features/organizations/hooks";
 import { useParams } from "@/lib/navigation";
-import { orpcClient } from "@/lib/orpc";
+// route loaders run outside React, without useORPC()
+import { orpc as loaderOrpc, orpcClient } from "@/lib/orpc";
 import { useORPC } from "@/lib/orpc-provider";
 import { organizationQuery } from "@/lib/orpc-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -31,6 +34,29 @@ interface OrganizationRef {
   slug: string;
 }
 
+interface NamespaceRef {
+  orgSlug: string;
+  slug: string;
+}
+
+/** An organization's namespace by slug, fetched once: `useNamespace()`'s query. */
+const namespaceOptions = (orpc: ORPCUtils, input: NamespaceRef) =>
+  orpc.internal.namespaces.getBySlug.queryOptions({
+    input,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+  });
+
+/**
+ * Loads the namespace `useNamespace()` reads into the query cache (a route
+ * loader); rejects when it can't (missing, deleted, not the user's).
+ */
+export const ensureNamespace = (
+  queryClient: QueryClient,
+  input: NamespaceRef,
+) => queryClient.ensureQueryData(namespaceOptions(loaderOrpc, input));
+
 /** The namespace of the URL's `[slug]/[namespaceSlug]`; missing → `error` (404). */
 export function useNamespace() {
   const params = useParams();
@@ -39,15 +65,10 @@ export function useNamespace() {
   const orpc = useORPC();
   const org = useOrganization();
 
-  const { data, isLoading, error } = useQuery(
-    orpc.internal.namespaces.getBySlug.queryOptions({
-      input: { orgSlug: slug, slug: namespaceSlug },
-      enabled: !!slug && !!namespaceSlug,
-      staleTime: Infinity,
-      refetchOnWindowFocus: false,
-      refetchOnMount: false,
-    }),
-  );
+  const { data, isLoading, error } = useQuery({
+    ...namespaceOptions(orpc, { orgSlug: slug, slug: namespaceSlug }),
+    enabled: !!slug && !!namespaceSlug,
+  });
 
   const isLoadingState = isLoading || !data || !!error || org.isLoading;
 

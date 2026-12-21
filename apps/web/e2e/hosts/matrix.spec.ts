@@ -724,6 +724,29 @@ test.describe("host matrix @hosting @auth", () => {
   }
 });
 
+test.describe("a value no hosting can have is not found at once @hosting", () => {
+  const longHost = `${"a".repeat(250)}.example.com`;
+  for (const [label, host, path] of [
+    // Postgres rejects a NUL byte: a lookup would fail
+    ["a NUL byte in the slug", app, "/a/%00x"],
+    ["a 320-character slug", app, `/a/${"x".repeat(320)}`],
+    ["a custom domain longer than a host name", longHost, "/"],
+  ] as const) {
+    test(label, { tag: ["@start"] }, async () => {
+      const startedAt = Date.now();
+      const res = await hostRequest(host, path, { headers: HTML });
+      const elapsed = Date.now() - startedAt;
+
+      expect(res.body).not.toMatch(/invalid byte sequence|encoding \\?"UTF8/i);
+      if (target !== "start") return;
+      expect(res.status, visibleText(res.body).slice(0, 300)).toBe(404); // M-3
+      expect(res.body).toContain(PAGE.hostingNotFound);
+      // no failed lookup retried for seconds before a 500
+      expect(elapsed).toBeLessThan(2500);
+    });
+  }
+});
+
 test.describe("client navigation @hosting", () => {
   for (const [label, base, start] of [
     ["custom domain", `http://${publicDomain}`, ""],

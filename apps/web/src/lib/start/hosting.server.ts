@@ -35,16 +35,36 @@ export type HostingPageResult =
 
 const NOT_FOUND: HostingPageResult = { status: "not-found" };
 
+/** The longest host name; no hosting slug or custom domain is longer. */
+const MAX_VALUE_LENGTH = 253;
+
+// eslint-disable-next-line no-control-regex -- the characters it rejects
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+
+/**
+ * Whether a `$site` value can name a hosting at all. Anything else is not
+ * found without a lookup: Postgres rejects a NUL byte in a query, and a
+ * failed lookup would answer the visitor with an error, not the 404.
+ */
+const isHostingValue = (value: string) =>
+  value.length > 0 &&
+  value.length <= MAX_VALUE_LENGTH &&
+  !CONTROL_CHARS.test(value);
+
 /**
  * The hosting a `$site` param names: `d.<host>` only on that host (the host
  * rewrite builds it from the request host; a server function call could
- * name any), `s.<slug>` only on app hosts.
+ * name any), `s.<slug>` only on app hosts. The host is normalized once, as
+ * the Next proxy did: `www.www.docs.acme.com` is not `docs.acme.com`
+ * (findHostingPage would strip a second `www.`).
  */
 const lookupFor = (site: string, host: string): HostingPageLookup | null => {
   const value = site.slice(2);
-  if (!value) return null;
+  if (!isHostingValue(value)) return null;
   if (site.startsWith("d.")) {
-    return value === host ? { mode: "domain", value } : null;
+    return value === host && normalizeHost(value) === value
+      ? { mode: "domain", value }
+      : null;
   }
   if (site.startsWith("s.")) {
     return isAppHost(host) ? { mode: "slug", value } : null;

@@ -187,6 +187,7 @@ test("switch namespaces, delete one @namespace", async ({
   ).toBeVisible();
 
   await page.goto(`/${tenant.organizationSlug}/${second.slug}/settings/danger`);
+  await expect(page).toHaveTitle("Danger | Agentset");
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog
@@ -225,12 +226,18 @@ test("a missing or deleted namespace shows the not-found page @namespace", async
     activeOrganizationId: tenant.organizationId,
   });
 
-  // a 404 is final: the page appears without retries
-  for (const slug of [`nope-${tenant.id}`, `gone-${tenant.id}`]) {
-    await page.goto(`/${tenant.organizationSlug}/${slug}`);
+  // a 404 is final: the page appears without retries; the whole page, no
+  // dashboard frame around it
+  for (const path of [
+    `nope-${tenant.id}`,
+    `gone-${tenant.id}`,
+    `gone-${tenant.id}/documents`,
+  ]) {
+    await page.goto(`/${tenant.organizationSlug}/${path}`);
     await expect(
       page.getByRole("heading", { name: "Page not found" }),
     ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Documents" })).toHaveCount(0);
   }
 });
 
