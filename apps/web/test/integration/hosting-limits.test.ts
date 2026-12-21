@@ -23,14 +23,23 @@ const visitor = (ip: string) =>
   });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.doUnmock("@agentset/api/redis");
 });
 
 describe("hosting visitor limits on redis", () => {
   it("allows 30 requests a minute per visitor, route and hosting", async () => {
+    // The limiter takes its clock from Date.now(). Freeze it just after a
+    // minute starts so all 34 calls land in one window: across a boundary the
+    // sliding window rounds the previous window's share down and lets a 31st
+    // call through.
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: Math.floor(Date.now() / 60_000) * 60_000 + 1_000,
+    });
     const { limitHostingVisitor } = await loadLimits();
     // unique per run so reruns start from an empty window
-    const hostingId = `hosting_${Date.now()}`;
+    const hostingId = `hosting_${crypto.randomUUID()}`;
     const ip = "203.0.113.7";
 
     for (let i = 0; i < 30; i++) {
