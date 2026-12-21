@@ -66,6 +66,9 @@ describe("hostRewrite.input", () => {
     [CUSTOM, "/assets/index.js", undefined],
     [CUSTOM, "/icons/a.png", undefined],
     [CUSTOM, "/favicon.ico", undefined],
+    // Next's build assets, still requested by tabs opened before Start
+    [API, "/_next/static/chunks/a.js", undefined],
+    [CUSTOM, "/_next/static/chunks/a.js", undefined],
     // app hosts (preview deployments too)
     [APP, "/", undefined],
     [APP, "/acme", undefined],

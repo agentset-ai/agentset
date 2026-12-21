@@ -94,6 +94,14 @@ const staticRows = (host: string): Row[] => [
   },
   {
     id: "H1",
+    desc: "stale Next build asset",
+    host,
+    tags: ["@start"],
+    path: "/_next/static/chunks/e2e-stale.js",
+    status: 404,
+  },
+  {
+    id: "H1",
     desc: "robots",
     host,
     tags: ["@start"],

@@ -20,6 +20,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as Char91__blockedChar93SplatRouteImport } from './routes/[__blocked]/$'
 import { Route as DashboardSlugRouteRouteImport } from './routes/_dashboard/$slug/route'
 import { Route as HostingSiteRouteRouteImport } from './routes/[_]hosting/$site/route'
+import { Route as NextSplatRouteImport } from './routes/[_]next/$'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -114,6 +115,11 @@ const DashboardSlugRouteRoute = DashboardSlugRouteRouteImport.update({
 const HostingSiteRouteRoute = HostingSiteRouteRouteImport.update({
   id: '/_hosting/$site',
   path: '/_hosting/$site',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NextSplatRoute = NextSplatRouteImport.update({
+  id: '/_next/$',
+  path: '/_next/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
@@ -351,6 +357,7 @@ export interface FileRoutesByFullPath {
   '/$slug': typeof DashboardSlugRouteRouteWithChildren
   '/_hosting/$site': typeof HostingSiteRouteRouteWithChildren
   '/__blocked/$': typeof Char91__blockedChar93SplatRoute
+  '/_next/$': typeof NextSplatRoute
   '/api/$': typeof ApiSplatRoute
   '/api/chat': typeof ApiChatRoute
   '/api/health': typeof ApiHealthRoute
@@ -401,6 +408,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_hosting/$site': typeof HostingSiteDefaultIndexRoute
   '/__blocked/$': typeof Char91__blockedChar93SplatRoute
+  '/_next/$': typeof NextSplatRoute
   '/api/$': typeof ApiSplatRoute
   '/api/chat': typeof ApiChatRoute
   '/api/health': typeof ApiHealthRoute
@@ -449,6 +457,7 @@ export interface FileRoutesById {
   '/_dashboard/$slug': typeof DashboardSlugRouteRouteWithChildren
   '/_hosting/$site': typeof HostingSiteRouteRouteWithChildren
   '/__blocked/$': typeof Char91__blockedChar93SplatRoute
+  '/_next/$': typeof NextSplatRoute
   '/api/$': typeof ApiSplatRoute
   '/api/chat': typeof ApiChatRoute
   '/api/health': typeof ApiHealthRoute
@@ -503,6 +512,7 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/_hosting/$site'
     | '/__blocked/$'
+    | '/_next/$'
     | '/api/$'
     | '/api/chat'
     | '/api/health'
@@ -553,6 +563,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/_hosting/$site'
     | '/__blocked/$'
+    | '/_next/$'
     | '/api/$'
     | '/api/chat'
     | '/api/health'
@@ -600,6 +611,7 @@ export interface FileRouteTypes {
     | '/_dashboard/$slug'
     | '/_hosting/$site'
     | '/__blocked/$'
+    | '/_next/$'
     | '/api/$'
     | '/api/chat'
     | '/api/health'
@@ -653,6 +665,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   HostingSiteRouteRoute: typeof HostingSiteRouteRouteWithChildren
   Char91__blockedChar93SplatRoute: typeof Char91__blockedChar93SplatRoute
+  NextSplatRoute: typeof NextSplatRoute
   ApiSplatRoute: typeof ApiSplatRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -742,6 +755,13 @@ declare module '@tanstack/react-router' {
       path: '/_hosting/$site'
       fullPath: '/_hosting/$site'
       preLoaderRoute: typeof HostingSiteRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_next/$': {
+      id: '/_next/$'
+      path: '/_next/$'
+      fullPath: '/_next/$'
+      preLoaderRoute: typeof NextSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/$': {
@@ -1196,6 +1216,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   HostingSiteRouteRoute: HostingSiteRouteRouteWithChildren,
   Char91__blockedChar93SplatRoute: Char91__blockedChar93SplatRoute,
+  NextSplatRoute: NextSplatRoute,
   ApiSplatRoute: ApiSplatRoute,
   ApiChatRoute: ApiChatRoute,
   ApiHealthRoute: ApiHealthRoute,

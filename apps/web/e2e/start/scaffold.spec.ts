@@ -101,6 +101,16 @@ const redirect =
     expect(res.headers.refresh).toBe(`0;url=${location}`);
   };
 
+/** A bare 404 that no cache keeps: no page, redirect or hosting lookup. */
+const fileNotFound: Case["expect"] = (res) => {
+  expect(res.status).toBe(404);
+  expect(res.headers["cache-control"]).toBe("no-store");
+  expect(res.headers.location).toBeUndefined();
+};
+
+/** Paths only files (or Next) served, on every host. */
+const FILE_PATHS = ["/_next/static/chunks/e2e-stale.js"];
+
 const methodNotAllowed: Case["expect"] = (res) => {
   expect(res.status).toBe(405);
   expect(res.body).toBe("");
@@ -334,6 +344,29 @@ const CASES: Case[] = [
     method: "PUT",
     expect: methodNotAllowed,
   },
+
+  // FILE: unknown file paths answer a fast 404 on every host
+  ...FILE_PATHS.flatMap((path) =>
+    [app, api, publicDomain].flatMap((host): Case[] => [
+      {
+        id: "FILE",
+        desc: "page load",
+        host,
+        path,
+        headers: HTML,
+        expect: fileNotFound,
+      },
+      {
+        id: "FILE",
+        desc: "POST with a session",
+        host,
+        path,
+        method: "POST",
+        session: true,
+        expect: fileNotFound,
+      },
+    ]),
+  ),
 
   // BLK: the internal hosting subtree is not reachable directly
   {
