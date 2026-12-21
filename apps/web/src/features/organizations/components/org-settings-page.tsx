@@ -5,6 +5,7 @@ import { useZodForm } from "@/hooks/use-zod-form";
 import { logEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "@/lib/navigation";
+import { organizationSlugSchema } from "@/lib/organization-slug";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod/v4";
@@ -27,24 +28,20 @@ import { useInvalidateOrganization, useOrganization } from "../hooks";
 const makeFormSchema = (currentSlug: string) =>
   z.object({
     name: z.string().min(1),
-    slug: z
-      .string()
-      .min(1)
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-      .refine(
-        async (value) => {
-          if (value === currentSlug) {
-            return true;
-          }
+    slug: organizationSlugSchema(currentSlug).refine(
+      async (value) => {
+        if (value === currentSlug) {
+          return true;
+        }
 
-          const result = await authClient.organization.checkSlug({
-            slug: value,
-          });
+        const result = await authClient.organization.checkSlug({
+          slug: value,
+        });
 
-          return !!result.data?.status;
-        },
-        { message: "Slug is already taken" },
-      ),
+        return !!result.data?.status;
+      },
+      { message: "Slug is already taken" },
+    ),
   });
 
 export default function SettingsPage() {
