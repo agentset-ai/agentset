@@ -22,7 +22,7 @@ import {
   vectorNamespaceName,
 } from "../support/world";
 
-export type Sdk = "ts" | "py";
+export type Sdk = "ts" | "py" | "py-0.8.0";
 
 export const EXPECTED_FAILURES_FILE = join(
   webRoot,

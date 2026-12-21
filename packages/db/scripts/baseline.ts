@@ -6,7 +6,9 @@
  * Run only after scripts/fingerprint.sql showed `FP|schema …|MATCH` and every
  * `GATE|…|PASS` for this database (L4-02, docs/ops/migrations.md). Checked
  * here as well:
- *   - every folder in prisma/migrations finished, none rolled back, no others;
+ *   - every folder in prisma/migrations finished, no others; a rolled-back
+ *     attempt only next to a later finished one (`prisma migrate resolve
+ *     --rolled-back`, then deploy);
  *   - drizzle.__drizzle_migrations absent or empty.
  * Works after later Drizzle migrations exist too: only the baseline folder is
  * copied to a temp dir, so migrate({ init: true }) sees one local migration.
@@ -48,24 +50,29 @@ const tmp = mkdtempSync(join(tmpdir(), "drizzle-baseline-"));
 
 try {
   await client.connect();
-  await assertTls(target, client);
+  assertTls(target, client);
   await client.query("SET lock_timeout = '10s'");
   await client.query("SET statement_timeout = '60s'");
 
   const { rows: prismaRows } = await client.query<{
     migration_name: string;
-    ok: boolean;
+    finished: boolean;
+    rolled_back: boolean;
   }>(
     `SELECT migration_name,
-            (finished_at IS NOT NULL AND rolled_back_at IS NULL) AS ok
+            finished_at IS NOT NULL AS finished,
+            rolled_back_at IS NOT NULL AS rolled_back
        FROM public._prisma_migrations`,
   );
   const expected = migrationFolders(PRISMA_MIGRATIONS_DIR);
   const applied = prismaRows
-    .filter((row) => row.ok)
+    .filter((row) => row.finished && !row.rolled_back)
     .map((row) => row.migration_name)
     .sort();
-  const bad = prismaRows.filter((row) => !row.ok).length;
+  const appliedNames = new Set(applied);
+  const bad = prismaRows.filter((row) =>
+    row.rolled_back ? !appliedNames.has(row.migration_name) : !row.finished,
+  ).length;
   if (bad > 0 || applied.join("\n") !== expected.join("\n")) {
     throw new ScriptError(
       `prisma history differs from prisma/migrations (applied ${applied.length}, expected ${expected.length}, unfinished or rolled back ${bad})`,

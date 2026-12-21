@@ -9,9 +9,9 @@
  * Every target: a postgresql:// URL with no query parameters: pg applies
  * them over the TLS config and the host (`?sslmode=`, `?host=`). us and eu:
  * port 5432, the Supabase session pooler (IPv4; never the 6543 transaction
- * pooler), and the connection must report TLS in pg_stat_ssl before
- * anything runs. Exported as `@agentset/db/script-guard` for scripts in
- * other packages.
+ * pooler), and the connection must sit on a TLS socket with a verified
+ * certificate before anything runs. Exported as `@agentset/db/script-guard`
+ * for scripts in other packages.
  */
 import type pg from "pg";
 
@@ -88,17 +88,23 @@ export const clientConfig = (
   return { connectionString: raw, ssl };
 };
 
-/** us and eu: the live connection must use TLS. */
-export const assertTls = async (
-  target: Target,
-  client: Pick<pg.Client, "query">,
-) => {
+// pg's own socket, not in its types
+type WithSocket = {
+  connection?: {
+    stream?: { encrypted?: boolean; authorized?: boolean } | undefined;
+  };
+};
+
+/**
+ * us and eu: the client's socket must be TLS with a verified certificate.
+ * Checked here, not with pg_stat_ssl: behind the Supabase pooler that view
+ * describes the pooler's link to Postgres, not this connection.
+ */
+export const assertTls = (target: Target, client: pg.Client | WithSocket) => {
   if (target === "local") return;
-  const { rows } = await client.query<{ ssl: boolean | null }>(
-    "SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()",
-  );
-  if (rows[0]?.ssl !== true) {
-    throw new ScriptError(`${target}: connection is not using TLS`);
+  const stream = (client as WithSocket).connection?.stream;
+  if (stream?.encrypted !== true || stream.authorized !== true) {
+    throw new ScriptError(`${target}: connection is not using verified TLS`);
   }
 };
 

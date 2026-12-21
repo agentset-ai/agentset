@@ -1,11 +1,11 @@
 [project]
 name = "agentset-sdk-compat"
 version = "0.0.0"
-description = "Python SDK compat suite for the e2e harness (apps/web/e2e/sdk/py.spec.ts)"
+description = "Python SDK compat suite for the e2e harness (apps/web/e2e/sdk/py.spec.ts), and the agentset==0.7.1 environment"
 requires-python = ">=3.10"
 dependencies = [
   "agentset==0.7.1",
-  "pytest==8.4.2",
+  "pytest==9.0.3",
 ]
 
 [tool.uv]

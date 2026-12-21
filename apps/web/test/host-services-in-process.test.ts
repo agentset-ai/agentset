@@ -4,7 +4,7 @@
  * call back into the app over HTTP, and the internal routes the Next proxy
  * once fetched (`/api/middleware/*`) are gone.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -167,15 +167,28 @@ describe.each(REGIONS)("page loads on %s", (region, appHost, env) => {
 });
 
 describe("internal middleware routes", () => {
-  const roots = ["../src", "../../../packages/api/src"].map((dir) =>
-    fileURLToPath(new URL(dir, import.meta.url)),
-  );
+  const src = fileURLToPath(new URL("../src", import.meta.url));
+  const roots = [
+    src,
+    fileURLToPath(new URL("../../../packages/api/src", import.meta.url)),
+  ];
   const sources = (root: string) =>
     readdirSync(root, { recursive: true, encoding: "utf8" })
       .filter((file) => /\.tsx?$/.test(file))
       .map((file) => path.join(root, file));
 
-  it("are gone, with their shared secret", () => {
+  it("are gone", () => {
+    // the Next route folder, and none on Start either
+    for (const dir of [
+      "app/api/(internal-api)/middleware",
+      "routes/api/middleware",
+      "routes/api/middleware.ts",
+    ]) {
+      expect(existsSync(path.join(src, dir)), dir).toBe(false);
+    }
+  });
+
+  it("are not called from anywhere, with their shared secret", () => {
     const callers = roots
       .flatMap(sources)
       .filter((file) =>
