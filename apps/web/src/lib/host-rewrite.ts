@@ -15,9 +15,13 @@ import { normalizeHost } from "@agentset/api/hosting/normalize-host";
 
 import { API_HOSTNAMES, APP_HOSTNAMES } from "./constants";
 
-/** Never rewritten, on any host (src/proxy.ts matcher exclusions + Start/Vite internals). */
+/**
+ * Never rewritten, on any host (src/proxy.ts matcher exclusions + Start/Vite
+ * internals). `_next/`: Next's build assets, which tabs opened before the
+ * switch still load (routes/[_]next/$.ts; remove both with Next).
+ */
 const PASSTHROUGH =
-  /^\/(?:api\/|_serverFn\/|_proxy\/|assets\/|icons\/|favicon\.ico$|robots\.txt$|sitemap\.xml$|manifest\.webmanifest$|openapi\.json$)/;
+  /^\/(?:api\/|_serverFn\/|_next\/|_proxy\/|assets\/|icons\/|favicon\.ico$|robots\.txt$|sitemap\.xml$|manifest\.webmanifest$|openapi\.json$)/;
 
 /** Paths served as they are on every host (H1, `/api/*`, server functions). */
 export const isPassthroughPath = (pathname: string) =>

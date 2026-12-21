@@ -125,6 +125,46 @@ describe("server analytics", () => {
     expect(posthogNode.groupIdentify).toHaveBeenCalledOnce();
   });
 
+  it("logs the given pathname over the request's", async () => {
+    const { posthogNode } = setup("us");
+
+    const { logServerEvent } = await import("@agentset/api/analytics");
+    logServerEvent("api_request", {
+      organization,
+      routeName: "search",
+      request: new Request("https://api.agentset.ai/v1/namespace", {
+        method: "POST",
+      }),
+      pathname: "/api/v1/namespace",
+      response: new Response(null, { status: 201 }),
+    });
+    logServerEvent("api_request", {
+      organization,
+      routeName: "search",
+      request: new Request("https://app.agentset.ai/api/v1/namespace"),
+    });
+
+    expect(posthogNode.capture).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        properties: expect.objectContaining({
+          pathname: "/api/v1/namespace",
+          method: "POST",
+          statusCode: 201,
+        }) as unknown,
+      }),
+    );
+    expect(posthogNode.capture).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        properties: expect.objectContaining({
+          pathname: "/api/v1/namespace",
+          method: "GET",
+        }) as unknown,
+      }),
+    );
+  });
+
   it("is a no-op on eu even if a key is present", async () => {
     const { posthogNode } = setup("eu");
 

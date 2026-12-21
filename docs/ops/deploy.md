@@ -196,16 +196,82 @@ migrations; no other window open; low-traffic time.
    EU app host; log in; namespace list + search through a TS and a Python SDK
    script with your own test-org key, run locally; for task changes, one
    ingest + delete round-trip.
-4. **Watch 24 h**: 5xx by route and p95, new error classes in logs, API status
-   mix vs the previous day, auth success, Trigger.dev failures per task
-   (Next → Start: also SSE/chat completion and Stripe webhook deliveries).
+4. **Watch ~2 h** (24 h when the set moves Trigger.dev tasks to Drizzle:
+   daily crons run once a day): 5xx by route and p95, new error classes in
+   logs, API status mix vs the previous day, auth success, Trigger.dev
+   failures per task (Next → Start: also SSE/chat completion and Stripe
+   webhook deliveries).
    **Abort**: EU Instant Rollback (+ Trigger.dev promote EU) → fix forward →
    restart the window.
 5. **Promote US**: `vercel promote <latest US deployment>` (Next → Start:
-   switch the US project settings); auto-assign back on;
-   `gh workflow run deploy.yml -f regions=us`; delete `TRIGGER_DEPLOY_REGIONS`.
-   Same smoke test on US.
+   the [staged switch](#next--start-switch-window-b) on US); auto-assign back
+   on; `gh workflow run deploy.yml -f regions=us`; delete
+   `TRIGGER_DEPLOY_REGIONS`. Same smoke test on US.
 6. Next → Start only: US stable for 24 h (same signals) before Next is
-   deleted. Rolling back that switch also restores the Framework Preset,
-   Build Command and Node version recorded in the switch PR, plus an Instant
-   Rollback to the last Next deployment.
+   deleted. Rolling back that switch: [rollback](#rollback-to-next) below.
+
+## Next → Start switch (Window B)
+
+A settings change per Vercel project, no merge: EU in place of the EU-first
+window's step 2, US at its step 5. Next stays in `apps/web` (the rollback
+target) until US is stable.
+
+| Setting (Settings → Build and Deployment) | Start                                                                                       | Rollback (Next)                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Framework Preset                          | TanStack Start (`tanstack-start`)                                                           | Next.js (`nextjs`)                                                        |
+| Build Command (override on)               | `cd ../.. && bun run db:generate && cd apps/web && NITRO_PRESET=vercel bun run build:start` | `cd ../.. && bun run db:generate && bun run build --filter=@agentset/web` |
+| Install Command                           | unchanged                                                                                   | unchanged                                                                 |
+| Output Directory                          | override off                                                                                | override off                                                              |
+| Node.js Version                           | 24.x                                                                                        | 22.x                                                                      |
+
+Staged switch, per project:
+
+1. Settings → Environments → Production → Auto-assign Custom Production
+   Domains = off.
+2. Build and Deployment settings → the Start column.
+3. Redeploy main to production: Deployments → latest production deployment
+   of main HEAD (check its commit: with auto-assign off it need not be the
+   current one) → Redeploy (build cache off). It builds Start and gets no
+   domain.
+4. Smoke the deployment URL (`https://<deployment>.vercel.app`; protected:
+   `VERCEL_AUTOMATION_BYPASS_SECRET=…`, curl
+   `-H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET"`):
+   - `scripts/smoke.sh <url> --region <us|eu> --function-region <iad1|fra1>`;
+   - `curl -sI <url>/api/v1/x` → `404`, `content-type: application/json`
+     (a deployment URL is an app host: `/v1/x` there is a page path, 307 to
+     `/login`; on the API host after promotion, `/v1/x` gives the same JSON
+     404);
+   - `curl -sI -H 'sec-fetch-dest: document' <url>/login` → no
+     `set-cookie: __vdpl=…` (Nitro's skew protection is off in
+     `apps/web/vite.config.ts`, so API calls follow an Instant Rollback or a
+     new deployment at once, as on Next);
+   - log in, open a namespace, one chat message.
+5. Promote: `vercel promote <deployment-url> --scope <team>`; smoke the
+   production hosts (`scripts/smoke.sh https://api.<eu.>agentset.ai`, app
+   host).
+6. Auto-assign back on.
+
+Notes:
+
+- Vercel labels the deployments Next.js until `next` leaves
+  `apps/web/package.json`.
+- One function serves every route: per-route function metrics collapse into
+  it. Watch 5xx and latency by path in the request logs instead.
+- Tabs opened before the switch get a fast 404 (no-store) for Next's
+  `/_next/*` assets; a reload loads Start.
+
+### Rollback to Next
+
+Per project:
+
+1. Deployments → last Next production deployment → **Instant Rollback**
+   (serves Next at once, no build).
+2. Build and Deployment settings → the Rollback column, so later deployments
+   build Next.
+3. Rollback leaves auto-assign off, so merges don't go live. **Undo
+   Rollback** would put the Start deployment back; instead either:
+   - stay on Next: Deployments → latest production deployment of main HEAD →
+     Redeploy (build cache off; it builds Next, Vercel labels both Next.js),
+     smoke it, `vercel promote <url> --scope <team>`, auto-assign on;
+   - retry Start after a fix: merge it, then run the
+     [staged switch](#next--start-switch-window-b) again.

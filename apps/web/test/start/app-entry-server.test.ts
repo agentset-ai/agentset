@@ -69,6 +69,14 @@ describe("app host entry rules on Start", () => {
     },
   );
 
+  it.each(["/_next/static/chunks/a.js", "/icons/x", "/_proxy/x"])(
+    "leave the file path %s to its routes",
+    async (path) => {
+      expect(mod.appEntryApplies(path)).toBe(false);
+      expect(await visit(path)).toBeUndefined();
+    },
+  );
+
   it.each(["/a/acme", "/_hosting/s.acme"])("leave %s alone", (path) => {
     expect(mod.appEntryApplies(path)).toBe(false);
   });
