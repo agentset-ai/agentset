@@ -7,7 +7,7 @@
  *   docker compose -f tooling/test-utils/compose.yml up -d --wait
  *   bun run e2e                     # all specs except the SDK suites
  *   bun run e2e -- --grep @smoke    # quick
- *   bun run e2e:sdk                 # TS agentset@1.9.1 + Python agentset==0.7.1
+ *   bun run e2e:sdk                 # TS agentset@1.9.1 + Python agentset 0.7.1, 0.8.0
  *   E2E_REGION=eu bun run e2e -- --grep @smoke
  *
  * Tags: @smoke @api @auth @hosting @org @billing @webhooks @namespace

@@ -28,6 +28,7 @@ import { getHarnessConfig, getWorkerId } from "@agentset/test-utils/config";
 import { databaseUrl } from "@agentset/test-utils/pg";
 
 import { assertTls, clientConfig } from "../../scripts/guard";
+import { PRISMA_MIGRATION_NAMES } from "../../scripts/prisma-history";
 import { DRIZZLE_MIGRATIONS_DIR, migrationFolders } from "../../scripts/utils";
 
 const DB_DIR = fileURLToPath(new URL("../..", import.meta.url));
@@ -93,7 +94,7 @@ interface Run {
 }
 
 const run = (
-  script: "status" | "migrate",
+  script: "status" | "migrate" | "baseline",
   args: string[],
   url: string,
 ): Run => {
@@ -456,13 +457,13 @@ describe("connection rules (TLS-negative)", () => {
     await client.end().catch(() => undefined);
   });
 
-  it("pg_stat_ssl on a plain connection fails the us/eu TLS check", async () => {
+  it("a plain connection fails the us/eu TLS check", async () => {
     const client = new pg.Client({ connectionString: ownerUrl("postgres") });
     await client.connect();
     try {
       for (const target of ["us", "eu"] as const) {
-        await expect(assertTls(target, client)).rejects.toThrow(
-          `${target}: connection is not using TLS`,
+        expect(() => assertTls(target, client)).toThrow(
+          `${target}: connection is not using verified TLS`,
         );
       }
     } finally {
@@ -519,6 +520,197 @@ describe("fingerprint.ts (the L4-02 gate runner)", () => {
     expect(result.stderr).toContain(
       "eu: DATABASE_URL_RO does not point to an EU region host",
     );
+  });
+});
+
+/** fingerprint.ts as the read-only role: its output and the --out file. */
+const fingerprint = (database: string) => {
+  const dir = mkdtempSync(join(tmpdir(), "migpath-fp-"));
+  tempDirs.push(dir);
+  const out = join(dir, "fp.txt");
+  const result = spawnSync(
+    "bun",
+    ["scripts/fingerprint.ts", "local", "--out", out],
+    {
+      cwd: DB_DIR,
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        PSQL: process.env.PSQL,
+        CI: "true",
+        DATABASE_URL_RO: roleUrl(database),
+      },
+      encoding: "utf8",
+    },
+  );
+  const output = `${result.stdout}${result.stderr}`;
+  return { code: result.status, output, file: readFileSync(out, "utf8") };
+};
+
+const fpField = (output: string, key: string) =>
+  output.match(new RegExp(`FP\\|${key}\\|([^\\n]*)`))?.[1];
+
+/**
+ * A database as Prisma left production: the baseline's schema (db:check
+ * proves it equals the Prisma-built one), not recorded, plus Prisma's
+ * history with every migration in scripts/prisma-history.ts finished.
+ */
+const prismaShaped = async () => {
+  const db = await scratchDatabase();
+  const sql = readFileSync(
+    join(DRIZZLE_MIGRATIONS_DIR, baseline!, "migration.sql"),
+    "utf8",
+  );
+  for (const statement of sql.split("--> statement-breakpoint")) {
+    if (statement.trim()) await admin(statement, db);
+  }
+  await admin(
+    `CREATE TABLE public._prisma_migrations (
+       id varchar(36) PRIMARY KEY,
+       checksum varchar(64) NOT NULL,
+       finished_at timestamptz,
+       migration_name varchar(255) NOT NULL,
+       logs text,
+       rolled_back_at timestamptz,
+       started_at timestamptz NOT NULL DEFAULT now(),
+       applied_steps_count integer NOT NULL DEFAULT 0
+     );
+     GRANT SELECT ON public._prisma_migrations TO "${role}";`,
+    db,
+  );
+  const names = [...PRISMA_MIGRATION_NAMES].sort();
+  await admin(
+    `INSERT INTO public._prisma_migrations (id, checksum, finished_at, migration_name, applied_steps_count)
+     VALUES ${names.map((name, i) => `('m${i}', 'c', now(), '${name}', 1)`).join(", ")}`,
+    db,
+  );
+  return { db, names };
+};
+
+const appTables = async (database: string) =>
+  (
+    await admin<{ t: string }>(
+      `SELECT quote_ident(relname) AS t FROM pg_class
+        WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'
+          AND relname <> '_prisma_migrations'`,
+      database,
+    )
+  ).rows.map((row) => row.t);
+
+describe("fingerprint.sql + baseline.ts on a production-shaped database", () => {
+  it("production shape: RLS on every table, enum labels reordered, a rolled-back attempt applied again: gate PASS, baseline recorded", async () => {
+    const { db, names } = await prismaShaped();
+    const before = fingerprint(db);
+    expect(before.code, before.output).toBe(0);
+    expect(before.output).toContain("baseline gate: PASS");
+    expect(fpField(before.output, "rls")).toMatch(/^on=0\|off=16$/);
+
+    for (const table of await appTables(db)) {
+      await admin(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY`, db);
+    }
+    // Prisma history: RLS with a SELECT policy for the read-only role
+    await admin(
+      `ALTER TABLE public._prisma_migrations ENABLE ROW LEVEL SECURITY;
+       CREATE POLICY deploy_ro_read ON public._prisma_migrations
+         FOR SELECT TO "${role}" USING (true);`,
+      db,
+    );
+    // a production label order (ALTER TYPE can't reorder: rebuild the type)
+    await admin(
+      `ALTER TYPE "DocumentStatus" RENAME TO "DocumentStatus_old";
+       CREATE TYPE "DocumentStatus" AS ENUM ('BACKLOG', 'QUEUED',
+         'QUEUED_FOR_RESYNC', 'QUEUED_FOR_DELETE', 'PRE_PROCESSING',
+         'PROCESSING', 'DELETING', 'CANCELLING', 'COMPLETED', 'FAILED',
+         'CANCELLED');
+       ALTER TABLE document ALTER COLUMN status DROP DEFAULT;
+       ALTER TABLE document ALTER COLUMN status TYPE "DocumentStatus"
+         USING status::text::"DocumentStatus";
+       ALTER TABLE document ALTER COLUMN status SET DEFAULT 'BACKLOG'::"DocumentStatus";
+       DROP TYPE "DocumentStatus_old";`,
+      db,
+    );
+    await admin(
+      `INSERT INTO public._prisma_migrations (id, checksum, migration_name, logs, rolled_back_at)
+       VALUES ('rb', 'c', '${names[2]}', 'A migration failed to apply.', now())`,
+      db,
+    );
+
+    const after = fingerprint(db);
+    expect(after.code, after.output).toBe(0);
+    expect(after.output).toContain("baseline gate: PASS");
+    expect(fpField(after.output, "schema")).toBe(
+      fpField(before.output, "schema"),
+    );
+    expect(fpField(after.output, "enum_order")).not.toBe(
+      fpField(before.output, "enum_order"),
+    );
+    expect(fpField(after.output, "rls")).toMatch(/^on=16\|off=0$/);
+    expect(after.file).toContain(`PRISMA|rolled_back_then_applied|${names[2]}`);
+
+    const result = run("baseline", ["local"], ownerUrl(db));
+    expect(result.code, result.output).toBe(0);
+    expect(result.output).toContain(`baseline: recorded ${baseline}`);
+    expect(await recordedNames(db)).toEqual([baseline]);
+  });
+
+  it.each<[string, (db: string, names: string[]) => string, RegExp[], boolean]>(
+    [
+      [
+        "a policy on an app table",
+        () =>
+          `ALTER TABLE namespace ENABLE ROW LEVEL SECURITY;
+         CREATE POLICY p ON namespace FOR SELECT USING (true);`,
+        [
+          /FP\|schema\|\w+\|expected=\w+\|MISMATCH/,
+          /GATE\|no_unexpected_objects\|FAIL/,
+        ],
+        false,
+      ],
+      [
+        "FORCE RLS on an app table",
+        () =>
+          `ALTER TABLE namespace ENABLE ROW LEVEL SECURITY;
+         ALTER TABLE namespace FORCE ROW LEVEL SECURITY;`,
+        [/FP\|schema\|\w+\|expected=\w+\|MISMATCH/],
+        false,
+      ],
+      [
+        "a rolled-back attempt never applied again",
+        (_db, names) =>
+          `UPDATE public._prisma_migrations
+            SET finished_at = NULL, rolled_back_at = now()
+          WHERE migration_name = '${names[2]}'`,
+        [/GATE\|prisma_history\|FAIL/],
+        true,
+      ],
+      [
+        "an unfinished attempt",
+        (_db, names) =>
+          `INSERT INTO public._prisma_migrations (id, checksum, migration_name)
+         VALUES ('uf', 'c', '${names[2]}')`,
+        [/GATE\|prisma_history\|FAIL/],
+        true,
+      ],
+    ],
+  )("refuses %s", async (_name, change, expected, baselineRefuses) => {
+    const { db, names } = await prismaShaped();
+    await admin(change(db, names), db);
+    const result = fingerprint(db);
+    expect(result.output).toContain("baseline gate: FAIL");
+    for (const pattern of expected) expect(result.output).toMatch(pattern);
+    if (baselineRefuses) {
+      const refused = run("baseline", ["local"], ownerUrl(db));
+      expect(refused.code).toBe(1);
+      expect(refused.output).toContain("prisma history differs");
+      expect(
+        (
+          await admin(
+            "SELECT to_regclass('drizzle.__drizzle_migrations') AS t",
+            db,
+          )
+        ).rows[0],
+      ).toEqual({ t: null });
+    }
   });
 });
 

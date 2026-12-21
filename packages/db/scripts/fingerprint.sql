@@ -21,6 +21,12 @@
 -- No CREATE/INSERT/UPDATE/DDL. Takes only AccessShareLock on the two
 -- migration tables.
 --
+-- Not hashed, reported as FP lines: column order, enum label order (a
+-- production "DocumentStatus" order differs from the Prisma history's; ALTER
+-- TYPE can't reorder labels) and how many tables have RLS on (Supabase's
+-- toggle). Policies and FORCE RLS stay in the hash, and a Prisma attempt
+-- rolled back and then applied again counts as applied.
+--
 -- Expected values: the database the 46 Prisma migrations built, on
 -- postgres:17 (the harness and CI image); fixed, since Prisma's history and
 -- the baseline never change (later migrations don't move them). Override
@@ -36,7 +42,7 @@
 
 \if :{?EXPECTED_SCHEMA_FP}
 \else
-\set EXPECTED_SCHEMA_FP 'cec415173f1f011cd3d5121ed426a850'
+\set EXPECTED_SCHEMA_FP '3a4cba412ae53f319f39908cc85f7bb2'
 \endif
 \if :{?EXPECTED_PRISMA_NAMES_FP}
 \else
@@ -78,8 +84,8 @@ rel AS (
     AND c.relname NOT LIKE '\_prisma\_migrations\_%'
 ),
 lines AS (
-  -- tables / views / sequences (+ RLS flags)
-  SELECT 'TABLE|' || quote_ident(relname) || '|kind=' || relkind::text || '|rls=' || relrowsecurity
+  -- tables / views / sequences (+ FORCE RLS; RLS on/off is FP|rls below)
+  SELECT 'TABLE|' || quote_ident(relname) || '|kind=' || relkind::text
          || '|forcerls=' || relforcerowsecurity || '|persistence=' || relpersistence::text
          || '|partition=' || relispartition AS line
   FROM rel
@@ -127,9 +133,9 @@ lines AS (
          || '|valid=' || i.indisvalid || '|ready=' || i.indisready
   FROM pg_index i JOIN rel r ON r.oid = i.indrelid JOIN pg_class ic ON ic.oid = i.indexrelid
   UNION ALL
-  -- enums with physical order (pgEnum() must list this order)
+  -- enum labels, sorted (physical order: FP|enum_order below)
   SELECT 'ENUM|' || quote_ident(t.typname) || '|'
-         || string_agg(e.enumlabel, ',' ORDER BY e.enumsortorder)
+         || string_agg(e.enumlabel, ',' ORDER BY e.enumlabel COLLATE "C")
   FROM pg_type t JOIN pg_enum e ON e.enumtypid = t.oid
   WHERE t.typnamespace = (SELECT oid FROM pub)
   GROUP BY t.typname
@@ -198,6 +204,23 @@ FROM (
   GROUP BY c.relname
 ) s;
 
+-- enum label physical order (informational, like column order)
+SELECT 'FP|enum_order|' || md5(string_agg(x, E'\n' ORDER BY x COLLATE "C"))
+FROM (
+  SELECT quote_ident(t.typname) || '|' || string_agg(e.enumlabel, ',' ORDER BY e.enumsortorder) AS x
+  FROM pg_type t JOIN pg_enum e ON e.enumtypid = t.oid
+  WHERE t.typnamespace = 'public'::regnamespace
+  GROUP BY t.typname
+) s;
+
+-- RLS on/off per table (informational; policies and FORCE RLS are hashed)
+SELECT 'FP|rls|on=' || count(*) FILTER (WHERE c.relrowsecurity)
+       || '|off=' || count(*) FILTER (WHERE NOT c.relrowsecurity)
+FROM pg_class c
+WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+  AND c.relname <> '_prisma_migrations'
+  AND c.relname NOT LIKE '\_prisma\_migrations\_%';
+
 -- ---------------------------------------------------------------- PRISMA history (gate)
 SELECT to_regclass('public._prisma_migrations') IS NOT NULL AS has_prisma \gset
 \if :has_prisma
@@ -238,11 +261,15 @@ problems AS (
   SELECT 'PRISMA|unexpected|' || a.migration_name FROM applied a
   WHERE NOT EXISTS (SELECT 1 FROM expected e WHERE e.name = a.migration_name)
   UNION ALL
-  SELECT 'PRISMA|unfinished_or_rolled_back|' || migration_name
-         || '|finished=' || (finished_at IS NOT NULL) || '|rolled_back=' || (rolled_back_at IS NOT NULL)
-         || '|logs=' || left(coalesce(regexp_replace(logs, '\s+', ' ', 'g'), ''), 200)
-  FROM public._prisma_migrations
-  WHERE finished_at IS NULL OR rolled_back_at IS NOT NULL
+  -- unfinished, or rolled back and never applied again (`prisma migrate
+  -- resolve --rolled-back` then a successful deploy leaves both rows)
+  SELECT 'PRISMA|unfinished_or_rolled_back|' || m.migration_name
+         || '|finished=' || (m.finished_at IS NOT NULL) || '|rolled_back=' || (m.rolled_back_at IS NOT NULL)
+         || '|logs=' || left(coalesce(regexp_replace(m.logs, '\s+', ' ', 'g'), ''), 200)
+  FROM public._prisma_migrations m
+  WHERE (m.finished_at IS NULL AND m.rolled_back_at IS NULL)
+     OR (m.rolled_back_at IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM applied a WHERE a.migration_name = m.migration_name))
   UNION ALL
   SELECT 'PRISMA|duplicate_applied|' || migration_name || '|n=' || count(*)
   FROM applied GROUP BY migration_name HAVING count(*) > 1
@@ -251,6 +278,11 @@ SELECT line FROM (
   SELECT 1 AS ord, line FROM problems
   UNION ALL
   SELECT 2, 'PRISMA|applied|' || migration_name || '|' || checksum FROM applied
+  UNION ALL
+  SELECT 2, 'PRISMA|rolled_back_then_applied|' || m.migration_name
+  FROM public._prisma_migrations m
+  WHERE m.rolled_back_at IS NOT NULL
+    AND EXISTS (SELECT 1 FROM applied a WHERE a.migration_name = m.migration_name)
   UNION ALL
   SELECT 3, 'FP|prisma_names|' || md5(string_agg(migration_name, E'\n' ORDER BY migration_name COLLATE "C"))
             || '|n=' || count(*)
@@ -316,9 +348,8 @@ SELECT 'GATE|no_unexpected_objects|'
             (SELECT count(*) FROM pg_trigger tg JOIN rel r ON r.oid = tg.tgrelid
                WHERE NOT tg.tgisinternal) = 0
         AND (SELECT count(*) FROM pg_policy po JOIN rel r ON r.oid = po.polrelid) = 0
-        AND (SELECT count(*) FROM rel r WHERE r.relkind = 'r' AND r.relrowsecurity) = 0
         AND (SELECT count(*) FROM pg_index i JOIN rel r ON r.oid = i.indrelid
                WHERE NOT i.indisvalid) = 0
-       THEN 'PASS' ELSE 'FAIL (triggers/policies/RLS/invalid indexes present; see lines above)' END;
+       THEN 'PASS' ELSE 'FAIL (triggers/policies/invalid indexes present; see lines above)' END;
 
 ROLLBACK;

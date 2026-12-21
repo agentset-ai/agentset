@@ -184,44 +184,57 @@ describe("clientConfig", () => {
 });
 
 describe("assertTls", () => {
-  const client = (rows: { ssl: boolean | null }[]) => ({
-    query: vi.fn().mockResolvedValue({ rows }),
+  const client = (stream?: { encrypted?: boolean; authorized?: boolean }) => ({
+    connection: { stream },
   });
 
   it.each<Target>(["us", "eu"])(
-    "%s: passes on a TLS connection",
-    async (target) => {
-      await expect(
-        assertTls(target, client([{ ssl: true }])),
-      ).resolves.toBeUndefined();
+    "%s: passes on a verified TLS socket",
+    (target) => {
+      expect(() =>
+        assertTls(target, client({ encrypted: true, authorized: true })),
+      ).not.toThrow();
     },
   );
 
-  it.each([[[{ ssl: false }]], [[{ ssl: null }]], [[]]])(
-    "eu: refuses a connection without TLS (%j)",
-    async (rows) => {
-      await expect(assertTls("eu", client(rows))).rejects.toThrow(
-        "eu: connection is not using TLS",
+  it.each([
+    [{ encrypted: false, authorized: false }],
+    [{ encrypted: true, authorized: false }],
+    [{}],
+    [undefined],
+  ])("us and eu: refuse a socket without verified TLS (%j)", (stream) => {
+    for (const target of ["us", "eu"] as const) {
+      expect(() => assertTls(target, client(stream))).toThrow(
+        `${target}: connection is not using verified TLS`,
       );
-    },
-  );
+    }
+  });
 
   it.each<Target>(["local", "self-host"])(
-    "%s: does not query",
-    async (target) => {
-      const local = client([]);
-      await assertTls(target, local);
-      expect(local.query).not.toHaveBeenCalled();
+    "%s without TLS config: accepts a plain socket",
+    (target) => {
+      expect(() =>
+        assertTls(target, client({ encrypted: false })),
+      ).not.toThrow();
     },
   );
 
-  it("self-host with the Supabase CA: refuses a connection without TLS", async () => {
+  it("self-host with the Supabase CA: requires a verified TLS socket", () => {
     const { ssl } = clientConfig("self-host", US);
-    await expect(
-      assertTls("self-host", client([{ ssl: true }]), { ssl }),
-    ).resolves.toBeUndefined();
-    await expect(
-      assertTls("self-host", client([{ ssl: false }]), { ssl }),
-    ).rejects.toThrow("self-host: connection is not using TLS");
+    expect(ssl).toBeTruthy();
+    expect(() =>
+      assertTls("self-host", client({ encrypted: true, authorized: true }), {
+        ssl,
+      }),
+    ).not.toThrow();
+    for (const stream of [
+      { encrypted: false, authorized: false },
+      { encrypted: true, authorized: false },
+      undefined,
+    ]) {
+      expect(() => assertTls("self-host", client(stream), { ssl })).toThrow(
+        "self-host: connection is not using verified TLS",
+      );
+    }
   });
 });

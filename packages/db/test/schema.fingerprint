@@ -3,7 +3,7 @@
 # (G-db) compares; regenerate with `bun run db:check --write` in
 # packages/db and commit it with the migration.
 COUNT|tables=16|columns=193|constraints=33|fks=17|indexes=52|enums=6|other=0
-FP|schema|cec415173f1f011cd3d5121ed426a850
+FP|schema|3a4cba412ae53f319f39908cc85f7bb2
 COLUMN|"Domain"."createdAt"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
 COLUMN|"Domain"."hostingId"|text|notnull=true|default=|identity=|generated=|collation=
 COLUMN|"Domain"."lastChecked"|timestamp(3) without time zone|notnull=true|default=CURRENT_TIMESTAMP|identity=|generated=|collation=
@@ -230,10 +230,10 @@ CONSTRAINT|organization|organization_pkey|type=p|PRIMARY KEY (id)|deferrable=fal
 CONSTRAINT|session|"session_userId_fkey"|type=f|FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE CASCADE|deferrable=false|deferred=false|validated=true
 CONSTRAINT|session|session_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
 CONSTRAINT|verification|verification_pkey|type=p|PRIMARY KEY (id)|deferrable=false|deferred=false|validated=true
-ENUM|"ConnectionStatus"|PENDING,CONNECTED,FAILED,REVOKED
-ENUM|"ConnectionType"|NOTION,GOOGLE_DRIVE,DROPBOX,ONE_DRIVE
-ENUM|"DocumentStatus"|BACKLOG,QUEUED,PRE_PROCESSING,PROCESSING,COMPLETED,FAILED,CANCELLED,QUEUED_FOR_RESYNC,QUEUED_FOR_DELETE,DELETING,CANCELLING
-ENUM|"IngestJobStatus"|QUEUED,PRE_PROCESSING,PROCESSING,COMPLETED,FAILED,CANCELLED,BACKLOG,QUEUED_FOR_RESYNC,QUEUED_FOR_DELETE,DELETING,CANCELLING
+ENUM|"ConnectionStatus"|CONNECTED,FAILED,PENDING,REVOKED
+ENUM|"ConnectionType"|DROPBOX,GOOGLE_DRIVE,NOTION,ONE_DRIVE
+ENUM|"DocumentStatus"|BACKLOG,CANCELLED,CANCELLING,COMPLETED,DELETING,FAILED,PRE_PROCESSING,PROCESSING,QUEUED,QUEUED_FOR_DELETE,QUEUED_FOR_RESYNC
+ENUM|"IngestJobStatus"|BACKLOG,CANCELLED,CANCELLING,COMPLETED,DELETING,FAILED,PRE_PROCESSING,PROCESSING,QUEUED,QUEUED_FOR_DELETE,QUEUED_FOR_RESYNC
 ENUM|"NamespaceStatus"|ACTIVE,DELETING
 ENUM|"OrganizationStatus"|ACTIVE,DELETING
 FK|"Domain"."Domain_hostingId_fkey"|cols="hostingId"|ref="Hosting"(id)|on_update=c|on_delete=c|match=s
@@ -305,19 +305,19 @@ INDEX|session|session_pkey|CREATE UNIQUE INDEX session_pkey ON public.session US
 INDEX|session|session_token_key|CREATE UNIQUE INDEX session_token_key ON public.session USING btree (token)|unique=true|primary=false|valid=true|ready=true
 INDEX|verification|verification_identifier_idx|CREATE INDEX verification_identifier_idx ON public.verification USING btree (identifier)|unique=false|primary=false|valid=true|ready=true
 INDEX|verification|verification_pkey|CREATE UNIQUE INDEX verification_pkey ON public.verification USING btree (id)|unique=true|primary=true|valid=true|ready=true
-TABLE|"Domain"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|"Hosting"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|"NamespaceWebhook"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|"OrganizationApiKey"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|"Webhook"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|"user"|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|account|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|connection|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|document|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|ingest_job|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|invitation|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|member|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|namespace|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|organization|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|session|kind=r|rls=false|forcerls=false|persistence=p|partition=false
-TABLE|verification|kind=r|rls=false|forcerls=false|persistence=p|partition=false
+TABLE|"Domain"|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|"Hosting"|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|"NamespaceWebhook"|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|"OrganizationApiKey"|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|"Webhook"|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|"user"|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|account|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|connection|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|document|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|ingest_job|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|invitation|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|member|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|namespace|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|organization|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|session|kind=r|forcerls=false|persistence=p|partition=false
+TABLE|verification|kind=r|forcerls=false|persistence=p|partition=false
