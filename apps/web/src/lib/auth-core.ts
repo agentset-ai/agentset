@@ -108,6 +108,8 @@ export const createAuthModule = ({
         sessionHost({ host: params ? new URL(params.baseUrl).host : null }),
         admin(),
         organization({
+          // organizations are deleted through the app (organizations.delete)
+          disableOrganizationDeletion: true,
           organizationHooks: {
             async afterCreateOrganization(data) {
               // create default api key
