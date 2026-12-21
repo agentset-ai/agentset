@@ -373,6 +373,21 @@ const CASES: Case[] = [
     ]),
   ),
 
+  // CORS: the API spec is readable from any origin (as Vercel served Next's)
+  ...[app, api].flatMap((host) =>
+    ["GET", "HEAD"].map((method): Case => ({
+      id: "CORS",
+      desc: `${method} /openapi.json`,
+      host,
+      path: "/openapi.json",
+      method,
+      expect: (res) => {
+        expect(res.status).toBe(200);
+        expect(res.headers["access-control-allow-origin"]).toBe("*");
+      },
+    })),
+  ),
+
   // BLK: the internal hosting subtree is not reachable directly
   {
     id: "BLK",

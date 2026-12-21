@@ -5,7 +5,11 @@ import { createOpenApiDocument } from "@agentset/api-contract/openapi";
 
 let document: string | undefined;
 
-/** The public API spec of this region (static: Next served it force-static). */
+/**
+ * The public API spec of this region (static: Next served it force-static),
+ * readable from any origin as Vercel served Next's static file. HEAD runs
+ * GET.
+ */
 export const Route = createFileRoute("/openapi.json")({
   server: {
     handlers: getOnlyHandlers(() => {
@@ -14,6 +18,7 @@ export const Route = createFileRoute("/openapi.json")({
         headers: {
           "Content-Type": "application/json",
           "Cache-Control": "s-maxage=31536000",
+          "Access-Control-Allow-Origin": "*",
         },
       });
     }),
