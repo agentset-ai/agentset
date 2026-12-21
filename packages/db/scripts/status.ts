@@ -49,7 +49,7 @@ try {
   const dir = migrationsDir(target, process.argv.slice(3));
   await client.connect();
   await client.query("BEGIN TRANSACTION READ ONLY");
-  await assertTls(target, client);
+  assertTls(target, client);
 
   const { rows: settings } = await client.query<{
     name: string;
