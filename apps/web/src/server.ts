@@ -3,6 +3,7 @@
  * setup before the first request. GR11: log the runtime zone on the first
  * request, never at module load (log-only until L4-09 makes it throw).
  */
+import { logAiSdkWarnings } from "@/lib/ai-sdk-warnings";
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 
 import { checkRuntimeTimezone } from "@agentset/db/timezone";
@@ -14,9 +15,9 @@ export default createServerEntry({
     if (!started) {
       started = true;
       checkRuntimeTimezone("web");
-      // the AI SDK logs provider warnings to stderr, e.g. temperature
-      // dropped for reasoning models on every step of every chat
-      globalThis.AI_SDK_LOG_WARNINGS = false;
+      // the AI SDK's warnings, without the dropped temperature of reasoning
+      // models on every step of every chat
+      globalThis.AI_SDK_LOG_WARNINGS = logAiSdkWarnings;
     }
     return handler.fetch(request, opts);
   },
