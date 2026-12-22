@@ -17,6 +17,12 @@ import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
 import { ScrollArea } from "./ui/scroll-area";
 
+/** A rejected file and why (a file of a drop over the limit is a plain `File`). */
+interface RejectedFile {
+  file: File;
+  errors: FileRejection["errors"];
+}
+
 interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
    * Value of the uploader.
@@ -95,11 +101,11 @@ interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> {
 
   /**
    * Function to be called with the rejected files of a drop, replacing the default toasts.
-   * @type (rejections: FileRejection[]) => void
+   * @type (rejections: RejectedFile[]) => void
    * @default undefined
    * @example onFilesReject={(rejections) => toast.error(`${rejections.length} files are too large`)}
    */
-  onFilesReject?: (rejections: FileRejection[]) => void;
+  onFilesReject?: (rejections: RejectedFile[]) => void;
 
   /**
    * Content rendered between the dropzone and the file list (e.g. validation errors).
@@ -117,6 +123,33 @@ interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> {
  */
 const getFilesFromEvent = (event: DropEvent | FileSystemFileHandle[]) =>
   fromEvent(event, { mimeTypes: COMMON_MIME_TYPES });
+
+/**
+ * A drop over `maxFiles` rejects every file, as before react-dropzone 19
+ * (which keeps the files within the limit and rejects only the rest).
+ */
+const rejectDropOverLimit = (
+  acceptedFiles: File[],
+  rejectedFiles: RejectedFile[],
+) => {
+  const isOverLimit = ({ errors }: RejectedFile) =>
+    errors.some(({ code }) => code === "too-many-files");
+  const tooMany = rejectedFiles.find(isOverLimit);
+  if (!tooMany) return { acceptedFiles, rejectedFiles };
+
+  // in drop order, as react-dropzone 14 listed them
+  const overLimit = rejectedFiles.filter(isOverLimit).map(({ file }) => file);
+  return {
+    acceptedFiles: [],
+    rejectedFiles: [
+      ...rejectedFiles.filter((rejection) => !isOverLimit(rejection)),
+      ...[...acceptedFiles, ...overLimit].map((file) => ({
+        file,
+        errors: tooMany.errors,
+      })),
+    ],
+  };
+};
 
 export function FileUploader(props: FileUploaderProps) {
   const {
@@ -143,7 +176,12 @@ export function FileUploader(props: FileUploaderProps) {
   });
 
   const onDrop = useCallback(
-    (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
+    (droppedFiles: File[], dropRejections: FileRejection[]) => {
+      const { acceptedFiles, rejectedFiles } = rejectDropOverLimit(
+        droppedFiles,
+        dropRejections,
+      );
+
       if (!multiple && maxFileCount === 1 && acceptedFiles.length > 1) {
         toast.error("Cannot upload more than 1 file at a time");
         return;

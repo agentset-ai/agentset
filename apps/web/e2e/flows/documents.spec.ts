@@ -1,7 +1,8 @@
 /**
  * Documents and ingest jobs in the dashboard: ingest text, read the job's
  * config, re-ingest and delete the job; files dropped on the uploader (a
- * typeless file gets its type from its extension); a refused ingest's reason
+ * typeless file gets its type from its extension; a drop over the limit is
+ * rejected whole); a refused ingest's reason
  * (RT-C7); the documents list with the file's
  * properties, a job's documents, the chunks drawer, file downloads and
  * deletes. The worker is not part of e2e: jobs stay queued, documents are
@@ -180,6 +181,49 @@ test("files dropped on the uploader upload with their type, typeless ones typed 
     Object.values(files)
       .map(({ name }) => name)
       .sort(),
+  );
+  expect(pageErrors).toEqual([]);
+});
+
+test("a drop over the uploader's 100 files is rejected whole @namespace", async ({
+  page,
+  tenant,
+  loginAs,
+  pageErrors,
+}) => {
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+  const names = Array.from({ length: 101 }, (_, i) => `drop-${i}-${uid()}.md`);
+
+  await page.goto(
+    `/${tenant.organizationSlug}/${tenant.namespaceSlug}/documents`,
+  );
+  await page.getByRole("button", { name: "Ingest", exact: true }).click();
+  const ingest = page.getByRole("dialog");
+  await expect(
+    ingest.getByRole("heading", { name: "Ingest Content" }),
+  ).toBeVisible();
+
+  const dataTransfer = await page.evaluateHandle((names) => {
+    const transfer = new DataTransfer();
+    for (const name of names) {
+      transfer.items.add(
+        new File(["# Dropped"], name, { type: "text/markdown" }),
+      );
+    }
+    return transfer;
+  }, names);
+  await ingest
+    .locator('input[type="file"]')
+    .locator("..")
+    .dispatchEvent("drop", { dataTransfer });
+  // the toasts come from the same drop handler that sets the file list
+  await expect(
+    page.getByText(`File ${names.at(-1)} was rejected`, { exact: true }),
+  ).toBeVisible();
+  await expect(ingest.getByRole("button", { name: "Remove file" })).toHaveCount(
+    0,
   );
   expect(pageErrors).toEqual([]);
 });
