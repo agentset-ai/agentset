@@ -10,8 +10,11 @@
       "dependsOn": ["^build"],
       "env": [
         "NEXT_PUBLIC_*",
+        "VITE_*",
         "VERCEL",
         "VERCEL_ENV",
+        "VERCEL_DEPLOYMENT_ID",
+        "VERCEL_SKEW_PROTECTION_ENABLED",
         "ASSETS_S3_URL",
         "FUNCTION_REGIONS",
         "NITRO_PRESET"

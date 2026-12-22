@@ -151,3 +151,129 @@ describe("organization plugin", () => {
     },
   );
 });
+
+describe("reserved organization slugs", () => {
+  const RESERVED = {
+    code: "ORGANIZATION_SLUG_RESERVED",
+    message: "This slug is reserved. Choose another one.",
+  };
+
+  it.each<Framework>(["next", "start"])(
+    "%s: refuses to create an organization with one, in any case",
+    async (framework) => {
+      const { store, post, cookie } = await load(framework);
+      const before = store.organization.length;
+
+      for (const slug of ["assets", "Login", "api", "_serverFn"]) {
+        const res = await post(
+          "/organization/create",
+          { name: "Reserved", slug },
+          cookie,
+        );
+        expect(res.status, slug).toBe(400);
+        expect(await res.json()).toMatchObject(RESERVED);
+      }
+      expect(store.organization).toHaveLength(before);
+
+      const check = await post(
+        "/organization/check-slug",
+        { slug: "assets" },
+        cookie,
+      );
+      expect(check.status).toBe(400);
+      expect(await check.json()).toMatchObject(RESERVED);
+
+      const free = await post(
+        "/organization/check-slug",
+        { slug: "acme" },
+        cookie,
+      );
+      expect(await free.json()).toEqual({ status: true });
+    },
+  );
+
+  it.each<Framework>(["next", "start"])(
+    "%s: refuses to rename an organization to one",
+    async (framework) => {
+      const { store, post, cookie } = await load(framework);
+      const created = await post(
+        "/organization/create",
+        { name: "Acme", slug: "acme" },
+        cookie,
+      );
+      const { id } = (await created.json()) as { id: string };
+
+      const res = await post(
+        "/organization/update",
+        { organizationId: id, data: { slug: "profile" } },
+        cookie,
+      );
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject(RESERVED);
+      expect(store.organization.find((org) => org.id === id)?.slug).toBe(
+        "acme",
+      );
+    },
+  );
+
+  it.each<Framework>(["next", "start"])(
+    "%s: an organization that has one keeps it; no other takes it",
+    async (framework) => {
+      const { store, post, cookie } = await load(framework);
+      const userId = store.user[0]!.id;
+      store.organization.push({
+        id: "org_reserved",
+        name: "Assets",
+        slug: "assets",
+        createdAt: new Date(),
+      });
+      store.member.push({
+        id: "mem_reserved",
+        organizationId: "org_reserved",
+        userId,
+        role: "owner",
+        createdAt: new Date(),
+      });
+
+      // the settings form sends the slug it has along with the name
+      const renamed = await post(
+        "/organization/update",
+        {
+          organizationId: "org_reserved",
+          data: { name: "Assets Inc", slug: "assets" },
+        },
+        cookie,
+      );
+      expect(renamed.status).toBe(200);
+      expect(await renamed.json()).toMatchObject({
+        name: "Assets Inc",
+        slug: "assets",
+      });
+
+      const other = await post(
+        "/organization/create",
+        { name: "Other", slug: "other" },
+        cookie,
+      );
+      const { id } = (await other.json()) as { id: string };
+      const taken = await post(
+        "/organization/update",
+        { organizationId: id, data: { slug: "assets" } },
+        cookie,
+      );
+      expect(taken.status).toBe(400);
+      expect(await taken.json()).toMatchObject({
+        code: "ORGANIZATION_SLUG_ALREADY_TAKEN",
+      });
+
+      // another case of it is not the one it has
+      const otherCase = await post(
+        "/organization/update",
+        { organizationId: id, data: { slug: "ASSETS" } },
+        cookie,
+      );
+      expect(otherCase.status).toBe(400);
+      expect(await otherCase.json()).toMatchObject(RESERVED);
+    },
+  );
+});

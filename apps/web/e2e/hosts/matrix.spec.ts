@@ -315,6 +315,17 @@ const ROWS: Row[] = [
   },
   {
     id: "A4",
+    desc: "dashboard path, Accept JSON: the page",
+    host: app,
+    path: `/${WORLD.org.slug}`,
+    as: "owner",
+    headers: JSON_ACCEPT,
+    status: 200,
+    check: (r) => expect(r.headers["content-type"]).toMatch(/^text\/html/),
+    tags: ["@start"],
+  },
+  {
+    id: "A4",
     desc: "dashboard path on app.<short domain>",
     host: HOSTS.appProd,
     path: `/${WORLD.org.slug}`,
@@ -333,6 +344,16 @@ const ROWS: Row[] = [
     status: 200,
     contains: PAGE.hostingChat,
     tags: ["@smoke", ...HOSTING],
+  },
+  {
+    id: "P1",
+    tags: HOSTING,
+    desc: "/a/<slug>, Accept JSON: the page",
+    host: app,
+    path: `/a/${pub}`,
+    headers: JSON_ACCEPT,
+    status: 200,
+    contains: PAGE.hostingChat,
   },
   {
     id: "P1",
@@ -370,6 +391,16 @@ const ROWS: Row[] = [
       expect(r.body).toContain("<title>E2E Docs | Agentset</title>");
       expect(r.body).toMatch(/<meta property="og:title" content="E2E Docs"/);
     },
+  },
+  {
+    id: "D1",
+    tags: HOSTING,
+    desc: "custom domain /, Accept JSON: the page",
+    host: publicDomain,
+    path: "/",
+    headers: JSON_ACCEPT,
+    status: 200,
+    contains: PAGE.hostingChat,
   },
   {
     id: "D1",

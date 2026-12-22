@@ -1,14 +1,14 @@
 /**
  * TanStack Start scaffold (L3-04, E2E_TARGET=start only): host rewrite of
  * the API mounts, JSON 404s (M-1), the API trailing-slash 308 (M-17), 405 +
- * Allow on hand-written routes (M-16) and the CSRF scope (server functions
- * and `/api/rpc/*`, never the public API). Raw requests with a `Host`
- * header. The REST handler serves the procedures cut over to oRPC
- * (test/contract/cutover.json, L2-06/L2-07): a known `/v1` path with an
- * unknown key gets the JSON 401 of the API key check once its procedure is
- * on oRPC, else the JSON 404 of unmatched paths. An allowed RPC request
- * reaches the RPC route (L3-05): a procedure's answer on app hosts, the
- * JSON 404 elsewhere (M-2).
+ * Allow on hand-written routes (M-16), pages whatever the Accept (ACC) and
+ * the CSRF scope (server functions and `/api/rpc/*`, never the public API).
+ * Raw requests with a `Host` header. The REST handler serves the procedures
+ * cut over to oRPC (test/contract/cutover.json, L2-06/L2-07): a known `/v1`
+ * path with an unknown key gets the JSON 401 of the API key check once its
+ * procedure is on oRPC, else the JSON 404 of unmatched paths. An allowed RPC
+ * request reaches the RPC route (L3-05): a procedure's answer on app hosts,
+ * the JSON 404 elsewhere (M-2).
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -33,8 +33,9 @@ const NOT_FOUND = {
 };
 
 /**
- * `/_serverFn/<id>` of src/lib/start/ping.ts: a build hashes
- * `<file>--<compiled handler name>` (the 200 rows below prove the id).
+ * `/_serverFn/<id>` of src/lib/start/ping.ts, in e2e builds only
+ * (VITE_E2E=1): a build hashes `<file>--<compiled handler name>` (the 200
+ * rows below prove the id).
  */
 const PING = `/_serverFn/${createHash("sha256")
   .update("src/lib/start/ping.ts--ping_createServerFn_handler")
@@ -126,6 +127,19 @@ const pong: Case["expect"] = (res) => {
   expect(res.status).toBe(200);
   expect(res.body).toMatch(PONG);
 };
+
+/** A page, not Start's JSON 406 for an Accept without text/html. */
+const htmlPage: Case["expect"] = (res) => {
+  expect(res.status, res.body.slice(0, 200)).toBe(200);
+  expect(res.headers["content-type"]).toMatch(/^text\/html/);
+};
+
+const temporaryRedirect =
+  (location: string): Case["expect"] =>
+  (res) => {
+    expect(res.status).toBe(307);
+    expect(res.headers.location).toBe(location);
+  };
 
 /** A dashboard procedure (WORLD's organization). */
 const RPC_LIST = "/api/rpc/public/namespaces/list";
@@ -384,6 +398,98 @@ const CASES: Case[] = [
       expect(res.status).toBe(200);
       expect(res.headers["content-type"]).toMatch(/^text\/html/);
     },
+  },
+
+  // ACC: a page load whose Accept lacks text/html and */* gets the page (or
+  // its redirect) as on Next, not Start's JSON 406; API paths keep JSON
+  ...[JSON_ACCEPT, { accept: "image/*" }].flatMap((headers): Case[] => [
+    {
+      id: "ACC",
+      desc: `dashboard page, Accept ${headers.accept}`,
+      host: app,
+      path: `/${WORLD.org.slug}`,
+      headers,
+      session: true,
+      expect: htmlPage,
+    },
+    {
+      id: "ACC",
+      desc: `custom domain hosting page, Accept ${headers.accept}`,
+      host: publicDomain,
+      path: "/",
+      headers,
+      expect: htmlPage,
+    },
+  ]),
+  {
+    id: "ACC",
+    desc: "dashboard page, HEAD, Accept JSON",
+    host: app,
+    path: `/${WORLD.org.slug}`,
+    method: "HEAD",
+    headers: JSON_ACCEPT,
+    session: true,
+    expect: htmlPage,
+  },
+  {
+    id: "ACC",
+    desc: "path-mode hosting page, Accept JSON",
+    host: app,
+    path: `/a/${WORLD.hosting.public.slug}`,
+    headers: JSON_ACCEPT,
+    expect: htmlPage,
+  },
+  {
+    id: "ACC",
+    desc: "unknown hosting page, Accept JSON: the 404 page",
+    host: publicDomain,
+    path: "/nope",
+    headers: JSON_ACCEPT,
+    expect: (res) => {
+      expect(res.status).toBe(404);
+      expect(res.headers["content-type"]).toMatch(/^text\/html/);
+    },
+  },
+  {
+    id: "ACC",
+    desc: "/ without a session, Accept JSON: the entry redirect",
+    host: app,
+    path: "/",
+    headers: JSON_ACCEPT,
+    expect: temporaryRedirect("/login"),
+  },
+  {
+    id: "ACC",
+    desc: "invitation without a session, Accept JSON: the loader redirect",
+    host: app,
+    path: "/invitation/unknown",
+    headers: JSON_ACCEPT,
+    expect: temporaryRedirect("/login?r=%2Finvitation%2Funknown"),
+  },
+  {
+    id: "ACC",
+    desc: "app host /api unknown path, Accept JSON, with a session",
+    host: app,
+    path: "/api/nope",
+    headers: JSON_ACCEPT,
+    session: true,
+    expect: jsonNotFound,
+  },
+  {
+    id: "ACC",
+    desc: "custom domain /api unknown path, Accept JSON",
+    host: publicDomain,
+    path: "/api/nope",
+    headers: JSON_ACCEPT,
+    expect: jsonNotFound,
+  },
+  {
+    id: "ACC",
+    desc: "api host unknown path, Accept image/*",
+    host: api,
+    path: "/nope",
+    headers: { accept: "image/*" },
+    expect: jsonNotFound,
   },
 
   // CORS: the API spec is readable from any origin (as Vercel served Next's)
