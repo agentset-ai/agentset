@@ -69,6 +69,9 @@ export const serverEnv = (
     NEXT_PUBLIC_DEPLOYMENT_REGION: forRegion,
     NEXT_PUBLIC_APP_HOSTNAME: appHost,
     NEXT_PUBLIC_API_HOSTNAME: `api.localhost:${port}`,
+    // Start: the e2e-only server function of the CSRF cases
+    // (src/routes/__root.tsx), left out of every other build
+    VITE_E2E: "1",
 
     DATABASE_URL: databaseUrl(harness, e2eDatabase),
     REDIS_URL: harness.srhUrl,
