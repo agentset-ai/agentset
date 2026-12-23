@@ -114,8 +114,9 @@ running one finish, reject one still waiting for approval (as above). Only if
 a `migrate-apply` job is still queued after every earlier one has finished,
 and no review request appears
 (`gh api repos/{owner}/{repo}/actions/runs/<id>/pending_deployments` returns
-`[]`), cancel the run and rerun it: `gh run cancel <id>`, then
-`gh run rerun <id>`. The review request then appears within a minute.
+`[]`), cancel the run and rerun it: `gh run cancel <id>`, then, once the
+run shows as cancelled, `gh run rerun <id>`. The review request then
+appears within a minute.
 
 ## How deploy.yml runs migrations
 
