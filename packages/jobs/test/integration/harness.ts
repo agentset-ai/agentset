@@ -300,15 +300,18 @@ export interface PartitionRequest {
 
 /**
  * The partition API: answers every call with a call id and, for a path in
- * `results`, completes the call's waitpoint with that result.
+ * `results`, completes the call's waitpoint with that result. Another
+ * `status` answers with an empty JSON object; `response` replaces the answer.
  */
 export const partition = {
   requests: [] as PartitionRequest[],
   status: 200,
+  response: undefined as (() => Response) | undefined,
   results: {} as Record<string, (body: Record<string, unknown>) => unknown>,
   reset() {
     this.requests = [];
     this.status = 200;
+    this.response = undefined;
     this.results = {};
   },
 };
@@ -319,6 +322,7 @@ const partitionHandler = (): FetchHandler => ({
     const path = new URL(request.url).pathname;
     const body = (await request.json()) as Record<string, unknown>;
     partition.requests.push({ path, body });
+    if (partition.response) return partition.response();
     if (partition.status !== 200) return json({}, partition.status);
 
     const result = partition.results[path];

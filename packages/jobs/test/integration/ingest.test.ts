@@ -38,6 +38,7 @@ import {
   ORG,
   organizationCounters,
   partitionResult,
+  refusedPartitionError,
   seedWorld,
   START,
   statusOf,
@@ -651,7 +652,7 @@ for (const region of ["us", "eu"] as const) {
       const [document] = await documentsOf("job1");
       expect(document).toMatchObject({
         status: "FAILED",
-        error: "Partition Error",
+        error: refusedPartitionError(region, 500),
         failed: true,
       });
       const [child] = childRuns();
