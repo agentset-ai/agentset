@@ -68,3 +68,6 @@ dist/
 .turbo
 
 *.local.*
+
+# Removed Prisma client output: old clones may still have it
+packages/db/generated/
