@@ -83,13 +83,13 @@ console.log(
 );
 
 await expectConnects(
-  "eu, test CA: chain and host verified, pg_stat_ssl.ssl",
+  "eu, test CA: chain and host verified, verified TLS socket",
   "eu",
   TLS_HOST,
   TEST_CA,
 );
 await expectConnects(
-  "us, test CA: chain and host verified, pg_stat_ssl.ssl",
+  "us, test CA: chain and host verified, verified TLS socket",
   "us",
   US_HOST,
   TEST_CA,

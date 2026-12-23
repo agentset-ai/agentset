@@ -82,6 +82,27 @@ const staticRows = (host: string): Row[] => [
   },
   {
     id: "H1",
+    desc: "stale Next build asset",
+    host,
+    path: "/_next/static/chunks/e2e-stale.js",
+    status: 404,
+  },
+  {
+    id: "H1",
+    desc: "unknown icon",
+    host,
+    path: "/icons/e2e-missing",
+    status: 404,
+  },
+  {
+    id: "H1",
+    desc: "unknown proxy path",
+    host,
+    path: "/_proxy/e2e-missing",
+    status: 404,
+  },
+  {
+    id: "H1",
     desc: "robots",
     host,
     path: "/robots.txt",
@@ -270,6 +291,16 @@ const ROWS: Row[] = [
   },
   {
     id: "A4",
+    desc: "dashboard path, Accept JSON: the page",
+    host: app,
+    path: `/${WORLD.org.slug}`,
+    as: "owner",
+    headers: JSON_ACCEPT,
+    status: 200,
+    check: (r) => expect(r.headers["content-type"]).toMatch(/^text\/html/),
+  },
+  {
+    id: "A4",
     desc: "dashboard path on app.<short domain>",
     host: HOSTS.appProd,
     path: `/${WORLD.org.slug}`,
@@ -288,6 +319,15 @@ const ROWS: Row[] = [
     status: 200,
     contains: PAGE.hostingChat,
     tags: ["@smoke"],
+  },
+  {
+    id: "P1",
+    desc: "/a/<slug>, Accept JSON: the page",
+    host: app,
+    path: `/a/${pub}`,
+    headers: JSON_ACCEPT,
+    status: 200,
+    contains: PAGE.hostingChat,
   },
   {
     id: "P1",
@@ -323,6 +363,15 @@ const ROWS: Row[] = [
       expect(r.body).toContain("<title>E2E Docs | Agentset</title>");
       expect(r.body).toMatch(/<meta property="og:title" content="E2E Docs"/);
     },
+  },
+  {
+    id: "D1",
+    desc: "custom domain /, Accept JSON: the page",
+    host: publicDomain,
+    path: "/",
+    headers: JSON_ACCEPT,
+    status: 200,
+    contains: PAGE.hostingChat,
   },
   {
     id: "D1",

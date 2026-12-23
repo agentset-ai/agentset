@@ -138,6 +138,25 @@ describe("REST boundary", () => {
       expect(request.method).toBe("HEAD");
     });
 
+    // Next logged the URL its proxy rewrote API host paths to
+    it.each([
+      ["Start: API host /v1", urlFor("root", DOCS)],
+      [
+        "Next: API host rewritten to /api/v1",
+        urlFor("api", DOCS).replace("localhost", "api.localhost"),
+      ],
+      ["app host /api/v1", urlFor("api", DOCS)],
+      ["custom domain /api/v1", `http://docs.example.test/api${DOCS}`],
+    ])("logs the /api/v1 pathname: %s", async (_, url) => {
+      await b.handleRest(new Request(url, { headers: PRO }));
+      const [, { pathname, request }] = fake.state.events[0] as [
+        string,
+        { pathname?: string; request: Request },
+      ];
+      // what logServerEvent logs: the given pathname, else the request's
+      expect(pathname ?? new URL(request.url).pathname).toBe(`/api${DOCS}`);
+    });
+
     it("carries no namespace on organization-level procedures", async () => {
       await b.handleRest(
         new Request(urlFor("api", "/v1/namespace"), { headers: PRO }),
