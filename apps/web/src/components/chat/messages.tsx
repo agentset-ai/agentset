@@ -1,6 +1,4 @@
-import type { MyUIMessage } from "@/types/ai";
 import { memo } from "react";
-import { useChatMessages, useChatStatus } from "ai-sdk-zustand";
 
 import {
   MessageScroller,
@@ -12,11 +10,12 @@ import {
 } from "@agentset/ui/ai/message-scroller";
 
 import { ChatLoadingState } from "./chat-loading-state";
+import { useChatMessages, useChatStatus } from "./chat-store";
 import { PreviewMessage } from "./message";
 import { SCROLL_PREVIOUS_ITEM_PEEK } from "./use-chat-scroll";
 
 function PureMessages() {
-  const messages = useChatMessages<MyUIMessage>();
+  const messages = useChatMessages();
   const status = useChatStatus();
   const lastMessageId = messages.at(-1)?.id;
 

@@ -2,7 +2,6 @@ import type { MyUIMessage } from "@/types/ai";
 import { memo } from "react";
 import { useIsHosting } from "@/contexts/hosting-context";
 import { extractTextFromParts } from "@/lib/string-utils";
-import { useChatProperty } from "ai-sdk-zustand";
 import { CopyIcon, LogsIcon, RefreshCcwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useCopyToClipboard } from "usehooks-ts";
@@ -12,6 +11,7 @@ import {
   MessageActions as MessageActionsComponent,
 } from "@agentset/ui/ai/message";
 
+import { useChatProperty } from "../chat-store";
 import { useAnchorMessage } from "../use-chat-scroll";
 import { ExportAction } from "./export";
 import MessageLogs from "./logs";

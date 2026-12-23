@@ -1,7 +1,5 @@
 "use client";
 
-import { MyUIMessage } from "@/types/ai";
-import { useChatProperty } from "ai-sdk-zustand";
 import { BracesIcon, CopyIcon, FileTextIcon, ShareIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useCopyToClipboard } from "usehooks-ts";
@@ -14,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@agentset/ui/dropdown-menu";
 
+import { useChatProperty } from "../chat-store";
 import {
   downloadBlob,
   formatChatAsJson,
@@ -27,7 +26,7 @@ interface ExportButtonProps {
 
 export function ExportAction({ currentId, disabled }: ExportButtonProps) {
   const [_, copyToClipboard] = useCopyToClipboard();
-  const messagesUpToCurrent = useChatProperty<MyUIMessage, MyUIMessage[]>((s) =>
+  const messagesUpToCurrent = useChatProperty((s) =>
     s.messages.slice(0, s.messages.findIndex((m) => m.id === currentId) + 1),
   );
 

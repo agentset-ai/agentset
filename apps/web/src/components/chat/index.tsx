@@ -3,17 +3,15 @@
 import { useCallback, useRef, useState } from "react";
 import { useHosting } from "@/contexts/hosting-context";
 import { useNamespace } from "@/hooks/use-namespace";
-import { useChatProperty } from "ai-sdk-zustand";
 
 import { getDemoTemplate } from "@agentset/demo";
 import { cn } from "@agentset/ui/cn";
 
 import { MultimodalInput } from "./chat-input";
+import { useChatMessageCount } from "./chat-store";
 import { Messages } from "./messages";
 import { Overview } from "./overview";
 import { SuggestedActions } from "./suggested-actions";
-import { useNamespaceChat } from "./use-chat";
-import { useHostingChat } from "./use-hosting-chat";
 
 export default function Chat({
   type = "playground",
@@ -66,9 +64,8 @@ function ChatComposer({
 }
 
 const PlaygroundChat = () => {
-  useNamespaceChat();
   const namespace = useNamespace();
-  const isEmpty = useChatProperty((s) => s.messages.length === 0);
+  const isEmpty = useChatMessageCount() === 0;
   const template = namespace.demoId ? getDemoTemplate(namespace.demoId) : null;
 
   return (
@@ -95,9 +92,8 @@ const PlaygroundChat = () => {
 };
 
 const HostingChat = () => {
-  const { messages } = useHostingChat();
   const { exampleQuestions, welcomeMessage, logo } = useHosting();
-  const isEmpty = messages.length === 0;
+  const isEmpty = useChatMessageCount() === 0;
 
   return (
     <div

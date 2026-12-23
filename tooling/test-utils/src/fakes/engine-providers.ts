@@ -402,7 +402,7 @@ const fakeEmbeddingModel = (
   modelId: string,
   apiKey?: string,
 ) => ({
-  specificationVersion: "v2" as const,
+  specificationVersion: "v4" as const,
   provider,
   modelId,
   maxEmbeddingsPerCall: 2048,
@@ -420,6 +420,7 @@ const fakeEmbeddingModel = (
       usage: {
         tokens: values.reduce((n, v) => n + terms(String(v)).length, 0),
       },
+      warnings: [],
     };
   },
 });
@@ -427,7 +428,7 @@ const fakeEmbeddingModel = (
 const embeddingProvider =
   (provider: string) =>
   (settings: { apiKey?: string } = {}) => ({
-    textEmbeddingModel: (modelId: string) =>
+    embeddingModel: (modelId: string) =>
       fakeEmbeddingModel(provider, modelId, settings.apiKey),
     embedding: (modelId: string) =>
       fakeEmbeddingModel(provider, modelId, settings.apiKey),
@@ -441,7 +442,7 @@ export const openaiMock = () => ({
   createOpenAI: embeddingProvider("openai.embedding"),
 });
 export const googleMock = () => ({
-  createGoogleGenerativeAI: embeddingProvider("google.embedding"),
+  createGoogle: embeddingProvider("google.embedding"),
 });
 export const voyageMock = () => ({
   createVoyage: embeddingProvider("voyage.embedding"),
