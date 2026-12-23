@@ -3,7 +3,11 @@
  * sees the public path, so every path rule here goes through
  * internalPathname(): on the API host `/rpc/x` is `/api/rpc/x`.
  */
-import { decodePathname, internalPathname } from "../host-rewrite";
+import {
+  decodePathname,
+  internalPathname,
+  isPassthroughPath,
+} from "../host-rewrite";
 
 /**
  * `/api` and `/api/*` as the router matches them (any case, decoded,
@@ -63,5 +67,33 @@ export const trailingSlashRedirect = (requestUrl: string) => {
   return new Response(null, {
     status: 308,
     headers: { Location: location, Refresh: `0;url=${location}` },
+  });
+};
+
+/** Start's test for a page request (createStartHandler); else a JSON 406. */
+const ACCEPTS_HTML = /(^|,)\s*(\*\/\*|text\/html)/;
+
+/**
+ * Start answers a page GET/HEAD whose Accept names neither `text/html` nor
+ * `*\/*` with a JSON 406; Next served the page. Such a request goes on with
+ * `text/html` first in its Accept: pages only, never files, server
+ * functions or API paths (`/api/*`, every path on the API host), whose
+ * routes answer for themselves.
+ */
+export const withHtmlAccept = (request: Request) => {
+  if (request.method !== "GET" && request.method !== "HEAD") return request;
+  const accept = request.headers.get("accept");
+  if (!accept || ACCEPTS_HTML.test(accept)) return request;
+
+  const { pathname } = new URL(request.url);
+  if (isPassthroughPath(pathname)) return request;
+  if (isApiPath(internalPathname(request.url))) return request;
+
+  const headers = new Headers(request.headers);
+  headers.set("accept", `text/html, ${accept}`);
+  return new Request(request.url, {
+    method: request.method,
+    headers,
+    signal: request.signal,
   });
 };

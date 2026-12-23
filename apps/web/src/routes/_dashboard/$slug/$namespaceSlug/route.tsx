@@ -6,7 +6,7 @@ import { createFileRoute, notFound, rootRouteId } from "@tanstack/react-router";
  * A namespace's pages: they render with the namespace (`useNamespace()`)
  * already in the query cache; one the loader can't load (missing, deleted,
  * another organization's) is the whole-page 404, as `notFound()` in
- * DashboardPageWrapper gives on Next. Until then the dashboard frame shows
+ * DashboardPageWrapper gave on Next. Until then the dashboard frame shows
  * the loader of Next's `(dashboard)/loading.tsx`.
  */
 export const Route = createFileRoute("/_dashboard/$slug/$namespaceSlug")({
