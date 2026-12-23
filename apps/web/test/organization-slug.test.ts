@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
+  defaultOrganizationSlug,
   isReservedOrganizationSlug,
+  isValidOrganizationSlug,
+  organizationSlugError,
   organizationSlugSchema,
   RESERVED_ORGANIZATION_SLUGS,
 } from "@/lib/organization-slug";
@@ -105,5 +108,73 @@ describe("organizationSlugSchema", () => {
     expect(issues("Acme")).not.toEqual([]);
     expect(issues("acme_")).not.toEqual([]);
     expect(issues("-acme")).not.toEqual([]);
+  });
+});
+
+const MALFORMED = [
+  "",
+  "Acme",
+  "acme_",
+  "-acme",
+  "acme-",
+  "acme--team",
+  "acme team",
+  "acme.io",
+  "zoë",
+];
+
+describe("organization slug format", () => {
+  it.each(["acme", "acme-2", "a1-b2-c3", "0"])("%s is valid", (slug) => {
+    expect(isValidOrganizationSlug(slug)).toBe(true);
+    expect(organizationSlugError(slug)).toBeUndefined();
+  });
+
+  it.each(MALFORMED)("%j is malformed", (slug) => {
+    expect(isValidOrganizationSlug(slug)).toBe(false);
+    expect(organizationSlugError(slug)).toEqual({
+      code: "ORGANIZATION_SLUG_INVALID",
+      message:
+        "This slug is not valid. Use lowercase letters, numbers and single hyphens.",
+    });
+  });
+
+  it("names a reserved slug reserved, whatever its format", () => {
+    for (const slug of ["assets", "Login", "_serverFn", "robots.txt"]) {
+      expect(organizationSlugError(slug)?.code, slug).toBe(
+        "ORGANIZATION_SLUG_RESERVED",
+      );
+    }
+  });
+
+  it("is the forms' rule", () => {
+    for (const slug of [...MALFORMED, "acme", "acme-2", "x-1"]) {
+      expect(organizationSlugSchema().safeParse(slug).success, slug).toBe(
+        isValidOrganizationSlug(slug),
+      );
+    }
+  });
+});
+
+describe("defaultOrganizationSlug", () => {
+  it.each([
+    ["Jane Doe", "jane-doe"],
+    ["Zoë O'Brien", "zoe-obrien"],
+    ["  --Ops__Team--  ", "opsteam"],
+    ["Login", "login"],
+    ["", "org"],
+    ["   ", "org"],
+    ["李小龍", "org"],
+    ["😀", "org"],
+  ])("%j: %s and a random suffix", (name, base) => {
+    const slug = defaultOrganizationSlug(name);
+    expect(slug).toMatch(new RegExp(`^${base}-[a-z0-9]{9}$`));
+    expect(organizationSlugError(slug)).toBeUndefined();
+  });
+
+  it("varies the suffix", () => {
+    const slugs = new Set(
+      Array.from({ length: 50 }, () => defaultOrganizationSlug("Acme")),
+    );
+    expect(slugs.size).toBe(50);
   });
 });

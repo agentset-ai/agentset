@@ -2,7 +2,8 @@
  * better-auth on the Drizzle adapter and Postgres (L4-09): the app's auth
  * (lib/auth.ts) through its route, per host, as each region deploys it. The
  * host-bound session flows of test/session-host-binding.test.ts on stored
- * rows, then the sign-in methods, organization hooks and admin plugin.
+ * rows, then the sign-in methods, organization hooks (slug rules included)
+ * and admin plugin.
  */
 import {
   afterAll,
@@ -179,8 +180,9 @@ for (const region of ["us", "eu"] as const) {
       } | null;
     };
 
-    // email code sign-in (signs up a new email), every host's method
-    const signIn = async (host: string, email = EMAIL) => {
+    // email code sign-in (signs up a new email, with `name` if given), every
+    // host's method
+    const signIn = async (host: string, email = EMAIL, name?: string) => {
       const sent = await call(host, "/email-otp/send-verification-otp", {
         method: "POST",
         body: { email, type: "sign-in" },
@@ -191,7 +193,7 @@ for (const region of ["us", "eu"] as const) {
 
       const res = await call(host, "/sign-in/email-otp", {
         method: "POST",
-        body: { email, otp: code },
+        body: { email, otp: code, name },
       });
       expect(res.status).toBe(200);
       const cookie = sessionCookie(res);
@@ -680,6 +682,152 @@ for (const region of ["us", "eu"] as const) {
             organizationId,
           ]),
         ).toEqual([{ id: organizationId }]);
+      });
+    });
+
+    describe("organization slugs", () => {
+      const RESERVED = "ORGANIZATION_SLUG_RESERVED";
+      const INVALID = "ORGANIZATION_SLUG_INVALID";
+
+      const post = (path: string, cookie: string, body: object) =>
+        call(appHost, path, { method: "POST", cookie, body });
+
+      const organizationRow = async (id: string) =>
+        (
+          await query<{ name: string; slug: string }>(
+            `SELECT name, slug FROM organization WHERE id = $1`,
+            [id],
+          )
+        )[0];
+
+      it("of new users' first organizations keep the format", async () => {
+        await signIn(appHost);
+        await signIn(appHost, "named@auth.example.test", "Zoë O'Brien");
+        await signIn(appHost, "unlatin@auth.example.test", "李小龍");
+
+        const slugs = await query<{ email: string; slug: string }>(
+          `SELECT u.email, o.slug FROM "user" u
+           JOIN member m ON m."userId" = u.id
+           JOIN organization o ON o.id = m."organizationId"
+           ORDER BY u.email`,
+        );
+        expect(slugs).toEqual([
+          {
+            email: "named@auth.example.test",
+            slug: expect.stringMatching(/^zoe-obrien-[a-z0-9]{9}$/),
+          },
+          {
+            email: "unlatin@auth.example.test",
+            slug: expect.stringMatching(/^org-[a-z0-9]{9}$/),
+          },
+          { email: EMAIL, slug: expect.stringMatching(/^org-[a-z0-9]{9}$/) },
+        ]);
+      });
+
+      it("that are reserved or malformed are refused on create", async () => {
+        const cookie = await signIn(appHost);
+
+        for (const [slug, code] of [
+          ["assets", RESERVED],
+          ["Login", RESERVED],
+          ["Acme", INVALID],
+          ["acme_team", INVALID],
+          ["-acme", INVALID],
+          ["acme--team", INVALID],
+        ] as const) {
+          const res = await post("/organization/create", cookie, {
+            name: "Refused",
+            slug,
+          });
+          expect(res.status, slug).toBe(400);
+          expect(await res.json(), slug).toMatchObject({ code });
+
+          const check = await post("/organization/check-slug", cookie, {
+            slug,
+          });
+          expect(check.status, slug).toBe(400);
+          expect(await check.json(), slug).toMatchObject({ code });
+        }
+        expect(await query(`SELECT id FROM organization`)).toHaveLength(1);
+      });
+
+      it("that are reserved or malformed are refused on rename", async () => {
+        const cookie = await signIn(appHost);
+        const created = await post("/organization/create", cookie, {
+          name: "Docs Team",
+          slug: "docs-team",
+        });
+        const { id } = (await created.json()) as { id: string };
+
+        for (const [slug, code] of [
+          ["profile", RESERVED],
+          ["API", RESERVED],
+          ["Docs-Team", INVALID],
+          ["docs_team", INVALID],
+          ["docs-team-", INVALID],
+        ] as const) {
+          const res = await post("/organization/update", cookie, {
+            organizationId: id,
+            data: { name: "Renamed", slug },
+          });
+          expect(res.status, slug).toBe(400);
+          expect(await res.json(), slug).toMatchObject({ code });
+        }
+        expect(await organizationRow(id)).toEqual({
+          name: "Docs Team",
+          slug: "docs-team",
+        });
+
+        const renamed = await post("/organization/update", cookie, {
+          organizationId: id,
+          data: { slug: "docs-team-2" },
+        });
+        expect(renamed.status).toBe(200);
+        expect((await organizationRow(id))?.slug).toBe("docs-team-2");
+      });
+
+      it("an organization has stay through updates, even reserved or malformed", async () => {
+        const cookie = await signIn(appHost);
+        const user = (await userByEmail(EMAIL))!;
+        const id = (await membershipsOf(user.id))[0]!.organizationId;
+
+        for (const [slug, code] of [
+          // a first organization's, from before the format was enforced
+          ["org-V1stGX_8z", INVALID],
+          ["assets", RESERVED],
+        ] as const) {
+          await getTestPool().query(
+            `UPDATE organization SET slug = $1 WHERE id = $2`,
+            [slug, id],
+          );
+
+          // the settings form sends the slug it has with the name
+          const withSlug = await post("/organization/update", cookie, {
+            organizationId: id,
+            data: { name: "Kept", slug },
+          });
+          expect(withSlug.status, slug).toBe(200);
+          expect(await organizationRow(id)).toEqual({ name: "Kept", slug });
+
+          const nameOnly = await post("/organization/update", cookie, {
+            organizationId: id,
+            data: { name: "Name only" },
+          });
+          expect(nameOnly.status, slug).toBe(200);
+          expect(await organizationRow(id)).toEqual({
+            name: "Name only",
+            slug,
+          });
+
+          // another case of the one it has is a new slug
+          const otherCase = await post("/organization/update", cookie, {
+            organizationId: id,
+            data: { slug: slug.toUpperCase() },
+          });
+          expect(otherCase.status, slug).toBe(400);
+          expect(await otherCase.json(), slug).toMatchObject({ code });
+          expect((await organizationRow(id))?.slug).toBe(slug);
+        }
       });
     });
 
