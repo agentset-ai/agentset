@@ -156,6 +156,10 @@ regions all EU (eu) or none of them (us), exactly the given region when passed.
    `DELETE FROM drizzle.__drizzle_migrations WHERE name = '20261219232249_baseline';`
    (no DDL ran) + revert the PR that switched `deploy.yml` to Drizzle
    ([migrations.md](./migrations.md#baseline-l4-02-once-per-region)).
+4. After a drop's step 2 has run, deployments and Trigger.dev versions built
+   before its step 1 still select what was dropped: never roll back or
+   promote to them
+   ([migrations.md](./migrations.md#drop-step-2-l4-12)).
 
 ## EU-first window
 

@@ -15,7 +15,7 @@ import * as schema from "../src/schema/schema";
 
 // recorded from the Prisma client (`<Model>ScalarFieldEnum`, generated enums),
 // minus the dead `connection` model, its enums and namespace.keywordEnabled
-// (L4-11, drop step 1: still in the database until L4-12)
+// (L4-11 dropped them from this schema, L4-12 from the database)
 const COLUMNS = {
   user: [
     "id",

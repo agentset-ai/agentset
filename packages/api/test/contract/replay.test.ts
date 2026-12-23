@@ -7,6 +7,8 @@
  * The goldens were recorded from the legacy route handlers (Node 24), which
  * the cutover PRs deleted (L2-06, L2-07): they are the frozen baseline.
  * Intentional differences go through overrides.ts with a decision id.
+ * Database columns dropped since (record.ts DROPPED_COLUMNS) are left out of
+ * the golden's db side effects.
  * CONTRACT_OPS=a,b limits a run to some operations.
  */
 import { existsSync, readdirSync } from "node:fs";
@@ -14,6 +16,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { Region } from "@agentset/test-utils/region";
+import { getTestPool } from "@agentset/test-utils";
 
 import type { Mount } from "./harness";
 import type { ContractTarget } from "./record";
@@ -22,12 +25,14 @@ import { operations } from "./cases";
 import { stableJson } from "./normalize";
 import { APPROVED_DECISIONS, overrides } from "./overrides";
 import {
+  DROPPED_COLUMNS,
   GOLDEN_DIR,
   loadTarget,
   readGolden,
   runCase,
   toApiRequest,
   toGolden,
+  withoutDroppedColumns,
 } from "./record";
 
 /* eslint-disable-next-line no-restricted-properties, turbo/no-undeclared-env-vars -- test run flag, not app config */
@@ -41,6 +46,15 @@ const overridesFor = (region: Region, op: string, name: string) =>
     (o) => o.case === `${region}/${op}/${name}` || o.case === `${op}/${name}`,
   );
 
+/** The golden as the current tables record it, before any override. */
+const recordedFor = (golden: Golden): Recording =>
+  withoutDroppedColumns(
+    structuredClone({
+      response: golden.response,
+      sideEffects: golden.sideEffects,
+    }),
+  );
+
 const expectedFor = (golden: Golden): Recording =>
   overridesFor(golden.region, golden.op, golden.case).reduce<Recording>(
     (recording, override) => {
@@ -50,11 +64,19 @@ const expectedFor = (golden: Golden): Recording =>
         sideEffects: override.expected?.sideEffects ?? patched.sideEffects,
       };
     },
-    structuredClone({
-      response: golden.response,
-      sideEffects: golden.sideEffects,
-    }),
+    recordedFor(golden),
   );
+
+const allGoldens = () =>
+  REGIONS.flatMap((region) => {
+    const dir = join(GOLDEN_DIR, region);
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir).flatMap((op) =>
+      readdirSync(join(dir, op)).map((file) =>
+        readGolden(region, op, file.replace(/\.json$/, ""))!,
+      ),
+    );
+  });
 
 describe("contract definition", () => {
   it("has unique case names per operation", () => {
@@ -88,15 +110,45 @@ describe("contract definition", () => {
       for (const region of regions) {
         const golden = readGolden(region, op, name);
         if (!golden) continue;
-        const recorded = stableJson({
-          response: golden.response,
-          sideEffects: golden.sideEffects,
-        });
+        const recorded = stableJson(recordedFor(golden));
         expect(
           [region, override.case, stableJson(expectedFor(golden)) !== recorded],
           "the golden already has the change: drop the override",
         ).toEqual([region, override.case, true]);
       }
+    }
+  });
+
+  it("leaves out only dropped columns: gone from the tables, in some golden", async () => {
+    const goldens = allGoldens();
+    for (const { table, column } of DROPPED_COLUMNS) {
+      const { rowCount } = await getTestPool().query(
+        `SELECT 1 FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = $1 AND column_name = $2`,
+        [table, column],
+      );
+      expect(
+        [table, column, rowCount],
+        "the column exists: remove it from DROPPED_COLUMNS",
+      ).toEqual([table, column, 0]);
+
+      const recorded = goldens.some((golden) => {
+        const db = golden.sideEffects.db as
+          | {
+              created: { table: string; row: object }[];
+              updated: { table: string; changes: object }[];
+            }
+          | undefined;
+        if (!db) return false;
+        return (
+          db.created.some((c) => c.table === table && column in c.row) ||
+          db.updated.some((u) => u.table === table && column in u.changes)
+        );
+      });
+      expect(
+        [table, column, recorded],
+        "no golden has the column: remove it from DROPPED_COLUMNS",
+      ).toEqual([table, column, true]);
     }
   });
 
