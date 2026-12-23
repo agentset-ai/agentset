@@ -1,7 +1,7 @@
 /**
  * Fails when the Bun that Vercel builds apps/web with differs from the
  * repo's (root package.json packageManager, which CI's setup-bun reads).
- * Vercel's own Bun is older and has no `bun fmt`/`lint`/`check`, so
+ * Vercel's own Bun is older (it rewrites bun.lock in its format), so
  * apps/web/vercel.json runs `bunx bun@<version>` for install and build.
  *
  *   bun scripts/ci/bun-version.ts
