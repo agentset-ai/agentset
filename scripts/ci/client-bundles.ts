@@ -1,7 +1,7 @@
 /**
  * Fails when a browser bundle of apps/web carries server-only database
- * code (L4-03: the client imports enums and types only, never Prisma,
- * Drizzle or the pg driver). Run after a production build:
+ * code (L4-03: the client imports enums and types only, never Drizzle or
+ * the pg driver). Run after a production build:
  *
  *   bun scripts/ci/client-bundles.ts apps/web/.output/public
  *
@@ -11,12 +11,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 // strings the bundled packages always carry (each is in the server bundles)
-const MARKERS = [
-  "@prisma/client",
-  "PrismaClient",
-  "drizzle-orm",
-  "pg-protocol",
-];
+const MARKERS = ["drizzle-orm", "pg-protocol"];
 const SCRIPT = /\.(?:c|m)?js$/;
 
 const filesUnder = (dir: string): string[] =>

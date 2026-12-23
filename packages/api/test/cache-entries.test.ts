@@ -41,7 +41,7 @@ const load = async () => {
   vi.resetModules();
   const redis = createFakeRedis();
   // Drizzle RQB: findFirst resolves undefined when nothing matches
-  const drizzleDb = {
+  const fakeDb = {
     query: {
       organizationApiKey: {
         findFirst: vi.fn<
@@ -60,17 +60,14 @@ const load = async () => {
     },
   };
   vi.doMock("../src/redis", () => ({ redis }));
-  vi.doMock("@agentset/db/client", () => ({ drizzleDb }));
-  vi.doMock("@agentset/db", () => ({
-    NamespaceStatus: { ACTIVE: "ACTIVE", DELETING: "DELETING" },
-  }));
+  vi.doMock("@agentset/db/client", () => ({ db: fakeDb }));
   const apiKey = await import("../src/api-key");
   const namespaces = await import("../src/services/namespaces/cache");
   const organizations = await import("../src/services/organizations/cache");
   return {
     redis,
-    db: drizzleDb.query,
-    drizzleDb,
+    db: fakeDb.query,
+    fakeDb,
     ...apiKey,
     ...namespaces,
     ...organizations,
@@ -79,7 +76,7 @@ const load = async () => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  for (const path of ["../src/redis", "@agentset/db/client", "@agentset/db"]) {
+  for (const path of ["../src/redis", "@agentset/db/client"]) {
     vi.doUnmock(path);
   }
 });
@@ -137,52 +134,51 @@ describe("namespace (K2)", () => {
   const key = { namespaceId: "ns_1", organizationId: "org_1" };
 
   it("serves a cached namespace with Dates and every column (B-4)", async () => {
-    const { getCachedNamespace, drizzleDb } = await load();
+    const { getCachedNamespace, fakeDb } = await load();
 
     await getCachedNamespace(key);
     const cached = await getCachedNamespace(key);
 
-    expect(drizzleDb.query.namespace.findFirst).toHaveBeenCalledTimes(1);
+    expect(fakeDb.query.namespace.findFirst).toHaveBeenCalledTimes(1);
     expect(cached).toEqual(NAMESPACE);
     expect(cached?.createdAt).toBeInstanceOf(Date);
     expect(cached?.updatedAt).toBeInstanceOf(Date);
   });
 
   it("only loads the active namespace of the organization", async () => {
-    const { getCachedNamespace, drizzleDb } = await load();
+    const { getCachedNamespace, fakeDb } = await load();
 
     await getCachedNamespace(key);
 
-    expect(drizzleDb.query.namespace.findFirst).toHaveBeenCalledWith({
+    expect(fakeDb.query.namespace.findFirst).toHaveBeenCalledWith({
       where: { id: "ns_1", status: "ACTIVE", organizationId: "org_1" },
     });
   });
 
   it("rejects a cached namespace that isn't active", async () => {
-    const { getCachedNamespace, redis, drizzleDb } = await load();
+    const { getCachedNamespace, redis, fakeDb } = await load();
     await redis
       .multi()
       .set("ns:ns_1:org_1", { ...NAMESPACE, status: "DELETING" }, { ex: 300 })
       .exec();
-    drizzleDb.query.namespace.findFirst.mockResolvedValue(undefined);
+    fakeDb.query.namespace.findFirst.mockResolvedValue(undefined);
 
     expect(await getCachedNamespace(key)).toBeNull();
   });
 
   it("doesn't cache a missing namespace", async () => {
-    const { getCachedNamespace, redis, drizzleDb } = await load();
-    drizzleDb.query.namespace.findFirst.mockResolvedValue(undefined);
+    const { getCachedNamespace, redis, fakeDb } = await load();
+    fakeDb.query.namespace.findFirst.mockResolvedValue(undefined);
 
     expect(await getCachedNamespace(key)).toBeNull();
     expect(await getCachedNamespace(key)).toBeNull();
 
-    expect(drizzleDb.query.namespace.findFirst).toHaveBeenCalledTimes(2);
+    expect(fakeDb.query.namespace.findFirst).toHaveBeenCalledTimes(2);
     expect(redis.keys()).toEqual([]);
   });
 
   it("reloads every cached copy after the namespace changes (K9)", async () => {
-    const { getCachedNamespace, expireNamespaceCache, drizzleDb } =
-      await load();
+    const { getCachedNamespace, expireNamespaceCache, fakeDb } = await load();
     const other = { ...key, organizationId: "org_2" };
     await getCachedNamespace(key);
     await getCachedNamespace(other);
@@ -191,11 +187,11 @@ describe("namespace (K2)", () => {
     await getCachedNamespace(key);
     await getCachedNamespace(other);
 
-    expect(drizzleDb.query.namespace.findFirst).toHaveBeenCalledTimes(4);
+    expect(fakeDb.query.namespace.findFirst).toHaveBeenCalledTimes(4);
   });
 
   it("reloads the organization's namespaces after it changes (K5)", async () => {
-    const { getCachedNamespace, expireOrganizationCache, drizzleDb } =
+    const { getCachedNamespace, expireOrganizationCache, fakeDb } =
       await load();
     const other = { ...key, organizationId: "org_2" };
     await getCachedNamespace(key);
@@ -205,6 +201,6 @@ describe("namespace (K2)", () => {
     await getCachedNamespace(key);
     await getCachedNamespace(other);
 
-    expect(drizzleDb.query.namespace.findFirst).toHaveBeenCalledTimes(3);
+    expect(fakeDb.query.namespace.findFirst).toHaveBeenCalledTimes(3);
   });
 });

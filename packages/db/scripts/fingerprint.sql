@@ -1,10 +1,11 @@
 -- agentset schema fingerprint (READ-ONLY).
 --
--- Proves a database has exactly the schema the Prisma migrations build (and
+-- Proves a database has exactly the schema the Prisma migrations built (and
 -- therefore what drizzle/<ts>_baseline/migration.sql creates) BEFORE its
 -- Drizzle baseline row is recorded (scripts/baseline.ts, L4-02). Also run by
--- `bun run db:check` on a Prisma-built and a Drizzle-built scratch database
--- (FP|schema must be equal; G-db).
+-- `bun run db:check` (G-db) on a Drizzle-built scratch database (its catalog
+-- lines = packages/db/test/schema.fingerprint) and on a stand-in for a
+-- Prisma-built one (the baseline SQL plus Prisma's history rows).
 --
 -- Usage (psql >= 10; use the DIRECT/session URL, not the 6543 tx pooler):
 --   psql "$DIRECT_URL" -X -q -v ON_ERROR_STOP=1 -f fingerprint.sql -o fp.us.txt
@@ -26,12 +27,13 @@
 -- toggle). Policies and FORCE RLS stay in the hash, and a Prisma attempt
 -- rolled back and then applied again counts as applied.
 --
--- Expected values: the Prisma-built database on postgres:17 (the harness and
--- CI image), 46 migrations; `bun run db:check` fails when they drift and
--- prints the new values. Override per run with
--- `-v EXPECTED_SCHEMA_FP=<md5>` (etc.), e.g. for another PG major.
+-- Expected values: the database the 46 Prisma migrations built, on
+-- postgres:17 (the harness and CI image); fixed, since Prisma's history and
+-- the baseline never change (later migrations don't move them). Override
+-- per run with `-v EXPECTED_SCHEMA_FP=<md5>` (etc.), e.g. for another PG
+-- major.
 --   FP|schema       = 16 tables, 193 cols, 33 constraints, 17 FKs, 52 indexes, 6 enums
---   FP|prisma_names = 46 names (the VALUES list below = prisma/migrations)
+--   FP|prisma_names = 46 names (the VALUES list below = scripts/prisma-history.ts)
 \set QUIET on
 \pset format unaligned
 \pset tuples_only on

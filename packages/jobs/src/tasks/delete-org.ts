@@ -6,7 +6,7 @@ import {
   updateOrThrow,
   webhook as webhookTable,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
 import { chunkArray } from "@agentset/utils";
 import { webhookCache } from "@agentset/webhooks/server";
 

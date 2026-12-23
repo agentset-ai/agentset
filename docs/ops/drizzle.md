@@ -1,57 +1,55 @@
-# Drizzle beside Prisma
+# Drizzle
 
-Internal notes for the Prisma → Drizzle port (P4). Since L4-02
-`deploy.yml` applies Drizzle migrations ([migrations.md](./migrations.md)).
-Runtime queries move over package by package (L4-04: `packages/webhooks`,
-L4-05/L4-06: every Trigger.dev task, Drizzle only; L4-07: the namespace,
-ingest job, document and search usage services in `packages/api`; L4-08:
-the rest of `packages/api` (hosting, domains, API keys, organizations,
-billing, webhooks, hosted search usage, the hosting lookups) and the web
-helpers `lib/api/session.ts` and `lib/api/hosting-auth.ts`; L4-09: auth
-(better-auth's Drizzle adapter), health, the Stripe webhook handlers and
-the raw chat / hosted chat / hosted search routes). Since L4-09 no web
-code runs Prisma; `prisma/schema` mirrors the Drizzle schema until L4-10.
+Internal notes on the database layer. The Prisma → Drizzle port (P4) is
+done: since L4-02 `deploy.yml` applies Drizzle migrations
+([migrations.md](./migrations.md)), L4-04 to L4-09 moved every query to
+Drizzle (webhooks, Trigger.dev tasks, `packages/api`, auth, the raw
+routes), and L4-10 removed Prisma (client, schema, migrations, scripts).
+Production databases keep Prisma's `_prisma_migrations` table: drizzle-kit
+skips it (`tablesFilter` in `drizzle.config.ts`) and the baseline gates read
+it.
 
 ## What's in packages/db
 
-| Path                                  | What                                                                                                                      |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `src/schema/{schema,relations,enums}` | Drizzle schema (drizzle-orm 1.0.0-rc.6, RQBv2 `defineRelations`), field and enum order as in the Prisma client            |
-| `src/schema/id.ts`                    | client-side ids in the Prisma `cuid()` shape (cuid2 for new ids in L4-11)                                                 |
-| `src/schema/enums.ts`                 | `@agentset/db/enums`: enum objects + types, browser-safe (no drizzle, no Prisma)                                          |
-| `src/types/index.ts`                  | `@agentset/db/types`: row types (`$inferSelect`) and JSON column types, type-only                                         |
-| `src/drizzle/client.ts`               | `@agentset/db/drizzle`: `createDb(pool)`, schema, helpers (`opt`, `whereOf`, `increment`, `updateOrThrow`, error helpers) |
-| `src/drizzle/trigger.ts`              | `@agentset/db/drizzle-trigger`: `createTriggerDb(getPool)`, a stable proxy over the run's current pool                    |
-| `src/client.ts`                       | `@agentset/db/client` (web): the process's pg.Pool `pool` and Drizzle `drizzleDb` on it                                   |
-| `src/trigger.ts`                      | `@agentset/db/trigger` (jobs): `createTriggerRunDb()`, Drizzle on one pool per run                                        |
-| `src/timezone.ts`                     | `@agentset/db/timezone`: the GR11 runtime time zone check                                                                 |
-| `drizzle/<ts>_baseline/`              | baseline migration = the 46 Prisma migrations; recorded in production by `baseline.ts`, never run there                   |
-| `drizzle/<ts>_<name>/`                | later migrations (GR13: emergency DDL only until L4-10), each starting with `SET lock_timeout` + `SET statement_timeout`  |
-| `scripts/status.ts`                   | pending migrations and history checks, read-only (`DATABASE_URL_RO`); `deploy.yml` `migrate-status`                       |
-| `scripts/migrate.ts`                  | applies pending migrations in one transaction under an advisory lock (`DIRECT_URL`); `deploy.yml` `migrate-apply`         |
-| `scripts/history.ts`                  | shared by both: `drizzle/` vs `drizzle.__drizzle_migrations` (names, hashes), timeout check                               |
-| `scripts/baseline.ts`                 | records the baseline as applied on a Prisma-built database (L4-02, per region)                                            |
-| `scripts/guard.ts`                    | connection rules of these scripts per target (below)                                                                      |
-| `scripts/fingerprint.sql`             | read-only catalog fingerprint of schema `public` plus migration-table gates                                               |
-| `scripts/fingerprint.ts`              | runs it with the script connection rules (`DATABASE_URL_RO`), output to `~/agentset-backups`                              |
-| `scripts/check.ts`                    | `bun run db:check` (G-db, CI job `db`)                                                                                    |
+| Path                                  | What                                                                                                                                            |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/schema/{schema,relations,enums}` | Drizzle schema (drizzle-orm 1.0.0-rc.6, RQBv2 `defineRelations`), field and enum order of the Prisma-era client (`test/schema.test.ts`)         |
+| `src/schema/id.ts`                    | client-side ids in the Prisma `cuid()` shape (cuid2 for new ids in L4-11)                                                                       |
+| `src/schema/enums.ts`                 | `@agentset/db/enums`: enum objects + types, browser-safe (no drizzle)                                                                           |
+| `src/types/index.ts`                  | `@agentset/db/types`: row types (`$inferSelect`) and JSON column types, type-only                                                               |
+| `src/index.ts`                        | `@agentset/db`: `createDb(pool)`, tables, relations, helpers (`opt`, `whereOf`, `increment`, `updateOrThrow`, error helpers)                    |
+| `src/client.ts`                       | `@agentset/db/client` (web): the process's pg.Pool `pool` and Drizzle `db` on it                                                                |
+| `src/trigger.ts`                      | `@agentset/db/trigger` (jobs): `createTriggerRunDb()`, one pool per run; `createTriggerDb(getPool)`, a stable proxy over the run's current pool |
+| `src/timezone.ts`                     | `@agentset/db/timezone`: the GR11 runtime time zone check                                                                                       |
+| `drizzle/<ts>_baseline/`              | baseline migration = the 46 Prisma migrations; recorded in production by `baseline.ts`, never run there                                         |
+| `drizzle/<ts>_<name>/`                | later migrations, each starting with `SET lock_timeout` + `SET statement_timeout`                                                               |
+| `scripts/status.ts`                   | pending migrations and history checks, read-only (`DATABASE_URL_RO`); `deploy.yml` `migrate-status`                                             |
+| `scripts/migrate.ts`                  | applies pending migrations in one transaction under an advisory lock (`DIRECT_URL`); `deploy.yml` `migrate-apply`, `bun db:deploy`              |
+| `scripts/history.ts`                  | shared by both: `drizzle/` vs `drizzle.__drizzle_migrations` (names, hashes), timeout check                                                     |
+| `scripts/baseline.ts`                 | records the baseline as applied on a Prisma-built database (L4-02, per region; `bun db:baseline` for self-hosters)                              |
+| `scripts/prisma-history.ts`           | names and checksums of the 46 Prisma migrations the baseline stands for                                                                         |
+| `scripts/guard.ts`                    | connection rules of these scripts per target (below)                                                                                            |
+| `scripts/fingerprint.sql`             | read-only catalog fingerprint of schema `public` plus migration-table gates                                                                     |
+| `scripts/fingerprint.ts`              | runs it with the script connection rules (`DATABASE_URL_RO`), output to `~/agentset-backups`                                                    |
+| `scripts/check.ts`                    | `bun run db:check` (G-db, CI job `db`)                                                                                                          |
+| `test/schema.fingerprint`             | the schema `migrate.ts` builds from zero, as `fingerprint.sql` prints it; `db:check` compares                                                   |
 
-Importing either Drizzle entry point has no side effects; nothing connects
-until a caller passes a pool. The test harness template database is built
-with `scripts/migrate.ts local`.
+Importing `@agentset/db` or `@agentset/db/trigger` has no side effects;
+nothing connects until a caller passes a pool (or a run queries). The test
+harness template database is built with `scripts/migrate.ts local`.
 
 ## Clients (one pool per process or run)
 
 Web and jobs: Drizzle only (jobs since L4-06, web since L4-09).
 
 - **web**: `@agentset/db/client` builds the pool once per process
-  (`attachDatabasePool` for Vercel Fluid) and exports `pool` and
-  `drizzleDb` (Drizzle on it); L4-10 renames `drizzleDb` to `db`.
+  (`attachDatabasePool` for Vercel Fluid) and exports `pool` and `db`
+  (Drizzle on it).
   `test/integration/web-client.test.ts` checks the one pool and that the
   module exports nothing else.
 - **better-auth** (`apps/web/src/lib/auth.ts`): `drizzleAdapter` from
   `@better-auth/drizzle-adapter/relations-v2` (pinned to better-auth's
-  version) on `drizzleDb`, with the auth tables passed by model name. No
+  version) on `db`, with the auth tables passed by model name. No
   `usePlural` / `camelCase` (model and field names are the schema keys),
   `advanced.database.joins` off (related rows load in separate queries, as
   with Prisma), no `transaction` (Prisma's adapter ran none either).
@@ -80,7 +78,7 @@ Web and jobs: Drizzle only (jobs since L4-06, web since L4-09).
   (`columns: {...}`), never `select *`, wherever a table holds a secret
   (API keys, webhook secrets).
 - **unit tests**: `packages/api/test/drizzle-fake.ts`
-  (`createDrizzleFake`) stands in for `drizzleDb` (RQB `query` mocks plus
+  (`createDrizzleFake`) stands in for `db` (RQB `query` mocks plus
   insert / update / delete chains that record the rendered SQL, and
   `transaction`); write paths are also covered on Postgres in
   `test/integration`.
@@ -100,24 +98,23 @@ Web and jobs: Drizzle only (jobs since L4-06, web since L4-09).
   onResume around every wait and `retry.fetch` retry, onFailure, scheduled
   tasks); `duringNextWait` writes while a run waits (R8 cases). N-1
   payloads: `packages/jobs/test/fixtures`.
-- **Trigger.dev bundle**: no Prisma (no `prismaExtension`; eslint bans
-  `@agentset/db` and `@agentset/db/client` in `packages/jobs`), `pg`
-  external (`build.external` in `trigger.config.ts`, installed in the
-  image). `bun run bundle:check` in `packages/jobs` (CI `static`) bundles
-  with `trigger build` (no credentials, no Trigger.dev API) and fails on
-  `@prisma/*` in the bundle or its externals, or a bundled `pg`.
+- **Trigger.dev bundle**: eslint bans `@agentset/db/client` (the web
+  pool) in `packages/jobs`; tables and helpers come from `@agentset/db`.
+  `pg` is external (`build.external` in `trigger.config.ts`, installed in
+  the image). `bun run bundle:check` in `packages/jobs` (CI `static`)
+  bundles with `trigger build` (no credentials, no Trigger.dev API) and
+  fails on a bundled `pg`.
 
 ## Enums and row types outside packages/db
 
-Since L4-03 only packages/db imports Prisma (`@prisma/*`; eslint
-`@typescript-eslint/no-restricted-imports`, `dbImports` in
-`tooling/eslint/base.js`): enums come from `@agentset/db/enums`, model and
-JSON column types from `@agentset/db/types` (Drizzle-inferred), the zod enum
-schemas from `@agentset/db/schemas`. The root `@agentset/db` (the Prisma
-client and its types) has no importer outside packages/db since L4-09 and
-goes in L4-10.
+Enums come from `@agentset/db/enums` (browser-safe), model and JSON column
+types from `@agentset/db/types` (Drizzle-inferred, type-only), the zod enum
+schemas from `@agentset/db/schemas`, tables and helpers from `@agentset/db`.
+Client code imports only the first three: `scripts/ci/client-bundles.ts`
+(CI `e2e`) fails when a browser chunk contains drizzle or pg.
 
-Where Drizzle rows type differently from Prisma's:
+Where Drizzle rows type differently from the Prisma rows they replaced
+(pinned in `test/schema.test.ts`):
 
 - `text[]` columns (hosting access lists and example lists,
   `workflowRunsIds`) are nullable in the database: Drizzle types them
@@ -130,8 +127,8 @@ Where Drizzle rows type differently from Prisma's:
 ## Running the migration scripts
 
 ```bash
-DIRECT_URL=postgresql://... bun scripts/migrate.ts <us|eu|local>       # baseline.ts too
-DATABASE_URL_RO=postgresql://... bun scripts/status.ts <us|eu|local>   # fingerprint.ts too
+DIRECT_URL=postgresql://... bun scripts/migrate.ts <us|eu|local|self-host>   # baseline.ts too
+DATABASE_URL_RO=postgresql://... bun scripts/status.ts <us|eu|local>         # fingerprint.ts too
 ```
 
 The target is an argument, never read from `NEXT_PUBLIC_DEPLOYMENT_REGION`,
@@ -146,23 +143,37 @@ and decides the connection rules (`scripts/guard.ts`):
   `test/tls/run.sh` checks this on Linux.
 - `local` (test harness, `db:check`, dev databases): loopback hosts only, no
   TLS.
-- Every target: a `postgresql://` URL with no query parameters, since pg
-  applies them over the TLS config and the host (`?sslmode=`, `?host=`).
+- `self-host` (`migrate.ts` and `baseline.ts` only, behind `bun db:deploy`
+  and `bun db:baseline`): any host, the URL as given (query parameters
+  included), TLS as the URL asks. A Supabase host is the exception: TLS
+  verified against the Supabase root CA, no query parameters, and the same
+  socket check as `us`/`eu`. Never for the Agentset regions.
+- `us`, `eu`, `local`: a `postgresql://` URL with no query parameters, since
+  pg applies them over the TLS config and the host (`?sslmode=`, `?host=`).
+- Every target: never port 6543 (the transaction pooler drops the session's
+  advisory lock and timeouts).
 
 What `status.ts` and `migrate.ts` check: [migrations.md](./migrations.md#how-deployyml-runs-migrations).
 
-## Schema changes (GR13 freeze, L4-02 to L4-10)
+A self-hosted database built by an earlier release (Prisma migrations) is
+refused by `bun db:deploy` until `bun db:baseline` records the baseline;
+`baseline.ts` requires all 46 Prisma migrations applied
+(`docs/open-source/step-5-supabase.mdx`).
 
-Emergency DDL only. A change is a new Drizzle migration plus the same change
-in `prisma/schema` (Prisma's history in `prisma/migrations` is frozen: CI
-fails on any change there and on any edit of the baseline). Steps in
-[migrations.md](./migrations.md#writing-a-migration); `db:check` covers both
-paths:
+## Schema changes
 
-- a fresh database (`migrate.ts`, all folders);
-- the production path: the Prisma history, then `baseline.ts`, then
-  `migrate.ts` for the later folders. Its schema must equal the fresh one,
-  and `prisma migrate diff` must find no difference to `prisma/schema`.
+A change is a new Drizzle migration (CI fails on any edit of the baseline).
+Steps in [migrations.md](./migrations.md#writing-a-migration); `db:check`
+covers both paths:
+
+- a fresh database (`migrate.ts`, all folders): its schema must equal
+  `test/schema.fingerprint`. A migration that changes the schema
+  regenerates the file (`bun run db:check --write` in `packages/db`) in the
+  same PR, so the diff shows the change;
+- the production path: a stand-in for a Prisma-built database (the baseline
+  SQL plus `_prisma_migrations` with the rows of `scripts/prisma-history.ts`),
+  then `baseline.ts`, then `migrate.ts` for the later folders. Its schema
+  must equal the fresh one.
 
 `fingerprint.sql` describes the Prisma-built schema the baseline stands for
 (`EXPECTED_SCHEMA_FP`), so it doesn't change with later migrations.
@@ -175,18 +186,18 @@ database and never runs in production.
 Every port follows these. Breaking one throws at runtime or, worse, returns
 the wrong rows without an error.
 
-| #   | Rule                                                                                               |
-| --- | -------------------------------------------------------------------------------------------------- |
-| R1  | never a possibly-`undefined` value in an RQBv2 `where` (it throws): `opt(x)` / `EmptyFilter`       |
-| R2  | equality on Dates, arrays, JSON uses `{ eq: v }`, never the shorthand (a Date shorthand is dropped) |
-| R3  | `null` → `{ isNull: true }`; `{ not: null }` → `{ isNotNull: true }`                               |
-| R4  | never `AND: []` / `OR: []`: `arr.length ? { OR: arr } : EmptyFilter`                               |
-| R5  | relation existence `rel: true` / `false`, not `rel: {}`                                            |
-| R6  | core API: no `eq(col, maybeUndefined)`                                                             |
+| #   | Rule                                                                                                         |
+| --- | ------------------------------------------------------------------------------------------------------------ |
+| R1  | never a possibly-`undefined` value in an RQBv2 `where` (it throws): `opt(x)` / `EmptyFilter`                 |
+| R2  | equality on Dates, arrays, JSON uses `{ eq: v }`, never the shorthand (a Date shorthand is dropped)          |
+| R3  | `null` → `{ isNull: true }`; `{ not: null }` → `{ isNotNull: true }`                                         |
+| R4  | never `AND: []` / `OR: []`: `arr.length ? { OR: arr } : EmptyFilter`                                         |
+| R5  | relation existence `rel: true` / `false`, not `rel: {}`                                                      |
+| R6  | core API: no `eq(col, maybeUndefined)`                                                                       |
 | R7  | TZ=UTC everywhere; no raw `Date` inside an `sql` template; `db.execute` timestamps parse in the process zone |
-| R8  | update/delete that relied on P2025 → `.returning({ id })` + `NotFoundError` on `[]`                |
-| R9  | RQBv2 `where` objects only; SQL via `RAW: (t) => sql…` using the callback's `t`                    |
-| R10 | CI integration runs in `TZ=Africa/Cairo` and `TZ=UTC`                                              |
+| R8  | update/delete that relied on P2025 → `.returning({ id })` + `NotFoundError` on `[]`                          |
+| R9  | RQBv2 `where` objects only; SQL via `RAW: (t) => sql…` using the callback's `t`                              |
+| R10 | CI integration runs in `TZ=Africa/Cairo` and `TZ=UTC`                                                        |
 
 Enforced by:
 

@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 
-import { drizzleDb } from "@agentset/db/client";
 import {
   organizationApiKey as organizationApiKeyTable,
   organization as organizationTable,
   updateOrThrow,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { OrganizationStatus } from "@agentset/db/enums";
 import { triggerDeleteOrganization } from "@agentset/jobs";
 import { cancelSubscription } from "@agentset/stripe";
@@ -23,7 +23,7 @@ export async function deleteOrganization({
   // Their cache entries go first: if Redis doesn't take that, nothing has
   // changed and the deletion can be retried.
   const apiKeys = (
-    await drizzleDb.query.organizationApiKey.findMany({
+    await db.query.organizationApiKey.findMany({
       where: whereOf({ organizationId }),
       columns: { key: true },
     })
@@ -33,7 +33,7 @@ export async function deleteOrganization({
   }
 
   const org = await updateOrThrow(
-    drizzleDb
+    db
       .update(organizationTable)
       .set({ status: OrganizationStatus.DELETING })
       .where(eq(organizationTable.id, organizationId))
@@ -46,7 +46,7 @@ export async function deleteOrganization({
 
   // a port of deleteMany: the organization's keys only, none is fine
   // ast-grep-ignore: drizzle-r8-returning
-  await drizzleDb
+  await db
     .delete(organizationApiKeyTable)
     .where(eq(organizationApiKeyTable.organizationId, organizationId));
   // again for entries stored in between (a failure is logged by the cache)
@@ -67,7 +67,7 @@ export async function startOrganizationDeletion({
 }: {
   organizationId: string;
 }) {
-  const org = await drizzleDb.query.organization.findFirst({
+  const org = await db.query.organization.findFirst({
     where: whereOf({ id: organizationId }),
     columns: { status: true },
   });

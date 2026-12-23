@@ -1,5 +1,5 @@
-import { drizzleDb } from "@agentset/db/client";
-import { escapeLike, whereOf } from "@agentset/db/drizzle";
+import { escapeLike, whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { isEuRegion } from "@agentset/utils";
 
 import type { AgentsetApiError } from "../errors";
@@ -24,7 +24,7 @@ export const normalizeDomain = (domain: string) => domain.trim().toLowerCase();
 // in any case: rows stored before names were lowercased count too (ILIKE
 // with the wildcards escaped = Prisma's `equals` + `mode: "insensitive"`)
 export const domainExists = async (domain: string) => {
-  const response = await drizzleDb.query.domain.findFirst({
+  const response = await db.query.domain.findFirst({
     where: whereOf({ slug: { ilike: escapeLike(domain) } }),
     columns: { slug: true },
   });

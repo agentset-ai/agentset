@@ -55,12 +55,9 @@ GHSA-mwp4-54f8-5fhr 2027-03-31 ip-address
 GHSA-2883-xcg3-v3hh 2027-03-31 js-yaml
 GHSA-52cp-r559-cp3m 2027-03-31 js-yaml
 GHSA-5p4m-2wfm-xmqj 2027-03-31 js-yaml
-GHSA-r5fr-rjxr-66jc 2027-03-31 lodash
 GHSA-23c5-xmqv-rm74 2027-03-31 minimatch
 GHSA-3ppc-4f35-3m26 2027-03-31 minimatch
 GHSA-7r86-cg39-jmmj 2027-03-31 minimatch
-GHSA-3f6p-5ww8-9rcr 2027-03-31 mysql2
-GHSA-f763-mv98-7rv9 2027-01-31 mysql2
 GHSA-28wg-ghj8-5hjv 2027-03-31 nanoid
 GHSA-2v37-7h3g-55p8 2027-03-31 nanoid
 GHSA-xwg4-73v4-xw9w 2027-03-31 nanoid

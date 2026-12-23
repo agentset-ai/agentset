@@ -17,8 +17,16 @@ describe("parseTarget", () => {
     expect(parseTarget(value)).toBe(value);
   });
 
-  it.each([undefined, "", "EU", "prod"])("refuses %s", (value) => {
+  it.each([undefined, "", "EU", "prod", "self-host"])("refuses %s", (value) => {
     expect(() => parseTarget(value)).toThrow("usage: <us|eu|local>");
+  });
+
+  it("self-host only where the script takes it (migrate.ts, baseline.ts)", () => {
+    expect(parseTarget("self-host", { selfHost: true })).toBe("self-host");
+    expect(parseTarget("eu", { selfHost: true })).toBe("eu");
+    expect(() => parseTarget("prod", { selfHost: true })).toThrow(
+      "usage: <us|eu|local|self-host>",
+    );
   });
 });
 
@@ -131,6 +139,48 @@ describe("clientConfig", () => {
   ])("local: %s without TLS", (url) => {
     expect(clientConfig("local", url)).toEqual({ connectionString: url });
   });
+
+  it.each([
+    LOCAL,
+    "postgresql://u:p@db.example.com:5432/agentset",
+    "postgresql://u:p@db.example.com:5433/agentset?sslmode=verify-full",
+    "postgresql://u:p@db.example.com/agentset?sslmode=disable",
+  ])("self-host: %s as given (TLS as the URL says)", (url) => {
+    expect(clientConfig("self-host", url)).toEqual({ connectionString: url });
+  });
+
+  it.each([
+    US,
+    EU,
+    "postgresql://postgres:p@db.abcdefghijklmnop.supabase.co:5432/postgres",
+    "postgresql://postgres:p@DB.abcdefghijklmnop.SUPABASE.CO:5432/postgres",
+    "postgresql://postgres:p@db.abcdefghijklmnop.supabase.co.:5432/postgres",
+  ])("self-host: %s gets the Supabase CA", (url) => {
+    expect(clientConfig("self-host", url)).toEqual({
+      connectionString: url,
+      ssl: { ca: expect.stringContaining("BEGIN CERTIFICATE") },
+    });
+  });
+
+  it.each([
+    [US.replace(":5432/", ":6543/"), "transaction pooler (6543)"],
+    ["mysql://u:p@db.example.com/x", "DIRECT_URL must be a postgresql:// URL"],
+    [undefined, "DIRECT_URL is required"],
+    [
+      `${US}?sslmode=disable`,
+      "self-host: DIRECT_URL points to Supabase and must not have query parameters",
+    ],
+    [
+      `${EU}?sslmode=require`,
+      "self-host: DIRECT_URL points to Supabase and must not have query parameters",
+    ],
+    [
+      `${US}?host=db.example.com`,
+      "self-host: DIRECT_URL points to Supabase and must not have query parameters",
+    ],
+  ])("self-host: refuses %s", (url, message) => {
+    expect(() => clientConfig("self-host", url)).toThrow(message);
+  });
 });
 
 describe("assertTls", () => {
@@ -160,9 +210,31 @@ describe("assertTls", () => {
     }
   });
 
-  it("local: accepts a plain socket", () => {
+  it.each<Target>(["local", "self-host"])(
+    "%s without TLS config: accepts a plain socket",
+    (target) => {
+      expect(() =>
+        assertTls(target, client({ encrypted: false })),
+      ).not.toThrow();
+    },
+  );
+
+  it("self-host with the Supabase CA: requires a verified TLS socket", () => {
+    const { ssl } = clientConfig("self-host", US);
+    expect(ssl).toBeTruthy();
     expect(() =>
-      assertTls("local", client({ encrypted: false })),
+      assertTls("self-host", client({ encrypted: true, authorized: true }), {
+        ssl,
+      }),
     ).not.toThrow();
+    for (const stream of [
+      { encrypted: false, authorized: false },
+      { encrypted: true, authorized: false },
+      undefined,
+    ]) {
+      expect(() => assertTls("self-host", client(stream), { ssl })).toThrow(
+        "self-host: connection is not using verified TLS",
+      );
+    }
   });
 });

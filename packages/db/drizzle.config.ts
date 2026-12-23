@@ -18,7 +18,7 @@ export default defineConfig({
   out: "./drizzle",
   // v1 default is "*", which would pull Supabase's auth/storage/realtime
   schemaFilter: ["public"],
-  // Prisma's history table stays out of every diff (kept until L4-10+)
+  // Prisma's history table (production keeps it) stays out of every diff
   tablesFilter: ["!_prisma_migrations"],
   // the defaults, stated: scripts read this table
   migrations: { schema: "drizzle", table: "__drizzle_migrations" },

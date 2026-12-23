@@ -1,5 +1,5 @@
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 /**
  * The organization with the user's own membership (`members`: theirs only);
@@ -12,7 +12,7 @@ export const getOrganizationForMember = async ({
   organizationId: string;
   userId: string;
 }) =>
-  (await drizzleDb.query.organization.findFirst({
+  (await db.query.organization.findFirst({
     where: whereOf({ id: organizationId, members: { userId } }),
     with: {
       members: {

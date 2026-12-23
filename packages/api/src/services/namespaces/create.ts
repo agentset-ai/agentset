@@ -4,14 +4,14 @@ import type {
   CreateVectorStoreConfig,
   EmbeddingConfig,
 } from "@agentset/validation";
-import { drizzleDb } from "@agentset/db/client";
 import {
   firstOrThrow,
   increment,
   namespace as namespaceTable,
   organization as organizationTable,
   updateOrThrow,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { isEuRegion } from "@agentset/utils";
 import {
   BYO_VECTOR_STORE_REQUIRED_MESSAGE,
@@ -73,10 +73,10 @@ export const createNamespace = async ({
   try {
     if (!dashboard) {
       return firstOrThrow(
-        (await drizzleDb.insert(namespaceTable).values(values).returning())[0],
+        (await db.insert(namespaceTable).values(values).returning())[0],
       );
     }
-    return await drizzleDb.transaction(async (tx) => {
+    return await db.transaction(async (tx) => {
       const namespace = firstOrThrow(
         (await tx.insert(namespaceTable).values(values).returning())[0],
       );

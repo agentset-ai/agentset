@@ -75,7 +75,7 @@ const load = async ({
       ),
     },
   };
-  vi.doMock("@agentset/db/client", () => ({ drizzleDb: { query: db } }));
+  vi.doMock("@agentset/db/client", () => ({ db: { query: db } }));
 
   const fetchMock = vi.fn(() => Promise.reject(new Error("no fetch")));
   vi.stubGlobal("fetch", fetchMock);

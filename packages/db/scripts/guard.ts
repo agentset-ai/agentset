@@ -7,11 +7,15 @@
  *   - us: not an EU region host, TLS verified against the Supabase CA;
  *   - local: a loopback host (test harness, db:check), no TLS.
  * Every target: a postgresql:// URL with no query parameters: pg applies
- * them over the TLS config and the host (`?sslmode=`, `?host=`). us and eu:
+ * them over the TLS config and the host (`?sslmode=`, `?host=`). migrate.ts
+ * and baseline.ts also take `self-host` (`bun db:deploy`, a self-hosted
+ * deployment's own database): any host, TLS as its URL says, except a
+ * Supabase host (the documented self-host database), which gets the
+ * Supabase CA and the same no-query-parameters rule as us/eu. us and eu:
  * port 5432, the Supabase session pooler (IPv4; never the 6543 transaction
- * pooler), and the connection must sit on a TLS socket with a verified
- * certificate before anything runs. Exported as `@agentset/db/script-guard`
- * for scripts in other packages.
+ * pooler). us, eu and self-host on Supabase: the client's own socket must
+ * use TLS with a verified certificate before anything runs (assertTls).
+ * Exported as `@agentset/db/script-guard` for scripts in other packages.
  */
 import type pg from "pg";
 
@@ -23,16 +27,24 @@ import { errorSummary, ScriptError } from "./utils";
 export { ScriptError };
 
 export const TARGETS = ["us", "eu", "local"] as const;
-export type Target = (typeof TARGETS)[number];
+/** migrate.ts / baseline.ts only: a self-hosted deployment's own database. */
+export const SELF_HOST = "self-host";
+export type Target = (typeof TARGETS)[number] | typeof SELF_HOST;
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** The environment variable a script reads its connection string from. */
 export type UrlVariable = "DIRECT_URL" | "DATABASE_URL" | "DATABASE_URL_RO";
 
-export const parseTarget = (value: string | undefined): Target => {
-  const target = TARGETS.find((t) => t === value);
-  if (!target) throw new ScriptError(`usage: <${TARGETS.join("|")}>`);
+export const parseTarget = (
+  value: string | undefined,
+  { selfHost = false } = {},
+): Target => {
+  const targets: readonly Target[] = selfHost
+    ? [...TARGETS, SELF_HOST]
+    : TARGETS;
+  const target = targets.find((t) => t === value);
+  if (!target) throw new ScriptError(`usage: <${targets.join("|")}>`);
   return target;
 };
 
@@ -50,14 +62,25 @@ export const clientConfig = (
   if (url.protocol !== "postgresql:" && url.protocol !== "postgres:") {
     throw new ScriptError(`${name} must be a postgresql:// URL`);
   }
-  if (url.search) {
-    throw new ScriptError(
-      `${name} must not have query parameters: TLS is set here`,
-    );
-  }
+  // the migration lock and the timeouts are session state
   if (url.port === "6543") {
     throw new ScriptError(
       `${name} uses the transaction pooler (6543): use the session pooler (5432)`,
+    );
+  }
+  if (target === SELF_HOST) {
+    const ssl = getSupabaseSslConfig(raw);
+    if (!ssl) return { connectionString: raw };
+    if (url.search) {
+      throw new ScriptError(
+        `self-host: ${name} points to Supabase and must not have query parameters: TLS is set here`,
+      );
+    }
+    return { connectionString: raw, ssl };
+  }
+  if (url.search) {
+    throw new ScriptError(
+      `${name} must not have query parameters: TLS is set here`,
     );
   }
 
@@ -96,12 +119,17 @@ type WithSocket = {
 };
 
 /**
- * us and eu: the client's socket must be TLS with a verified certificate.
- * Checked here, not with pg_stat_ssl: behind the Supabase pooler that view
- * describes the pooler's link to Postgres, not this connection.
+ * us and eu, and self-host when clientConfig set TLS (a Supabase host): the
+ * client's socket must be TLS with a verified certificate. Checked here, not
+ * with pg_stat_ssl: behind the Supabase pooler that view describes the
+ * pooler's link to Postgres, not this connection.
  */
-export const assertTls = (target: Target, client: pg.Client | WithSocket) => {
-  if (target === "local") return;
+export const assertTls = (
+  target: Target,
+  client: pg.Client | WithSocket,
+  { ssl }: Pick<pg.ClientConfig, "ssl"> = {},
+) => {
+  if (target === "local" || (target === SELF_HOST && !ssl)) return;
   const stream = (client as WithSocket).connection?.stream;
   if (stream?.encrypted !== true || stream.authorized !== true) {
     throw new ScriptError(`${target}: connection is not using verified TLS`);
@@ -115,9 +143,10 @@ export const assertTls = (target: Target, client: pg.Client | WithSocket) => {
 export const scriptConnection = (
   script: string,
   name: UrlVariable = "DIRECT_URL",
+  { selfHost = false } = {},
 ) => {
   try {
-    const target = parseTarget(process.argv[2]);
+    const target = parseTarget(process.argv[2], { selfHost });
     return {
       target,
       config: clientConfig(target, process.env[name], name),

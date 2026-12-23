@@ -1,12 +1,12 @@
 import { waitUntil } from "@vercel/functions";
 import { eq } from "drizzle-orm";
 
-import { drizzleDb } from "@agentset/db/client";
 import {
   arrayAppend,
   ingestJob as ingestJobTable,
   updateOrThrow,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { IngestJobStatus } from "@agentset/db/enums";
 import { triggerReIngestJob } from "@agentset/jobs";
 
@@ -29,7 +29,7 @@ export const reIngestJob = async ({
   const handle = await triggerReIngestJob({ jobId }, plan);
 
   const job = await updateOrThrow(
-    drizzleDb
+    db
       .update(ingestJobTable)
       .set({
         status: IngestJobStatus.QUEUED_FOR_RESYNC,

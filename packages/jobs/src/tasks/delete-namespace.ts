@@ -6,7 +6,7 @@ import {
   namespaceWebhook as namespaceWebhookTable,
   updateOrThrow,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
 import { deleteAsset } from "@agentset/storage";
 import { env } from "@agentset/storage/env";
 import { chunkArray } from "@agentset/utils";

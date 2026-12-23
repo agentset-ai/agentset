@@ -1,19 +1,20 @@
 /**
  * ONE-OFF per database built by Prisma (US prod, EU prod, each long-lived
- * dev database): records drizzle/<first folder> (the baseline) as applied
- * WITHOUT running it, so migrate.ts only applies later folders.
+ * dev or self-hosted database): records drizzle/<first folder> (the
+ * baseline) as applied WITHOUT running it, so migrate.ts only applies later
+ * folders.
  *
- * Run only after scripts/fingerprint.sql showed `FP|schema …|MATCH` and every
- * `GATE|…|PASS` for this database (L4-02, docs/ops/migrations.md). Checked
- * here as well:
- *   - every folder in prisma/migrations finished, no others; a rolled-back
- *     attempt only next to a later finished one (`prisma migrate resolve
- *     --rolled-back`, then deploy);
+ * Production (us, eu): run only after scripts/fingerprint.sql showed
+ * `FP|schema …|MATCH` and every `GATE|…|PASS` for this database (L4-02,
+ * docs/ops/migrations.md). Checked here as well, every target:
+ *   - every migration in scripts/prisma-history.ts finished, no others; a
+ *     rolled-back attempt only next to a later finished one (`prisma migrate
+ *     resolve --rolled-back`, then deploy);
  *   - drizzle.__drizzle_migrations absent or empty.
  * Works after later Drizzle migrations exist too: only the baseline folder is
  * copied to a temp dir, so migrate({ init: true }) sees one local migration.
  *
- *   DIRECT_URL=postgresql://... bun scripts/baseline.ts <us|eu|local>
+ *   DIRECT_URL=postgresql://... bun scripts/baseline.ts <us|eu|local|self-host>
  *
  * Connection rules per target as in migrate.ts (scripts/guard.ts): us and eu
  * get TLS verified against the Supabase CA, checked on the live connection.
@@ -29,15 +30,17 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 
 import { assertTls, scriptConnection } from "./guard";
+import { PRISMA_MIGRATION_NAMES } from "./prisma-history";
 import {
   DRIZZLE_MIGRATIONS_DIR,
   errorSummary,
   migrationFolders,
-  PRISMA_MIGRATIONS_DIR,
   ScriptError,
 } from "./utils";
 
-const { target, config } = scriptConnection("baseline");
+const { target, config } = scriptConnection("baseline", "DIRECT_URL", {
+  selfHost: true,
+});
 
 const [baseline] = migrationFolders(DRIZZLE_MIGRATIONS_DIR);
 if (!baseline?.endsWith("_baseline")) {
@@ -50,7 +53,7 @@ const tmp = mkdtempSync(join(tmpdir(), "drizzle-baseline-"));
 
 try {
   await client.connect();
-  assertTls(target, client);
+  assertTls(target, client, config);
   await client.query("SET lock_timeout = '10s'");
   await client.query("SET statement_timeout = '60s'");
 
@@ -64,7 +67,7 @@ try {
             rolled_back_at IS NOT NULL AS rolled_back
        FROM public._prisma_migrations`,
   );
-  const expected = migrationFolders(PRISMA_MIGRATIONS_DIR);
+  const expected = [...PRISMA_MIGRATION_NAMES].sort();
   const applied = prismaRows
     .filter((row) => row.finished && !row.rolled_back)
     .map((row) => row.migration_name)
@@ -75,7 +78,7 @@ try {
   ).length;
   if (bad > 0 || applied.join("\n") !== expected.join("\n")) {
     throw new ScriptError(
-      `prisma history differs from prisma/migrations (applied ${applied.length}, expected ${expected.length}, unfinished or rolled back ${bad})`,
+      `prisma history differs from scripts/prisma-history.ts (applied ${applied.length}, expected ${expected.length}, unfinished or rolled back ${bad})`,
     );
   }
 

@@ -1,5 +1,5 @@
 /**
- * `@agentset/db/drizzle-trigger`: a task keeps `const db = getDrizzle()`
+ * `createTriggerDb` (@agentset/db/trigger): a task keeps `const db = getDrizzle()`
  * across a Trigger.dev wait, while the run's pool is ended on wait and
  * rebuilt on resume. The proxy must follow the current pool.
  */
@@ -10,8 +10,8 @@ import { afterAll, describe, expect, it } from "vitest";
 import { getHarnessConfig } from "@agentset/test-utils/config";
 import { databaseUrl, workerDatabaseName } from "@agentset/test-utils/pg";
 
-import { organization } from "../../src/drizzle/client";
-import { createTriggerDb } from "../../src/drizzle/trigger";
+import { organization } from "../../src";
+import { createTriggerDb } from "../../src/trigger";
 
 const url = databaseUrl(getHarnessConfig(), workerDatabaseName());
 const pools: pg.Pool[] = [];

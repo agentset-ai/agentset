@@ -21,7 +21,8 @@ ports stay below 32768, outside the Linux and macOS ephemeral ranges, so an
 outgoing connection never holds one. The template database
 (`agentset_template_<slot>`) is rebuilt with the Drizzle migrator
 (`packages/db/scripts/migrate.ts`) only when `packages/db/drizzle`
-changes. `bun run db:check` (G-db) proves it matches the Prisma-built schema.
+changes. `bun run db:check` (G-db) checks its schema against
+`packages/db/test/schema.fingerprint`.
 
 ## Pieces
 

@@ -1,6 +1,6 @@
 import type { Namespace } from "@agentset/db/types";
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { NamespaceStatus } from "@agentset/db/enums";
 
 /** The organization's ACTIVE namespace of `slug`, or null. */
@@ -11,7 +11,7 @@ export const getNamespaceBySlug = async ({
   organizationId: string;
   slug: string;
 }): Promise<Namespace | null> =>
-  (await drizzleDb.query.namespace.findFirst({
+  (await db.query.namespace.findFirst({
     where: whereOf({ organizationId, slug, status: NamespaceStatus.ACTIVE }),
   })) ?? null;
 
@@ -23,7 +23,7 @@ export const isNamespaceSlugTaken = async ({
   organizationId: string;
   slug: string;
 }) =>
-  !!(await drizzleDb.query.namespace.findFirst({
+  !!(await db.query.namespace.findFirst({
     where: whereOf({ organizationId, slug }),
     columns: { id: true },
   }));
@@ -36,7 +36,7 @@ export const getOnboardingStatus = async (
   >,
 ) => {
   // the id only: never the key column
-  const apiKey = await drizzleDb.query.organizationApiKey.findFirst({
+  const apiKey = await db.query.organizationApiKey.findFirst({
     where: whereOf({ organizationId: namespace.organizationId }),
     columns: { id: true },
   });

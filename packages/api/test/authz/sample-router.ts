@@ -23,7 +23,7 @@ export const loadSampleModules = async () => {
     { toNamespaceOutput },
     { toIngestJobOutput },
     { AgentsetApiError },
-    { drizzleDb: db },
+    { db },
     {
       namespace: namespaceTable,
       updateOrThrow,
@@ -44,7 +44,7 @@ export const loadSampleModules = async () => {
     import("../../src/orpc/mappers/ingest-job"),
     import("../../src/errors"),
     import("@agentset/db/client"),
-    import("@agentset/db/drizzle"),
+    import("@agentset/db"),
     import("drizzle-orm"),
     import("@agentset/utils"),
     import("zod/v4"),

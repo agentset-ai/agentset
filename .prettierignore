@@ -1,5 +1,4 @@
 # Read by `bun fmt` and editor Prettier (with .gitignore)
-packages/db/generated/
 # drizzle-kit output (snapshot.json is its diff state)
 packages/db/drizzle/
 

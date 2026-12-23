@@ -3,7 +3,7 @@ import { waitUntil } from "@vercel/functions";
 import { sql } from "drizzle-orm";
 
 import { log } from "@agentset/api/log";
-import { drizzleDb } from "@agentset/db/client";
+import { db } from "@agentset/db/client";
 import { EU_VERCEL_REGIONS, isEuRegion } from "@agentset/utils";
 
 let reportedRegionMismatch = false;
@@ -45,7 +45,7 @@ export const healthCheck = async () => {
   const regionMismatch = getRegionMismatch();
 
   try {
-    await drizzleDb.execute(sql`SELECT 1`);
+    await db.execute(sql`SELECT 1`);
     const totalTime = Date.now() - startTime;
 
     return json(

@@ -8,13 +8,8 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Db } from "@agentset/db/drizzle";
-import {
-  createDb,
-  NotFoundError,
-  organization,
-  webhook,
-} from "@agentset/db/drizzle";
+import type { Db } from "@agentset/db";
+import { createDb, NotFoundError, organization, webhook } from "@agentset/db";
 import { getTestPool, truncateAll } from "@agentset/test-utils/pg";
 import { flushWorkerRedis, getRedisJson } from "@agentset/test-utils/redis";
 import { createSeeder, seedDate } from "@agentset/test-utils/seed";

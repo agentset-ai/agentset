@@ -1,7 +1,7 @@
 import type { MemberRole } from "@agentset/api-contract";
 import type { Namespace } from "@agentset/db/types";
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { NamespaceStatus } from "@agentset/db/enums";
 
 /** The organization fields both principals carry (the API key info's). */
@@ -31,7 +31,7 @@ export const getMembership = async ({
   organizationId: string;
   userId: string;
 }) => {
-  const member = await drizzleDb.query.member.findFirst({
+  const member = await db.query.member.findFirst({
     where: whereOf({ organizationId, userId }),
     columns: { role: true },
     with: { organization: { columns: organizationColumns } },
@@ -52,7 +52,7 @@ export const getMembershipBySlug = async ({
   slug: string;
   userId: string;
 }) => {
-  const member = await drizzleDb.query.member.findFirst({
+  const member = await db.query.member.findFirst({
     where: whereOf({ userId, organization: { slug } }),
     columns: { role: true },
     with: { organization: { columns: organizationColumns } },
@@ -73,7 +73,7 @@ export const getNamespaceForMember = async ({
   namespaceId: string;
   userId: string;
 }) => {
-  const found = await drizzleDb.query.namespace.findFirst({
+  const found = await db.query.namespace.findFirst({
     where: whereOf({
       id: namespaceId,
       status: NamespaceStatus.ACTIVE,

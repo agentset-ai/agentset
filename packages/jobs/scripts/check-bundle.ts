@@ -1,10 +1,9 @@
 // `bun run bundle:check`: bundles the tasks the way `trigger deploy` does,
 // with `trigger build` (no login, no Trigger.dev API call, no deploy), and
-// fails when Prisma is in the bundle or its externals (the tasks reach
-// Postgres through Drizzle only since L4-06) or when pg is bundled instead
-// of installed in the image (`build.external` in trigger.config.ts).
+// fails when the build fails or when pg is bundled instead of installed in
+// the image (`build.external` in trigger.config.ts).
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -44,29 +43,11 @@ try {
   ) as { externals?: { name: string; version: string }[] };
   const externals = (manifest.externals ?? []).map(({ name }) => name);
 
-  const problems = externals
-    .filter((name) => name === "prisma" || name.startsWith("@prisma/"))
-    .map((name) => `external ${name}`);
-  for (const file of readdirSync(output, {
-    recursive: true,
-    encoding: "utf8",
-  })) {
-    if (!/\.[cm]?js$/.test(file)) continue;
-    if (readFileSync(join(output, file), "utf8").includes("@prisma/")) {
-      problems.push(`${file} imports @prisma/*`);
-    }
-  }
   if (!externals.includes("pg")) {
-    problems.push("pg is bundled, not external");
-  }
-
-  if (problems.length > 0) {
-    console.error(`bundle:check failed:\n  ${problems.join("\n  ")}`);
+    console.error("bundle:check failed: pg is bundled, not external");
     process.exit(1);
   }
-  console.log(
-    `bundle:check: no Prisma in the jobs bundle; externals: ${externals.join(", ")}`,
-  );
+  console.log(`bundle:check: externals: ${externals.join(", ")}`);
 } finally {
   rmSync(output, { recursive: true, force: true });
 }

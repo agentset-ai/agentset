@@ -1,12 +1,12 @@
 /**
- * `@agentset/db/client`: the web process's database client, Drizzle
- * (`createDb`) on one pg.Pool. Trigger.dev runs use `@agentset/db/trigger`
- * instead (docs/ops/drizzle.md, connection budget).
+ * `@agentset/db/client`: the web process's database, Drizzle (`createDb`)
+ * on one pg.Pool. Trigger.dev runs use `@agentset/db/trigger` instead
+ * (docs/ops/drizzle.md, connection budget).
  */
 import { attachDatabasePool } from "@vercel/functions";
 import { Pool } from "pg";
 
-import { createDb } from "./drizzle/client";
+import { createDb } from "./index";
 import { getDatabaseSslConfig } from "./ssl";
 
 const createClients = () => {
@@ -21,7 +21,7 @@ const createClients = () => {
   pool.on("error", () => undefined);
   attachDatabasePool(pool);
 
-  return { pool, drizzle: createDb(pool) };
+  return { pool, db: createDb(pool) };
 };
 
 const globalForDb = globalThis as unknown as {
@@ -35,5 +35,5 @@ if (process.env.NODE_ENV !== "production") globalForDb.agentsetDb = clients;
 /** The process's pg.Pool. */
 export const pool = clients.pool;
 
-/** Drizzle (`@agentset/db/drizzle`) on that pool. */
-export const drizzleDb = clients.drizzle;
+/** Drizzle (`createDb` from `@agentset/db`) on that pool. */
+export const db = clients.db;

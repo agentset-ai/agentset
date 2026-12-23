@@ -19,7 +19,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { getTestPool, truncateAll } from "@agentset/test-utils/pg";
 
-import type { Db } from "../../src/drizzle/client";
+import type { Db } from "../../src";
 import {
   arrayAppend,
   createDb,
@@ -41,7 +41,7 @@ import {
   updateOrThrow,
   user,
   webhook,
-} from "../../src/drizzle/client";
+} from "../../src";
 
 type SortOrder = "asc" | "desc";
 type Status = "COMPLETED" | "QUEUED";

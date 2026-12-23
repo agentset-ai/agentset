@@ -104,7 +104,7 @@ describe("hosting page", () => {
       }),
     );
     vi.doMock("@agentset/db/client", () => ({
-      drizzleDb: {
+      db: {
         query: {
           hosting: { findFirst },
           member: {

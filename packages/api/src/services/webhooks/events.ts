@@ -1,5 +1,5 @@
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { getWebhookEvents, isTinybirdEnabled } from "@agentset/tinybird";
 
 import { webhookNotFound } from "./list";
@@ -15,7 +15,7 @@ export const listWebhookEvents = async ({
   id: string;
   organizationId: string;
 }) => {
-  const webhook = await drizzleDb.query.webhook.findFirst({
+  const webhook = await db.query.webhook.findFirst({
     where: whereOf({ id, organizationId }),
     columns: { id: true },
   });

@@ -51,7 +51,7 @@ const load = async ({ expires = true } = {}) => {
   vi.doMock("../src/services/organizations/cache", () => ({
     expireOrganizationCache,
   }));
-  vi.doMock("@agentset/db/client", () => ({ drizzleDb: db }));
+  vi.doMock("@agentset/db/client", () => ({ db }));
   vi.doMock("@agentset/jobs", () => ({ triggerDeleteOrganization }));
   vi.doMock("@agentset/stripe", () => ({ cancelSubscription }));
 

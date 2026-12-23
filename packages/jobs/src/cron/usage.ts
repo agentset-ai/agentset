@@ -5,7 +5,7 @@ import {
   decrement,
   organization as organizationTable,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
 import { getAdjustedBillingCycleStart } from "@agentset/utils";
 
 import { getDrizzle } from "../db";

@@ -5,13 +5,13 @@ type Region = "us" | "eu";
 const loadCreate = async (region: Region) => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-  // drizzleDb.insert(table).values(row).returning()
+  // db.insert(table).values(row).returning()
   const insert = () => ({
     values: (row: { key: string }) => ({
       returning: () => Promise.resolve([{ id: "key_1", ...row }]),
     }),
   });
-  vi.doMock("@agentset/db/client", () => ({ drizzleDb: { insert } }));
+  vi.doMock("@agentset/db/client", () => ({ db: { insert } }));
 
   const { createApiKey } =
     await import("@agentset/api/services/api-key/create");

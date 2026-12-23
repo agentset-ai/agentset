@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
-import { drizzleDb } from "@agentset/db/client";
-import { hosting as hostingTable, whereOf } from "@agentset/db/drizzle";
+import { hosting as hostingTable, whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 import { AgentsetApiError } from "../../errors";
 
@@ -11,7 +11,7 @@ export const enableHosting = async ({
 }: {
   namespaceId: string;
 }) => {
-  const namespace = await drizzleDb.query.namespace.findFirst({
+  const namespace = await db.query.namespace.findFirst({
     where: whereOf({ id: namespaceId }),
     columns: { id: true, slug: true, name: true },
     with: { hosting: { columns: { id: true } } },
@@ -32,13 +32,11 @@ export const enableHosting = async ({
   }
 
   let slug = `${namespace.slug}-${nanoid(10)}`;
-  while (
-    (await drizzleDb.$count(hostingTable, eq(hostingTable.slug, slug))) > 0
-  ) {
+  while ((await db.$count(hostingTable, eq(hostingTable.slug, slug))) > 0) {
     slug = `${namespace.slug}-${nanoid(10)}`;
   }
 
-  const [hosting] = await drizzleDb
+  const [hosting] = await db
     .insert(hostingTable)
     .values({
       namespaceId: namespace.id,

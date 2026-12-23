@@ -1,7 +1,7 @@
 import type { Namespace } from "@agentset/db/types";
 import { AgentsetApiError } from "@agentset/api/errors";
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { normalizeId } from "@agentset/utils";
 
 import type { Session } from "../auth-types";
@@ -34,7 +34,7 @@ export const authenticateRequestSession = async <T extends string | undefined>(
     return { session } as AuthenticateSessionResult<T>;
   }
 
-  const namespace = await drizzleDb.query.namespace.findFirst({
+  const namespace = await db.query.namespace.findFirst({
     where: whereOf({
       // the dashboard holds prefixed ids (`ns_…`)
       id: normalizeId(namespaceId, "ns_"),

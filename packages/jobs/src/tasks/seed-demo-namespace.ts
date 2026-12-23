@@ -8,7 +8,7 @@ import {
   ingestJob as ingestJobTable,
   updateOrThrow,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
 import {
   DocumentStatus,
   IngestJobStatus,

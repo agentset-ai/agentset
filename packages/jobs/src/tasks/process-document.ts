@@ -4,7 +4,7 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { embedMany } from "ai";
 import { eq } from "drizzle-orm";
 
-import type { Db } from "@agentset/db/drizzle";
+import type { Db } from "@agentset/db";
 import type { DocumentSource } from "@agentset/db/types";
 import type {
   CrawlPartitionResultDocument,
@@ -19,7 +19,7 @@ import {
   NotFoundError,
   updateOrThrow,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
 import { DocumentStatus } from "@agentset/db/enums";
 import {
   deletePartitionTextSource,

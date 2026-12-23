@@ -1,8 +1,7 @@
-// `@agentset/db/enums`, browser-safe: no drizzle imports. Replaces the
-// Prisma-generated `generated/enums.ts` everywhere outside packages/db.
+// `@agentset/db/enums`, browser-safe: no drizzle imports.
 //
-// Object key order = Prisma schema order (keeps `z.enum(DocumentStatus)` /
-// OpenAPI enum order identical to today). The *_DB_ORDER tuples are the
+// Object key order = the Prisma-era schema order (keeps `z.enum(DocumentStatus)`
+// / OpenAPI enum order; test/schema.test.ts pins it). The *_DB_ORDER tuples are the
 // physical Postgres enum order (ALTER TYPE ... ADD VALUE appends), and MUST be
 // what pgEnum() receives so drizzle-kit sees no diff.
 

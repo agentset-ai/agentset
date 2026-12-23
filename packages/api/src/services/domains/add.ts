@@ -1,5 +1,5 @@
-import { drizzleDb } from "@agentset/db/client";
-import { domain as domainTable } from "@agentset/db/drizzle";
+import { domain as domainTable } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { isEuRegion } from "@agentset/utils";
 
 import { addDomainToVercel } from "../../domains/add-domain";
@@ -61,7 +61,7 @@ export const addDomain = async ({
     });
   }
 
-  const [created] = await drizzleDb
+  const [created] = await db
     .insert(domainTable)
     .values({ hostingId: hosting.id, slug: domain })
     .returning({ slug: domainTable.slug, verified: domainTable.verified });

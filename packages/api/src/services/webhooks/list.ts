@@ -1,5 +1,5 @@
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 import { AgentsetApiError } from "../../errors";
 
@@ -30,7 +30,7 @@ export const listWebhooks = async ({
 }: {
   organizationId: string;
 }) =>
-  await drizzleDb.query.webhook.findMany({
+  await db.query.webhook.findMany({
     where: whereOf({ organizationId }),
     columns: webhookListColumns,
     with: webhookNamespaces,
@@ -45,7 +45,7 @@ export const getWebhook = async ({
   id: string;
   organizationId: string;
 }) => {
-  const webhook = await drizzleDb.query.webhook.findFirst({
+  const webhook = await db.query.webhook.findFirst({
     where: whereOf({ id, organizationId }),
     columns: {
       ...webhookColumns,

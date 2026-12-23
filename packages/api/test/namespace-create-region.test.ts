@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { importForRegion } from "@agentset/test-utils/region";
 
 const mocks = vi.hoisted(() => ({
-  // the values of `drizzleDb.insert(namespace).values(...)`
+  // the values of `db.insert(namespace).values(...)`
   insertNamespace: vi.fn<(values: Record<string, unknown>) => void>(),
   getNamespaceVectorStore: vi.fn(),
   getNamespaceEmbeddingModel: vi.fn(),
@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 const load = (region: "us" | "eu") =>
   importForRegion(region, async () => {
     vi.doMock("@agentset/db/client", () => ({
-      drizzleDb: {
+      db: {
         insert: () => ({
           values: (values: Record<string, unknown>) => {
             mocks.insertNamespace(values);

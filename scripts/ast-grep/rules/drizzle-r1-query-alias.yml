@@ -11,7 +11,7 @@ note: |
   `findMany({ ...options })`) hide it. Spreads deeper down
   (`columns: { ...base }`) are fine.
   Receivers: `db`, `tx`, `trx`, `*Db`, `*Tx`, `*drizzle*` (`getDb()`,
-  `getDrizzle()`, `drizzleDb`, `ctx.db`).
+  `getDrizzle()`, `ctx.db`).
 files:
   - "packages/api/src/**"
   - "packages/jobs/src/**"

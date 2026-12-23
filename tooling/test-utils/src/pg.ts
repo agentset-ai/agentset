@@ -64,8 +64,8 @@ export const migrationsHash = () => {
 
 /**
  * Applies the schema to an empty database with the Drizzle migrator
- * (packages/db/scripts/migrate.ts). `bun run db:check` (G-db) proves the
- * result has the same catalog fingerprint as `prisma migrate deploy`.
+ * (packages/db/scripts/migrate.ts). `bun run db:check` (G-db) checks the
+ * result against packages/db/test/schema.fingerprint.
  */
 export const migrateDatabase = (url: string) => {
   const result = spawnSync("bun", ["scripts/migrate.ts", "local"], {
@@ -150,13 +150,15 @@ export const closeTestPool = async () => {
   await current?.end();
 };
 
-/** Empties every application table (keeps the migrations table). */
+/**
+ * Empties every application table (schema public; the migration history is
+ * in schema drizzle).
+ */
 export const truncateAll = async (
   client: pg.Pool | pg.PoolClient = getTestPool(),
 ) => {
   const { rows } = await client.query<{ tablename: string }>(
-    `SELECT tablename FROM pg_tables
-      WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`,
+    `SELECT tablename FROM pg_tables WHERE schemaname = 'public'`,
   );
   if (rows.length === 0) return;
   await client.query(

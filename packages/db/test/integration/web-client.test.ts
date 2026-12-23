@@ -8,13 +8,13 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { truncateAll } from "@agentset/test-utils/pg";
 
-import { organization } from "../../src/drizzle/client";
+import { organization } from "../../src";
 
 const attachDatabasePool = vi.hoisted(() => vi.fn());
 vi.mock("@vercel/functions", () => ({ attachDatabasePool }));
 
 const client = await import("../../src/client");
-const { drizzleDb, pool } = client;
+const { db, pool } = client;
 // mock calls are cleared before each test
 const attachCalls = attachDatabasePool.mock.calls.slice();
 
@@ -26,19 +26,18 @@ afterAll(async () => {
 describe("web client", () => {
   it("builds one pool, attached for Vercel Fluid, and no connection yet", () => {
     expect(attachCalls).toEqual([[pool]]);
-    expect(drizzleDb.$client).toBe(pool);
+    expect(db.$client).toBe(pool);
     expect(pool.totalCount).toBe(0);
-    // Prisma is gone from the web process
-    expect(Object.keys(client).sort()).toEqual(["drizzleDb", "pool"]);
+    expect(Object.keys(client).sort()).toEqual(["db", "pool"]);
   });
 
   it("runs Drizzle on that pool", async () => {
-    await drizzleDb
+    await db
       .insert(organization)
       .values({ id: "org_web", name: "web", slug: "web" });
     expect(pool.totalCount).toBe(1);
 
-    const [row] = await drizzleDb
+    const [row] = await db
       .update(organization)
       .set({ name: sql`${organization.name} || ' + drizzle'` })
       .where(eq(organization.id, "org_web"))
@@ -48,7 +47,7 @@ describe("web client", () => {
 
     // concurrent transactions grow the one pool
     const read = () =>
-      drizzleDb.transaction(async (tx) => {
+      db.transaction(async (tx) => {
         await tx.execute(sql`select pg_sleep(0.05)`);
         return tx.query.organization.findFirst({
           where: { id: "org_web" },
@@ -66,6 +65,6 @@ describe("web client", () => {
     vi.resetModules();
     const again = await import("../../src/client");
     expect(again.pool).toBe(pool);
-    expect(again.drizzleDb).toBe(drizzleDb);
+    expect(again.db).toBe(db);
   });
 });

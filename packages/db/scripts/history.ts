@@ -11,8 +11,9 @@
  *     problem: the database and the repo disagree;
  *   - the baseline (the first folder, `<ts>_baseline`) never runs on us/eu:
  *     production records it with baseline.ts (L4-02), so a pending
- *     baseline there means "not baselined". Locally it runs on empty
- *     databases only: a Prisma-built one must be baselined first;
+ *     baseline there means "not baselined". Locally and on a self-hosted
+ *     database it runs on empty databases only: a Prisma-built one must be
+ *     baselined first;
  *   - a history table that row level security hides from this role is an
  *     error, never "nothing recorded";
  *   - every pending migration except the baseline must start with
@@ -164,13 +165,13 @@ export const planMigrations = (
     .map((migration) => migration.name);
 
   if (baseline && pending.includes(baseline.name)) {
-    if (target !== "local") {
+    if (target === "us" || target === "eu") {
       problems.push(
         `not baselined: ${baseline.name} is not recorded; it never runs here, baseline.ts records it (docs/ops/migrations.md#baseline)`,
       );
     } else if (recorded.prismaBuilt) {
       problems.push(
-        `built by Prisma but not baselined: run scripts/baseline.ts local first (docs/ops/drizzle.md)`,
+        `built by Prisma but not baselined: run scripts/baseline.ts ${target} first (docs/ops/drizzle.md)`,
       );
     }
   }

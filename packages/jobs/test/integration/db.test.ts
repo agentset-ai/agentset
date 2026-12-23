@@ -8,7 +8,7 @@ import type pg from "pg";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { organization } from "@agentset/db/drizzle";
+import { organization } from "@agentset/db";
 import { getTestPool, truncateAll } from "@agentset/test-utils/pg";
 
 type Hook = () => Promise<void>;

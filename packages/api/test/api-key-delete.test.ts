@@ -46,7 +46,7 @@ const load = async ({ expires = true } = {}) => {
     },
   });
   vi.doMock("../src/api-key", () => ({ expireApiKeys }));
-  vi.doMock("@agentset/db/client", () => ({ drizzleDb: db }));
+  vi.doMock("@agentset/db/client", () => ({ db }));
 
   const { deleteApiKey } = await import("../src/services/api-key/delete");
   return { deleteApiKey, db, keys, expireApiKeys, calls };

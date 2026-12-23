@@ -1,5 +1,5 @@
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { logError } from "@agentset/utils";
 
 /**
@@ -15,7 +15,7 @@ export const getDefaultOrganizationSlug = async ({
   activeOrganizationId: string | null;
 }) => {
   const findMemberOrganization = (organizationId?: string) =>
-    drizzleDb.query.organization.findFirst({
+    db.query.organization.findFirst({
       where: whereOf({
         ...(organizationId ? { id: organizationId } : {}),
         members: { userId },

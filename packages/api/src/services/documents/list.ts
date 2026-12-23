@@ -3,8 +3,8 @@ import { EmptyFilter } from "drizzle-orm";
 
 import type { getDocumentsSchema } from "@agentset/api-contract/schemas/document";
 import type { Document } from "@agentset/db/types";
-import { drizzleDb } from "@agentset/db/client";
-import { opt, whereOf } from "@agentset/db/drizzle";
+import { opt, whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { normalizeId } from "@agentset/utils";
 
 import { getPaginationArgs } from "../pagination";
@@ -28,7 +28,7 @@ export const listDocuments = ({
     "doc_",
   );
 
-  return drizzleDb.query.document.findMany({
+  return db.query.document.findMany({
     where: whereOf({
       // AND keeps the cursor's OR apart from the filters
       AND: [

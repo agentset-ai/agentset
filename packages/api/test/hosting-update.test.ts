@@ -13,7 +13,7 @@ type Region = "us" | "eu";
 
 const mocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
-  // drizzleDb.update(hosting).set(values).where(...).returning()
+  // db.update(hosting).set(values).where(...).returning()
   set: vi.fn((values: Record<string, unknown>) => ({
     where: () => ({
       returning: () => Promise.resolve([{ id: "hosting1", ...values }]),
@@ -27,7 +27,7 @@ const load = (region: Region) =>
     async () => {
       vi.doMock("@vercel/functions", vercelFunctionsMock);
       vi.doMock("@agentset/db/client", () => ({
-        drizzleDb: {
+        db: {
           query: { hosting: { findFirst: mocks.findFirst } },
           update: () => ({ set: mocks.set }),
         },

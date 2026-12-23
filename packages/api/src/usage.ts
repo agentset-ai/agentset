@@ -1,13 +1,13 @@
 import { waitUntil } from "@vercel/functions";
 import { eq, inArray } from "drizzle-orm";
 
-import { drizzleDb } from "@agentset/db/client";
 import {
   increment,
   namespace as namespaceTable,
   organization as organizationTable,
   updateOrThrow,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 /**
  * `queries` searches against the namespace's organization, after the
@@ -18,7 +18,7 @@ export const incrementSearchUsage = (namespaceId: string, queries: number) => {
   waitUntil(
     (async () => {
       await updateOrThrow(
-        drizzleDb
+        db
           .update(organizationTable)
           .set({
             searchUsage: increment(organizationTable.searchUsage, queries),
@@ -26,7 +26,7 @@ export const incrementSearchUsage = (namespaceId: string, queries: number) => {
           .where(
             inArray(
               organizationTable.id,
-              drizzleDb
+              db
                 .select({ id: namespaceTable.organizationId })
                 .from(namespaceTable)
                 .where(eq(namespaceTable.id, namespaceId)),
@@ -51,7 +51,7 @@ export const incrementPlaygroundUsage = (
 ) => {
   waitUntil(
     (async () => {
-      await drizzleDb.transaction(async (tx) => {
+      await db.transaction(async (tx) => {
         const { organizationId } = await updateOrThrow(
           tx
             .update(namespaceTable)
@@ -84,7 +84,7 @@ export const incrementOrganizationSearchUsage = (organizationId: string) => {
   waitUntil(
     (async () => {
       await updateOrThrow(
-        drizzleDb
+        db
           .update(organizationTable)
           .set({ searchUsage: increment(organizationTable.searchUsage) })
           .where(eq(organizationTable.id, organizationId))

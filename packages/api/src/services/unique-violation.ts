@@ -3,4 +3,4 @@
  * P2002 before L4-07). Any constraint, as P2002 was: each caller's
  * statement can only break one.
  */
-export { isUniqueViolation } from "@agentset/db/drizzle";
+export { isUniqueViolation } from "@agentset/db";

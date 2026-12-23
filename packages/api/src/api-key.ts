@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 import { cacheKeys, cacheTags, redisCache } from "./cache/redis-cache";
 
@@ -24,7 +24,7 @@ const apiKeyInfoSchema = z.object({
 export type ApiKeyInfo = z.infer<typeof apiKeyInfoSchema>;
 
 const loadApiKeyInfo = async (apiKey: string): Promise<ApiKeyInfo | null> => {
-  const info = await drizzleDb.query.organizationApiKey.findFirst({
+  const info = await db.query.organizationApiKey.findFirst({
     where: whereOf({ key: apiKey }),
     columns: { scope: true, organizationId: true },
     with: {

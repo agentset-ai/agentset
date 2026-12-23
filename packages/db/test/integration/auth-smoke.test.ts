@@ -15,8 +15,8 @@ import { describe, expect, it } from "vitest";
 
 import { getTestPool, truncateAll } from "@agentset/test-utils/pg";
 
-import type { Db } from "../../src/drizzle/client";
-import * as schema from "../../src/drizzle/client";
+import type { Db } from "../../src";
+import * as schema from "../../src";
 
 const BASE_URL = "https://hosting.example.test";
 const HOST = new URL(BASE_URL).host;

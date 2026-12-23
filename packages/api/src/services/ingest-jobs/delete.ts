@@ -1,12 +1,12 @@
 import { waitUntil } from "@vercel/functions";
 import { eq } from "drizzle-orm";
 
-import { drizzleDb } from "@agentset/db/client";
 import {
   arrayAppend,
   ingestJob as ingestJobTable,
   updateOrThrow,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { IngestJobStatus } from "@agentset/db/enums";
 import { triggerDeleteIngestJob } from "@agentset/jobs";
 
@@ -21,7 +21,7 @@ export const deleteIngestJob = async ({
   organizationId: string;
 }) => {
   const job = await updateOrThrow(
-    drizzleDb
+    db
       .update(ingestJobTable)
       .set({ status: IngestJobStatus.QUEUED_FOR_DELETE })
       .where(eq(ingestJobTable.id, jobId))
@@ -34,7 +34,7 @@ export const deleteIngestJob = async ({
   });
 
   await updateOrThrow(
-    drizzleDb
+    db
       .update(ingestJobTable)
       .set({
         workflowRunsIds: arrayAppend(ingestJobTable.workflowRunsIds, handle.id),

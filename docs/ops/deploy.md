@@ -49,10 +49,9 @@ Jobs:
    `bun run deploy --env prod --project-ref <ref> --external-id <sha> --skip-sync-env-vars`.
    Each environment's `TRIGGER_ACCESS_TOKEN` is that project's **prod
    Deploy-only key**, so a US key can't deploy the EU project. Env vars stay
-   managed in each Trigger.dev project. The bundle has no Prisma and keeps
-   `pg` external (`build.external`, installed in the image); CI's `static`
-   job checks both with `bun run bundle:check` (`trigger build`, no
-   credentials).
+   managed in each Trigger.dev project. The bundle keeps `pg` external
+   (`build.external`, installed in the image); CI's `static` job checks it
+   with `bun run bundle:check` (`trigger build`, no credentials).
 
 Concurrency: one apply per region (`deploy-db-<region>`), one Trigger.dev
 deploy per region (`deploy-trigger-<region>`), never cancelled mid-way.
@@ -110,8 +109,10 @@ instead of the 401.
 ## Web build
 
 Each Vercel project builds `apps/web` with the TanStack Start preset, Node 24
-and Build Command `bun run build:start`, an alias of `bun run build` kept until
-both projects run `bun run build`: `vite build` with the Nitro `vercel` preset,
+and the Build Command of `apps/web/vercel.json`,
+`NITRO_PRESET=vercel bun run build:start` (it overrides the projects' Build
+Command setting; `build:start` is an alias of `bun run build`): `vite build`
+with the Nitro `vercel` preset,
 one function, `nodejs24.x`, `maxDuration` 300, regions from `FUNCTION_REGIONS`
 (default `iad1` US / `fra1` EU, `apps/web/start-build.ts`). To check a build
 output (`vercel pull`, then `NITRO_PRESET=vercel bun run build` in
@@ -196,16 +197,23 @@ A settings change per Vercel project, no merge: EU in place of the EU-first
 window's step 2, US at its step 5. Next stayed in `apps/web` (the rollback
 target) until US was stable; L3-11 then deleted it from main.
 
-| Setting (Settings → Build and Deployment) | Start                                                                                       | Rollback (Next)                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Framework Preset                          | TanStack Start (`tanstack-start`)                                                           | Next.js (`nextjs`)                                                        |
+| Setting (Settings → Build and Deployment) | Start                                     | Rollback (Next)                                                           |
+| ----------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------- |
+| Framework Preset                          | TanStack Start (`tanstack-start`)         | Next.js (`nextjs`)                                                        |
 | Build Command (override on)               | `cd ../.. && bun run db:generate && cd apps/web && NITRO_PRESET=vercel bun run build:start` | `cd ../.. && bun run db:generate && bun run build --filter=@agentset/web` |
-| Install Command                           | unchanged                                                                                   | unchanged                                                                 |
-| Output Directory                          | override off                                                                                | override off                                                              |
-| Node.js Version                           | 24.x                                                                                        | 22.x                                                                      |
+| Install Command                           | unchanged                                 | unchanged                                                                 |
+| Output Directory                          | override off                              | override off                                                              |
+| Node.js Version                           | 24.x                                      | 22.x                                                                      |
 
 The Rollback column records the Next settings; main has no Next source since
 L3-11, so they no longer build main.
+
+L4-10 (Prisma removal) deleted `db:generate`, so the Start Build Command
+fails with `Script not found "db:generate"` from L4-10 on. L4-10 added
+`apps/web/vercel.json`, whose `buildCommand`
+(`NITRO_PRESET=vercel bun run build:start`) overrides the setting on every
+commit that has the file; builds of older commits keep using the setting. Drop
+the setting's `db:generate` prefix once no pre-L4-10 build is needed.
 
 Staged switch, per project:
 

@@ -1,7 +1,7 @@
 /**
- * Seed factories for the 16 application tables, written as plain SQL so they
- * outlive the ORM (Prisma today, Drizzle from L4). Ids and timestamps are
- * deterministic; override anything per call.
+ * Seed factories for the 16 application tables, written as plain SQL (no
+ * ORM: they outlived Prisma). Ids and timestamps are deterministic; override
+ * anything per call.
  *
  * Timestamps are written as UTC wall-clock strings: the columns are
  * `timestamp without time zone` and pg would otherwise shift JS Dates by the

@@ -52,7 +52,7 @@ describe("hosting chat route", () => {
       }));
       const findFirst = vi.fn();
       vi.doMock("@agentset/db/client", () => ({
-        drizzleDb: { query: { hosting: { findFirst } } },
+        db: { query: { hosting: { findFirst } } },
       }));
 
       const { createHostingChatRoute } =

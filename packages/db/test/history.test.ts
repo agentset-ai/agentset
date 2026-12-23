@@ -169,15 +169,32 @@ describe("planMigrations", () => {
     },
   );
 
-  it("local: a Prisma-built database must be baselined first", () => {
-    expect(planMigrations(LOCAL, recorded([], true), "local").problems).toEqual(
-      [expect.stringContaining("built by Prisma but not baselined")],
-    );
-    expect(
-      planMigrations(LOCAL, recorded([{ name: BASELINE.name }], true), "local")
-        .problems,
-    ).toEqual([]);
-  });
+  it.each(["local", "self-host"] as const)(
+    "%s: a Prisma-built database must be baselined first",
+    (target) => {
+      expect(
+        planMigrations(LOCAL, recorded([], true), target).problems,
+      ).toEqual([
+        expect.stringContaining(
+          `built by Prisma but not baselined: run scripts/baseline.ts ${target} first`,
+        ),
+      ]);
+      expect(
+        planMigrations(LOCAL, recorded([{ name: BASELINE.name }], true), target)
+          .problems,
+      ).toEqual([]);
+    },
+  );
+
+  it.each(["local", "self-host"] as const)(
+    "%s: an empty database gets the baseline",
+    (target) => {
+      expect(planMigrations(LOCAL, recorded([]), target)).toEqual({
+        pending: LOCAL.map(({ name }) => name),
+        problems: [],
+      });
+    },
+  );
 
   it("refuses histories that disagree with drizzle/", () => {
     const plan = planMigrations(

@@ -1,12 +1,12 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 
-import type { DbOrTx } from "@agentset/db/drizzle";
+import type { DbOrTx } from "@agentset/db";
 import {
   increment,
   organization,
   updateOrThrow,
   webhook as webhookTable,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
 
 import { webhookCache } from "./cache";
 import {

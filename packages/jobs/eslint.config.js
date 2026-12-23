@@ -1,15 +1,4 @@
-import baseConfig, {
-  bannedImportPatterns,
-  dbImports,
-} from "@agentset/eslint-config/base";
-
-// Since L4-06 the Trigger.dev bundle has no Prisma (`bun run bundle:check`):
-// the tasks query through `getDrizzle()` (src/db.ts). Replaces the base
-// config's @agentset/db entry, which bans only some names.
-const prismaClient = {
-  message:
-    "The jobs use Drizzle only: getDrizzle() from src/db.ts, tables and helpers from @agentset/db/drizzle, enums from @agentset/db/enums.",
-};
+import baseConfig, { bannedImportPatterns } from "@agentset/eslint-config/base";
 
 /** @type {import('typescript-eslint').Config} */
 export default [
@@ -23,11 +12,15 @@ export default [
         "error",
         {
           paths: [
-            ...dbImports.paths.filter(({ name }) => name !== "@agentset/db"),
-            { name: "@agentset/db", ...prismaClient },
-            { name: "@agentset/db/client", ...prismaClient },
+            {
+              // the web process's pool (attachDatabasePool); a run opens its
+              // own (src/db.ts, @agentset/db/trigger)
+              name: "@agentset/db/client",
+              message:
+                "Tasks query through getDrizzle() from src/db.ts; tables and helpers come from @agentset/db.",
+            },
           ],
-          patterns: [...dbImports.patterns, ...bannedImportPatterns],
+          patterns: bannedImportPatterns,
         },
       ],
     },

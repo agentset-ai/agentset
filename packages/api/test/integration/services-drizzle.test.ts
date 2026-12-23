@@ -69,7 +69,7 @@ const load = () =>
         import("../../src/usage"),
         import("../../src/errors"),
         import("../../src/services/unique-violation"),
-        import("@agentset/db/drizzle"),
+        import("@agentset/db"),
       ]);
       return {
         ...pagination,

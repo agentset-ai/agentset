@@ -16,7 +16,7 @@ const load = async () => {
     Promise.resolve({ id: "abc", organizationId: "org1" }),
   );
   vi.doMock("@agentset/db/client", () => ({
-    drizzleDb: { query: { namespace: { findFirst } } },
+    db: { query: { namespace: { findFirst } } },
   }));
   const { authenticateRequestSession } = await import("@/lib/api/session");
   return { authenticateRequestSession, findFirst };

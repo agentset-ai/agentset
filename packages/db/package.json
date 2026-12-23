@@ -11,19 +11,15 @@
     "./schemas": "./src/schemas.ts",
     "./ssl": "./src/ssl.ts",
     "./timezone": "./src/timezone.ts",
-    "./drizzle": "./src/drizzle/client.ts",
-    "./drizzle-trigger": "./src/drizzle/trigger.ts",
     "./script-guard": "./scripts/guard.ts"
   },
   "scripts": {
-    "postinstall": "bun run db:generate",
     "build": "tsc",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "dev": "tsc",
-    "db:generate": "PRISMA_MODE=generate bun --env-file=../../.env run prisma generate",
-    "db:deploy": "bun --env-file=../../.env run prisma migrate deploy",
-    "db:studio": "bun --env-file=../../.env run prisma studio",
-    "db:migrate": "bun --env-file=../../.env run prisma migrate dev",
+    "db:deploy": "bun --env-file=../../.env scripts/migrate.ts self-host",
+    "db:baseline": "bun --env-file=../../.env scripts/baseline.ts self-host",
+    "db:studio": "bun --env-file=../../.env x drizzle-kit studio",
     "db:check": "bun scripts/check.ts",
     "drizzle:generate": "drizzle-kit generate",
     "typecheck": "bun check --no-script",
@@ -33,15 +29,10 @@
   },
   "dependencies": {
     "@agentset/utils": "workspace:*",
-    "@prisma/adapter-pg": "^7.4.1",
-    "@prisma/client": "^7.4.1",
     "@vercel/functions": "^3.3.6",
     "drizzle-orm": "1.0.0-rc.6",
     "pg": "^8.23.1",
     "zod": "catalog:"
-  },
-  "prisma": {
-    "schema": "prisma/schema"
   },
   "devDependencies": {
     "@agentset/eslint-config": "workspace:*",
@@ -56,8 +47,6 @@
     "drizzle-kit": "1.0.0-rc.6",
     "eslint": "catalog:",
     "prettier": "catalog:",
-    "prisma": "^7.4.1",
-    "prisma-json-types-generator": "^4.1.1",
     "typescript": "catalog:",
     "typescript-eslint": "^8.76.0",
     "vitest": "catalog:"

@@ -6,7 +6,7 @@ import {
   ingestJob as ingestJobTable,
   updateOrThrow,
   whereOf,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
 import { DocumentStatus, IngestJobStatus } from "@agentset/db/enums";
 import { chunkArray } from "@agentset/utils";
 

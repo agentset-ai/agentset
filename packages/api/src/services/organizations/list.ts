@@ -1,5 +1,5 @@
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 import { NamespaceStatus, OrganizationStatus } from "@agentset/db/enums";
 
 /**
@@ -7,7 +7,7 @@ import { NamespaceStatus, OrganizationStatus } from "@agentset/db/enums";
  * namespaces (the org switcher).
  */
 export const listUserOrganizations = async ({ userId }: { userId: string }) =>
-  await drizzleDb.query.organization.findMany({
+  await db.query.organization.findMany({
     where: whereOf({
       members: { userId },
       status: OrganizationStatus.ACTIVE,

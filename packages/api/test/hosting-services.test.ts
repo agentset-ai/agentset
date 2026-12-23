@@ -2,7 +2,7 @@
  * The host services (L3-01): F1 resolveHosting (Redis cache, routing
  * only), expireHostingCache, the hosting page's fresh lookup and access
  * check (F2), F3 getDefaultOrganizationSlug. The database (Drizzle's
- * relational queries, `drizzleDb.query.<table>`) and Redis are fakes.
+ * relational queries, `db.query.<table>`) and Redis are fakes.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -51,7 +51,7 @@ const load = (
     redis = createFakeRedis({ now: () => 1_000 });
     vi.doMock("@vercel/functions", functions);
     vi.doMock("../src/redis", () => ({ redis }));
-    vi.doMock("@agentset/db/client", () => ({ drizzleDb: { query: db } }));
+    vi.doMock("@agentset/db/client", () => ({ db: { query: db } }));
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     return {

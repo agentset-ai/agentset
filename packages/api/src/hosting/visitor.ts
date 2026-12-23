@@ -1,5 +1,5 @@
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 /**
  * The hosting of a namespace as its chat and search APIs serve visitors:
@@ -9,7 +9,7 @@ import { whereOf } from "@agentset/db/drizzle";
  * reads it).
  */
 export const findHostingForVisitor = async (namespaceId: string) => {
-  const hosting = await drizzleDb.query.hosting.findFirst({
+  const hosting = await db.query.hosting.findFirst({
     where: whereOf({ namespaceId }),
     columns: {
       id: true,

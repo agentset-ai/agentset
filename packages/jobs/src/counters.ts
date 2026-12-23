@@ -1,13 +1,13 @@
 import type { SQL, SQLWrapper } from "drizzle-orm";
 import { eq } from "drizzle-orm";
 
-import type { DbOrTx } from "@agentset/db/drizzle";
+import type { DbOrTx } from "@agentset/db";
 import {
   increment,
   namespace as namespaceTable,
   organization as organizationTable,
   updateOrThrow,
-} from "@agentset/db/drizzle";
+} from "@agentset/db";
 
 type NamespaceCounter = "totalDocuments" | "totalIngestJobs" | "totalPages";
 type OrganizationCounter =

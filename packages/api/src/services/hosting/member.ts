@@ -1,5 +1,5 @@
-import { drizzleDb } from "@agentset/db/client";
-import { whereOf } from "@agentset/db/drizzle";
+import { whereOf } from "@agentset/db";
+import { db } from "@agentset/db/client";
 
 /** Whether the user is a member of the organization of the namespace. */
 export const isNamespaceMember = async ({
@@ -9,7 +9,7 @@ export const isNamespaceMember = async ({
   userId: string;
   namespaceId: string;
 }) => {
-  const member = await drizzleDb.query.member.findFirst({
+  const member = await db.query.member.findFirst({
     where: whereOf({
       userId,
       organization: { namespaces: { id: namespaceId } },
