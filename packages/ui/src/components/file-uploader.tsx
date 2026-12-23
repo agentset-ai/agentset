@@ -1,7 +1,9 @@
 "use client";
 
-import type { DropzoneProps, FileRejection } from "react-dropzone";
+import type { DropEvent, DropzoneProps, FileRejection } from "react-dropzone";
 import { useCallback, useEffect } from "react";
+import { fromEvent } from "file-selector";
+import { COMMON_MIME_TYPES } from "file-selector/mime";
 import { FileTextIcon, UploadIcon, XIcon } from "lucide-react";
 import Dropzone from "react-dropzone";
 import { toast } from "sonner";
@@ -14,6 +16,12 @@ import { Image } from "./image";
 import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
 import { ScrollArea } from "./ui/scroll-area";
+
+/** A rejected file and why (a file of a drop over the limit is a plain `File`). */
+interface RejectedFile {
+  file: File;
+  errors: FileRejection["errors"];
+}
 
 interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
@@ -93,11 +101,11 @@ interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> {
 
   /**
    * Function to be called with the rejected files of a drop, replacing the default toasts.
-   * @type (rejections: FileRejection[]) => void
+   * @type (rejections: RejectedFile[]) => void
    * @default undefined
    * @example onFilesReject={(rejections) => toast.error(`${rejections.length} files are too large`)}
    */
-  onFilesReject?: (rejections: FileRejection[]) => void;
+  onFilesReject?: (rejections: RejectedFile[]) => void;
 
   /**
    * Content rendered between the dropzone and the file list (e.g. validation errors).
@@ -107,6 +115,41 @@ interface FileUploaderProps extends React.HTMLAttributes<HTMLDivElement> {
    */
   message?: React.ReactNode;
 }
+
+/**
+ * Files the browser leaves typeless (e.g. `.msg`, `.epub`, `.odt`) get their
+ * MIME type from the full extension table, as before react-dropzone 18: the
+ * presigned upload needs a supported content type.
+ */
+const getFilesFromEvent = (event: DropEvent | FileSystemFileHandle[]) =>
+  fromEvent(event, { mimeTypes: COMMON_MIME_TYPES });
+
+/**
+ * A drop over `maxFiles` rejects every file, as before react-dropzone 19
+ * (which keeps the files within the limit and rejects only the rest).
+ */
+const rejectDropOverLimit = (
+  acceptedFiles: File[],
+  rejectedFiles: RejectedFile[],
+) => {
+  const isOverLimit = ({ errors }: RejectedFile) =>
+    errors.some(({ code }) => code === "too-many-files");
+  const tooMany = rejectedFiles.find(isOverLimit);
+  if (!tooMany) return { acceptedFiles, rejectedFiles };
+
+  // in drop order, as react-dropzone 14 listed them
+  const overLimit = rejectedFiles.filter(isOverLimit).map(({ file }) => file);
+  return {
+    acceptedFiles: [],
+    rejectedFiles: [
+      ...rejectedFiles.filter((rejection) => !isOverLimit(rejection)),
+      ...[...acceptedFiles, ...overLimit].map((file) => ({
+        file,
+        errors: tooMany.errors,
+      })),
+    ],
+  };
+};
 
 export function FileUploader(props: FileUploaderProps) {
   const {
@@ -133,7 +176,12 @@ export function FileUploader(props: FileUploaderProps) {
   });
 
   const onDrop = useCallback(
-    (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
+    (droppedFiles: File[], dropRejections: FileRejection[]) => {
+      const { acceptedFiles, rejectedFiles } = rejectDropOverLimit(
+        droppedFiles,
+        dropRejections,
+      );
+
       if (!multiple && maxFileCount === 1 && acceptedFiles.length > 1) {
         toast.error("Cannot upload more than 1 file at a time");
         return;
@@ -212,6 +260,7 @@ export function FileUploader(props: FileUploaderProps) {
     <div className="relative flex flex-col gap-6 overflow-hidden">
       <Dropzone
         onDrop={onDrop}
+        getFilesFromEvent={getFilesFromEvent}
         accept={accept}
         maxSize={maxSize}
         maxFiles={maxFileCount}
@@ -230,7 +279,8 @@ export function FileUploader(props: FileUploaderProps) {
             )}
             {...dropzoneProps}
           >
-            <input {...getInputProps()} />
+            {/* the hidden input is display:block now: keep it out of the grid */}
+            <input {...getInputProps()} className="absolute" />
             {isDragActive ? (
               <div className="flex flex-col items-center justify-center gap-4 sm:px-5">
                 <div className="rounded-full border border-dashed p-3">

@@ -1,8 +1,8 @@
-import type { Row } from "@tanstack/react-table";
 import { DeleteConfirmation } from "@/components/delete-confirmation";
 import { EllipsisVerticalIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 
+import type { DataTableRow } from "@agentset/ui/data-table";
 import { Button } from "@agentset/ui/button";
 import {
   DropdownMenu,
@@ -14,7 +14,7 @@ import {
 import type { ApiKeyDef } from "./columns";
 import { useDeleteApiKey } from "../hooks";
 
-export function ApiKeyActions({ row }: { row: Row<ApiKeyDef> }) {
+export function ApiKeyActions({ row }: { row: DataTableRow<ApiKeyDef> }) {
   const { deleteApiKey, isPending } = useDeleteApiKey(
     row.original.organizationId,
     {

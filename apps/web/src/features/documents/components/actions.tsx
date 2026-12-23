@@ -1,4 +1,3 @@
-import type { Row } from "@tanstack/react-table";
 import { useState } from "react";
 import { DeleteConfirmationDialog } from "@/components/delete-confirmation";
 import {
@@ -9,6 +8,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import type { DataTableRow } from "@agentset/ui/data-table";
 import { IngestJobStatus } from "@agentset/db/enums";
 import { Button } from "@agentset/ui/button";
 import {
@@ -22,7 +22,7 @@ import { prefixId } from "@agentset/utils";
 import type { JobCol } from "./columns";
 import { useDeleteJob, useReIngestJob } from "../hooks";
 
-export function JobActions({ row }: { row: Row<JobCol> }) {
+export function JobActions({ row }: { row: DataTableRow<JobCol> }) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const { deleteJob, isPending: isDeletePending } = useDeleteJob({
