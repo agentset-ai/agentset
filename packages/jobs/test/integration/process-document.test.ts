@@ -29,6 +29,7 @@ import {
 import {
   chunksKey,
   documentRow,
+  EU_FAILED_MESSAGE,
   ingestJobRow,
   INLINE_INGEST_JOB,
   NS,
@@ -289,6 +290,34 @@ for (const region of ["us", "eu"] as const) {
       expect(await statusOf("document", "page1")).toMatchObject({
         status: "FAILED",
         error: "Document JSON not found",
+      });
+    });
+
+    it("fails with the status of a partition API error page, calling it once", async () => {
+      partition.response = () =>
+        new Response("<html><body>502 Bad Gateway</body></html>", {
+          status: 502,
+          headers: { "content-type": "text/html" },
+        });
+
+      const run = await runTask(jobs.tasks.processDocument, inlinePayload);
+
+      const message = "Partition API /ingest returned HTTP 502: non-JSON body";
+      expect(run.error).toMatchObject({
+        name: "PartitionApiError",
+        status: 502,
+        // EU run errors keep the name, status and IDs
+        message:
+          region === "eu"
+            ? "Task failed (status=502, documentId=doc1)"
+            : message,
+      });
+      expect(partition.requests.map((request) => request.path)).toEqual([
+        "/ingest",
+      ]);
+      expect(await statusOf("document", "doc1")).toMatchObject({
+        status: "FAILED",
+        error: region === "eu" ? EU_FAILED_MESSAGE : message,
       });
     });
 
