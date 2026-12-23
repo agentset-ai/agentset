@@ -377,7 +377,7 @@ const CASES: Case[] = [
       },
     ]),
   ),
-  // bare /icons is a dashboard path (an org slug), as on Next
+  // bare /icons is a dashboard path (an org slug), as it was on Next
   {
     id: "FILE",
     desc: "bare /icons with a session: the dashboard",
