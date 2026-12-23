@@ -1,5 +1,6 @@
 /** Test-side access to the fakes server state (`/__fakes/*`). */
 import type {
+  ChatTurn,
   PosthogCall,
   ProviderCall,
   S3Object,
@@ -54,6 +55,12 @@ export const fakes = {
   seedWebhookEvents: (webhookId: string, events: Record<string, unknown>[]) =>
     post("/tinybird/webhook-events", { webhookId, events }),
   queueChatReply: (reply: string) => post("/chat", { reply }),
+  /**
+   * The model turns of chat requests carrying `[e2e-script:<token>]`, in
+   * order: tool calls the app runs, then text answers.
+   */
+  scriptChat: (token: string, turns: ChatTurn[]) =>
+    post("/chat/script", { token, turns }),
   providerCalls: (provider?: string) =>
     call<ProviderCall[]>(
       `/provider-calls${provider ? `?provider=${provider}` : ""}`,

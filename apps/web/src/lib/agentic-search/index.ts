@@ -3,9 +3,10 @@ import type { ModelMessage } from "ai";
 import {
   createUIMessageStream,
   createUIMessageStreamResponse,
+  isStepCount,
   smoothStream,
-  stepCountIs,
   streamText,
+  toUIMessageStream,
 } from "ai";
 
 import type { NamespaceLanguageModel } from "@agentset/engine";
@@ -13,6 +14,7 @@ import { resolveSystemPrompt } from "@agentset/api/agentic-search/prompts";
 import { logRequestError } from "@agentset/api/log";
 
 import type { AgenticToolContext } from "./tools";
+import { aiSdk5Chunks } from "./ai-sdk-5-chunks";
 import { agenticTools } from "./tools";
 
 // stop after 20 steps
@@ -71,7 +73,7 @@ export const agenticSearchPipeline = ({
     execute: ({ writer }) => {
       const result = streamText({
         model: languageModel.model,
-        system: resolveSystemPrompt(systemPrompt),
+        instructions: resolveSystemPrompt(systemPrompt),
         messages,
         tools: agenticTools,
         // expand needs an ordered range fetch, which not all stores support
@@ -81,20 +83,22 @@ export const agenticSearchPipeline = ({
         providerOptions: languageModel.providerOptions,
         // temperature is ignored (stripped by the SDK) for reasoning models
         temperature,
-        stopWhen: stepCountIs(MAX_STEPS),
+        stopWhen: isStepCount(MAX_STEPS),
         maxOutputTokens: 5000,
         experimental_transform: smoothStream({ chunking: "word" }),
-        experimental_context: toolContext,
+        toolsContext: { search: toolContext, expand: toolContext },
         abortSignal,
         onAbort: finishRun,
-        onFinish: finishRun,
+        onEnd: finishRun,
         onError: (error) => {
           logRequestError("Agentic search failed", error);
         },
       });
 
       writer.merge(
-        result.toUIMessageStream({
+        toUIMessageStream({
+          stream: result.stream,
+          tools: agenticTools,
           sendReasoning: true,
           // don't leak raw provider/tool error messages to the client
           onError: (error) => {
@@ -110,5 +114,9 @@ export const agenticSearchPipeline = ({
     },
   });
 
-  return createUIMessageStreamResponse({ stream, headers });
+  return createUIMessageStreamResponse({
+    // the chunks AI SDK 5 clients parse too (see aiSdk5Chunks)
+    stream: stream.pipeThrough(aiSdk5Chunks()),
+    headers,
+  });
 };
