@@ -27,7 +27,7 @@ const loadRoute = async () => {
       NEXT_PUBLIC_VERCEL_ENV: "production",
     },
   }));
-  vi.doMock("@agentset/db/client", () => ({ db: {} }));
+  vi.doMock("@agentset/db/client", () => ({ drizzleDb: {} }));
   const getAppSession = vi.fn((_headers: Headers) =>
     Promise.resolve<typeof SESSION | null>(null),
   );

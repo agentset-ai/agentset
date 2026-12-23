@@ -1,7 +1,10 @@
 import { APP_DOMAIN } from "@/lib/constants";
 
 import type { Stripe } from "@agentset/stripe";
-import { db } from "@agentset/db/client";
+import {
+  findCustomerOrganization,
+  setPaymentFailedAt,
+} from "@agentset/api/services/billing/stripe-events";
 import { FailedPayment, sendEmail } from "@agentset/emails";
 
 export async function invoicePaymentFailed(event: Stripe.Event) {
@@ -22,29 +25,7 @@ export async function invoicePaymentFailed(event: Stripe.Event) {
 
   const stripeIdString = typeof stripeId === "string" ? stripeId : stripeId.id;
 
-  const organization = await db.organization.findUnique({
-    where: {
-      stripeId: stripeIdString,
-    },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      members: {
-        select: {
-          user: {
-            select: {
-              name: true,
-              email: true,
-            },
-          },
-        },
-        where: {
-          role: "owner",
-        },
-      },
-    },
-  });
+  const organization = await findCustomerOrganization(stripeIdString, "owners");
 
   if (!organization) {
     console.log(
@@ -56,14 +37,7 @@ export async function invoicePaymentFailed(event: Stripe.Event) {
   }
 
   await Promise.allSettled([
-    db.organization.update({
-      where: {
-        id: organization.id,
-      },
-      data: {
-        paymentFailedAt: new Date(),
-      },
-    }),
+    setPaymentFailedAt(organization.id, new Date()),
     ...organization.members.map(({ user }) =>
       sendEmail({
         email: user.email,

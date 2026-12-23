@@ -1,7 +1,7 @@
 /**
  * A small router for the harness self-test: public procedures on `pub`, two
- * internal ones on `internal` (orpc/internal.ts), real Prisma handlers. Each variant
- * plants one mistake the harness must catch.
+ * internal ones on `internal` (orpc/internal.ts), real Drizzle handlers. Each
+ * variant plants one mistake the harness must catch.
  */
 import type { Rows } from "./matrix";
 import { WORLD } from "./world";
@@ -23,7 +23,14 @@ export const loadSampleModules = async () => {
     { toNamespaceOutput },
     { toIngestJobOutput },
     { AgentsetApiError },
-    { db },
+    { drizzleDb: db },
+    {
+      namespace: namespaceTable,
+      updateOrThrow,
+      webhook: webhookTable,
+      whereOf,
+    },
+    { and, eq },
     { normalizeId, prefixId },
     { z },
   ] = await Promise.all([
@@ -37,6 +44,8 @@ export const loadSampleModules = async () => {
     import("../../src/orpc/mappers/ingest-job"),
     import("../../src/errors"),
     import("@agentset/db/client"),
+    import("@agentset/db/drizzle"),
+    import("drizzle-orm"),
     import("@agentset/utils"),
     import("zod/v4"),
   ]);
@@ -55,20 +64,20 @@ export const loadSampleModules = async () => {
           mw()
             .use(authMiddleware)
             .handler(({ context }) =>
-              db.webhook.findMany({
-                where: {
+              db.query.webhook.findMany({
+                where: whereOf({
                   organizationId: normalizeId(
                     context.reqHeaders?.get("x-organization-id") ?? "",
                     "org_",
                   ),
-                },
-                select: { id: true, name: true, url: true },
+                }),
+                columns: { id: true, name: true, url: true },
               }),
             )
         : internal.handler(({ context }) =>
-            db.webhook.findMany({
-              where: { organizationId: context.organization.id },
-              select: {
+            db.query.webhook.findMany({
+              where: whereOf({ organizationId: context.organization.id }),
+              columns: {
                 id: true,
                 name: true,
                 url: true,
@@ -81,11 +90,11 @@ export const loadSampleModules = async () => {
       public: {
         namespaces: {
           list: pub.namespaces.list.handler(async ({ context }) => {
-            const namespaces = await db.namespace.findMany({
-              where: {
+            const namespaces = await db.query.namespace.findMany({
+              where: whereOf({
                 organizationId: context.organization.id,
                 status: "ACTIVE",
-              },
+              }),
               orderBy: { id: "asc" },
             });
             return namespaces.map((n) => toNamespaceOutput(n));
@@ -101,20 +110,23 @@ export const loadSampleModules = async () => {
               : toNamespaceOutput(namespace);
           }),
           delete: pub.namespaces.delete.handler(async ({ context }) => {
-            const namespace = await db.namespace.update({
-              where: { id: context.namespace!.id },
-              data: { status: "DELETING" },
-            });
+            const namespace = await updateOrThrow(
+              db
+                .update(namespaceTable)
+                .set({ status: "DELETING" })
+                .where(eq(namespaceTable.id, context.namespace!.id))
+                .returning(),
+            );
             return toNamespaceOutput(namespace);
           }),
         },
         ingestJobs: {
           get: pub.ingestJobs.get.handler(async ({ input, context }) => {
-            const job = await db.ingestJob.findFirst({
-              where: {
+            const job = await db.query.ingestJob.findFirst({
+              where: whereOf({
                 id: normalizeId(input.jobId, "job_"),
                 namespaceId: context.namespace!.id,
-              },
+              }),
             });
             if (!job) {
               throw new AgentsetApiError({
@@ -135,12 +147,14 @@ export const loadSampleModules = async () => {
             .meta({ minRole: "admin" })
             .input(z.object({ webhookId: z.string() }))
             .handler(async ({ input, context }) => {
-              await db.webhook.deleteMany({
-                where: {
-                  id: input.webhookId,
-                  organizationId: context.organization.id,
-                },
-              });
+              await db
+                .delete(webhookTable)
+                .where(
+                  and(
+                    eq(webhookTable.id, input.webhookId),
+                    eq(webhookTable.organizationId, context.organization.id),
+                  ),
+                );
               return { success: true };
             }),
         },

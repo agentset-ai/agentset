@@ -2,7 +2,8 @@
  * Host-bound sessions on Start: better-auth per host (lib/auth.ts,
  * its route src/routes/api/auth/$.ts), the app-side helpers, and page loads
  * through the server's own steps (test/helpers/start-visit.ts). Sessions
- * live in a memory store; nothing is fetched.
+ * live in a memory store; nothing is fetched. The same flows on the Drizzle
+ * adapter and Postgres: test/integration/auth.test.ts.
  */
 import type * as BetterAuth from "better-auth";
 import type { BetterAuthPlugin } from "better-auth";
@@ -98,10 +99,12 @@ const load = async (
     member: [],
     invitation: [],
   };
-  vi.doMock("better-auth/adapters/prisma", () => ({
-    prismaAdapter: () => memoryAdapter(store),
+  vi.doMock("@better-auth/drizzle-adapter/relations-v2", () => ({
+    drizzleAdapter: () => memoryAdapter(store),
   }));
-  vi.doMock("@agentset/db/client", () => ({ db: fakeDb(hosting) }));
+  vi.doMock("@agentset/db/client", () => ({
+    drizzleDb: { query: fakeDb(hosting) },
+  }));
   vi.doMock("@agentset/api/services/api-key/create", () => ({
     createApiKey: vi.fn(),
   }));
@@ -185,7 +188,7 @@ afterEach(() => {
     "@/env.client",
     "@/env.server",
     "better-auth",
-    "better-auth/adapters/prisma",
+    "@better-auth/drizzle-adapter/relations-v2",
     "@agentset/db/client",
     "@agentset/api/services/api-key/create",
     "@agentset/emails",
@@ -519,50 +522,6 @@ describe.each(REGIONS)(
     });
   },
 );
-
-describe("session host storage", () => {
-  it("writes the creating host through the Prisma adapter", async () => {
-    mockEnv("us", {});
-    const create = vi.fn(({ data }: { data: Row }) =>
-      Promise.resolve({ ...data }),
-    );
-    const db = new Proxy(
-      {},
-      {
-        get: (_, model: string) => ({
-          create: model === "session" ? create : vi.fn(),
-          findFirst: () =>
-            Promise.resolve(model === "user" ? { id: "user_1" } : null),
-        }),
-      },
-    );
-    vi.doMock("@agentset/db/client", () => ({ db }));
-    vi.doMock("@agentset/api/services/api-key/create", () => ({
-      createApiKey: vi.fn(),
-    }));
-    vi.doMock("@agentset/emails", () => ({ sendEmail: vi.fn() }));
-    vi.doMock("@vercel/functions", () => ({ waitUntil: vi.fn() }));
-
-    const { makeAuth } = await import("@/lib/auth");
-
-    for (const host of [HOSTING_HOST, "app.agentset.ai"]) {
-      const { internalAdapter } = await makeAuth({
-        baseUrl: `https://${host}`,
-        isHosting: false,
-      }).$context;
-      await internalAdapter.createSession("user_1");
-
-      expect(create).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            host,
-            userId: "user_1",
-          }) as Row,
-        }),
-      );
-    }
-  });
-});
 
 describe("session host rule", () => {
   const load = async (region: Region, env: Record<string, unknown> = {}) => {

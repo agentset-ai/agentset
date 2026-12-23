@@ -300,9 +300,6 @@
   "packages/api/src/errors.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 3
     }
   },
   "packages/api/src/services/ingest-jobs/create.ts": {

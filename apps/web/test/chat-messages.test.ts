@@ -29,6 +29,7 @@ describe("hosting chat route", () => {
     for (const path of [
       "@agentset/api/log",
       "@agentset/api/rate-limit",
+      "@agentset/api/hosting/visitor",
       "@agentset/db/client",
       "@agentset/engine",
     ]) {
@@ -44,9 +45,14 @@ describe("hosting chat route", () => {
       vi.doMock("@agentset/api/log", () => ({ logRequestError: vi.fn() }));
       vi.doMock("@agentset/api/rate-limit", () => ({ ratelimit: vi.fn() }));
       vi.doMock("@agentset/engine", () => ({}));
+      // the hosting lookup (Drizzle, through the visitor service)
+      const findHostingForVisitor = vi.fn();
+      vi.doMock("@agentset/api/hosting/visitor", () => ({
+        findHostingForVisitor,
+      }));
       const findFirst = vi.fn();
       vi.doMock("@agentset/db/client", () => ({
-        db: { hosting: { findFirst } },
+        drizzleDb: { query: { hosting: { findFirst } } },
       }));
 
       const { createHostingChatRoute } =
@@ -68,6 +74,7 @@ describe("hosting chat route", () => {
         success: false,
         error: { code: "unprocessable_entity" },
       });
+      expect(findHostingForVisitor).not.toHaveBeenCalled();
       expect(findFirst).not.toHaveBeenCalled();
     },
   );

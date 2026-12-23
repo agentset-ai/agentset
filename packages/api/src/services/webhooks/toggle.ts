@@ -1,4 +1,12 @@
-import { db } from "@agentset/db/client";
+import { and, eq, isNull } from "drizzle-orm";
+
+import { drizzleDb } from "@agentset/db/client";
+import {
+  organization as organizationTable,
+  updateOrThrow,
+  webhook as webhookTable,
+  whereOf,
+} from "@agentset/db/drizzle";
 import { webhookCache } from "@agentset/webhooks/server";
 
 import { webhookNotFound } from "./list";
@@ -9,21 +17,22 @@ export const toggleWebhooksForOrganization = async ({
 }: {
   organizationId: string;
 }) => {
-  const activeWebhooksCount = await db.webhook.count({
-    where: {
-      organizationId,
-      disabledAt: null,
-    },
-  });
+  const activeWebhooksCount = await drizzleDb.$count(
+    webhookTable,
+    and(
+      eq(webhookTable.organizationId, organizationId),
+      isNull(webhookTable.disabledAt),
+    ),
+  );
 
-  await db.organization.update({
-    where: {
-      id: organizationId,
-    },
-    data: {
-      webhookEnabled: activeWebhooksCount > 0,
-    },
-  });
+  await updateOrThrow(
+    drizzleDb
+      .update(organizationTable)
+      .set({ webhookEnabled: activeWebhooksCount > 0 })
+      .where(eq(organizationTable.id, organizationId))
+      .returning({ id: organizationTable.id }),
+    "Organization not found",
+  );
 
   await webhookCache.invalidateOrg(organizationId);
 };
@@ -36,23 +45,31 @@ export const toggleWebhook = async ({
   id: string;
   organizationId: string;
 }) => {
-  const webhook = await db.webhook.findUnique({
-    where: { id, organizationId },
-    select: { disabledAt: true },
+  const webhook = await drizzleDb.query.webhook.findFirst({
+    where: whereOf({ id, organizationId }),
+    columns: { disabledAt: true },
   });
   if (!webhook) throw webhookNotFound();
 
-  const updated = await db.webhook.update({
-    where: { id },
-    data: {
-      disabledAt: webhook.disabledAt ? null : new Date(),
-      ...(webhook.disabledAt && {
-        consecutiveFailures: 0,
-        lastFailedAt: null,
-      }),
-    },
-    select: { disabledAt: true },
-  });
+  const updated = await updateOrThrow(
+    drizzleDb
+      .update(webhookTable)
+      .set({
+        disabledAt: webhook.disabledAt ? null : new Date(),
+        ...(webhook.disabledAt && {
+          consecutiveFailures: 0,
+          lastFailedAt: null,
+        }),
+      })
+      .where(
+        and(
+          eq(webhookTable.id, id),
+          eq(webhookTable.organizationId, organizationId),
+        ),
+      )
+      .returning({ disabledAt: webhookTable.disabledAt }),
+    "Webhook not found",
+  );
 
   await toggleWebhooksForOrganization({ organizationId });
 

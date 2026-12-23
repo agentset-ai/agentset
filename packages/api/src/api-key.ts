@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 
 import { cacheKeys, cacheTags, redisCache } from "./cache/redis-cache";
 
@@ -23,15 +24,12 @@ const apiKeyInfoSchema = z.object({
 export type ApiKeyInfo = z.infer<typeof apiKeyInfoSchema>;
 
 const loadApiKeyInfo = async (apiKey: string): Promise<ApiKeyInfo | null> => {
-  const info = await db.organizationApiKey.findUnique({
-    where: {
-      key: apiKey,
-    },
-    select: {
-      scope: true,
-      organizationId: true,
+  const info = await drizzleDb.query.organizationApiKey.findFirst({
+    where: whereOf({ key: apiKey }),
+    columns: { scope: true, organizationId: true },
+    with: {
       organization: {
-        select: {
+        columns: {
           name: true,
           plan: true,
           apiRatelimit: true,
@@ -46,7 +44,8 @@ const loadApiKeyInfo = async (apiKey: string): Promise<ApiKeyInfo | null> => {
   // a column selected here but missing from the schema would be dropped on
   // cache hits
   const _exact: Equal<NonNullable<typeof info>, ApiKeyInfo> = true;
-  return info;
+  // an unknown key is null: the cache doesn't store it (K1)
+  return info ?? null;
 };
 
 /** K1: unknown keys aren't cached; tagged with the org for K5. */

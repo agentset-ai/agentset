@@ -5,6 +5,8 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createDrizzleFake } from "./drizzle-fake";
+
 const KEYS = [
   { id: "key_a", key: "agentset_OrgAKey", organizationId: "org_a" },
   { id: "key_b", key: "agentset_OrgBKey", organizationId: "org_b" },
@@ -18,27 +20,33 @@ const load = async ({ expires = true } = {}) => {
     calls.push(`expire ${values.join(",")}`);
     return Promise.resolve(expires);
   });
-  const db = {
-    organizationApiKey: {
-      findFirst: vi.fn(
-        ({ where }: { where: { id: string; organizationId: string } }) =>
-          Promise.resolve(
-            keys.find(
-              (key) =>
-                key.id === where.id &&
-                key.organizationId === where.organizationId,
-            ) ?? null,
-          ),
-      ),
-      delete: vi.fn(({ where }: { where: { id: string } }) => {
-        calls.push(`delete ${where.id}`);
-        const index = keys.findIndex((key) => key.id === where.id);
-        return Promise.resolve(keys.splice(index, 1)[0]);
-      }),
+  const db = createDrizzleFake({
+    query: {
+      organizationApiKey: {
+        findFirst: vi.fn(
+          ({ where }: { where: { id: string; organizationId: string } }) =>
+            Promise.resolve(
+              keys.find(
+                (key) =>
+                  key.id === where.id &&
+                  key.organizationId === where.organizationId,
+              ),
+            ),
+        ),
+      },
     },
-  };
+    // delete(organizationApiKey).where(id = $1).returning({ id })
+    onWrite: ({ where }) => {
+      const id = where!.params[0] as string;
+      calls.push(`delete ${id}`);
+      const index = keys.findIndex((key) => key.id === id);
+      return index < 0
+        ? []
+        : keys.splice(index, 1).map((key) => ({ id: key.id }));
+    },
+  });
   vi.doMock("../src/api-key", () => ({ expireApiKeys }));
-  vi.doMock("@agentset/db/client", () => ({ db }));
+  vi.doMock("@agentset/db/client", () => ({ drizzleDb: db }));
 
   const { deleteApiKey } = await import("../src/services/api-key/delete");
   return { deleteApiKey, db, keys, expireApiKeys, calls };
@@ -51,11 +59,18 @@ afterEach(() => {
 
 describe("deleteApiKey", () => {
   it("expires the key's cache entry, then deletes the row", async () => {
-    const { deleteApiKey, keys, calls } = await load();
+    const { deleteApiKey, db, keys, calls } = await load();
 
     await deleteApiKey({ id: "key_a", organizationId: "org_a" });
 
     expect(calls).toEqual(["expire agentset_OrgAKey", "delete key_a"]);
+    expect(db.writes).toEqual([
+      {
+        op: "delete",
+        table: "OrganizationApiKey",
+        where: { sql: '"OrganizationApiKey"."id" = $1', params: ["key_a"] },
+      },
+    ]);
     expect(keys.map((key) => key.id)).toEqual(["key_b"]);
   });
 
@@ -66,7 +81,7 @@ describe("deleteApiKey", () => {
       deleteApiKey({ id: "key_a", organizationId: "org_a" }),
     ).rejects.toMatchObject({ code: "internal_server_error" });
 
-    expect(db.organizationApiKey.delete).not.toHaveBeenCalled();
+    expect(db.writes).toEqual([]);
     expect(keys.map((key) => key.id)).toEqual(["key_a", "key_b"]);
   });
 
@@ -80,13 +95,26 @@ describe("deleteApiKey", () => {
       message: "API key not found",
     });
 
-    expect(db.organizationApiKey.findFirst).toHaveBeenCalledWith(
+    expect(db.query.organizationApiKey.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "key_b", organizationId: "org_a" },
       }),
     );
     expect(expireApiKeys).not.toHaveBeenCalled();
-    expect(db.organizationApiKey.delete).not.toHaveBeenCalled();
+    expect(db.writes).toEqual([]);
     expect(keys.map((key) => key.id)).toEqual(["key_a", "key_b"]);
+  });
+
+  it("throws NotFoundError when the key goes between the read and the delete (R8)", async () => {
+    const { deleteApiKey, keys, expireApiKeys } = await load();
+    // another request deletes the key while this one expires its entry
+    expireApiKeys.mockImplementationOnce(() => {
+      keys.splice(0, 1);
+      return Promise.resolve(true);
+    });
+
+    await expect(
+      deleteApiKey({ id: "key_a", organizationId: "org_a" }),
+    ).rejects.toMatchObject({ name: "NotFoundError" });
   });
 });

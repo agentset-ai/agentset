@@ -1,8 +1,8 @@
 /**
  * The host services (L3-01): F1 resolveHosting (Redis cache, routing
  * only), expireHostingCache, the hosting page's fresh lookup and access
- * check (F2), F3 getDefaultOrganizationSlug. The database and Redis are
- * fakes.
+ * check (F2), F3 getDefaultOrganizationSlug. The database (Drizzle's
+ * relational queries, `drizzleDb.query.<table>`) and Redis are fakes.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -51,7 +51,7 @@ const load = (
     redis = createFakeRedis({ now: () => 1_000 });
     vi.doMock("@vercel/functions", functions);
     vi.doMock("../src/redis", () => ({ redis }));
-    vi.doMock("@agentset/db/client", () => ({ db }));
+    vi.doMock("@agentset/db/client", () => ({ drizzleDb: { query: db } }));
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     return {
@@ -71,7 +71,7 @@ afterEach(() => {
   vi.doUnmock("@agentset/db/client");
 });
 
-const hostingDb = (row: object | null) => ({
+const hostingDb = (row: object | null | undefined) => ({
   hosting: { findFirst: vi.fn(() => Promise.resolve(row)) },
 });
 
@@ -93,7 +93,7 @@ describe("resolveHosting", () => {
 
     expect(db.hosting.findFirst).toHaveBeenCalledWith({
       where: { slug: "docs" },
-      select: {
+      columns: {
         id: true,
         slug: true,
         protected: true,
@@ -217,7 +217,8 @@ describe("resolveHosting", () => {
   it.each(["us", "eu"] as const)(
     "doesn't cache an unknown hosting on %s",
     async (region) => {
-      const db = hostingDb(null);
+      // Drizzle's findFirst resolves undefined when nothing matches
+      const db = hostingDb(undefined);
       const { resolveHosting } = await load(region, db);
 
       expect(
@@ -246,6 +247,20 @@ describe("resolveHosting", () => {
       expect(redis.keys()).toEqual([]);
     },
   );
+
+  it("caches a NULL access list as [] on us", async () => {
+    const row = { ...FULL_HOSTING, allowedEmails: null };
+    const { resolveHosting } = await load("us", hostingDb(row));
+
+    expect(await resolveHosting({ mode: "slug", value: "docs" })).toEqual({
+      ...FULL_HOSTING,
+      allowedEmails: [],
+    });
+    expect(cached("hosting:slug:docs")).toEqual({
+      ...FULL_HOSTING,
+      allowedEmails: [],
+    });
+  });
 
   it("serves and caches a hosting without a slug", async () => {
     const row = { ...FULL_HOSTING, slug: null };
@@ -335,17 +350,16 @@ describe("expireHostingCache", () => {
 
 const accessDb = ({
   member = false,
-  email = "user@other.com",
   hosting = FULL_HOSTING,
 }: {
   member?: boolean;
-  email?: string;
   hosting?: object | null;
 } = {}) => ({
-  hosting: { findUnique: vi.fn(() => Promise.resolve(hosting)) },
-  user: { findUnique: vi.fn(() => Promise.resolve({ email })) },
+  hosting: { findFirst: vi.fn(() => Promise.resolve(hosting)) },
   member: {
-    findFirst: vi.fn(() => Promise.resolve(member ? { id: "member_1" } : null)),
+    findFirst: vi.fn(() =>
+      Promise.resolve(member ? { id: "member_1" } : undefined),
+    ),
   },
 });
 
@@ -370,13 +384,22 @@ describe("findHostingPage", () => {
       expect(db.hosting.findFirst).toHaveBeenCalledTimes(2);
       expect(db.hosting.findFirst).toHaveBeenCalledWith({
         where,
-        include: {
-          namespace: { select: { organization: { select: { name: true } } } },
+        with: {
+          namespace: {
+            columns: {},
+            with: { organization: { columns: { name: true } } },
+          },
         },
       });
       expect(redis.commands).toEqual([]);
     },
   );
+
+  it("returns null, not undefined, for an unknown hosting", async () => {
+    const { findHostingPage } = await load("us", hostingDb(undefined));
+
+    expect(await findHostingPage({ mode: "slug", value: "docs" })).toBeNull();
+  });
 
   it("finds nothing for an empty host or slug", async () => {
     const db = hostingDb(FULL_HOSTING);
@@ -428,7 +451,7 @@ describe("getHostingPageAccess", () => {
         expect(await getHostingPageAccess(FULL_HOSTING, loadUser), region).toBe(
           expected,
         );
-        expect(db.hosting.findUnique).not.toHaveBeenCalled();
+        expect(db.hosting.findFirst).not.toHaveBeenCalled();
       }
     },
   );
@@ -470,17 +493,13 @@ describe("getDefaultOrganizationSlug", () => {
     orgs: { id: string; slug: string; members: string[] }[],
   ) => {
     const findFirst = vi.fn(
-      ({
-        where,
-      }: {
-        where: { id?: string; members: { some: { userId: string } } };
-      }) =>
+      ({ where }: { where: { id?: string; members: { userId: string } } }) =>
         Promise.resolve(
           orgs.find(
             (org) =>
               (!where.id || org.id === where.id) &&
-              org.members.includes(where.members.some.userId),
-          ) ?? null,
+              org.members.includes(where.members.userId),
+          ),
         ),
     );
     const { getDefaultOrganizationSlug } = await load("us", {
@@ -525,8 +544,8 @@ describe("getDefaultOrganizationSlug", () => {
     ).toBe("a");
     expect(findFirst).toHaveBeenCalledTimes(1);
     expect(findFirst).toHaveBeenCalledWith({
-      where: { members: { some: { userId: "user_1" } } },
-      select: { slug: true },
+      where: { members: { userId: "user_1" } },
+      columns: { slug: true },
     });
   });
 

@@ -144,18 +144,6 @@ export function toApiError(
     };
   }
 
-  // Prisma record not found error (services not on Drizzle yet, L4-08/L4-09)
-  if (error.code === "P2025") {
-    return {
-      error: {
-        code: "not_found",
-        message: error?.meta?.cause || error.message || NOT_FOUND_MESSAGE,
-        doc_url: `${docErrorUrl}#not-found`,
-      },
-      status: 404,
-    };
-  }
-
   // Fallback
   // Unhandled errors are not user-facing, so we don't expose the actual error
   return {
