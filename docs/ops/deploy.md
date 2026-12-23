@@ -109,10 +109,15 @@ instead of the 401.
 ## Web build
 
 Each Vercel project builds `apps/web` with the TanStack Start preset, Node 24
-and the Build Command of `apps/web/vercel.json`,
-`NITRO_PRESET=vercel bun run build:start` (it overrides the projects' Build
-Command setting; `build:start` is an alias of `bun run build`): `vite build`
-with the Nitro `vercel` preset,
+and the Install and Build Commands of `apps/web/vercel.json` (they override
+the projects' settings): `cd ../.. && bunx bun@<version> install
+--frozen-lockfile`, then `NITRO_PRESET=vercel bunx bun@<version> run
+build:start` (`build:start` is an alias of `bun run build`). Vercel's own Bun
+(1.3.x) has no `bun fmt`/`lint`/`check` and writes `bun.lock` differently;
+`bunx` runs the root `packageManager` version for both steps, nested `bun`
+calls included. `bun run bun-version:check` (in
+`ci:static`) fails when the two differ; Renovate bumps both in one PR. The
+build is `vite build` with the Nitro `vercel` preset,
 one function, `nodejs24.x`, `maxDuration` 300, regions from `FUNCTION_REGIONS`
 (default `iad1` US / `fra1` EU, `apps/web/start-build.ts`). To check a build
 output (`vercel pull`, then `NITRO_PRESET=vercel bun run build` in
