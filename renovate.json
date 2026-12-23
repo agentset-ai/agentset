@@ -88,8 +88,9 @@
       "matchPackageNames": ["better-auth", "/^@better-auth\\//"]
     },
     {
+      "description": "voyage-ai-provider moves with @ai-sdk/provider majors",
       "groupName": "ai-sdk",
-      "matchPackageNames": ["ai", "/^@ai-sdk\\//"]
+      "matchPackageNames": ["ai", "/^@ai-sdk\\//", "voyage-ai-provider"]
     },
     {
       "groupName": "zod",

@@ -54,11 +54,7 @@ export const test = base.extend<Fixtures>({
   },
   pageErrors: async ({ page }, provide) => {
     const errors: string[] = [];
-    page.on("pageerror", (error) => {
-      // legacy: intermittent hydration text mismatch on the dashboard (React #418)
-      if (/Minified React error #418/.test(error.message)) return;
-      errors.push(error.message);
-    });
+    page.on("pageerror", (error) => errors.push(error.message));
     await provide(errors);
   },
   // eslint-disable-next-line no-empty-pattern -- playwright needs the destructuring
