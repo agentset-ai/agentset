@@ -204,7 +204,7 @@ Use an LLM to classify each question into one of three categories:
 
 <CodeGroup>
 ```typescript TypeScript
-import { generateObject } from "ai";
+import { generateText, Output } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { z } from "zod";
 
@@ -214,9 +214,9 @@ const classificationSchema = z.object({
 });
 
 async function classifyQuestion(question: string) {
-  const { object } = await generateObject({
+  const { output } = await generateText({
     model: openai("gpt-5-nano"),
-    schema: classificationSchema,
+    output: Output.object({ schema: classificationSchema }),
     prompt: `Classify this question into one category:
 
 - TECHNICAL: Implementation details, architecture, code, benchmarks, how things work
@@ -226,7 +226,7 @@ async function classifyQuestion(question: string) {
 Question: "${question}"`,
   });
 
-  return object;
+  return output;
 }
 
 const classification = await classifyQuestion(
@@ -416,7 +416,7 @@ Combine the router with LLM generation to answer questions from the right source
 <CodeGroup>
 ```typescript TypeScript
 import { Agentset } from "agentset";
-import { generateText, generateObject } from "ai";
+import { generateText } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { z } from "zod";
 
@@ -445,7 +445,7 @@ async function answerQuestion(question: string) {
   // Generate answer
   const { text } = await generateText({
     model: openai("gpt-5.2"),
-    system: SYSTEM_PROMPT + `\n\nContext:\n${context}`,
+    instructions: SYSTEM_PROMPT + `\n\nContext:\n${context}`,
     prompt: question,
   });
 
