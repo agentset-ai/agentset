@@ -9,15 +9,21 @@ const MAX_REASON_LENGTH = 200;
 const startedCallSchema = z.object({ call_id: z.string().min(1) });
 
 /**
- * A partition API call that didn't start. The message names the endpoint's
- * path and the response's status, never the host or the request.
+ * A partition API call that failed: unreachable, refused, or answered
+ * without a call id. The message names the endpoint's path and the
+ * response's status, never the host or the request.
  */
 export class PartitionApiError extends Error {
-  // kept by the EU run error, which drops the message
-  readonly status: number;
+  // kept by the EU run error, which drops the message; none when no
+  // response came
+  readonly status: number | undefined;
 
-  constructor(path: PartitionApiPath, status: number, reason: string) {
-    super(`Partition API ${path} returned HTTP ${status}: ${reason}`);
+  constructor(path: PartitionApiPath, reason: string, status?: number) {
+    super(
+      status === undefined
+        ? `Partition API ${path} failed: ${reason}`
+        : `Partition API ${path} returned HTTP ${status}: ${reason}`,
+    );
     this.name = "PartitionApiError";
     this.status = status;
   }
@@ -63,6 +69,7 @@ export const startPartitionCall = async (
   path: PartitionApiPath,
   body: string,
 ) => {
+  // the fetch error's cause can name the host
   const response = await fetch(`${env.PARTITION_API_URL}${path}`, {
     method: "POST",
     headers: {
@@ -70,24 +77,26 @@ export const startPartitionCall = async (
       "Content-Type": "application/json",
     },
     body,
+  }).catch(() => {
+    throw new PartitionApiError(path, "network error");
   });
   const parsed = parseBody(await response.text());
 
   if (response.status !== 200) {
     throw new PartitionApiError(
       path,
-      response.status,
       "reason" in parsed ? parsed.reason : getErrorReason(parsed.json),
+      response.status,
     );
   }
 
   if ("reason" in parsed) {
-    throw new PartitionApiError(path, response.status, parsed.reason);
+    throw new PartitionApiError(path, parsed.reason, response.status);
   }
 
   const started = startedCallSchema.safeParse(parsed.json);
   if (!started.success) {
-    throw new PartitionApiError(path, response.status, "no call id");
+    throw new PartitionApiError(path, "no call id", response.status);
   }
 
   return started.data.call_id;

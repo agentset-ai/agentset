@@ -156,6 +156,24 @@ describe("startPartitionCall", () => {
     });
   });
 
+  it("fails an unreachable API without its host", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(
+      new TypeError("fetch failed", {
+        cause: new Error("getaddrinfo ENOTFOUND partition.example.com"),
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const error = await failure("/crawl");
+    expect(error).toBeInstanceOf(PartitionApiError);
+    expect(error).toMatchObject({
+      status: undefined,
+      message: "Partition API /crawl failed: network error",
+    });
+    expect(error.cause).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   // the API may have started the call before the gateway gave up
   it.each([429, 502, 503, 504])(
     "does not repeat a call that failed with %i",
