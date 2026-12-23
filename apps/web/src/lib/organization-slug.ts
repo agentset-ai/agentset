@@ -79,18 +79,22 @@ export const organizationSlugError = (slug: string) => {
 
 /**
  * The slug field of the create and settings forms. `currentSlug`: the
- * organization's own, which it may keep even when reserved (not when
- * malformed).
+ * organization's own, which it may keep even when reserved or malformed,
+ * as the hooks allow (most signup slugs from before these rules have
+ * upper case or `_` in their suffix).
  */
 export const organizationSlugSchema = (currentSlug?: string) =>
   z
     .string()
     .min(1)
-    .regex(SLUG_PATTERN)
     .refine(
       (slug) => slug === currentSlug || !isReservedOrganizationSlug(slug),
-      // no availability check after it
       { message: RESERVED_ORGANIZATION_SLUG_ERROR.message, abort: true },
+    )
+    .refine(
+      (slug) => slug === currentSlug || isValidOrganizationSlug(slug),
+      // no availability check after either
+      { message: INVALID_ORGANIZATION_SLUG_ERROR.message, abort: true },
     );
 
 const slugSuffix = customAlphabet("0123456789abcdefghijklmnopqrstuvwxyz", 9);

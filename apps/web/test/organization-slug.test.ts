@@ -91,13 +91,22 @@ describe("organizationSlugSchema", () => {
     ]);
   });
 
-  it("runs no later check on a reserved slug", async () => {
+  it("lets an organization keep the malformed slug it has", () => {
+    expect(issues("Jane-Doe_x1Y", "Jane-Doe_x1Y")).toEqual([]);
+    expect(issues("Jane-Doe_x1Z", "Jane-Doe_x1Y")).toEqual([
+      "This slug is not valid. Use lowercase letters, numbers and single hyphens.",
+    ]);
+  });
+
+  it("runs no later check on a refused slug", async () => {
     let checked = false;
     const schema = organizationSlugSchema().refine(() => {
       checked = true;
       return true;
     });
     expect((await schema.safeParseAsync("assets")).success).toBe(false);
+    expect(checked).toBe(false);
+    expect((await schema.safeParseAsync("Acme")).success).toBe(false);
     expect(checked).toBe(false);
     expect((await schema.safeParseAsync("acme")).success).toBe(true);
     expect(checked).toBe(true);

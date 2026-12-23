@@ -76,7 +76,7 @@ const checkOrganizationSlug = async (
   const error = organizationSlugError(slug);
   if (!error) return;
   if (organizationId) {
-    // organization hooks get no endpoint context; every instance has the
+    // the hooks get no ctx argument; any instance's adapter reaches the
     // same database
     const { adapter } = await auth.$context;
     const current = await adapter.findOne<{ slug: string }>({
