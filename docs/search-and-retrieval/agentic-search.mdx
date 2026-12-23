@@ -95,18 +95,18 @@ Pass the tool to `streamText`. Set `stopWhen` so the model can run several searc
 
 ```typescript
 import { openai } from "@ai-sdk/openai";
-import { streamText, stepCountIs } from "ai";
+import { isStepCount, streamText } from "ai";
 
 const result = streamText({
   model: openai("gpt-5.1"),
-  system: [
+  instructions: [
     "Answer the user's question using the search tool.",
     "Search whenever you need information. Run multiple searches for multi-part questions.",
     "Only answer from search results. If they don't contain the answer, say so.",
   ].join("\n"),
   prompt: "How does the billing system handle failed payments and refunds?",
   tools: { search: searchTool },
-  stopWhen: stepCountIs(10),
+  stopWhen: isStepCount(10),
 });
 
 for await (const chunk of result.textStream) {
@@ -122,7 +122,7 @@ For a chat application, pass the full message history as `messages` instead of a
 
 ```typescript
 import { openai } from "@ai-sdk/openai";
-import { streamText, stepCountIs, type ModelMessage } from "ai";
+import { isStepCount, streamText, type ModelMessage } from "ai";
 
 const messages: ModelMessage[] = [
   { role: "user", content: "What regions is the API available in?" },
@@ -132,10 +132,10 @@ const messages: ModelMessage[] = [
 
 const result = streamText({
   model: openai("gpt-5.1"),
-  system: "Answer the user's questions using the search tool.",
+  instructions: "Answer the user's questions using the search tool.",
   messages,
   tools: { search: searchTool },
-  stopWhen: stepCountIs(10),
+  stopWhen: isStepCount(10),
 });
 ```
 
