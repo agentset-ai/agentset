@@ -18,7 +18,6 @@ import {
   whereOf,
 } from "@agentset/db";
 import { DocumentStatus, IngestJobStatus } from "@agentset/db/enums";
-import { env } from "@agentset/engine/env";
 import { isFreePlan } from "@agentset/stripe/plans";
 import { chunkArray, REGION_FEATURES } from "@agentset/utils";
 
@@ -32,6 +31,7 @@ import {
   sanitizeHookErrors,
   sanitizeRunErrors,
 } from "../errors";
+import { startPartitionCall } from "../partition-api";
 import {
   getDocumentJobPayload,
   TRIGGER_INGESTION_JOB_ID,
@@ -195,18 +195,7 @@ export const ingestJob = schemaTask({
         namespace_id: ingestionJob.namespace.id,
       };
 
-      const response = await fetch(`${env.PARTITION_API_URL}/crawl`, {
-        method: "POST",
-        headers: {
-          "api-key": env.PARTITION_API_KEY,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-      });
-
-      const initialBody = (await response.json()) as { call_id: string };
-      if (response.status !== 200 || !initialBody.call_id)
-        throw new Error("Partition Error");
+      await startPartitionCall("/crawl", JSON.stringify(body));
 
       const result = await wait
         .forToken<CrawlPartitionResult | undefined>(token.id)
@@ -294,19 +283,7 @@ export const ingestJob = schemaTask({
         namespace_id: ingestionJob.namespace.id,
       };
 
-      const response = await fetch(`${env.PARTITION_API_URL}/youtube`, {
-        method: "POST",
-        headers: {
-          "api-key": env.PARTITION_API_KEY,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-      });
-
-      const initialBody = (await response.json()) as { call_id: string };
-      if (response.status !== 200 || !initialBody.call_id) {
-        throw new Error("Partition Error");
-      }
+      await startPartitionCall("/youtube", JSON.stringify(body));
 
       const result = await wait
         .forToken<YoutubePartitionResult | undefined>(token.id)
