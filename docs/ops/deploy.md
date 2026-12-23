@@ -102,48 +102,27 @@ Checks `/api/health` (healthy, function in the right region via
 `x-vercel-id`), `/openapi.json` equal to `openapi/<region>.json` (skipped until
 that file exists), `/v1/namespace` and `/api/v1/namespace` without a key → 401
 error envelope with `Content-Type: application/json`, and the app login page.
-`--no-login` skips the login page (the Start build has no pages yet);
-`--function-region <id>` also requires the health check to run in that region;
-`--api-not-found` makes the namespace checks expect the JSON 404 `not_found`
-envelope of unmatched API paths (M-1) instead of the 401 (a Start build whose
-REST handler does not serve the namespace list yet).
+`--no-login` skips the login page; `--function-region <id>` also requires the
+health check to run in that region; `--api-not-found` makes the namespace
+checks expect the JSON 404 `not_found` envelope of unmatched API paths (M-1)
+instead of the 401.
 
-## TanStack Start preview
+## Web build
 
-Until the Next → Start switch, production and Git deployments build Next.
-The Start build (`apps/web`: `bun run build:start`, Nitro `vercel` preset:
-one function, `nodejs24.x`, `maxDuration` 300, regions from
-`FUNCTION_REGIONS`, default `iad1` US / `fra1` EU) deploys as a preview only,
-by hand:
-
-```bash
-VERCEL_ORG_ID=<team id> VERCEL_PROJECT_ID_US=<project id> scripts/preview-start.sh us
-VERCEL_ORG_ID=<team id> VERCEL_PROJECT_ID_EU=<project id> scripts/preview-start.sh eu
-```
-
-It pulls the project's Preview env, builds locally with only that env plus
-`VERCEL=1 VERCEL_ENV=preview NITRO_PRESET=vercel` (env validation on), and
-runs `vercel deploy --prebuilt` (never `--prod`). It refuses a project whose
-Preview env is the other region.
-
-Before the upload it reads the region the project's production functions run
-in (`x-vercel-id` of `https://api.agentset.ai/api/health`, EU
-`https://api.eu.agentset.ai`; `PRODUCTION_URL` overrides) and checks the output
-with `scripts/vercel-output-check.sh`: Build Output API v3, one function,
-`nodejs24.x`, `maxDuration` 300, regions exactly the production region. When
-only the region differs, rerun with `FUNCTION_REGIONS=<region>` and set that
-variable on the project (Preview and Production) or change
-`DEFAULT_FUNCTION_REGIONS` in `apps/web/start-build.ts` before the switch.
-After the upload it runs `scripts/smoke.sh <preview-url> --no-login
---function-region <region>`, plus `--api-not-found` while the `listNamespaces`
-row of `apps/web/test/contract/cutover.json` is not `orpc` (set
-`VERCEL_AUTOMATION_BYPASS_SECRET` for a protected preview). The output summary,
-the preview URL and the smoke result go in the PR body. The output check also
-runs on its own:
+Each Vercel project builds `apps/web` with the TanStack Start preset, Node 24
+and Build Command `bun run build:start`, an alias of `bun run build` kept until
+both projects run `bun run build`: `vite build` with the Nitro `vercel` preset,
+one function, `nodejs24.x`, `maxDuration` 300, regions from `FUNCTION_REGIONS`
+(default `iad1` US / `fra1` EU, `apps/web/start-build.ts`). To check a build
+output (`vercel pull`, then `NITRO_PRESET=vercel bun run build` in
+`apps/web`):
 
 ```bash
 scripts/vercel-output-check.sh apps/web/.vercel/output us [iad1]
 ```
+
+It checks Build Output API v3, one function, `nodejs24.x`, `maxDuration` 300,
+regions all EU (eu) or none of them (us), exactly the given region when passed.
 
 ## Rollback
 
@@ -207,14 +186,15 @@ migrations; no other window open; low-traffic time.
    the [staged switch](#next--start-switch-window-b) on US); auto-assign back
    on; `gh workflow run deploy.yml -f regions=us`; delete
    `TRIGGER_DEPLOY_REGIONS`. Same smoke test on US.
-6. Next → Start only: US stable for 24 h (same signals) before Next is
-   deleted. Rolling back that switch: [rollback](#rollback-to-next) below.
+6. Next → Start only: US stable for 24 h (same signals) before Next was
+   deleted (L3-11). Rolling back that switch: [rollback](#rollback-to-next)
+   below.
 
 ## Next → Start switch (Window B)
 
 A settings change per Vercel project, no merge: EU in place of the EU-first
-window's step 2, US at its step 5. Next stays in `apps/web` (the rollback
-target) until US is stable.
+window's step 2, US at its step 5. Next stayed in `apps/web` (the rollback
+target) until US was stable; L3-11 then deleted it from main.
 
 | Setting (Settings → Build and Deployment) | Start                                                                                       | Rollback (Next)                                                           |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -223,6 +203,9 @@ target) until US is stable.
 | Install Command                           | unchanged                                                                                   | unchanged                                                                 |
 | Output Directory                          | override off                                                                                | override off                                                              |
 | Node.js Version                           | 24.x                                                                                        | 22.x                                                                      |
+
+The Rollback column records the Next settings; main has no Next source since
+L3-11, so they no longer build main.
 
 Staged switch, per project:
 
@@ -253,8 +236,8 @@ Staged switch, per project:
 
 Notes:
 
-- Vercel labels the deployments Next.js until `next` leaves
-  `apps/web/package.json`.
+- Vercel labelled the Start deployments Next.js until `next` left
+  `apps/web/package.json` (L3-11).
 - One function serves every route: per-route function metrics collapse into
   it. Watch 5xx and latency by path in the request logs instead.
 - Tabs opened before the switch get a fast 404 (no-store) for Next's
@@ -262,16 +245,12 @@ Notes:
 
 ### Rollback to Next
 
-Per project:
+Per project, while its last Next production deployment is still listed:
 
 1. Deployments → last Next production deployment → **Instant Rollback**
    (serves Next at once, no build).
-2. Build and Deployment settings → the Rollback column, so later deployments
-   build Next.
-3. Rollback leaves auto-assign off, so merges don't go live. **Undo
-   Rollback** would put the Start deployment back; instead either:
-   - stay on Next: Deployments → latest production deployment of main HEAD →
-     Redeploy (build cache off; it builds Next, Vercel labels both Next.js),
-     smoke it, `vercel promote <url> --scope <team>`, auto-assign on;
-   - retry Start after a fix: merge it, then run the
-     [staged switch](#next--start-switch-window-b) again.
+2. Rollback leaves auto-assign off, so merges don't go live. Leave the
+   settings on the Start column and don't **Undo Rollback** (it would put
+   the Start deployment back). Merge a fix, then run the
+   [staged switch](#next--start-switch-window-b) again; its step 6 turns
+   auto-assign back on.

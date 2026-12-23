@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mockWebEnv } from "./helpers/env";
+import { callRoute } from "./helpers/start-route";
 
 const loadRoute = async ({
   region,
@@ -25,8 +26,10 @@ const loadRoute = async ({
   vi.doMock("@vercel/functions", () => ({ waitUntil }));
   vi.doMock("@agentset/db/client", () => ({ db: { $executeRaw: executeRaw } }));
 
-  const route = await import("@/app/api/(public-api)/health/route");
-  return { GET: route.GET, log, waitUntil };
+  const { Route } = await import("@/routes/api/health");
+  const GET = () =>
+    callRoute(Route, new Request("https://api.agentset.ai/api/health"));
+  return { GET, log, waitUntil };
 };
 
 afterEach(() => {

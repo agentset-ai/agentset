@@ -1,10 +1,10 @@
 import * as React from "react";
-import { NextRequest } from "next/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mockWebEnv } from "./helpers/env";
+import { callRoute } from "./helpers/start-route";
 
 // The package sources are compiled with the classic JSX runtime here
 vi.stubGlobal("React", React);
@@ -57,6 +57,8 @@ const loadAuth = async (region: Region, env: Record<string, unknown> = {}) => {
   vi.doMock("@agentset/api/services/api-key/create", () => ({
     createApiKey: vi.fn(),
   }));
+  // work after the response goes to the platform's waitUntil
+  vi.doMock("@vercel/functions", () => ({ waitUntil: vi.fn() }));
 
   const sendEmail = vi.fn((_: { subject: string; email: string }) =>
     Promise.resolve(),
@@ -95,10 +97,10 @@ const loadAuth = async (region: Region, env: Record<string, unknown> = {}) => {
 
   // goes through the auth route, which keys the instance by host
   const requestMagicLinkViaRoute = async (host: string) => {
-    const { POST } =
-      await import("@/app/api/(internal-api)/auth/[...all]/route");
-    return POST(
-      new NextRequest(`https://${host}/api/auth/sign-in/magic-link`, {
+    const { Route } = await import("@/routes/api/auth/$");
+    return callRoute(
+      Route,
+      new Request(`https://${host}/api/auth/sign-in/magic-link`, {
         method: "POST",
         headers: {
           host,
@@ -129,7 +131,8 @@ afterEach(() => {
     "@agentset/api/services/api-key/create",
     "@agentset/emails",
     "@/lib/auth-client",
-    "next/navigation",
+    "@/lib/navigation",
+    "@vercel/functions",
     "usehooks-ts",
   ]) {
     vi.doUnmock(path);
@@ -228,7 +231,7 @@ describe("hosted login form", () => {
     async (region) => {
       vi.resetModules();
       vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
-      vi.doMock("next/navigation", () => ({
+      vi.doMock("@/lib/navigation", () => ({
         useSearchParams: () => new URLSearchParams(),
       }));
       vi.doMock("@/lib/auth-client", () => ({

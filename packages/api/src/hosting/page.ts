@@ -5,19 +5,11 @@ import type { HostingLookup } from "./resolve";
 import { checkHostingAccess } from "./access";
 import { normalizeHost } from "./normalize-host";
 
-/** A hosting by id (a Next route param), custom domain or slug. */
-export type HostingPageLookup = HostingLookup | { mode: "id"; value: string };
+/** A hosting by custom domain or slug. */
+export type HostingPageLookup = HostingLookup;
 
-const where = ({ mode, value }: HostingPageLookup) => {
-  switch (mode) {
-    case "id":
-      return { id: value };
-    case "domain":
-      return { domain: { slug: value } };
-    case "slug":
-      return { slug: value };
-  }
-};
+const where = ({ mode, value }: HostingPageLookup) =>
+  mode === "domain" ? { domain: { slug: value } } : { slug: value };
 
 export type HostingPage = Hosting & {
   namespace: { organization: { name: string } };

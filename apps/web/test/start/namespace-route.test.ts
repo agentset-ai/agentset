@@ -2,7 +2,7 @@
  * The namespace pages' route loader (`_dashboard/$slug/$namespaceSlug`):
  * the namespace is in the query cache, under useNamespace()'s key, before
  * any page renders; one it can't load is the whole-page 404 (the root
- * route's not-found), as DashboardPageWrapper's `notFound()` on Next.
+ * route's not-found).
  */
 import { QueryClient } from "@tanstack/react-query";
 import { isNotFound, rootRouteId } from "@tanstack/react-router";

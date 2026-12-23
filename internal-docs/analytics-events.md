@@ -47,7 +47,7 @@ Triggered when a new organization is successfully created.
 }
 ```
 
-**Location:** `apps/web/src/app/app.agentset.ai/(dashboard)/create-organization/create-org-form.tsx`
+**Location:** `apps/web/src/features/organizations/components/create-org-form.tsx`
 
 ### `organization_updated`
 
@@ -125,11 +125,7 @@ Triggered when documents are successfully ingested into a namespace. This event 
 }
 ```
 
-**Locations:**
-
-- `apps/web/src/features/documents/components/ingest-modal/text-form.tsx`
-- `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/documents/ingest-modal/upload-form.tsx`
-- `apps/web/src/app/app.agentset.ai/(dashboard)/[slug]/[namespaceSlug]/documents/ingest-modal/urls-form.tsx`
+**Location:** `apps/web/src/features/documents/hooks.ts` (every ingest form of `apps/web/src/features/documents/components/ingest-modal/`)
 
 ### `document_deleted`
 

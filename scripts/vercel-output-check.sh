@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
-# Checks the Vercel build output of the TanStack Start build of apps/web
-# (NITRO_PRESET=vercel) and prints a summary for the PR body
-# (docs/ops/deploy.md):
+# Checks the Vercel build output of apps/web (NITRO_PRESET=vercel) and
+# prints a summary for the PR body (docs/ops/deploy.md):
 #
 #   scripts/vercel-output-check.sh apps/web/.vercel/output <us|eu> [<function-region>]
 #
 # Checks: Build Output API v3; a single function (M-4) on nodejs24.x with
 # maxDuration 300; its regions all EU regions (eu) or none of them (us), and
-# exactly <function-region> when given. Run by preview-start.sh before every
-# upload.
+# exactly <function-region> when given.
 set -euo pipefail
 
 usage() {

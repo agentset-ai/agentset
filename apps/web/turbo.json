@@ -4,10 +4,6 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**", "next-env.d.ts"]
-    },
-    "build:start": {
-      "dependsOn": ["^build"],
       "env": [
         "NEXT_PUBLIC_*",
         "VITE_*",

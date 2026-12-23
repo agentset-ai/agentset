@@ -3,8 +3,7 @@
  * code (L4-03: the client imports enums and types only, never Prisma,
  * Drizzle or the pg driver). Run after a production build:
  *
- *   bun scripts/ci/client-bundles.ts apps/web/.next/static     # Next
- *   bun scripts/ci/client-bundles.ts apps/web/.output/public   # Start
+ *   bun scripts/ci/client-bundles.ts apps/web/.output/public
  *
  * Prints file names and markers only, never file contents.
  */

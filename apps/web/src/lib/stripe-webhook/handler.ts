@@ -27,7 +27,7 @@ const relevantEvents = new Set([
 
 /**
  * POST /api/stripe/webhook: Stripe events, verified against the raw body
- * text (never parsed first). Served by Next and Start alike.
+ * text (never parsed first).
  */
 export const handleStripeWebhook = async (req: Request) => {
   const buf = await req.text();

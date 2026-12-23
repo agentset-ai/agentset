@@ -8,7 +8,7 @@ vi.mock("@tanstack/react-start/server", () => ({
   getRequestHeaders: vi.fn(),
   setCookie,
 }));
-vi.mock("@/lib/start/auth", () => ({ loadSessionForHost }));
+vi.mock("@/lib/auth", () => ({ loadSessionForHost }));
 vi.mock("@agentset/api/hosting/default-org", () => ({
   getDefaultOrganizationSlug: vi.fn(),
 }));

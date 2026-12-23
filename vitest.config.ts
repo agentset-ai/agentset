@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 
 // Runs every package's suite at once (`bun run test:coverage`, which skips the
-// web integration and contract projects and api authz; they need the test
+// integration and contract projects and api authz; they need the test
 // services).
 // Per-package runs (`bun run test` via turbo) use each package's own config.
 export default defineConfig({

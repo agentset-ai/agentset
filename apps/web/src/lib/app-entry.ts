@@ -1,7 +1,7 @@
 /**
- * The app host's entry rules (R:NAS §3.8 A1–A3), shared by the Next proxy
- * (lib/middleware/app.ts) and the TanStack Start request middleware
- * (lib/start/app-entry.server.ts). Path-mode hostings (`/a/*`) and static
+ * The app host's entry rules (R:NAS §3.8 A1–A3), applied by the request
+ * middleware and client navigations (lib/start/app-entry.server.ts).
+ * Path-mode hostings (`/a/*`) and static
  * files are routed before these rules. Framework-free.
  *
  * - A1: no session cookie → `/login`, except `/login*` and `/invitation*`.

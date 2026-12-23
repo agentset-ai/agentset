@@ -11,6 +11,7 @@ import { getDefaultOrganizationSlug } from "@agentset/api/hosting/default-org";
 
 import type { AppEntryPath } from "./app-entry.functions";
 import { defaultOrganizationInput, resolveAppEntry } from "../app-entry";
+import { loadSessionForHost } from "../auth";
 import { HOSTING_PREFIX } from "../constants";
 import { hostKind, isHostingSubtree, isPassthroughPath } from "../host-rewrite";
 import {
@@ -18,7 +19,6 @@ import {
   getHostSession,
   SESSION_COOKIES,
 } from "../host-session";
-import { loadSessionForHost } from "./auth";
 import { isApiPath } from "./request";
 
 /**
@@ -73,7 +73,7 @@ export const appEntryResponse = async (request: Request) => {
  * Where a client navigation to `path` goes instead (null: it renders). `/`
  * and `/login` as on a page load; the dashboard needs a session: a missing
  * or signed-out one goes to `/login`, a failed lookup lets it through as
- * the cookie does on Next (its data is checked by the RPC route).
+ * the cookie did on Next (its data is checked by the RPC route).
  */
 export const resolveClientEntry = async (
   path: AppEntryPath,

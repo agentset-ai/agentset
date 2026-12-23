@@ -1,19 +1,17 @@
 /**
  * Host matrix H1–N2 (R:NAS §3.8): how each host + path + session is routed,
- * recorded on the current Next proxy. HTTP rows use a raw request with a
- * `Host` header; N1/N2 drive the browser. Replayed on Start from L3-04
- * (E2E_TARGET=start); expected changes there are F-3/M-1/M-12, M-3 (an
- * unknown hosting is a 404), R:SS§5.3b (a public hosting's `/login` goes
- * home with any query) and F4 (the invitation page sends a visitor
- * without a session to `/login` with a 307; Next streams its loading page
- * first) only, each a row's `start` override. X7: hosting updates reach
- * the next request.
+ * recorded on the Next proxy and replayed on Start. HTTP rows use a raw
+ * request with a `Host` header; N1/N2 drive the browser. Rows changed by
+ * decision: F-3/M-1/M-12, M-3 (an unknown hosting is a 404), R:SS§5.3b (a
+ * public hosting's `/login` goes home with any query) and F4 (the
+ * invitation page sends a visitor without a session to `/login` with a
+ * 307). X7: hosting updates reach the next request.
  */
 import type { RawResponse } from "../support/http";
 import type { Tenant } from "../support/world";
 import { login } from "../support/auth";
 import { HOSTS, port } from "../support/config";
-import { region, target } from "../support/env";
+import { region } from "../support/env";
 import { expect, settle, test } from "../support/fixtures";
 import { bearer, hostRequest, HTML, JSON_ACCEPT } from "../support/http";
 import { createHosting, getPool, WORLD } from "../support/world";
@@ -41,15 +39,7 @@ interface Row {
   contains?: string | RegExp;
   check?: (res: RawResponse) => void;
   tags?: string[];
-  /** expected on Start where it differs, or why Start skips the row */
-  start?: Partial<Pick<Row, "status" | "location" | "contains">> | Skip;
 }
-
-interface Skip {
-  skip: string;
-}
-
-const HOSTING = ["@start"];
 
 const PAGE = {
   dashboardLogin: "Schedule a demo",
@@ -78,7 +68,6 @@ const staticRows = (host: string): Row[] => [
     id: "H1",
     desc: "favicon",
     host,
-    tags: ["@start"],
     path: "/favicon.ico",
     status: 200,
     check: (r) => expect(r.headers["content-type"]).toMatch(/image/),
@@ -87,7 +76,6 @@ const staticRows = (host: string): Row[] => [
     id: "H1",
     desc: "icon",
     host,
-    tags: ["@start"],
     path: "/icons/favicon-32x32.png",
     status: 200,
     check: (r) => expect(r.headers["content-type"]).toBe("image/png"),
@@ -96,7 +84,6 @@ const staticRows = (host: string): Row[] => [
     id: "H1",
     desc: "stale Next build asset",
     host,
-    tags: ["@start"],
     path: "/_next/static/chunks/e2e-stale.js",
     status: 404,
   },
@@ -104,7 +91,6 @@ const staticRows = (host: string): Row[] => [
     id: "H1",
     desc: "unknown icon",
     host,
-    tags: ["@start"],
     path: "/icons/e2e-missing",
     status: 404,
   },
@@ -112,7 +98,6 @@ const staticRows = (host: string): Row[] => [
     id: "H1",
     desc: "unknown proxy path",
     host,
-    tags: ["@start"],
     path: "/_proxy/e2e-missing",
     status: 404,
   },
@@ -120,7 +105,6 @@ const staticRows = (host: string): Row[] => [
     id: "H1",
     desc: "robots",
     host,
-    tags: ["@start"],
     path: "/robots.txt",
     status: 200,
     check: (r) => expect(r.headers["content-type"]).toMatch(/text\/plain/),
@@ -129,7 +113,6 @@ const staticRows = (host: string): Row[] => [
     id: "H1",
     desc: "sitemap",
     host,
-    tags: ["@start"],
     path: "/sitemap.xml",
     status: 200,
     contains: "urlset",
@@ -138,7 +121,6 @@ const staticRows = (host: string): Row[] => [
     id: "H1",
     desc: "manifest",
     host,
-    tags: ["@start"],
     path: "/manifest.webmanifest",
     status: 200,
     contains: "Agentset",
@@ -147,7 +129,6 @@ const staticRows = (host: string): Row[] => [
     id: "H1",
     desc: "openapi",
     host,
-    tags: ["@start"],
     path: "/openapi.json",
     status: 200,
     contains: '"openapi"',
@@ -166,7 +147,7 @@ const ROWS: Row[] = [
     path: "/api/health",
     status: 200,
     contains: '"healthy"',
-    tags: ["@smoke", "@start"],
+    tags: ["@smoke"],
   },
 
   // H2 preview hosts are app hosts on both regions (F-3; US looked them up
@@ -224,14 +205,9 @@ const ROWS: Row[] = [
     host: app,
     path: "/invitation/unknown",
     headers: HTML,
-    status: 200,
-    contains: PAGE.invitation,
     // F4: the loader redirects before the page renders
-    start: {
-      status: 307,
-      location: "/login?r=%2Finvitation%2Funknown",
-      contains: undefined,
-    },
+    status: 307,
+    location: "/login?r=%2Finvitation%2Funknown",
   },
   {
     id: "A1",
@@ -322,7 +298,6 @@ const ROWS: Row[] = [
     headers: JSON_ACCEPT,
     status: 200,
     check: (r) => expect(r.headers["content-type"]).toMatch(/^text\/html/),
-    tags: ["@start"],
   },
   {
     id: "A4",
@@ -343,11 +318,10 @@ const ROWS: Row[] = [
     headers: HTML,
     status: 200,
     contains: PAGE.hostingChat,
-    tags: ["@smoke", ...HOSTING],
+    tags: ["@smoke"],
   },
   {
     id: "P1",
-    tags: HOSTING,
     desc: "/a/<slug>, Accept JSON: the page",
     host: app,
     path: `/a/${pub}`,
@@ -357,7 +331,6 @@ const ROWS: Row[] = [
   },
   {
     id: "P1",
-    tags: HOSTING,
     desc: "/a/<slug>/search?q",
     host: app,
     path: `/a/${pub}/search?q=1`,
@@ -367,7 +340,6 @@ const ROWS: Row[] = [
   },
   {
     id: "P1",
-    tags: HOSTING,
     desc: "/a/<slug>/ trailing slash",
     host: app,
     path: `/a/${pub}/`,
@@ -385,7 +357,7 @@ const ROWS: Row[] = [
     headers: HTML,
     status: 200,
     contains: PAGE.hostingChat,
-    tags: ["@smoke", ...HOSTING],
+    tags: ["@smoke"],
     // the hosting's metadata
     check: (r) => {
       expect(r.body).toContain("<title>E2E Docs | Agentset</title>");
@@ -394,7 +366,6 @@ const ROWS: Row[] = [
   },
   {
     id: "D1",
-    tags: HOSTING,
     desc: "custom domain /, Accept JSON: the page",
     host: publicDomain,
     path: "/",
@@ -404,7 +375,6 @@ const ROWS: Row[] = [
   },
   {
     id: "D1",
-    tags: HOSTING,
     desc: "custom domain /search",
     host: publicDomain,
     path: "/search",
@@ -414,7 +384,6 @@ const ROWS: Row[] = [
   },
   {
     id: "D1",
-    tags: HOSTING,
     desc: "custom domain outside *.localhost",
     host: plainDomain,
     path: "/",
@@ -424,7 +393,6 @@ const ROWS: Row[] = [
   },
   {
     id: "D1",
-    tags: HOSTING,
     desc: "www. stripped",
     host: `www.${publicDomain}`,
     path: "/",
@@ -434,7 +402,6 @@ const ROWS: Row[] = [
   },
   {
     id: "D1",
-    tags: HOSTING,
     desc: "host lowercased",
     host: publicDomain.toUpperCase(),
     path: "/",
@@ -444,7 +411,6 @@ const ROWS: Row[] = [
   },
   {
     id: "D1",
-    tags: HOSTING,
     desc: "WWW. stripped (lowercased first, R:SS §5.3a; kept before L3-01)",
     host: `WWW.${publicDomain}`,
     path: "/",
@@ -456,29 +422,24 @@ const ROWS: Row[] = [
   // X1–X6 hosting access
   {
     id: "X1",
-    tags: HOSTING,
     desc: "unknown custom domain",
     host: unknownDomain,
     path: "/",
     headers: HTML,
-    status: 200,
+    status: 404, // M-3
     contains: PAGE.hostingNotFound,
-    start: { status: 404 }, // M-3
   },
   {
     id: "X1",
-    tags: HOSTING,
     desc: "unknown hosting slug",
     host: app,
     path: "/a/no-such-hosting",
     headers: HTML,
-    status: 200,
+    status: 404, // M-3
     contains: PAGE.hostingNotFound,
-    start: { status: 404 }, // M-3
   },
   {
     id: "X2",
-    tags: HOSTING,
     desc: "public /login → home",
     host: publicDomain,
     path: "/login",
@@ -488,7 +449,6 @@ const ROWS: Row[] = [
   },
   {
     id: "X2",
-    tags: HOSTING,
     desc: "public path-mode /login → home",
     host: app,
     path: `/a/${pub}/login`,
@@ -498,7 +458,6 @@ const ROWS: Row[] = [
   },
   {
     id: "X2",
-    tags: HOSTING,
     desc: "protected /login with cookie → home",
     host: protectedDomain,
     path: "/login",
@@ -509,19 +468,15 @@ const ROWS: Row[] = [
   },
   {
     id: "X2",
-    tags: HOSTING,
-    desc: "public /login?x renders the page (query quirk)",
+    desc: "public /login?x → home, the query ignored (R:SS§5.3b)",
     host: publicDomain,
     path: "/login?x=1",
     headers: HTML,
-    status: 200,
-    contains: PAGE.hostingLogin,
-    // R:SS§5.3b
-    start: { status: 307, location: "/", contains: undefined },
+    status: 307,
+    location: "/",
   },
   {
     id: "X3",
-    tags: HOSTING,
     desc: "protected /login without cookie",
     host: protectedDomain,
     path: "/login",
@@ -532,7 +487,6 @@ const ROWS: Row[] = [
   },
   {
     id: "X3",
-    tags: HOSTING,
     desc: "protected /login with an invalid session deletes the cookie",
     host: protectedDomain,
     path: "/login",
@@ -544,7 +498,6 @@ const ROWS: Row[] = [
   },
   {
     id: "X3",
-    tags: HOSTING,
     desc: "protected path-mode /login without cookie",
     host: app,
     path: `/a/${sec}/login`,
@@ -554,7 +507,6 @@ const ROWS: Row[] = [
   },
   {
     id: "X4",
-    tags: HOSTING,
     desc: "protected without session",
     host: protectedDomain,
     path: "/",
@@ -564,7 +516,6 @@ const ROWS: Row[] = [
   },
   {
     id: "X4",
-    tags: HOSTING,
     desc: "protected with an invalid session deletes the cookie",
     host: protectedDomain,
     path: "/",
@@ -576,7 +527,6 @@ const ROWS: Row[] = [
   },
   {
     id: "X4",
-    tags: HOSTING,
     desc: "protected path-mode without session → app login",
     host: app,
     path: `/a/${sec}`,
@@ -586,7 +536,6 @@ const ROWS: Row[] = [
   },
   {
     id: "X5",
-    tags: HOSTING,
     desc: "protected, signed in, not allowed",
     host: protectedDomain,
     path: "/",
@@ -597,7 +546,6 @@ const ROWS: Row[] = [
   },
   {
     id: "X6",
-    tags: HOSTING,
     desc: "protected, allowed by email domain",
     host: protectedDomain,
     path: "/",
@@ -608,7 +556,6 @@ const ROWS: Row[] = [
   },
   {
     id: "X6",
-    tags: HOSTING,
     desc: "protected, member of the namespace org",
     host: protectedDomain,
     path: "/",
@@ -619,7 +566,6 @@ const ROWS: Row[] = [
   },
   {
     id: "X6",
-    tags: HOSTING,
     desc: "protected path mode, allowed",
     host: app,
     path: `/a/${sec}`,
@@ -630,7 +576,6 @@ const ROWS: Row[] = [
   },
   {
     id: "X6",
-    tags: HOSTING,
     desc: "unknown hosting page",
     host: publicDomain,
     path: "/nope",
@@ -651,7 +596,6 @@ const ROWS: Row[] = [
     desc: "internal hosting path below a hosting",
     host: host!,
     path: path!,
-    tags: HOSTING,
     headers: HTML,
     status: 404,
     contains: PAGE.notFound,
@@ -675,7 +619,6 @@ const ROWS: Row[] = [
     path: "/health",
     status: 200,
     contains: '"healthy"',
-    tags: ["@start"],
   },
   {
     id: "API1",
@@ -722,7 +665,6 @@ const ROWS: Row[] = [
     path: "/api/auth/get-session",
     status: 200,
     check: (r) => expect(r.body).toBe("null"),
-    tags: ["@start"],
   },
   {
     id: "AUTH1",
@@ -732,7 +674,6 @@ const ROWS: Row[] = [
     as: "alice",
     status: 200,
     contains: WORLD.alice.email,
-    tags: ["@start"],
   },
 ];
 
@@ -748,12 +689,9 @@ test.describe("host matrix @hosting @auth", () => {
     cookies.bad = "__Secure-better-auth.session_token=not-a-session.invalid";
   });
 
-  for (const entry of ROWS) {
-    const title = `${entry.id} ${entry.host}${entry.path} — ${entry.desc}${entry.as ? ` (as ${entry.as})` : ""}`;
-    test(title, { tag: entry.tags ?? [] }, async () => {
-      const start = target === "start" ? entry.start : undefined;
-      if (start && "skip" in start) test.skip(true, start.skip);
-      const row: Row = { ...entry, ...start };
+  for (const row of ROWS) {
+    const title = `${row.id} ${row.host}${row.path} — ${row.desc}${row.as ? ` (as ${row.as})` : ""}`;
+    test(title, { tag: row.tags ?? [] }, async () => {
       const res = await hostRequest(row.host, row.path, {
         headers: {
           ...row.headers,
@@ -787,13 +725,12 @@ test.describe("a value no hosting can have is not found at once @hosting", () =>
     ["a 320-character slug", app, `/a/${"x".repeat(320)}`],
     ["a custom domain longer than a host name", longHost, "/"],
   ] as const) {
-    test(label, { tag: ["@start"] }, async () => {
+    test(label, async () => {
       const startedAt = Date.now();
       const res = await hostRequest(host, path, { headers: HTML });
       const elapsed = Date.now() - startedAt;
 
       expect(res.body).not.toMatch(/invalid byte sequence|encoding \\?"UTF8/i);
-      if (target !== "start") return;
       expect(res.status, visibleText(res.body).slice(0, 300)).toBe(404); // M-3
       expect(res.body).toContain(PAGE.hostingNotFound);
       // no failed lookup retried for seconds before a 500
@@ -807,54 +744,45 @@ test.describe("client navigation @hosting", () => {
     ["custom domain", `http://${publicDomain}`, ""],
     ["path mode", `http://${app}`, `/a/${pub}`],
   ] as const) {
-    test(
-      `N1 ${label}: chat ↔ search without a reload`,
-      {
-        tag: HOSTING,
-      },
-      async ({ page }) => {
-        await page.goto(`${base}${start || "/"}`);
-        await expect(
-          page.getByRole("button", { name: "New Chat" }),
-        ).toBeVisible();
-        // hydrated: a click before that is a document navigation
-        await settle(page);
-        await page.evaluate(() => {
-          (window as unknown as { __e2eMark: number }).__e2eMark = 42;
-        });
+    test(`N1 ${label}: chat ↔ search without a reload`, async ({ page }) => {
+      await page.goto(`${base}${start || "/"}`);
+      await expect(
+        page.getByRole("button", { name: "New Chat" }),
+      ).toBeVisible();
+      // hydrated: a click before that is a document navigation
+      await settle(page);
+      await page.evaluate(() => {
+        (window as unknown as { __e2eMark: number }).__e2eMark = 42;
+      });
 
-        await page.getByRole("tab", { name: "Search" }).click();
-        await expect(page).toHaveURL(`${base}${start}/search`);
-        await page.getByRole("tab", { name: "Chat" }).click();
-        await expect(page).toHaveURL(`${base}${start || "/"}`);
-        await expect(
-          page.getByRole("button", { name: "New Chat" }),
-        ).toBeVisible();
+      await page.getByRole("tab", { name: "Search" }).click();
+      await expect(page).toHaveURL(`${base}${start}/search`);
+      await page.getByRole("tab", { name: "Chat" }).click();
+      await expect(page).toHaveURL(`${base}${start || "/"}`);
+      await expect(
+        page.getByRole("button", { name: "New Chat" }),
+      ).toBeVisible();
 
-        const mark = await page.evaluate(
-          () => (window as unknown as { __e2eMark?: number }).__e2eMark,
-        );
-        expect(mark, "navigation reloaded the page").toBe(42);
-      },
-    );
+      const mark = await page.evaluate(
+        () => (window as unknown as { __e2eMark?: number }).__e2eMark,
+      );
+      expect(mark, "navigation reloaded the page").toBe(42);
+    });
   }
 
   for (const [label, url, text] of [
     ["unknown hosting", `http://${unknownDomain}/`, PAGE.hostingNotFound],
     ["unknown page", `http://${publicDomain}/nope`, PAGE.notFound],
   ] as const) {
-    test(
-      `N3 ${label}: the not-found page survives hydration`,
-      {
-        tag: HOSTING,
-      },
-      async ({ page, pageErrors }) => {
-        await page.goto(url);
-        await settle(page);
-        await expect(page.getByText(text)).toBeVisible();
-        expect(pageErrors).toEqual([]);
-      },
-    );
+    test(`N3 ${label}: the not-found page survives hydration`, async ({
+      page,
+      pageErrors,
+    }) => {
+      await page.goto(url);
+      await settle(page);
+      await expect(page.getByText(text)).toBeVisible();
+      expect(pageErrors).toEqual([]);
+    });
   }
 
   test("N2 dashboard sign-out lands on /login @auth", async ({
@@ -875,8 +803,7 @@ test.describe("client navigation @hosting", () => {
  * X7: a hosting update reaches the next request, on its custom domain and
  * its `/a/<slug>` path. Through the API, which expires the routing cache;
  * behind its back (SQL), the page still decides from the hosting as stored
- * (Next renders the domain login in place while the cached route says
- * public; Start reads no cache).
+ * (pages read no cache).
  */
 test.describe("X7 hosting updates reach the next request @hosting", () => {
   const sessions = {} as Record<"alice" | "bob", string>;
@@ -949,8 +876,7 @@ test.describe("X7 hosting updates reach the next request @hosting", () => {
       const [status, text] = {
         chat: [200, PAGE.hostingChat],
         "not-allowed": [200, PAGE.notAllowed],
-        // M-3 on Start
-        gone: [target === "start" ? 404 : 200, PAGE.hostingNotFound],
+        gone: [404, PAGE.hostingNotFound], // M-3
       }[page] as [number, string];
       expect(res.status, at).toBe(status);
       expect(res.body, at).toContain(text);
@@ -960,79 +886,55 @@ test.describe("X7 hosting updates reach the next request @hosting", () => {
   };
 
   for (const mode of MODES) {
-    test(
-      `X7 ${mode}: API updates of protected and the allowed lists`,
-      {
-        tag: HOSTING,
-      },
-      async ({ tenant }) => {
-        const { api, expectPage } = await setup(tenant);
-        // cached as public
-        await expectPage(mode, undefined, "chat");
+    test(`X7 ${mode}: API updates of protected and the allowed lists`, async ({
+      tenant,
+    }) => {
+      const { api, expectPage } = await setup(tenant);
+      // cached as public
+      await expectPage(mode, undefined, "chat");
 
-        await api("PATCH", { protected: true });
-        await expectPage(mode, undefined, "login");
-        await expectPage(mode, "alice", "not-allowed");
+      await api("PATCH", { protected: true });
+      await expectPage(mode, undefined, "login");
+      await expectPage(mode, "alice", "not-allowed");
 
-        await api("PATCH", { allowedEmailDomains: ["allowed.e2e.test"] });
-        await expectPage(mode, "alice", "chat");
-        await expectPage(mode, "bob", "not-allowed");
+      await api("PATCH", { allowedEmailDomains: ["allowed.e2e.test"] });
+      await expectPage(mode, "alice", "chat");
+      await expectPage(mode, "bob", "not-allowed");
 
-        await api("PATCH", {
-          allowedEmailDomains: [],
-          allowedEmails: [WORLD.bob.email],
-        });
-        await expectPage(mode, "alice", "not-allowed");
-        await expectPage(mode, "bob", "chat");
+      await api("PATCH", {
+        allowedEmailDomains: [],
+        allowedEmails: [WORLD.bob.email],
+      });
+      await expectPage(mode, "alice", "not-allowed");
+      await expectPage(mode, "bob", "chat");
 
-        await api("PATCH", { protected: false });
-        await expectPage(mode, undefined, "chat");
+      await api("PATCH", { protected: false });
+      await expectPage(mode, undefined, "chat");
 
-        await api("DELETE");
-        await expectPage(mode, undefined, "gone");
-      },
-    );
+      await api("DELETE");
+      await expectPage(mode, undefined, "gone");
+    });
   }
 
-  test(
-    "X7 pages decide from the hosting as stored, whatever the routing cache holds",
-    {
-      tag: HOSTING,
-    },
-    async ({ tenant }) => {
-      const { sql, expectPage } = await setup(tenant);
-      for (const mode of MODES) await expectPage(mode, undefined, "chat");
+  test("X7 pages decide from the hosting as stored, whatever the routing cache holds", async ({
+    tenant,
+  }) => {
+    const { sql, expectPage } = await setup(tenant);
+    for (const mode of MODES) await expectPage(mode, undefined, "chat");
 
-      await sql(`"protected" = true`);
-      // the path redirects; the domain renders its login in place on Next,
-      // since its /login redirects home while the cached route says public
-      await expectPage("path", undefined, "login");
-      if (target === "start") {
-        await expectPage("domain", undefined, "login");
-      } else {
-        const res = await hostRequest(
-          `x7-${tenant.id}.localhost:${port}`,
-          "/",
-          {
-            headers: HTML,
-          },
-        );
-        expect(res.status).toBe(200);
-        expect(res.body).toContain(PAGE.hostingLogin);
-        expect(res.body).not.toContain(PAGE.hostingChat);
-      }
+    await sql(`"protected" = true`);
+    for (const mode of MODES) await expectPage(mode, undefined, "login");
 
-      for (const mode of MODES) {
-        await expectPage(mode, "alice", "not-allowed");
-      }
+    for (const mode of MODES) {
+      await expectPage(mode, "alice", "not-allowed");
+    }
 
-      await sql(`"allowedEmailDomains" = $2`, [["allowed.e2e.test"]]);
-      for (const mode of MODES) await expectPage(mode, "alice", "chat");
+    await sql(`"allowedEmailDomains" = $2`, [["allowed.e2e.test"]]);
+    for (const mode of MODES) await expectPage(mode, "alice", "chat");
 
-      await sql(`"allowedEmailDomains" = '{}'`);
-      for (const mode of MODES) {
-        await expectPage(mode, "alice", "not-allowed");
-      }
-    },
-  );
+    await sql(`"allowedEmailDomains" = '{}'`);
+    for (const mode of MODES) {
+      await expectPage(mode, "alice", "not-allowed");
+    }
+  });
 });

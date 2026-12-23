@@ -1,28 +1,48 @@
 /**
- * Page metadata of the app pages: Next `metadata` exports (`pageMetadata`)
- * and Start route `head()`s (`pageHead`, below the root `constructHead()`)
- * come from one table and give the same tags.
+ * Page metadata of the app pages: Start route `head()`s (`pageHead`, below
+ * the root `constructHead()`) give the tags Next rendered from its
+ * `metadata` exports, frozen below.
  */
 import type { PageKey } from "@/lib/seo";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mockWebEnv } from "./helpers/env";
 
-/** Document titles of the pages, as Next rendered them before the table. */
-const TITLES: Record<PageKey, string> = {
-  login: "Login",
-  createOrganization: "Create Organization",
-  hostingLogin: "Login",
-  profile: "Profile | General",
-  profileSecurity: "Profile | Security",
-  settings: "Settings | Agentset",
-  apiKeys: "API Keys | Agentset",
-  organizationDanger: "Danger | Agentset",
-  namespaceDanger: "Danger | Agentset",
-  team: "Team | Agentset",
-  webhooks: "Webhooks | Agentset",
-  billing: "Billing | Agentset",
+/**
+ * Document title, and Open Graph / Twitter title, of each page as Next
+ * rendered them (resolved from the root and page `metadata`).
+ */
+const TITLES: Record<PageKey, [title: string, social: string]> = {
+  login: ["Login", "Login"],
+  createOrganization: ["Create Organization", "Create Organization"],
+  hostingLogin: ["Login", "Login"],
+  profile: ["Profile | General", "Profile | General"],
+  profileSecurity: ["Profile | Security", "Profile | Security"],
+  settings: ["Settings | Agentset", "Settings"],
+  apiKeys: ["API Keys | Agentset", "API Keys"],
+  organizationDanger: ["Danger | Agentset", "Danger"],
+  namespaceDanger: ["Danger | Agentset", "Danger"],
+  team: ["Team | Agentset", "Team"],
+  webhooks: ["Webhooks | Agentset", "Webhooks"],
+  billing: ["Billing | Agentset", "Billing"],
 };
+
+const DESCRIPTION =
+  "The open-source RAG platform: built-in citations, deep research, 22+ file formats, partitions, MCP server, and more.";
+const IMAGE = "https://agentset.ai/og/cover.png";
+
+/** The tags Next rendered for a page with these titles. */
+const nextTags = ([title, social]: [string, string]) => ({
+  title,
+  description: DESCRIPTION,
+  "og:title": social,
+  "og:description": DESCRIPTION,
+  "og:image": IMAGE,
+  "twitter:card": "summary_large_image",
+  "twitter:title": social,
+  "twitter:description": DESCRIPTION,
+  "twitter:image": IMAGE,
+});
 
 const load = async () => {
   vi.resetModules();
@@ -33,10 +53,7 @@ const load = async () => {
       NEXT_PUBLIC_VERCEL_ENV: "production",
     },
   }));
-  return {
-    ...(await import("@/lib/metadata")),
-    ...(await import("@/lib/seo")),
-  };
+  return import("@/lib/seo");
 };
 
 let mod: Awaited<ReturnType<typeof load>>;
@@ -65,39 +82,6 @@ const document = (...heads: { meta: Meta[] }[]) => {
   return Object.fromEntries(tags);
 };
 
-/**
- * The same tags from Next metadata objects (root, then page), as Next
- * resolves them: Open Graph and Twitter titles default to the document
- * title.
- */
-const nextDocument = (...metadata: Record<string, unknown>[]) => {
-  const merged = Object.assign({}, ...metadata) as {
-    title?: string;
-    description?: string;
-    openGraph?: { title?: string; description?: string; images?: string };
-    twitter?: {
-      title?: string;
-      description?: string;
-      card?: string;
-      images?: string[];
-    };
-  };
-  return Object.fromEntries(
-    Object.entries({
-      title: merged.title,
-      description: merged.description,
-      "og:title": merged.openGraph?.title ?? merged.title,
-      "og:description": merged.openGraph?.description,
-      "og:image": merged.openGraph?.images,
-      "twitter:card": merged.twitter?.card,
-      "twitter:title":
-        merged.twitter?.title ?? merged.openGraph?.title ?? merged.title,
-      "twitter:description": merged.twitter?.description,
-      "twitter:image": merged.twitter?.images?.[0],
-    }).filter(([, value]) => value !== undefined),
-  );
-};
-
 describe("page metadata", () => {
   it("covers every page of the table", () => {
     expect(Object.keys(mod.PAGE_META).sort()).toEqual(
@@ -106,29 +90,15 @@ describe("page metadata", () => {
   });
 
   it.each(Object.keys(TITLES) as PageKey[])(
-    "%s: the same document title on Next and Start",
+    "%s: the tags Next rendered, root defaults included",
     (page) => {
-      expect(mod.pageMetadata(page).title).toBe(TITLES[page]);
-      expect(document(mod.constructHead(), mod.pageHead(page)).title).toBe(
-        TITLES[page],
+      expect(document(mod.constructHead(), mod.pageHead(page))).toEqual(
+        nextTags(TITLES[page]),
       );
-    },
-  );
-
-  it.each(Object.keys(TITLES) as PageKey[])(
-    "%s: the same tags on Next and Start, root defaults included",
-    (page) => {
-      const start = document(mod.constructHead(), mod.pageHead(page));
-      const next = nextDocument(
-        mod.constructMetadata() as Record<string, unknown>,
-        mod.pageMetadata(page) as Record<string, unknown>,
-      );
-      expect(start).toEqual(next);
     },
   );
 
   it("plain titles change only the titles", () => {
-    expect(mod.pageMetadata("login")).toEqual({ title: "Login" });
     expect(mod.pageHead("login")).toEqual({
       meta: [
         { title: "Login" },
@@ -151,7 +121,7 @@ describe("page metadata", () => {
       "twitter:image": mod.DEFAULT_IMAGE,
     });
     expect(document(mod.constructHead())).toEqual(
-      nextDocument(mod.constructMetadata() as Record<string, unknown>),
+      nextTags(["Agentset Console", "Agentset Console"]),
     );
   });
 });

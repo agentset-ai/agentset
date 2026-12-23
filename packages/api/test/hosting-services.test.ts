@@ -1,7 +1,8 @@
 /**
- * The host services the proxy calls in process (L3-01): F1 resolveHosting
- * (Redis cache), expireHostingCache, F2 canAccessHosting, the hosting
- * page's fresh lookup and access check, F3 getDefaultOrganizationSlug. The database and Redis are fakes.
+ * The host services (L3-01): F1 resolveHosting (Redis cache, routing
+ * only), expireHostingCache, the hosting page's fresh lookup and access
+ * check (F2), F3 getDefaultOrganizationSlug. The database and Redis are
+ * fakes.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -348,145 +349,8 @@ const accessDb = ({
   },
 });
 
-const MEMBER_QUERY = {
-  where: {
-    userId: "user_1",
-    organization: { namespaces: { some: { id: "ns_1" } } },
-  },
-  select: { id: true },
-};
-
-describe("canAccessHosting on us", () => {
-  it.each<[string, string, boolean, boolean]>([
-    ["an allowed email", "someone@example.com", false, true],
-    ["an allowed email domain", "user@allowed.com", false, true],
-    ["a member", "user@other.com", true, true],
-    ["anyone else", "user@other.com", false, false],
-  ])("answers for %s", async (_label, email, member, expected) => {
-    const db = accessDb({ member });
-    const { canAccessHosting } = await load("us", db);
-
-    expect(await canAccessHosting(FULL_HOSTING, { id: "user_1", email })).toBe(
-      expected,
-    );
-    // the cached access lists and the session's email are used
-    expect(db.hosting.findUnique).not.toHaveBeenCalled();
-    expect(db.user.findUnique).not.toHaveBeenCalled();
-  });
-
-  it("checks membership only when the email isn't allowed", async () => {
-    const db = accessDb({ member: true });
-    const { canAccessHosting } = await load("us", db);
-
-    await canAccessHosting(FULL_HOSTING, {
-      id: "user_1",
-      email: "someone@example.com",
-    });
-    expect(db.member.findFirst).not.toHaveBeenCalled();
-
-    await canAccessHosting(FULL_HOSTING, {
-      id: "user_1",
-      email: "user@other.com",
-    });
-    expect(db.member.findFirst).toHaveBeenCalledWith(MEMBER_QUERY);
-  });
-
-  it("denies access when the check fails", async () => {
-    const db = accessDb();
-    db.member.findFirst.mockImplementation(() =>
-      Promise.reject(new Error("db down")),
-    );
-    const { canAccessHosting } = await load("us", db);
-
-    expect(
-      await canAccessHosting(FULL_HOSTING, {
-        id: "user_1",
-        email: "user@other.com",
-      }),
-    ).toBe(false);
-  });
-});
-
-describe("canAccessHosting on eu", () => {
-  it.each<[string, { email?: string; member?: boolean }, boolean]>([
-    ["an allowed email", { email: "someone@example.com" }, true],
-    ["an allowed email domain", { email: "user@allowed.com" }, true],
-    ["an organization member", { member: true }, true],
-    ["anyone else", {}, false],
-  ])(
-    "reads the access lists from the database for %s",
-    async (_label, options, expected) => {
-      const db = accessDb(options);
-      const { canAccessHosting } = await load("eu", db);
-
-      // the session's email isn't used: the user's email is read again
-      expect(
-        await canAccessHosting(ROUTING_FIELDS, {
-          id: "user_1",
-          email: "session@example.com",
-        }),
-      ).toBe(expected);
-      expect(db.hosting.findUnique).toHaveBeenCalledWith({
-        where: { id: "hosting_1" },
-        select: {
-          allowedEmailDomains: true,
-          allowedEmails: true,
-          namespaceId: true,
-        },
-      });
-      expect(db.user.findUnique).toHaveBeenCalledWith({
-        where: { id: "user_1" },
-        select: { email: true },
-      });
-    },
-  );
-
-  it("ignores access lists on the hosting it is given", async () => {
-    // the database says the user's email isn't allowed
-    const db = accessDb({ hosting: { ...FULL_HOSTING, allowedEmails: [] } });
-    const { canAccessHosting } = await load("eu", db);
-
-    expect(
-      await canAccessHosting(FULL_HOSTING, {
-        id: "user_1",
-        email: "someone@example.com",
-      }),
-    ).toBe(false);
-    expect(db.hosting.findUnique).toHaveBeenCalledTimes(1);
-  });
-
-  it("denies access to unknown hostings", async () => {
-    const db = accessDb({ hosting: null, member: true });
-    const { canAccessHosting } = await load("eu", db);
-
-    expect(
-      await canAccessHosting(ROUTING_FIELDS, {
-        id: "user_1",
-        email: "someone@example.com",
-      }),
-    ).toBe(false);
-    expect(db.member.findFirst).not.toHaveBeenCalled();
-  });
-
-  it("denies access when the check fails", async () => {
-    const db = accessDb();
-    db.user.findUnique.mockImplementation(() =>
-      Promise.reject(new Error("db down")),
-    );
-    const { canAccessHosting } = await load("eu", db);
-
-    expect(
-      await canAccessHosting(ROUTING_FIELDS, {
-        id: "user_1",
-        email: "someone@example.com",
-      }),
-    ).toBe(false);
-  });
-});
-
 describe("findHostingPage", () => {
-  it.each<[string, { mode: "id" | "domain" | "slug"; value: string }, object]>([
-    ["an id", { mode: "id", value: "hosting_1" }, { id: "hosting_1" }],
+  it.each<[string, { mode: "domain" | "slug"; value: string }, object]>([
     [
       "a domain",
       { mode: "domain", value: " WWW.Docs.Example.com " },

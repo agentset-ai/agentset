@@ -1,5 +1,5 @@
 import { createHostingSearchRoute } from "@/lib/api/routes/hosting-search";
-import { getSessionForHost } from "@/lib/start/auth";
+import { getSessionForHost } from "@/lib/auth";
 import { methodHandlers } from "@/lib/start/server-routes";
 import { createFileRoute } from "@tanstack/react-router";
 

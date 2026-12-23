@@ -15,7 +15,7 @@ export const env = createEnv({
     // only used by the browser client (not by background jobs)
     NEXT_PUBLIC_STRIPE_PUBLIC_KEY: z.string().optional(),
   },
-  // literal accesses: Next.js inlines NEXT_PUBLIC_* only in this form
+  // literal accesses: the build inlines NEXT_PUBLIC_* only in this form
   runtimeEnvStrict: {
     NODE_ENV: process.env.NODE_ENV,
     STRIPE_API_KEY: process.env.STRIPE_API_KEY,

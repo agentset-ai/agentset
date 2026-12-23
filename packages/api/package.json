@@ -11,6 +11,7 @@
     "dev": "tsc",
     "test": "vitest run --project api",
     "test:authz": "vitest run --project authz",
+    "test:contract": "vitest run --project contract",
     "test:integration": "vitest run --project integration",
     "test:watch": "vitest --project api",
     "typecheck": "bun check --no-script"
@@ -42,9 +43,6 @@
     "zod": "catalog:",
     "zod-error": "catalog:"
   },
-  "peerDependencies": {
-    "next": "^16.5.3"
-  },
   "devDependencies": {
     "@agentset/eslint-config": "workspace:*",
     "@agentset/prettier-config": "workspace:*",
@@ -53,7 +51,6 @@
     "@types/node": "catalog:",
     "@types/pg": "^8.23.1",
     "eslint": "catalog:",
-    "next": "^16.5.3",
     "pg": "^8.23.1",
     "prettier": "catalog:",
     "typescript": "catalog:",

@@ -24,6 +24,8 @@ GHSA-m6qr-m48x-3xhh 2027-03-31 cross-spawn
 GHSA-w3gc-668g-rf8f 2027-03-31 cross-spawn
 GHSA-ggr8-5vv4-36mx 2027-03-31 deepmerge-ts
 GHSA-737v-mqg7-c878 2027-03-31 defu
+GHSA-42h4-gpjh-8xhf 2027-03-31 domutils
+GHSA-67qx-9g9r-35qr 2027-03-31 domutils
 GHSA-38f7-945m-qr2g 2027-03-31 effect
 GHSA-7589-6fvf-x4pw 2027-03-31 effect
 GHSA-2gc4-cqfq-p2gv 2027-03-31 engine.io

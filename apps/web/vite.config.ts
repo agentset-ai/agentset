@@ -1,12 +1,11 @@
 /**
- * TanStack Start build (beside Next until L3-11): `bun run dev:start`,
- * `bun run build:start` (Nitro preset: node-server locally, vercel on Vercel
- * or with NITRO_PRESET=vercel).
+ * The web app's build: `bun run dev`, `bun run build` (Nitro preset:
+ * node-server locally, vercel on Vercel or with NITRO_PRESET=vercel).
  *
- * Loading this config validates the env (src/env.server.ts), like
- * next.config.ts, so a missing or invalid variable fails the build;
- * SKIP_ENV_VALIDATION=1 skips that. VITE_E2E=1 (e2e builds only,
- * e2e/support/env.ts) adds the server function of the e2e CSRF cases.
+ * Loading this config validates the env (src/env.server.ts), so a missing
+ * or invalid variable fails the build; SKIP_ENV_VALIDATION=1 skips that.
+ * VITE_E2E=1 (e2e builds only, e2e/support/env.ts) adds the server
+ * function of the e2e CSRF cases.
  */
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
@@ -40,21 +39,12 @@ export default defineConfig(async () => {
     envPrefix: ["VITE_", "NEXT_PUBLIC_"],
     resolve: {
       alias: [
-        // the navigation adapter's TanStack implementation (P3)
-        {
-          find: /^@\/lib\/navigation$/,
-          replacement: fileURLToPath(
-            new URL("./src/lib/navigation/tanstack.tsx", import.meta.url),
-          ),
-        },
         {
           find: "@",
           replacement: fileURLToPath(new URL("./src", import.meta.url)),
         },
       ],
     },
-    // postcss.config.js is Next's Tailwind; Vite uses @tailwindcss/vite
-    css: { postcss: { plugins: [] } },
     server: { port: Number(env.PORT ?? 3000) },
     plugins: [
       tailwindcss(),
@@ -76,7 +66,8 @@ export default defineConfig(async () => {
           // protection on (EU), Nitro sets a `__vdpl` cookie on every page
           // load, pinning the browser's API calls to that deployment for
           // the skew window, past an Instant Rollback or a later deploy.
-          // Re-enable once Next is deleted, if wanted.
+          // Re-enable once no Next deployment is left to roll back to, if
+          // wanted.
           skewProtection: false,
           // one function for every route (M-4); pinned runtime, else Nitro
           // derives it from the build (`bun --bun` gives bun1.x)

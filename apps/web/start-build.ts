@@ -1,7 +1,7 @@
 /**
  * Build-time inputs of the TanStack Start build (vite.config.ts), as pure
  * functions of the build environment. Every variable read here is listed in
- * the `build:start` task `env` of apps/web/turbo.json.
+ * the `build` task `env` of apps/web/turbo.json.
  */
 
 type Env = Record<string, string | undefined>;
@@ -65,7 +65,7 @@ export const assetsHostname = (assetsUrl: string | undefined) =>
  * - every NEXT_PUBLIC_* variable of the build environment;
  * - NEXT_PUBLIC_VERCEL_ENV from VERCEL_ENV (Vercel exposes the prefixed
  *   variable to Next builds only);
- * - on EU, NEXT_PUBLIC_ASSETS_HOSTNAME from ASSETS_S3_URL (next.config.ts).
+ * - on EU, NEXT_PUBLIC_ASSETS_HOSTNAME from ASSETS_S3_URL.
  */
 export const publicDefines = (
   env: Env,
@@ -89,7 +89,7 @@ export const publicDefines = (
 };
 
 /**
- * PostHog proxy (next.config.ts rewrites), US only. On the Vercel preset
+ * PostHog proxy, US only. On the Vercel preset
  * these become CDN rewrites ahead of the function, `static/**` first.
  */
 export const posthogRouteRules = (

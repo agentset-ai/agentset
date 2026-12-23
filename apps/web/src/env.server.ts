@@ -15,7 +15,7 @@ import { env as clientEnv } from "./env.client";
 
 /**
  * Server-only (no clientPrefix: every read throws in the browser). Validated
- * on import, by `next build` too (next.config.ts), unless
+ * on import, by the build too (vite.config.ts), unless
  * SKIP_ENV_VALIDATION=1.
  */
 const skipValidation = process.env.SKIP_ENV_VALIDATION === "1";

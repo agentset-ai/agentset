@@ -46,17 +46,14 @@ beforeEach(() => {
     getRequestHeaders: () => request.headers,
     setCookie: vi.fn(),
   }));
-  // the auth module (its path moves with L3-11); protected hostings only
-  const auth = () => ({ loadSessionForHost: vi.fn() });
-  vi.doMock("@/lib/auth", auth);
-  vi.doMock("@/lib/start/auth", auth);
+  // the session lookup: protected hostings only
+  vi.doMock("@/lib/auth", () => ({ loadSessionForHost: vi.fn() }));
 });
 
 afterEach(() => {
   vi.doUnmock("@agentset/api/hosting/page");
   vi.doUnmock("@tanstack/react-start/server");
   vi.doUnmock("@/lib/auth");
-  vi.doUnmock("@/lib/start/auth");
 });
 
 describe("loadHostingPage on a custom domain", () => {

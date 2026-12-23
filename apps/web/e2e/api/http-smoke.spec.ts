@@ -1,23 +1,21 @@
 /**
  * HTTP API smoke (replaces an HTTP-mode contract suite): framework-level
- * behaviour of the public API as served today by Next, over all 14 paths ×
- * both mounts (`/api/v1/*` on the app host, `/v1/*` on the API host).
- * Handler behaviour (bodies, errors, side effects) is pinned by the
- * in-process goldens (test/contract). The same table replays on Start
- * (E2E_TARGET=start, every row from L3-05); the expected diff there is
- * M-17 (API trailing slash) and the M-1 answers to dot segments and
- * malformed escapes, `LEGACY` vs `START` below. M-1 (JSON 404)
- * shipped with the oRPC catch-all (`/api/v1/[[...rest]]`, L2-05); M-16
- * (405 + Allow) holds on every API path since the catch-all serves them all
- * (L2-06, L2-07). The hand-written routes (health, openapi, robots, sitemap,
- * manifest) close the file.
+ * behaviour of the public API, recorded on Next and replayed on Start, over
+ * all 14 paths × both mounts (`/api/v1/*` on the app host, `/v1/*` on the
+ * API host). Handler behaviour (bodies, errors, side effects) is pinned by
+ * the in-process goldens (packages/api/test/contract). Changed by decision
+ * on Start: the M-1 answers to dot segments and malformed escapes (the
+ * server's 400s). M-1 (JSON 404) shipped with the oRPC catch-all (L2-05);
+ * M-16 (405 + Allow) holds on every API path (L2-06, L2-07) and every
+ * hand-written route (health, openapi, robots, sitemap, manifest), which
+ * close the file.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Tenant } from "../support/world";
 import { HOSTS, region } from "../support/config";
-import { target, webRoot } from "../support/env";
+import { webRoot } from "../support/env";
 import { expect, test } from "../support/fixtures";
 import { bearer, hostRequest } from "../support/http";
 import {
@@ -52,37 +50,6 @@ const MOUNTS = [
   { name: "app host /api/v1", host: HOSTS.app, prefix: "/api" },
   { name: "api host /v1", host: HOSTS.api, prefix: "" },
 ] as const;
-
-/** Next behaviour that later targets change (by decision id). */
-const LEGACY = {
-  /** M-16: Next's hand-written routes answer 405 with an empty body, no Allow */
-  unsupportedMethod: { status: 405, body: "", allow: undefined },
-  /** M-17: trailing slash → 308 to the slashless path on both mounts */
-  trailingSlash: { status: 308 },
-  /**
-   * Next rejects a malformed percent-escape in the path before any handler
-   * runs: a plain-text 500, no envelope (pre-existing). M-1 on Start: the
-   * server's 400 (h3 `Bad Request` JSON), before any route
-   */
-  malformedEscape: { status: 500, contentType: "text/plain" },
-  /**
-   * Next resolves dot segments (WHATWG URL) before routing. M-1 on Start:
-   * the server rejects a path with dot segments, a 400 with no body,
-   * before any route (clients resolve them before sending: fetch, curl)
-   */
-  dotSegments: { status: 200 },
-};
-
-/** Start's answers where they differ from `LEGACY` (by decision id). */
-const START = {
-  malformedEscape: {
-    status: 400,
-    contentType: "application/json; charset=utf-8",
-  },
-  dotSegments: { status: 400 },
-};
-
-const expected = target === "start" ? START : LEGACY;
 
 /** M-1: unmatched API paths answer a JSON `not_found` (was Next's HTML 404). */
 const NOT_FOUND = {
@@ -126,7 +93,7 @@ const fill = (
     .replace("{doc}", `doc_${t.documentId}`);
 
 // raw node:http requests: nothing here is traced (API keys in headers)
-test.describe("public API over HTTP @api @start", () => {
+test.describe("public API over HTTP @api", () => {
   for (const mount of MOUNTS) {
     test.describe(mount.name, () => {
       test("GET namespaces: envelope, exact content-type, rate-limit headers @smoke", async () => {
@@ -192,27 +159,22 @@ test.describe("public API over HTTP @api @start", () => {
         });
       }
 
-      // M-1 note: the catch-all resolves dot segments (WHATWG URL) before
-      // routing; legacy Next answered its HTML 404 on the app host
-      test("dot segments resolve before routing", async () => {
+      // M-1: the server rejects a path with dot segments before any route,
+      // a 400 with no body (clients resolve them before sending: fetch,
+      // curl); Next resolved them (WHATWG URL) before routing
+      test("dot segments: 400 before routing", async () => {
         const t = await createTenant(getPool(), { prefix: "api" });
         const res = await hostRequest(
           mount.host,
           `${mount.prefix}/v1/namespace/ns_x/../ns_${t.namespaceId}`,
           { headers: bearer(t.apiKey) },
         );
-        expect(res.status).toBe(expected.dotSegments.status);
-        if (target === "start") {
-          expect(res.body).toBe("");
-          return;
-        }
-        expect(res.headers["content-type"]).toBe("application/json");
-        expect(res.json()).toMatchObject({
-          success: true,
-          data: { id: `ns_${t.namespaceId}` },
-        });
+        expect(res.status).toBe(400);
+        expect(res.body).toBe("");
       });
 
+      // M-1: the server's 400 (h3 `Bad Request` JSON) before any route;
+      // Next answered a plain-text 500
       test("malformed percent-escape in a path parameter", async () => {
         const t = await createTenant(getPool(), { prefix: "api" });
         const res = await hostRequest(
@@ -220,9 +182,9 @@ test.describe("public API over HTTP @api @start", () => {
           `${mount.prefix}/v1/namespace/ns_%E0%A4%A`,
           { headers: bearer(t.apiKey) },
         );
-        expect(res.status).toBe(expected.malformedEscape.status);
+        expect(res.status).toBe(400);
         expect(res.headers["content-type"]).toBe(
-          expected.malformedEscape.contentType,
+          "application/json; charset=utf-8",
         );
       });
 
@@ -293,7 +255,8 @@ test.describe("public API over HTTP @api @start", () => {
             const res = await hostRequest(mount.host, `${path}/`, {
               headers: bearer(t.apiKey),
             });
-            expect(res.status).toBe(LEGACY.trailingSlash.status);
+            // M-17: 308 to the slashless path on both mounts
+            expect(res.status).toBe(308);
             expect(res.headers.location).toBe(path);
           });
         });
@@ -354,61 +317,25 @@ test.describe("public API over HTTP @api @start", () => {
   }
 });
 
-/** Hand-written routes: Next route handlers today, Start server routes (L3-04). */
+/** Hand-written routes (Start server routes). */
 const HAND_WRITTEN = [
-  { path: "/api/health", contentType: "application/json", nextStatic: false },
-  { path: "/openapi.json", contentType: "application/json", nextStatic: true },
-  { path: "/robots.txt", contentType: "text/plain", nextStatic: false },
-  { path: "/sitemap.xml", contentType: "application/xml", nextStatic: false },
-  {
-    path: "/manifest.webmanifest",
-    contentType: "application/manifest+json",
-    nextStatic: true,
-  },
+  { path: "/api/health", contentType: "application/json" },
+  { path: "/openapi.json", contentType: "application/json" },
+  { path: "/robots.txt", contentType: "text/plain" },
+  { path: "/sitemap.xml", contentType: "application/xml" },
+  { path: "/manifest.webmanifest", contentType: "application/manifest+json" },
 ] as const;
 
 const GET_ALLOW = "GET, HEAD, OPTIONS";
-
-interface MethodRule {
-  status: number;
-  body: string;
-  allow: string | undefined;
-}
-
-/** Answers to OPTIONS and to an unsupported method, per target. */
-const methodRules = (
-  nextStatic: boolean,
-): { options: MethodRule; unsupported: MethodRule } => {
-  if (target === "start") {
-    // M-16: every hand-written route answers every method itself
-    return {
-      options: { status: 204, body: "", allow: GET_ALLOW },
-      unsupported: { status: 405, body: "", allow: GET_ALLOW },
-    };
-  }
-  if (nextStatic) {
-    // Next serves these from its static route cache
-    const rule = {
-      status: 405,
-      body: "Method Not Allowed",
-      allow: "GET, HEAD",
-    };
-    return { options: rule, unsupported: rule };
-  }
-  return {
-    options: { status: 204, body: "", allow: GET_ALLOW },
-    unsupported: LEGACY.unsupportedMethod,
-  };
-};
 
 /** The served path on a host: the API host drops the `/api` prefix. */
 const servedPath = (host: string, path: string) =>
   host === HOSTS.api ? path.replace(/^\/api\//, "/") : path;
 
-test.describe("hand-written routes @api @start", () => {
+test.describe("hand-written routes @api", () => {
   for (const host of [HOSTS.app, HOSTS.api, HOSTS.publicDomain]) {
-    for (const { path, contentType, nextStatic } of HAND_WRITTEN) {
-      // custom domains reach `/api/*` as is; Next has no `/health` there
+    for (const { path, contentType } of HAND_WRITTEN) {
+      // custom domains reach `/api/*` as is; there is no `/health` there
       const url = servedPath(host, path);
 
       test(`${host} GET ${url}: 200 ${contentType}`, async () => {
@@ -424,13 +351,12 @@ test.describe("hand-written routes @api @start", () => {
         expect(res.body).toBe("");
       });
 
-      const rules = methodRules(nextStatic);
-
+      // M-16: every hand-written route answers every method itself
       test(`${host} OPTIONS ${url}`, async () => {
         const res = await hostRequest(host, url, { method: "OPTIONS" });
-        expect(res.status).toBe(rules.options.status);
-        expect(res.body).toBe(rules.options.body);
-        expect(res.headers.allow).toBe(rules.options.allow);
+        expect(res.status).toBe(204);
+        expect(res.body).toBe("");
+        expect(res.headers.allow).toBe(GET_ALLOW);
       });
 
       for (const method of ["POST", "DELETE"] as const) {
@@ -440,9 +366,9 @@ test.describe("hand-written routes @api @start", () => {
             headers: { "content-type": "application/json" },
             body: method === "POST" ? "{}" : undefined,
           });
-          expect(res.status).toBe(rules.unsupported.status);
-          expect(res.body).toBe(rules.unsupported.body);
-          expect(res.headers.allow).toBe(rules.unsupported.allow);
+          expect(res.status).toBe(405);
+          expect(res.body).toBe("");
+          expect(res.headers.allow).toBe(GET_ALLOW);
         });
       }
     }

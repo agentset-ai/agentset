@@ -38,7 +38,7 @@ const json = (body: unknown, status: number) =>
     headers: { "Content-Type": "application/json" },
   });
 
-/** `GET /api/health` (Next route and Start server route). */
+/** `GET /api/health` (src/routes/api/health.ts). */
 export const healthCheck = async () => {
   const startTime = Date.now();
   const regionMismatch = getRegionMismatch();

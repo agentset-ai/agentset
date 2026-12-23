@@ -2,7 +2,7 @@
  * Organization slugs are the dashboard's first path segment
  * (`/<slug>/...`); a slug equal to another first segment leaves that
  * organization's dashboard unreachable. Refused on create and on rename
- * (the auth hook in lib/auth-core.ts, the create and settings forms); an
+ * (the auth hook in lib/auth.ts, the create and settings forms); an
  * organization that already has one keeps it. Client-safe.
  */
 import { z } from "zod/v4";

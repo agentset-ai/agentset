@@ -1,11 +1,9 @@
 /**
- * The navigation contract UI code is written against. `@/lib/navigation`
- * (index.ts) implements it on Next; the TanStack Start implementation
- * (`tanstack.ts`, P3) implements the same names so features and components
- * never import a router directly. Framework-free: no `next/*` or
+ * The navigation contract UI code is written against, implemented on
+ * TanStack Router by `@/lib/navigation` (index.tsx) so features and
+ * components never import a router directly. Router-free: no
  * `@tanstack/*` imports here.
  *
- * TanStack notes for P3:
  * - `Link` renders internal paths only; external hrefs (`https:`, `mailto:`)
  *   need a plain `<a>` there.
  * - `useParams` is non-strict (`useParams({ strict: false })`): every param
@@ -65,11 +63,6 @@ export interface NavigationAdapter {
   useSearchParams: () => ReadonlySearchParams;
   useParams: <T extends Params = Params>() => T;
   useSelectedLayoutSegment: () => string | null;
-  /**
-   * On Next, index.ts is a "use client" module: through `@/lib/navigation`
-   * these two work in client components only. Server code (src/app route
-   * files) imports them from next/navigation.
-   */
   redirect: (href: string) => never;
   notFound: () => never;
 }

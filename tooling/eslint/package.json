@@ -5,7 +5,6 @@
   "type": "module",
   "exports": {
     "./base": "./base.js",
-    "./nextjs": "./nextjs.js",
     "./react": "./react.js"
   },
   "scripts": {
@@ -15,7 +14,6 @@
   "dependencies": {
     "@eslint/compat": "^1.4.1",
     "@eslint/js": "^9.39.5",
-    "@next/eslint-plugin-next": "^15.5.31",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-compiler": "19.1.0-rc.2",

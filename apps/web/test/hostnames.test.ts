@@ -1,7 +1,7 @@
-import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mockWebEnv } from "./helpers/env";
+import { callRoute } from "./helpers/start-route";
 
 type WebEnv = {
   NEXT_PUBLIC_APP_NAME: string;
@@ -39,7 +39,7 @@ const load = async ({ region, env, port }: Scenario) => {
 
   return {
     constants: await import("@/lib/constants"),
-    middleware: await import("@/lib/middleware/utils"),
+    hosts: await import("@/lib/host-rewrite"),
   };
 };
 
@@ -47,7 +47,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.doUnmock("@/env.client");
   vi.doUnmock("@/env.server");
-  vi.doUnmock("next/headers");
 });
 
 describe("hostname constants", () => {
@@ -164,9 +163,6 @@ describe("hostname constants", () => {
 });
 
 describe("request hosts", () => {
-  const request = (host: string) =>
-    new NextRequest(`https://${host}/some/path?q=1`, { headers: { host } });
-
   // F-3: deployment URLs are app hosts on every region
   it.each<[string, Scenario, string]>([
     [
@@ -189,18 +185,25 @@ describe("request hosts", () => {
       "eu.agentset.ai",
     ],
   ])(
-    "maps *.vercel.app to the app hostname on %s",
+    "routes *.vercel.app as the app host (%s) on %s",
     async (_label, scenario, appHostname) => {
-      const { constants, middleware } = await load(scenario);
+      const { constants, hosts } = await load(scenario);
+      expect(constants.APP_HOSTNAMES.has(appHostname)).toBe(true);
+      expect(hosts.hostKind(appHostname)).toBe("app");
 
       for (const host of [
         "app-git-branch.vercel.app",
         "APP-GIT-BRANCH.VERCEL.APP",
         "www.app-git-branch.vercel.app",
       ]) {
-        const { domain } = middleware.parse(request(host));
-        expect(domain).toBe(appHostname);
-        expect(constants.APP_HOSTNAMES.has(domain)).toBe(true);
+        expect(hosts.hostKind(host)).toBe("app");
+        // path-mode hostings, as on the app host; no custom domain lookup
+        expect(hosts.internalPathname(`https://${host}/a/docs/search`)).toBe(
+          "/_hosting/s.docs/search",
+        );
+        expect(hosts.internalPathname(`https://${host}/some/path?q=1`)).toBe(
+          "/some/path",
+        );
       }
     },
   );
@@ -217,16 +220,24 @@ describe("request hosts", () => {
     // ports stay: local hosts and their Domain.slug values carry them
     ["Acme.localhost:3000", "acme.localhost:3000"],
   ])("normalizes %s to %s", async (host, domain) => {
-    const { middleware } = await load({
+    const { constants, hosts } = await load({
       region: "us",
       env: { NEXT_PUBLIC_VERCEL_ENV: "production" },
     });
 
-    expect(middleware.parse(request(host)).domain).toBe(domain);
+    if (constants.APP_HOSTNAMES.has(domain)) {
+      expect(hosts.hostKind(host)).toBe("app");
+    } else {
+      expect(hosts.hostKind(host)).toBe("custom");
+      // a custom domain's pages, looked up by the normalized host
+      expect(hosts.internalPathname(`https://${host}/some/path?q=1`)).toBe(
+        `/_hosting/d.${domain}/some/path`,
+      );
+    }
   });
 
-  // F-3: the sitemap of a deployment URL lists the app host, like parse()
-  // (US listed the short domain before L3-01)
+  // F-3: the sitemap of a deployment URL lists the app host, like the host
+  // routing (US listed the short domain before L3-01)
   it.each<[string, Scenario, string, string]>([
     [
       "us",
@@ -256,13 +267,13 @@ describe("request hosts", () => {
       "https://docs.example.com",
     ],
   ])("builds the sitemap url on %s", async (_label, scenario, host, url) => {
-    vi.doMock("next/headers", () => ({
-      headers: () => Promise.resolve(new Headers({ host })),
-    }));
     await load(scenario);
-    const { default: sitemap } = await import("@/app/sitemap");
+    const { Route } = await import("@/routes/sitemap[.]xml");
 
-    const [entry] = await sitemap();
-    expect(entry?.url).toBe(url);
+    const res = await callRoute(
+      Route,
+      new Request(`https://${host}/sitemap.xml`, { headers: { host } }),
+    );
+    expect(await res.text()).toContain(`<loc>${url}</loc>`);
   });
 });

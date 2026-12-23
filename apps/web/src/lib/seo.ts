@@ -1,7 +1,4 @@
-/**
- * Page metadata shared by Next (`constructMetadata`, ./metadata.ts) and
- * TanStack Start (`constructHead`, route `head()`). Framework-free.
- */
+/** Page metadata: the root `constructHead()` and route `head()`s. */
 export const DEFAULT_DESCRIPTION =
   "The open-source RAG platform: built-in citations, deep research, 22+ file formats, partitions, MCP server, and more.";
 
@@ -39,7 +36,7 @@ const APP_ICONS = [
   },
 ];
 
-/** A route `head()`, with the tags `constructMetadata` gives Next. */
+/** A route `head()`: the document, Open Graph and Twitter tags. */
 export const constructHead = ({
   title,
   description = DEFAULT_DESCRIPTION,
@@ -49,7 +46,7 @@ export const constructHead = ({
   meta: [
     { title: pageTitle(title) },
     { name: "description", content: description },
-    // Next: without a title of their own, these take the document title
+    // without a title of their own, these take the document title
     { property: "og:title", content: title ?? pageTitle() },
     { property: "og:description", content: description },
     ...(image ? [{ property: "og:image", content: image }] : []),
@@ -66,10 +63,10 @@ export const constructHead = ({
 interface PageMeta {
   title: string;
   /**
-   * The title is the document title as is (Next `metadata: { title }`,
-   * which the Open Graph and Twitter titles take too), everything else
-   * comes from the root; otherwise the page gets the full set of
-   * `constructMetadata({ title })`, " | Agentset" appended.
+   * The title is the document title as is (the Open Graph and Twitter
+   * titles take it too), everything else comes from the root; otherwise
+   * the page gets the full set of `constructHead({ title })`, " | Agentset"
+   * appended.
    */
   plain?: boolean;
 }
@@ -91,10 +88,7 @@ const PAGES = {
 
 export type PageKey = keyof typeof PAGES;
 
-/**
- * The pages with metadata of their own: Next `metadata` exports
- * (`pageMetadata`, ./metadata.ts) and Start route `head()`s (`pageHead`).
- */
+/** The pages with metadata of their own (route `head()`s, `pageHead`). */
 export const PAGE_META: Record<PageKey, PageMeta> = PAGES;
 
 /**

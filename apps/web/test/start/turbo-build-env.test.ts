@@ -11,7 +11,7 @@ interface Task {
 }
 
 const task = (JSON.parse(read("turbo.json")) as { tasks: Record<string, Task> })
-  .tasks["build:start"]!;
+  .tasks.build!;
 
 /** In the task's hash: a cached build is reused only when it is unchanged. */
 const hashed = (name: string) =>
@@ -19,7 +19,7 @@ const hashed = (name: string) =>
     entry.endsWith("*") ? name.startsWith(entry.slice(0, -1)) : entry === name,
   );
 
-describe("turbo build:start env", () => {
+describe("turbo build env", () => {
   it("hashes what the build config reads", () => {
     const reads = new Set(
       [

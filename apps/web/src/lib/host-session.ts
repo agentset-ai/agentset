@@ -24,7 +24,7 @@ const isSession = (value: unknown): value is Session =>
 /**
  * The session of the request's cookies on `host`, resolved in process with
  * the auth instance of that host, since custom domain sessions only work
- * there. Shared by the Next proxy and TanStack Start.
+ * there. Used by the app entry rules and hosting pages.
  */
 export const getHostSession = async (
   loadSessionForHost: (headers: Headers, host: string) => Promise<unknown>,

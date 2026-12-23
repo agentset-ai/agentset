@@ -1,6 +1,7 @@
 /**
  * E2E (G-e2e) and SDK compat (G-sdk) against a production build of the app
- * on E2E_PORT, with every external service faked (e2e/fakes).
+ * (vite build, Nitro node-server) on E2E_PORT, with every external service
+ * faked (e2e/fakes).
  *
  *   source tooling/test-utils/scripts/wt-env.sh <slot>   # ports per worktree
  *   docker compose -f tooling/test-utils/compose.yml up -d --wait
@@ -8,14 +9,13 @@
  *   bun run e2e -- --grep @smoke    # quick
  *   bun run e2e:sdk                 # TS agentset@1.9.1 + Python agentset 0.7.1, 0.8.0
  *   E2E_REGION=eu bun run e2e -- --grep @smoke
- *   E2E_TARGET=start bun run e2e -- --grep @start   # TanStack Start build
  *
- * Tags: @smoke @api @auth @hosting @org @billing @webhooks @namespace @start
+ * Tags: @smoke @api @auth @hosting @org @billing @webhooks @namespace
  */
 import { defineConfig, devices } from "@playwright/test";
 
 import { APP_URL, FAKES_URL } from "./e2e/support/config";
-import { fakesPort, isCI, port, region, target } from "./e2e/support/env";
+import { fakesPort, isCI, port, region } from "./e2e/support/env";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -32,7 +32,7 @@ export default defineConfig({
     ["list"],
     ["html", { open: "never", outputFolder: "./e2e/.report" }],
   ],
-  metadata: { region, port, target },
+  metadata: { region, port },
   use: {
     baseURL: APP_URL,
     // traces and screenshots only for failures; never for the SDK suites,
@@ -77,7 +77,6 @@ export default defineConfig({
         E2E: "1",
         E2E_REGION: region,
         E2E_PORT: String(port),
-        E2E_TARGET: target,
       },
     },
   ],
