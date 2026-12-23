@@ -28,7 +28,7 @@ console.log(results);
 export const aiSdkExample = (apiKey?: string) => /* typescript */ `
 import { Agentset } from "agentset";
 import { DEFAULT_SYSTEM_PROMPT, makeAgentsetTool } from "@agentset/ai-sdk";
-import { generateText } from "ai";
+import { generateText, isStepCount } from "ai";
 
 const agentset = new Agentset({
   apiKey: "${apiKey ?? "YOUR_API_KEY"}",${tsSdkApiUrlOption}
@@ -40,14 +40,14 @@ const result = await generateText({
   tools: {
     knowledgeBase: makeAgentsetTool(ns),
   },
-  system: DEFAULT_SYSTEM_PROMPT,
+  instructions: DEFAULT_SYSTEM_PROMPT,
   messages: [
     {
       role: 'user',
       content: '<question>',
     },
   ],
-  maxSteps: 3,
+  stopWhen: isStepCount(3),
 });
 console.log(result);
 `;
