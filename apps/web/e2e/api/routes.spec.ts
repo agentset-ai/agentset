@@ -8,13 +8,21 @@
 import { createHmac } from "node:crypto";
 
 import type { RawResponse } from "../support/http";
+import type { Tenant } from "../support/world";
+import { fakes } from "../fakes/client";
 import { DEFAULT_CHAT_REPLY } from "../fakes/providers";
 import { login } from "../support/auth";
 import { HOSTS, port, SESSION_COOKIE } from "../support/config";
 import { expect, test } from "../support/fixtures";
 import { hostRequest } from "../support/http";
 import { loginCode, magicLink } from "../support/mail";
-import { getPool, uid, WORLD } from "../support/world";
+import {
+  createHosting,
+  getPool,
+  uid,
+  vectorNamespaceName,
+  WORLD,
+} from "../support/world";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -80,6 +88,126 @@ const signInWithCode = async (host: string, email: string) => {
   const cookie = sessionCookie(res);
   expect(cookie).toBeTruthy();
   return cookie!;
+};
+
+/**
+ * A chat whose model searches once, then answers citing the chunk found:
+ * the tenant's vector store holds the chunk, the fake model plays the script
+ * for requests carrying the token.
+ */
+const scriptSearchChat = async (tenant: Tenant) => {
+  const token = uid();
+  const chunk = {
+    id: `doc${tenant.id}#c1`,
+    documentId: `doc${tenant.id}`,
+    sequence_number: 0,
+    filename: "handbook.pdf",
+    text: `Namespaces keep each tenant's documents apart (${token}).`,
+  };
+  const input = { query: "namespaces", mode: "semantic", label: "Namespaces" };
+  const answer = `Namespaces isolate documents <citation ids="${chunk.id}" />`;
+  await fakes.seedVectors(vectorNamespaceName(tenant.namespaceId), [chunk]);
+  await fakes.scriptChat(token, [{ tool: "search", input }, { text: answer }]);
+  const messages = [
+    {
+      id: "m1",
+      role: "user",
+      parts: [
+        { type: "text", text: `What is a namespace? [e2e-script:${token}]` },
+      ],
+    },
+  ];
+  return { token, chunk, input, answer, messages };
+};
+
+type StreamEvent = { type: string } & Record<string, unknown>;
+
+/** The `data:` events of a UI message stream, `[DONE]` as a type. */
+const streamEvents = (body: string) =>
+  [...body.matchAll(/^data: (.*)$/gm)].map(([, data]): StreamEvent =>
+    data === "[DONE]" ? { type: "[DONE]" } : (JSON.parse(data!) as StreamEvent),
+  );
+
+/** UI message stream (v1) of a search step and the answer, deltas collapsed. */
+const SEARCH_STREAM = [
+  "start",
+  "start-step",
+  "tool-input-start",
+  "tool-input-delta",
+  "tool-input-available",
+  "tool-output-available",
+  "finish-step",
+  "start-step",
+  "text-start",
+  "text-delta",
+  "text-end",
+  "finish-step",
+  "finish",
+  "[DONE]",
+];
+
+const expectSearchStream = async (
+  res: RawResponse,
+  chat: Awaited<ReturnType<typeof scriptSearchChat>>,
+) => {
+  expect(res.status, res.body).toBe(200);
+  expect(res.headers["content-type"]).toMatch(/^text\/event-stream/);
+  expect(res.headers["x-vercel-ai-ui-message-stream"]).toBe("v1");
+
+  const events = streamEvents(res.body);
+  expect(
+    events
+      .map((event) => event.type)
+      .filter(
+        (type, i, types) => !type.endsWith("-delta") || type !== types[i - 1],
+      ),
+  ).toEqual(SEARCH_STREAM);
+  const byType = (type: string) => events.filter((e) => e.type === type);
+
+  // the UI gets the call and the full chunks (scores included)
+  const [call] = byType("tool-input-available");
+  expect(call).toMatchObject({ toolName: "search", input: chat.input });
+  expect(byType("tool-input-start")[0]).toMatchObject({
+    toolCallId: call!.toolCallId,
+    toolName: "search",
+  });
+  expect(
+    byType("tool-input-delta")
+      .map((e) => e.inputTextDelta)
+      .join(""),
+  ).toBe(JSON.stringify(chat.input));
+  const [result] = byType("tool-output-available");
+  expect(result).toMatchObject({
+    toolCallId: call!.toolCallId,
+    output: [
+      {
+        id: chat.chunk.id,
+        documentId: chat.chunk.documentId,
+        filename: chat.chunk.filename,
+        text: chat.chunk.text,
+      },
+    ],
+  });
+  expect(
+    byType("text-delta")
+      .map((e) => e.delta)
+      .join(""),
+  ).toBe(chat.answer);
+
+  // the model's second step got the chunk, without the ranking scores
+  const steps = (await fakes.providerCalls("azure")).filter(
+    (c) =>
+      c.operation === "responses" &&
+      JSON.stringify(c.body).includes(chat.token),
+  );
+  expect(steps).toHaveLength(2);
+  const { input } = steps[1]!.body as { input: Record<string, unknown>[] };
+  const output = JSON.stringify(
+    input.find((item) => item.type === "function_call_output")?.output,
+  );
+  expect(output).toContain(chat.token);
+  expect(output).toContain(chat.chunk.filename);
+  expect(output).not.toMatch(/score/i);
 };
 
 test.describe("raw API routes @api", () => {
@@ -330,6 +458,62 @@ test.describe("raw API routes @api", () => {
         ((words - 1) * delay) / 2,
       );
       expect(firstDelta!.at - started).toBeLessThan(finished - started);
+    });
+
+    test("hosting-chat: a search step and the cited answer (UI message stream)", async ({
+      tenant,
+    }) => {
+      const chat = await scriptSearchChat(tenant);
+      await createHosting(getPool(), {
+        id: `h${tenant.id}`,
+        namespaceId: tenant.namespaceId,
+        slug: `sse-${tenant.id}`,
+      });
+      const res = await postJson(
+        app,
+        `/api/hosting-chat?namespaceId=${tenant.namespaceId}`,
+        { messages: chat.messages },
+      );
+      await expectSearchStream(res, chat);
+      // one search query metered on the organization
+      await expect
+        .poll(async () => {
+          const { rows } = await getPool().query<{ searchUsage: number }>(
+            `select "searchUsage" from organization where id = $1`,
+            [tenant.organizationId],
+          );
+          return rows[0]?.searchUsage;
+        })
+        .toBe(1);
+    });
+
+    test("chat: a member's search step and the cited answer (UI message stream)", async ({
+      tenant,
+    }) => {
+      const chat = await scriptSearchChat(tenant);
+      const { header } = await login(tenant.user.id);
+      const res = await postJson(
+        app,
+        `/api/chat?namespaceId=ns_${tenant.namespaceId}`,
+        { messages: chat.messages },
+        { cookie: header },
+      );
+      await expectSearchStream(res, chat);
+      // one playground run and one search query metered
+      await expect
+        .poll(async () => {
+          const { rows } = await getPool().query<{
+            playground: number;
+            search: number;
+          }>(
+            `select n."totalPlaygroundUsage" as playground, o."searchUsage" as search
+             from namespace n join organization o on o.id = n."organizationId"
+             where n.id = $1`,
+            [tenant.namespaceId],
+          );
+          return rows[0];
+        })
+        .toEqual({ playground: 1, search: 1 });
     });
 
     test("chat: the app session, a member's namespace", async () => {

@@ -39,7 +39,7 @@ export const generateQueries = async (
     model: model.model,
     providerOptions: model.providerOptions,
     temperature: 0,
-    system: GENERATE_QUERIES_PROMPT,
+    instructions: GENERATE_QUERIES_PROMPT,
     prompt: `
 ${
   oldQueries.length > 0
@@ -72,7 +72,7 @@ export const evaluateQueries = async (
     model: model.model,
     providerOptions: model.providerOptions,
     temperature: 0,
-    system: EVALUATE_QUERIES_PROMPT,
+    instructions: EVALUATE_QUERIES_PROMPT,
     prompt: `
 Chat history:
 ${formatChatHistory(messages)}

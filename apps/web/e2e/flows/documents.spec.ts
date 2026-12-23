@@ -1,7 +1,10 @@
 /**
  * Documents and ingest jobs in the dashboard: ingest text, read the job's
- * config, re-ingest and delete the job; a refused ingest's reason (RT-C7);
- * the documents list with the file's
+ * config, re-ingest and delete the job; files dropped on the uploader (a
+ * typeless file gets its type from its extension; a file whose extension the
+ * presign refuses is rejected at the drop; a drop over the limit is rejected
+ * whole); a refused ingest's reason
+ * (RT-C7); the documents list with the file's
  * properties, a job's documents, the chunks drawer, file downloads and
  * deletes. The worker is not part of e2e: jobs stay queued, documents are
  * seeded.
@@ -112,6 +115,130 @@ test("ingest text, read the job's config, re-ingest and delete the job @namespac
       fakes.runs({ taskId: "delete-ingest-job", contains: jobId }),
     ),
   ).toHaveLength(1);
+  expect(pageErrors).toEqual([]);
+});
+
+test("files dropped on the uploader upload with their type, typeless ones typed by extension, refused extensions rejected at the drop @namespace", async ({
+  page,
+  tenant,
+  loginAs,
+  pageErrors,
+}) => {
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+  const files = {
+    md: { name: `drop-${uid()}.md`, type: "text/markdown" },
+    // browsers often leave these typeless; the presign refuses an empty type
+    msg: { name: `drop-${uid()}.msg`, type: "application/vnd.ms-outlook" },
+    epub: { name: `drop-${uid()}.epub`, type: "application/epub+zip" },
+  };
+
+  await page.goto(
+    `/${tenant.organizationSlug}/${tenant.namespaceSlug}/documents`,
+  );
+  await page.getByRole("button", { name: "Ingest", exact: true }).click();
+  const ingest = page.getByRole("dialog");
+  await expect(
+    ingest.getByRole("heading", { name: "Ingest Content" }),
+  ).toBeVisible();
+
+  // text, but an extension the presign refuses
+  const log = `drop-${uid()}.log`;
+
+  const dataTransfer = await page.evaluateHandle(
+    ({ files: { md, msg, epub }, log }) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(["# Dropped"], md.name, { type: md.type }));
+      transfer.items.add(new File(["Dropped mail"], msg.name));
+      transfer.items.add(new File(["Dropped book"], epub.name));
+      transfer.items.add(
+        new File(["Dropped log"], log, { type: "text/plain" }),
+      );
+      return transfer;
+    },
+    { files, log },
+  );
+  await ingest
+    .locator('input[type="file"]')
+    .locator("..")
+    .dispatchEvent("drop", { dataTransfer });
+  for (const { name } of Object.values(files)) {
+    await expect(ingest.getByText(name, { exact: true })).toBeVisible();
+  }
+  await expect(
+    page.getByText(`File ${log} was rejected`, { exact: true }),
+  ).toBeVisible();
+  await expect(ingest.getByText(log, { exact: true })).toHaveCount(0);
+  await ingest.getByRole("button", { name: "Ingest", exact: true }).click();
+  await expect(ingest).toBeHidden();
+  await expect(page.getByText("File ingestion job created")).toBeVisible();
+
+  const stored = await eventually(() =>
+    fakes.s3(`namespaces/${tenant.namespaceId}/`),
+  );
+  expect(
+    Object.fromEntries(
+      stored.map(({ key, contentType }) => [
+        key.slice(key.lastIndexOf(".") + 1),
+        contentType,
+      ]),
+    ),
+  ).toEqual({ md: files.md.type, msg: files.msg.type, epub: files.epub.type });
+  const { rows } = await getPool().query<{
+    payload: { items: { fileName: string }[] };
+  }>(`select payload from ingest_job where "namespaceId" = $1`, [
+    tenant.namespaceId,
+  ]);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]!.payload.items.map(({ fileName }) => fileName).sort()).toEqual(
+    Object.values(files)
+      .map(({ name }) => name)
+      .sort(),
+  );
+  expect(pageErrors).toEqual([]);
+});
+
+test("a drop over the uploader's 100 files is rejected whole @namespace", async ({
+  page,
+  tenant,
+  loginAs,
+  pageErrors,
+}) => {
+  await loginAs(tenant.user.id, {
+    activeOrganizationId: tenant.organizationId,
+  });
+  const names = Array.from({ length: 101 }, (_, i) => `drop-${i}-${uid()}.md`);
+
+  await page.goto(
+    `/${tenant.organizationSlug}/${tenant.namespaceSlug}/documents`,
+  );
+  await page.getByRole("button", { name: "Ingest", exact: true }).click();
+  const ingest = page.getByRole("dialog");
+  await expect(
+    ingest.getByRole("heading", { name: "Ingest Content" }),
+  ).toBeVisible();
+
+  const dataTransfer = await page.evaluateHandle((names) => {
+    const transfer = new DataTransfer();
+    for (const name of names) {
+      transfer.items.add(
+        new File(["# Dropped"], name, { type: "text/markdown" }),
+      );
+    }
+    return transfer;
+  }, names);
+  await ingest
+    .locator('input[type="file"]')
+    .locator("..")
+    .dispatchEvent("drop", { dataTransfer });
+  // the toasts come from the same drop handler that sets the file list
+  await expect(
+    page.getByText(`File ${names.at(-1)} was rejected`, { exact: true }),
+  ).toBeVisible();
+  await expect(ingest.getByRole("button", { name: "Remove file" })).toHaveCount(
+    0,
+  );
   expect(pageErrors).toEqual([]);
 });
 

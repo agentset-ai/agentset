@@ -1,8 +1,7 @@
 import type { FormattedChunk } from "@/lib/agentic-search/format-chunk";
-import type { MyUIMessage } from "@/types/ai";
 import { useMemo } from "react";
-import { useChatMessages } from "ai-sdk-zustand";
 
+import { useChatMessages } from "./chat-store";
 import { ChunksCitationModal } from "./citation-modal";
 
 /**
@@ -11,7 +10,7 @@ import { ChunksCitationModal } from "./citation-modal";
  * conversation, since follow-up turns may cite chunks retrieved earlier.
  */
 export const CitationButton = ({ ids }: { ids?: string }) => {
-  const messages = useChatMessages<MyUIMessage>();
+  const messages = useChatMessages();
 
   const chunks = useMemo(() => {
     if (!ids) return [];

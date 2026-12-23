@@ -6,6 +6,7 @@ import { gunzipSync } from "node:zlib";
 import type { ServerResponse } from "node:http";
 
 import type {
+  ChatTurn,
   FakeCall,
   FakeState,
   Handler,
@@ -129,6 +130,15 @@ const control: Handler = (state, call, res) => {
     case "POST /chat": {
       const { reply } = call.json<{ reply: string }>();
       state.chatReplies.push(reply);
+      send(res, 200, { ok: true });
+      return true;
+    }
+    case "POST /chat/script": {
+      const { token, turns } = call.json<{
+        token: string;
+        turns: ChatTurn[];
+      }>();
+      state.chatScripts.set(token, turns);
       send(res, 200, { ok: true });
       return true;
     }

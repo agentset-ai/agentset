@@ -12,7 +12,6 @@ vi.mock("../src/env", () => ({
 const importEmbedding = (region: "us" | "eu") =>
   importForRegion(region, async () => ({
     ...(await import("../src/embedding")),
-    ...(await import("../src/embedding/wrap-model")),
     ...(await import("../src/errors")),
   }));
 
@@ -43,31 +42,28 @@ describe("getNamespaceEmbeddingModel", () => {
   it.each([...US_HOSTED_CONFIGS, AZURE_CONFIG, MANAGED_CONFIG])(
     "creates a model for $provider on us",
     async (embeddingConfig) => {
-      const { getNamespaceEmbeddingModel, WrapEmbeddingModel } =
-        await importEmbedding("us");
+      const { getNamespaceEmbeddingModel } = await importEmbedding("us");
 
       await expect(
         getNamespaceEmbeddingModel({ embeddingConfig }),
-      ).resolves.toBeInstanceOf(WrapEmbeddingModel);
+      ).resolves.toMatchObject({ specificationVersion: "v4" });
     },
   );
 
   it("creates the managed model on eu", async () => {
-    const { getNamespaceEmbeddingModel, WrapEmbeddingModel } =
-      await importEmbedding("eu");
+    const { getNamespaceEmbeddingModel } = await importEmbedding("eu");
 
     await expect(
       getNamespaceEmbeddingModel({ embeddingConfig: MANAGED_CONFIG }),
-    ).resolves.toBeInstanceOf(WrapEmbeddingModel);
+    ).resolves.toMatchObject({ specificationVersion: "v4" });
   });
 
   it("falls back to the managed model on eu", async () => {
-    const { getNamespaceEmbeddingModel, WrapEmbeddingModel } =
-      await importEmbedding("eu");
+    const { getNamespaceEmbeddingModel } = await importEmbedding("eu");
 
     await expect(
       getNamespaceEmbeddingModel({ embeddingConfig: null }),
-    ).resolves.toBeInstanceOf(WrapEmbeddingModel);
+    ).resolves.toMatchObject({ specificationVersion: "v4" });
   });
 
   it.each([...US_HOSTED_CONFIGS, AZURE_CONFIG])(

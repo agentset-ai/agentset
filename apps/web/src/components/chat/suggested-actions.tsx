@@ -1,10 +1,11 @@
 import { memo } from "react";
 import { logEvent } from "@/lib/analytics";
-import { useChatMessageCount } from "ai-sdk-zustand";
 import { motion } from "motion/react";
 
 import { Button } from "@agentset/ui/button";
 import { cn } from "@agentset/ui/cn";
+
+import { useChatMessageCount } from "./chat-store";
 
 interface SuggestedActionsProps {
   exampleMessages: readonly string[];
