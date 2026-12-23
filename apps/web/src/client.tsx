@@ -4,7 +4,7 @@ import { hydrateRoot } from "react-dom/client";
 
 import { initPosthog } from "./lib/analytics";
 
-// port of instrumentation-client.ts: PostHog before the app hydrates
+// PostHog before the app hydrates
 initPosthog();
 
 startTransition(() => {
