@@ -106,7 +106,13 @@ If another commit lands on main while a run waits for approval, approve the
 **newest** run and reject the older one: an older run re-checks main after
 approval and skips itself.
 
-If a `migrate-apply` job stays queued and no review request appears
+A queued `migrate-apply` with no review request is normal while an earlier
+one holds its slot. `migrate-apply (eu)` waits for this run's US job:
+cancelling the run then stops the US migration mid-apply. A job also waits for
+an older run's in the same `deploy-db-<region>` concurrency group: let a
+running one finish, reject one still waiting for approval (as above). Only if
+a `migrate-apply` job is still queued after every earlier one has finished,
+and no review request appears
 (`gh api repos/{owner}/{repo}/actions/runs/<id>/pending_deployments` returns
 `[]`), cancel the run and rerun it: `gh run cancel <id>`, then
 `gh run rerun <id>`. The review request then appears within a minute.
