@@ -106,6 +106,11 @@ If another commit lands on main while a run waits for approval, approve the
 **newest** run and reject the older one: an older run re-checks main after
 approval and skips itself.
 
+If a `migrate-apply` job stays queued and no review request appears
+(`gh api repos/{owner}/{repo}/actions/runs/<id>/pending_deployments` returns
+`[]`), cancel the run and rerun it: `gh run cancel <id>`, then
+`gh run rerun <id>`. The review request then appears within a minute.
+
 ## How deploy.yml runs migrations
 
 From `packages/db`, on bun (install with `--ignore-scripts`: no lifecycle
