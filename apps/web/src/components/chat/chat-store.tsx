@@ -63,8 +63,9 @@ const ChatStoreContext = createContext<ChatStore | null>(null);
 /**
  * One chat for the subtree (the messages, the stream's status and the chat
  * actions), read with the selector hooks below. Key the provider by what the
- * chat talks to (a namespace, a hosting) so another one starts a new chat;
- * unmounting stops an answer that is still streaming.
+ * chat talks to (a namespace, a hosting) so another one starts a new chat.
+ * Like @ai-sdk/react's useChat, unmounting doesn't stop an answer still
+ * streaming: the request runs to its end (and is metered) unseen.
  */
 export function ChatStoreProvider({
   init,
@@ -78,13 +79,7 @@ export function ChatStoreProvider({
     return { chat, store: createChatStore(chat) };
   });
 
-  useEffect(() => {
-    const unsync = syncChatStore(chat, store);
-    return () => {
-      unsync();
-      void chat.stop();
-    };
-  }, [chat, store]);
+  useEffect(() => syncChatStore(chat, store), [chat, store]);
 
   return (
     <ChatStoreContext.Provider value={store}>

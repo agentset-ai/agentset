@@ -1,14 +1,18 @@
 /**
  * The agentic chat pipeline behind /api/chat and /api/hosting-chat, run
  * against a mock model: the AI SDK UI message stream it answers with (SSE,
- * protocol v1, the events useChat parses), the search tool's context and
- * outputs, usage metering and error redaction.
+ * protocol v1, the events useChat parses, AI SDK 5 clients included), the
+ * search tool's context and outputs, usage metering and error redaction.
  */
 import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import type * as Ai from "ai";
-import type { ModelMessage } from "ai";
+import type { ModelMessage, UIMessage } from "ai";
+import { toAiSdk5Chunk } from "@/lib/agentic-search/ai-sdk-5-chunks";
+import { DefaultChatTransport, readUIMessageStream } from "ai";
 import { MockEmbeddingModelV4, MockLanguageModelV4 } from "ai/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { aiSdk5ChunkSchema } from "./helpers/ai-sdk-5-chunk-schema";
 
 const SYSTEM_PROMPT = "You answer from the knowledge base.";
 
@@ -374,14 +378,146 @@ describe("agenticSearchPipeline", () => {
       afterRun,
     });
     const reader = response.body!.getReader();
-    await reader.read();
+    const decoder = new TextDecoder();
+    let body = decoder.decode((await reader.read()).value);
     controller.abort();
-    while (!(await reader.read()).done) {
-      // drain
+    for (
+      let read = await reader.read();
+      !read.done;
+      read = await reader.read()
+    ) {
+      body += decoder.decode(read.value);
     }
 
     expect(afterRun).toHaveBeenCalledOnce();
     expect(afterRun).toHaveBeenCalledWith(0);
+    // without AI SDK 7's abort reason, which AI SDK 5 clients reject
+    expect(await readEvents(new Response(body))).toContainEqual({
+      type: "abort",
+    });
+  });
+
+  it("streams chunks AI SDK 5 clients parse, with what AI SDK 7 clients use", async () => {
+    const { agenticSearchPipeline } = await loadPipeline();
+    // as the Azure Responses API reports them: item ids on every part
+    const call = { azure: { itemId: "fc_1" } };
+    const input = JSON.stringify({
+      query: "refunds",
+      mode: "semantic",
+      label: "Looking up refunds",
+    });
+    const model = new MockLanguageModelV4({
+      doStream: [
+        streamOf([
+          { type: "stream-start", warnings: [] },
+          {
+            type: "tool-input-start",
+            id: "call_1",
+            toolName: "search",
+            providerMetadata: call,
+          },
+          { type: "tool-input-delta", id: "call_1", delta: input },
+          { type: "tool-input-end", id: "call_1", providerMetadata: call },
+          {
+            type: "tool-call",
+            toolCallId: "call_1",
+            toolName: "search",
+            input,
+            providerMetadata: call,
+          },
+          {
+            type: "finish",
+            finishReason: { unified: "tool-calls", raw: "tool_calls" },
+            usage: USAGE,
+          },
+        ]),
+        streamOf([
+          { type: "stream-start", warnings: [] },
+          {
+            type: "reasoning-start",
+            id: "rs_1",
+            providerMetadata: { azure: { itemId: "rs_1" } },
+          },
+          { type: "reasoning-delta", id: "rs_1", delta: "Checking." },
+          { type: "reasoning-end", id: "rs_1" },
+          {
+            type: "text-start",
+            id: "msg_1",
+            providerMetadata: { azure: { itemId: "msg_1" } },
+          },
+          { type: "text-delta", id: "msg_1", delta: "Refunds take 5 days." },
+          {
+            type: "text-end",
+            id: "msg_1",
+            providerMetadata: { azure: { itemId: "msg_1" } },
+          },
+          {
+            type: "finish",
+            finishReason: { unified: "stop", raw: "stop" },
+            usage: USAGE,
+          },
+        ]),
+      ],
+    });
+
+    const response = agenticSearchPipeline({
+      languageModel: { model },
+      messages,
+      context: {
+        vectorStore: vectorStore as never,
+        embeddingModel: new MockEmbeddingModelV4(),
+        search: { topK: 10, keywordTopK: 10, rerank: false },
+      },
+    });
+    const body = await response.text();
+
+    // every chunk passes AI SDK 5.0.121's strict chunk schema
+    const events = await readEvents(new Response(body));
+    for (const event of events) {
+      if (event === "[DONE]") continue;
+      expect(aiSdk5ChunkSchema.safeParse(event).error).toBeUndefined();
+    }
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "tool-input-start",
+        toolCallId: "call_1",
+      }),
+    );
+
+    // AI SDK 7's useChat builds the same message, the tool call's provider
+    // metadata included (a continuation replays it)
+    const transport = new DefaultChatTransport<UIMessage>({
+      api: "/api/chat",
+      fetch: () => Promise.resolve(new Response(body, response)),
+    });
+    let message: UIMessage | undefined;
+    for await (const update of readUIMessageStream<UIMessage>({
+      stream: await transport.sendMessages({
+        chatId: "chat_1",
+        messages: [],
+        trigger: "submit-message",
+        messageId: undefined,
+        abortSignal: undefined,
+      }),
+      terminateOnError: true,
+    })) {
+      message = update;
+    }
+    expect(message!.parts.map((part) => part.type)).toEqual([
+      "step-start",
+      "tool-search",
+      "step-start",
+      "reasoning",
+      "text",
+    ]);
+    expect(message!.parts[1]).toMatchObject({
+      state: "output-available",
+      callProviderMetadata: call,
+    });
+    expect(message!.parts[4]).toMatchObject({
+      text: "Refunds take 5 days.",
+      providerMetadata: { azure: { itemId: "msg_1" } },
+    });
   });
 
   it("meters once when a run reports both its abort and its end", async () => {
@@ -414,5 +550,50 @@ describe("agenticSearchPipeline", () => {
     await response.text();
 
     expect(afterRun).toHaveBeenCalledOnce();
+  });
+});
+
+describe("toAiSdk5Chunk", () => {
+  it("keeps the fields AI SDK 5 accepts", () => {
+    expect(
+      toAiSdk5Chunk({
+        type: "tool-output-available",
+        toolCallId: "call_1",
+        output: [],
+        providerMetadata: { azure: { itemId: "fc_1" } },
+        toolMetadata: { source: "kb" },
+        dynamic: true,
+      }),
+    ).toEqual({
+      type: "tool-output-available",
+      toolCallId: "call_1",
+      output: [],
+      dynamic: true,
+    });
+    expect(
+      toAiSdk5Chunk({
+        type: "text-end",
+        id: "msg_1",
+        citations: [],
+        providerMetadata: { azure: { itemId: "msg_1" } },
+      }),
+    ).toEqual({
+      type: "text-end",
+      id: "msg_1",
+      providerMetadata: { azure: { itemId: "msg_1" } },
+    });
+    expect(toAiSdk5Chunk({ type: "abort", reason: "AbortError" })).toEqual({
+      type: "abort",
+    });
+  });
+
+  it("leaves other chunks as they are", () => {
+    const chunk = {
+      type: "text-delta",
+      id: "msg_1",
+      delta: "Hi",
+      providerMetadata: { azure: { itemId: "msg_1" } },
+    } as const;
+    expect(toAiSdk5Chunk(chunk)).toBe(chunk);
   });
 });

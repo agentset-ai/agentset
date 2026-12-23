@@ -2,8 +2,8 @@
  * Hosting flows: enable in the dashboard and open by path (`/a/<slug>`),
  * add, check and remove a custom domain, admin-only changes; chat on a
  * custom domain (Host via --host-resolver-rules / *.localhost), a hosted
- * chat with a scripted search step across tabs and reset, protected
- * hosting sign-in with an emailed code.
+ * chat with a scripted search step and a follow-up that starts over after
+ * Search and New Chat, protected hosting sign-in with an emailed code.
  */
 import type { Page } from "@playwright/test";
 
@@ -196,7 +196,7 @@ test("chat on a custom domain answers with the mock model @hosting", async ({
   expect(pageErrors).toEqual([]);
 });
 
-test("hosted chat: a cited answer kept across Chat ↔ Search, New Chat clears it @hosting", async ({
+test("hosted chat: a cited answer, a follow-up; Search and New Chat start over @hosting", async ({
   page,
   tenant,
   pageErrors,
@@ -223,53 +223,71 @@ test("hosted chat: a cited answer kept across Chat ↔ Search, New Chat clears i
     },
     { text: `Hosted pages use your documents <citation ids="${chunk.id}" />` },
     { text: "The search tab lists the chunks." },
+    { text: "A fresh chat answers." },
   ]);
+  const send = async (text: string) => {
+    await page
+      .getByPlaceholder("Send a message...")
+      .fill(`${text} [e2e-script:${token}]`);
+    await page.keyboard.press("Enter");
+  };
+  const modelCalls = async () =>
+    (await fakes.providerCalls("azure"))
+      .filter(
+        (c) =>
+          c.operation === "responses" && JSON.stringify(c.body).includes(token),
+      )
+      .map(
+        (c) =>
+          (
+            c.body as {
+              input: { role?: string; type?: string; content?: unknown }[];
+            }
+          ).input,
+      );
 
   await page.goto(`/a/${slug}`);
   await expect(page.getByText(`Chat ${tenant.id}`).first()).toBeVisible();
   await settle(page);
-  await page
-    .getByPlaceholder("Send a message...")
-    .fill(`How do hosted pages work? [e2e-script:${token}]`);
-  await page.keyboard.press("Enter");
+  await send("How do hosted pages work?");
   const answer = page.getByText("Hosted pages use your documents");
   await expect(answer).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: "guide.md" })).toBeVisible();
 
-  await page.getByRole("tab", { name: "Search" }).click();
-  await expect(page).toHaveURL(`/a/${slug}/search`);
-  await page.getByRole("tab", { name: "Chat" }).click();
-  await expect(answer).toBeVisible();
-
   // a follow-up: the model gets the first exchange again
-  await page
-    .getByPlaceholder("Send a message...")
-    .fill(`And the search tab? [e2e-script:${token}]`);
-  await page.keyboard.press("Enter");
+  await send("And the search tab?");
   await expect(page.getByText("The search tab lists the chunks.")).toBeVisible({
     timeout: 30_000,
   });
-  const steps = (await fakes.providerCalls("azure")).filter(
-    (c) =>
-      c.operation === "responses" && JSON.stringify(c.body).includes(token),
-  );
+  const steps = await modelCalls();
   expect(steps).toHaveLength(3);
   // the first answer as text; its search step pruned
-  const { input } = steps[2]!.body as {
-    input: { role?: string; type?: string; content?: unknown }[];
-  };
-  const replayed = input.filter((item) => item.role === "assistant");
+  const replayed = steps[2]!.filter((item) => item.role === "assistant");
   expect(replayed).toHaveLength(1);
   expect(JSON.stringify(replayed[0]!.content)).toContain(
     "Hosted pages use your documents",
   );
   expect(
-    input.filter((item) => item.type?.startsWith("function_call")),
+    steps[2]!.filter((item) => item.type?.startsWith("function_call")),
   ).toEqual([]);
 
-  await page.getByRole("button", { name: "New Chat" }).click();
+  // back from Search: a new chat, as each tab has its own
+  await page.getByRole("tab", { name: "Search" }).click();
+  await expect(page).toHaveURL(`/a/${slug}/search`);
+  await page.getByRole("tab", { name: "Chat" }).click();
+  await expect(page).toHaveURL(new RegExp(`/a/${slug}/?$`));
   await expect(answer).toHaveCount(0);
   await expect(page.getByText("How do hosted pages work?")).toHaveCount(0);
+  await send("Anyone there?");
+  await expect(page.getByText("A fresh chat answers.")).toBeVisible({
+    timeout: 30_000,
+  });
+  const fresh = (await modelCalls())[3]!;
+  expect(fresh.filter((item) => item.role === "assistant")).toEqual([]);
+
+  await page.getByRole("button", { name: "New Chat" }).click();
+  await expect(page.getByText("A fresh chat answers.")).toHaveCount(0);
+  await expect(page.getByText("Anyone there?")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
 
