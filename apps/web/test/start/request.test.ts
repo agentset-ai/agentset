@@ -66,6 +66,9 @@ describe("hostRewrite.input", () => {
     [CUSTOM, "/assets/index.js", undefined],
     [CUSTOM, "/icons/a.png", undefined],
     [CUSTOM, "/favicon.ico", undefined],
+    // Next's build assets, still requested by tabs opened before Start
+    [API, "/_next/static/chunks/a.js", undefined],
+    [CUSTOM, "/_next/static/chunks/a.js", undefined],
     // app hosts (preview deployments too)
     [APP, "/", undefined],
     [APP, "/acme", undefined],
@@ -253,5 +256,106 @@ describe("trailingSlashRedirect", () => {
     [CUSTOM, "/"],
   ])("leaves %s %s", (host, path) => {
     expect(redirect(host, path)).toBeUndefined();
+  });
+});
+
+describe("withHtmlAccept", () => {
+  const send = (
+    host: string,
+    path: string,
+    accept: string | null,
+    method = "GET",
+  ) => {
+    const headers = new Headers({ host });
+    if (accept !== null) headers.set("accept", accept);
+    const request = new Request(`https://${host}${path}`, { method, headers });
+    return { request, result: mod.withHtmlAccept(request) };
+  };
+
+  it.each<[string, string, string]>([
+    // dashboard, login, invitation, hosting pages (path mode, custom domain)
+    [APP, "/acme", "application/json"],
+    [APP, "/acme/settings?tab=1", "application/json"],
+    [APP, "/login", "image/*"],
+    [APP, "/invitation/x", "application/json; q=1"],
+    [APP, "/a/acme", "application/json"],
+    [APP, "/a/acme/search", "text/plain"],
+    [CUSTOM, "/", "application/json"],
+    [CUSTOM, "/search", "application/json"],
+    // a path no route matches: the not-found page
+    [APP, "/acme/nope", "application/json"],
+    // case-sensitive like Start's test: it would 406
+    [APP, "/acme", "TEXT/HTML"],
+    // the router matches /api in any case, a custom domain's /API is a
+    // hosting page
+    [CUSTOM, "/API/x", "application/json"],
+  ])("%s %s with Accept %s: text/html first", (host, path, accept) => {
+    const { request, result } = send(host, path, accept);
+    expect(result).not.toBe(request);
+    expect(result.url).toBe(request.url);
+    expect(result.method).toBe("GET");
+    expect(result.headers.get("accept")).toBe(`text/html, ${accept}`);
+    expect(result.headers.get("host")).toBe(host);
+  });
+
+  it("keeps the method, other headers and the abort signal", () => {
+    const controller = new AbortController();
+    const request = new Request(`https://${APP}/acme`, {
+      method: "HEAD",
+      headers: { accept: "application/json", cookie: "a=b", host: APP },
+      signal: controller.signal,
+    });
+    const result = mod.withHtmlAccept(request);
+    expect(result.method).toBe("HEAD");
+    expect(result.headers.get("accept")).toBe("text/html, application/json");
+    expect(result.headers.get("cookie")).toBe("a=b");
+    expect(result.signal.aborted).toBe(false);
+    controller.abort();
+    expect(result.signal.aborted).toBe(true);
+  });
+
+  it.each<[string, string, string | null]>([
+    // what Start already serves as a page (Headers trims blanks away)
+    [APP, "/acme", null],
+    [APP, "/acme", ""],
+    [APP, "/acme", " "],
+    [APP, "/acme", "*/*"],
+    [APP, "/acme", "text/html"],
+    [APP, "/acme", "text/html,application/xhtml+xml"],
+    [APP, "/acme", "application/json, text/html;q=0.9"],
+    [APP, "/acme", "application/json,*/*;q=0.8"],
+    // API paths on every host, every path on the API host
+    [APP, "/api/nope", "application/json"],
+    [APP, "/api", "application/json"],
+    [APP, "/API/nope", "application/json"],
+    [APP, "/%61pi/nope", "application/json"],
+    [APP, "//api/nope", "application/json"],
+    [APP, "/api/v1/namespace", "application/json"],
+    [CUSTOM, "/api/health", "application/json"],
+    [API, "/", "application/json"],
+    [API, "/nope", "application/json"],
+    [API, "/v1/namespace", "application/json"],
+    [API, "/health", "application/json"],
+    // server functions, files and metadata routes
+    [APP, "/_serverFn/abc", "application/json"],
+    [CUSTOM, "/_serverFn/abc", "application/json"],
+    [APP, "/assets/app.js", "*/*;q=0.1, application/javascript"],
+    [APP, "/assets/app.css", "text/css"],
+    [APP, "/icons/favicon-32x32.png", "image/png"],
+    [CUSTOM, "/favicon.ico", "image/*"],
+    [APP, "/robots.txt", "text/plain"],
+    [APP, "/sitemap.xml", "application/xml"],
+    [APP, "/manifest.webmanifest", "application/manifest+json"],
+    [APP, "/openapi.json", "application/json"],
+    [APP, "/_next/static/x.js", "application/javascript"],
+    [APP, "/_proxy/x", "application/json"],
+  ])("leaves %s %s with Accept %s", (host, path, accept) => {
+    const { request, result } = send(host, path, accept);
+    expect(result).toBe(request);
+  });
+
+  it.each(["POST", "PUT", "DELETE", "OPTIONS"])("leaves %s", (method) => {
+    const { request, result } = send(APP, "/acme", "application/json", method);
+    expect(result).toBe(request);
   });
 });

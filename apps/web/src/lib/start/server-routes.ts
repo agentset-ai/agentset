@@ -32,3 +32,18 @@ export const methodHandlers = <M extends "GET" | "POST">(
 
 /** Handlers of a GET route (see methodHandlers). */
 export const getOnlyHandlers = (GET: Handler) => methodHandlers({ GET });
+
+/**
+ * Every method: a bare 404 that no cache keeps, for paths only files
+ * served (catch-all routes ahead of the dashboard's `$slug` pages).
+ */
+export const notFoundHandlers = {
+  ANY: () =>
+    new Response("Not Found", {
+      status: 404,
+      headers: {
+        "Cache-Control": "no-store",
+        "Content-Type": "text/plain; charset=utf-8",
+      },
+    }),
+};

@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { constructHead } from "@/lib/seo";
 import { NotFound } from "@/lib/start/not-found";
 import { Providers } from "@/lib/start/providers";
+import fontsCss from "@/styles/fonts.css?url";
+import appCss from "@/styles/globals.css?url";
 import {
   createRootRouteWithContext,
   HeadContent,
@@ -11,11 +13,9 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 
-// the server function the CSRF e2e cases call; importing it registers it
-import "@/lib/start/ping";
-
-import fontsCss from "@/styles/fonts.css?url";
-import appCss from "@/styles/globals.css?url";
+// the server function the CSRF e2e cases call, in e2e builds only
+// (VITE_E2E=1): the build registers it only where it is imported
+if (import.meta.env.VITE_E2E === "1") void import("@/lib/start/ping");
 
 /** A hosting's chat and search pages bring their icons (its logo). */
 const HOSTING_PAGES: string = "/_hosting/$site/_default";

@@ -365,8 +365,9 @@ jobs:
 
   # Playwright against a production build (vite build, Nitro node-server
   # preset, node .output/server/index.mjs) with every external service faked
-  # (apps/web/e2e/fakes). PRs: US full + EU @smoke; main: both regions full. Logs and artifacts are public: synthetic
-  # data only, reports uploaded on failure only, SDK suites never traced.
+  # (apps/web/e2e/fakes). Full suite in both regions on PRs and main. Logs
+  # and artifacts are public: synthetic data only, reports uploaded on
+  # failure only, SDK suites never traced.
   e2e:
     name: e2e (${{ matrix.region }})
     runs-on: ubuntu-latest
@@ -386,7 +387,6 @@ jobs:
       AGENTSET_TEST_SLOT: a
       E2E_PORT: "3100"
       E2E_REGION: ${{ matrix.region }}
-      E2E_GREP: ${{ (matrix.region == 'eu' && github.event_name == 'pull_request') && '@smoke' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -406,12 +406,7 @@ jobs:
 
       - name: Playwright (${{ matrix.region }})
         working-directory: apps/web
-        run: |
-          if [ -n "$E2E_GREP" ]; then
-            bunx playwright test --project chromium --grep "$E2E_GREP"
-          else
-            bunx playwright test --project chromium
-          fi
+        run: bunx playwright test --project chromium
 
       # L4-03: the browser bundles import db enums and types only
       - name: Client bundles carry no database code

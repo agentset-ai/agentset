@@ -34,11 +34,14 @@ export const logServerEvent = (
     organization,
     routeName,
     request,
+    pathname,
     response,
   }: {
     organization: Organization;
     routeName: string;
     request?: Request;
+    /** logged instead of the request URL's pathname */
+    pathname?: string;
     response?: Response;
   },
   properties?: {
@@ -55,7 +58,7 @@ export const logServerEvent = (
       routeName,
       ...(request
         ? {
-            pathname: new URL(request.url).pathname,
+            pathname: pathname ?? new URL(request.url).pathname,
             method: request.method,
           }
         : {}),
