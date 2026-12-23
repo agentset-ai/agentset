@@ -22,6 +22,10 @@ import { logError, toSlug } from "@agentset/utils";
 import { env } from "../env.server";
 import { getSocialProviders, getTrustedProviders } from "./auth-providers";
 import { APP_DOMAIN, HOSTING_PREFIX } from "./constants";
+import {
+  isReservedOrganizationSlug,
+  RESERVED_ORGANIZATION_SLUG_ERROR,
+} from "./organization-slug";
 import { canUseSession, isAppHost, normalizeHost } from "./session-host";
 import { sessionHost } from "./session-host-plugin";
 import { getBaseUrl } from "./utils";
@@ -58,6 +62,20 @@ const afterResponse = (task: () => Promise<void>) => {
       logError("Failed to run work after the response", error),
     ),
   );
+};
+
+/**
+ * The slug an organization create, slug check or update asks for (the
+ * organization plugin's routes, also called through `auth.api`).
+ */
+const requestedOrganizationSlug = (path: string | undefined, body: unknown) => {
+  const fields =
+    path === "/organization/update"
+      ? (body as { data?: { slug?: unknown } } | undefined)?.data
+      : path === "/organization/create" || path === "/organization/check-slug"
+        ? (body as { slug?: unknown } | undefined)
+        : undefined;
+  return typeof fields?.slug === "string" ? fields.slug : undefined;
 };
 
 export const getAuthBaseUrl = (host: string) => {
@@ -97,10 +115,9 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
     secret: env.BETTER_AUTH_SECRET,
     socialProviders,
     hooks: {
-      // magic links are only sent from app hosts; other hosts (custom hosting
-      // domains) sign in with an email code instead
-      // eslint-disable-next-line @typescript-eslint/require-await
       before: createAuthMiddleware(async (ctx) => {
+        // magic links are only sent from app hosts; other hosts (custom
+        // hosting domains) sign in with an email code instead
         if (
           ctx.path === "/sign-in/magic-link" &&
           params &&
@@ -111,6 +128,20 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
               "Magic link sign-in is not available on this domain. Use a login code instead.",
           });
         }
+
+        // reserved organization slugs (lib/organization-slug.ts): never
+        // created or renamed to; an organization that has one keeps it
+        // (on another, the update's own check answers "taken")
+        const slug = requestedOrganizationSlug(ctx.path, ctx.body);
+        if (slug === undefined || !isReservedOrganizationSlug(slug)) return;
+        if (ctx.path === "/organization/update") {
+          const holder = await ctx.context.adapter.findOne({
+            model: "organization",
+            where: [{ field: "slug", value: slug }],
+          });
+          if (holder) return;
+        }
+        throw APIError.from("BAD_REQUEST", RESERVED_ORGANIZATION_SLUG_ERROR);
       }),
     },
     plugins: [

@@ -218,7 +218,7 @@ Triggered on the server when API requests are made to the public API endpoints. 
 ```typescript
 {
   routeName: string;    // Descriptive route name (e.g., "GET /v1/namespace", "POST /v1/namespace/[namespaceId]/search")
-  pathname: string;     // Full request pathname
+  pathname: string;     // Request pathname, always /api/v1/... (API host /v1/x logs /api/v1/x)
   method: string;       // HTTP method (GET, POST, PATCH, DELETE, etc.)
   statusCode: number;   // HTTP response status code
   tenantId?: string;    // Tenant identifier (if applicable)
