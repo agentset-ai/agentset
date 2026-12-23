@@ -15,7 +15,6 @@ const TABLES = [
   "session",
   "account",
   "verification",
-  "connection",
   "document",
   "ingest_job",
   "namespace",
@@ -42,7 +41,7 @@ describe("integration harness", () => {
     expect(rows[0]?.db).toBe(workerDatabaseName());
   });
 
-  it("has a factory for each of the 16 tables", async () => {
+  it("has a factory for each of the 15 schema tables", async () => {
     expect(SEED_TABLES).toHaveLength(TABLES.length);
 
     const seed = createSeeder();
@@ -55,7 +54,6 @@ describe("integration harness", () => {
     await seed.invitation({ organizationId: "orgseed", inviterId: "userseed" });
     await seed.organizationApiKey({ organizationId: "orgseed" });
     await seed.namespace({ id: "nsseed", organizationId: "orgseed" });
-    await seed.connection({ namespaceId: "nsseed" });
     await seed.ingestJob({ id: "jobseed", namespaceId: "nsseed" });
     await seed.document({ namespaceId: "nsseed", ingestJobId: "jobseed" });
     await seed.hosting({ id: "hostingseed", namespaceId: "nsseed" });

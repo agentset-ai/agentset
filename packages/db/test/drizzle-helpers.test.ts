@@ -25,16 +25,12 @@ const render = (query: Parameters<PgDialect["sqlToQuery"]>[0]) =>
   dialect.sqlToQuery(query);
 
 describe("createId", () => {
-  it("has Prisma's cuid v1 shape and is unique", () => {
-    const ids = Array.from({ length: 10_000 }, createId);
-    for (const id of ids.slice(0, 100)) expect(id).toMatch(/^c[a-z0-9]{24}$/);
+  it("makes cuid2 ids (X-15): 24 chars, a letter first, unique", () => {
+    const ids = Array.from({ length: 1_000 }, createId);
+    for (const id of ids.slice(0, 100)) {
+      expect(id).toMatch(/^[a-z][a-z0-9]{23}$/);
+    }
     expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it("sorts by creation time across milliseconds", async () => {
-    const first = createId();
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    expect(createId().slice(0, 9) > first.slice(0, 9)).toBe(true);
   });
 });
 

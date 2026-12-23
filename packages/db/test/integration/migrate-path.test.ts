@@ -130,7 +130,7 @@ const status = (database: string, ...args: string[]) =>
 const migrate = (database: string, ...args: string[]) =>
   run("migrate", ["local", ...args], ownerUrl(database));
 
-/** drizzle/ (baseline only) plus extra folders, in a temp dir. */
+/** drizzle/ plus extra folders, in a temp dir. */
 const migrationsWith = (extra: Record<string, string>) => {
   const dir = mkdtempSync(join(tmpdir(), "migpath-drizzle-"));
   tempDirs.push(dir);
@@ -143,6 +143,20 @@ const migrationsWith = (extra: Record<string, string>) => {
     mkdirSync(join(dir, name));
     writeFileSync(join(dir, name, "migration.sql"), sql);
   }
+  return dir;
+};
+
+/** The baseline folder alone: what production ran up to L4-02. */
+const baselineOnly = () => {
+  const dir = mkdtempSync(join(tmpdir(), "migpath-baseline-"));
+  tempDirs.push(dir);
+  cpSync(
+    join(DRIZZLE_MIGRATIONS_DIR, `${baseline}`),
+    join(dir, `${baseline}`),
+    {
+      recursive: true,
+    },
+  );
   return dir;
 };
 
@@ -383,6 +397,106 @@ describe("late-merged migrations", () => {
   });
 });
 
+describe("L4-11 on production: FK indexes made by hand first, drop step 1", () => {
+  const FK_INDEXES = [
+    ["invitation", "invitation_inviterId_idx", "inviterId"],
+    [
+      "OrganizationApiKey",
+      "OrganizationApiKey_organizationId_idx",
+      "organizationId",
+    ],
+  ] as const;
+
+  /** A database as production is before this migration: the baseline only. */
+  const productionBefore = async () => {
+    const db = await scratchDatabase();
+    const applied = migrate(db, "--dir", baselineOnly());
+    expect(applied.code, applied.output).toBe(0);
+    return db;
+  };
+
+  const indexes = async (database: string) =>
+    (
+      await admin<{ name: string; oid: number; valid: boolean }>(
+        `SELECT c.relname AS name, c.oid::int AS oid, i.indisvalid AS valid
+           FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+          WHERE c.relname IN (${FK_INDEXES.map(([, name]) => `'${name}'`).join(", ")})
+          ORDER BY c.relname`,
+        database,
+      )
+    ).rows;
+
+  it("the migration finds them, builds nothing and is recorded", async () => {
+    const db = await productionBefore();
+    // the lead's statements, one per autocommit connection
+    for (const [table, name, column] of FK_INDEXES) {
+      await admin(
+        `CREATE INDEX CONCURRENTLY IF NOT EXISTS "${name}" ON public."${table}" ("${column}")`,
+        db,
+      );
+    }
+    const before = await indexes(db);
+    expect(before.map(({ valid }) => valid)).toEqual([true, true]);
+
+    const applied = migrate(db);
+    expect(applied.code, applied.output).toBe(0);
+    expect(applied.output).toMatch(
+      new RegExp(`^migrate: ${folders.length - 1} applied, `),
+    );
+    // same index objects: IF NOT EXISTS skipped both
+    expect(await indexes(db)).toEqual(before);
+    expect(await recordedNames(db)).toEqual(folders);
+
+    // drop step 1 runs nothing: what older deployments select stays (L4-12)
+    expect(await hasColumn(db, "keywordEnabled")).toBe(true);
+    const { rows } = await admin<{ table: string | null }>(
+      "SELECT to_regclass('public.connection')::text AS table",
+      db,
+    );
+    expect(rows).toEqual([{ table: "connection" }]);
+  });
+
+  it("an invalid index left by a failed CONCURRENTLY build fails it; nothing is recorded", async () => {
+    const db = await productionBefore();
+    await admin(
+      `INSERT INTO "user" (id, name, email, "updatedAt") VALUES ('u1', 'U', 'u@example.test', now());
+       INSERT INTO organization (id, name, slug) VALUES ('o1', 'O', 'o');
+       INSERT INTO invitation (id, "organizationId", email, "expiresAt", "inviterId")
+       VALUES ('i1', 'o1', 'a@example.test', now(), 'u1'),
+              ('i2', 'o1', 'b@example.test', now(), 'u1');`,
+      db,
+    );
+    // fails on the duplicate inviterId and leaves an invalid index behind
+    await expect(
+      admin(
+        `CREATE UNIQUE INDEX CONCURRENTLY "invitation_inviterId_idx" ON public.invitation ("inviterId")`,
+        db,
+      ),
+    ).rejects.toThrow();
+    expect(await indexes(db)).toEqual([
+      expect.objectContaining({
+        name: "invitation_inviterId_idx",
+        valid: false,
+      }),
+    ]);
+
+    const failed = migrate(db);
+    expect(failed.code).toBe(1);
+    expect(failed.output).toContain("code P0001");
+    expect(await recordedNames(db)).toEqual([baseline]);
+    expect(await indexes(db)).toHaveLength(1);
+
+    // the fix from the migration's message, then it applies
+    await admin(
+      `DROP INDEX CONCURRENTLY public."invitation_inviterId_idx"`,
+      db,
+    );
+    const applied = migrate(db);
+    expect(applied.code, applied.output).toBe(0);
+    expect((await indexes(db)).map(({ valid }) => valid)).toEqual([true, true]);
+  });
+});
+
 describe("connection rules (TLS-negative)", () => {
   it.each<[string, "status" | "migrate", string[], string, string]>([
     [
@@ -475,7 +589,8 @@ describe("connection rules (TLS-negative)", () => {
 describe("fingerprint.ts (the L4-02 gate runner)", () => {
   it("runs fingerprint.sql as the read-only role, full output to --out only", async () => {
     const db = await scratchDatabase();
-    expect(migrate(db).code).toBe(0);
+    // production at L4-02: the baseline, nothing later
+    expect(migrate(db, "--dir", baselineOnly()).code).toBe(0);
     await grantHistory(db);
     const dir = mkdtempSync(join(tmpdir(), "migpath-fp-"));
     tempDirs.push(dir);

@@ -27,7 +27,11 @@ recorded it as applied without running it
   relations (code stops selecting it); commit the generated drop migration
   rewritten as a no-op with a comment; (2) ≥ 7 days later, a new migration
   with `DROP … IF EXISTS`, after old Trigger.dev versions have no running runs
-  (max 3600 s × 3 attempts).
+  (max 3600 s × 3 attempts). Step 2 carries the line
+  `-- requires: <step 1 folder> applied at least 7 days ago`: on us/eu,
+  `status.ts` and `migrate.ts` refuse it until step 1's row in
+  `drizzle.__drizzle_migrations` is that old, so both steps never run in one
+  deploy.
 - **Dependent app code merges only after the migration ran in both regions.**
   Payload-shape changes ship task-side first; the dependent PR merges only
   after that `deploy.yml` run is green. Tasks accept N-1 payload shapes.
@@ -144,8 +148,11 @@ Both scripts (`scripts/guard.ts`, `scripts/history.ts`):
   `drizzle.__drizzle_migrations`. Refused: a recorded migration missing from
   `drizzle/`, recorded twice, or whose `migration.sql` changed since it ran
   (sha256); a pending baseline on us/eu ("not baselined": it never runs
-  there); a history table the role can't read or that row level security
-  hides from it.
+  there); on us/eu, a pending migration whose `-- requires:` folder is not
+  recorded or not yet as old as it asks (drop step 2, rules above); a
+  `-- requires:` line that can't be read or names no earlier folder; a
+  history table the role can't read or that row level security hides from
+  it.
 - **Apply**: a session advisory lock (one run at a time),
   all pending migrations in one transaction, then the history is read again.
 - **Logs**: migration names, error classes and SQLSTATE codes only. Actions
@@ -281,6 +288,32 @@ prints no host or password.
 Rollback (no DDL ran): per region
 `DELETE FROM drizzle.__drizzle_migrations WHERE name = '20261219232249_baseline';`
 and revert the PR.
+
+## FK indexes (L4-11, once per region)
+
+`<ts>_fk_indexes` adds the indexes the `invitation.inviterId` and
+`OrganizationApiKey.organizationId` foreign keys never had, as
+`CREATE INDEX IF NOT EXISTS`. Create them by hand first, US then EU, before
+the PR merges (step 6 of [Writing a migration](#writing-a-migration)), and
+only after that region's [baseline](#baseline-l4-02-once-per-region): its
+`FP|schema` gate expects the catalog without them. Use the Supabase SQL
+editor (owner role) and run each statement on its own: the editor sends a
+multi-statement script as one transaction, which `CONCURRENTLY` refuses.
+
+```sql
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "invitation_inviterId_idx" ON public."invitation" ("inviterId");
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "OrganizationApiKey_organizationId_idx" ON public."OrganizationApiKey" ("organizationId");
+-- both rows, both valid = true
+SELECT c.relname, i.indisvalid AS valid
+  FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+ WHERE c.relname IN ('invitation_inviterId_idx', 'OrganizationApiKey_organizationId_idx');
+```
+
+`valid = false` means the build failed and left an invalid index: run
+`DROP INDEX CONCURRENTLY public."<name>";` and create it again. The
+migration fails on an invalid one rather than keep it. Then release as
+usual (migration-first hold): `migrate-apply` finds both indexes and
+records the migration without building anything.
 
 ## Restore points
 

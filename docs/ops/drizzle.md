@@ -14,7 +14,7 @@ it.
 | Path                                  | What                                                                                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/schema/{schema,relations,enums}` | Drizzle schema (drizzle-orm 1.0.0-rc.6, RQBv2 `defineRelations`), field and enum order of the Prisma-era client (`test/schema.test.ts`)         |
-| `src/schema/id.ts`                    | client-side ids in the Prisma `cuid()` shape (cuid2 for new ids in L4-11)                                                                       |
+| `src/schema/id.ts`                    | client-side ids: cuid2 (`@paralleldrive/cuid2`) since L4-11; rows from before keep Prisma `cuid()` v1 ids                                       |
 | `src/schema/enums.ts`                 | `@agentset/db/enums`: enum objects + types, browser-safe (no drizzle)                                                                           |
 | `src/types/index.ts`                  | `@agentset/db/types`: row types (`$inferSelect`) and JSON column types, type-only                                                               |
 | `src/index.ts`                        | `@agentset/db`: `createDb(pool)`, tables, relations, helpers (`opt`, `whereOf`, `increment`, `updateOrThrow`, error helpers)                    |

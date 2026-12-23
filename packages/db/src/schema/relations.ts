@@ -74,7 +74,6 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.organization.id,
       optional: false,
     }),
-    connections: r.many.connection(),
     ingestJobs: r.many.ingestJob(),
     documents: r.many.document(),
     // Prisma: Namespace.webhooks NamespaceWebhook[] (join rows)
@@ -95,13 +94,6 @@ export const relations = defineRelations(schema, (r) => ({
     hosting: r.one.hosting({
       from: r.domain.hostingId,
       to: r.hosting.id,
-      optional: false,
-    }),
-  },
-  connection: {
-    namespace: r.one.namespace({
-      from: r.connection.namespaceId,
-      to: r.namespace.id,
       optional: false,
     }),
   },

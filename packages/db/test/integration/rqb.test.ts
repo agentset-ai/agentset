@@ -110,7 +110,7 @@ describe("schema defaults", () => {
     const ns = await db.query.namespace.findFirst({
       where: { id: namespaceId },
     });
-    expect(ns?.id).toMatch(/^c[a-z0-9]{24}$/);
+    expect(ns?.id).toMatch(/^[a-z][a-z0-9]{23}$/); // cuid2
     expect(ns?.updatedAt).toBeInstanceOf(Date);
     expect(Math.abs(ns!.createdAt.getTime() - Date.now())).toBeLessThan(60_000);
     expect(ns).toMatchObject({ status: "ACTIVE", totalPages: 0 });

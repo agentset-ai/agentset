@@ -14,12 +14,17 @@
 //  - Every constraint / index name is spelled out to match Prisma's names.
 //  - Unique = UNIQUE INDEX (uniqueIndex), never UNIQUE CONSTRAINT (.unique()).
 //  - FKs: ON UPDATE CASCADE ON DELETE CASCADE everywhere (Prisma defaults).
-//  - cuid ids and @updatedAt are client-side only (no DB default) exactly as
-//    with Prisma: $defaultFn / $onUpdate (onUpdate also fires on insert).
+//  - ids and @updatedAt are client-side only (no DB default) as with Prisma:
+//    $defaultFn / $onUpdate (onUpdate also fires on insert). New ids are
+//    cuid2 since L4-11 (./id.ts); older rows keep Prisma's cuid v1 ids.
 //  - Defaults use sql`CURRENT_TIMESTAMP` (not defaultNow()) to avoid a
 //    drizzle-kit default-text diff.
 //  - text[] columns are NULLABLE in the DB (Prisma never emitted NOT NULL for
 //    scalar lists) even though Prisma typed them string[].
+//  - Drops take two steps (GR7, docs/ops/migrations.md). Step 1 (L4-11) took
+//    the dead `connection` table, its enums ConnectionType/ConnectionStatus
+//    and namespace.keywordEnabled out of this file, so no code selects them;
+//    they stay in the database until step 2 (L4-12) drops them.
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -47,8 +52,6 @@ import type {
 } from "@agentset/validation";
 
 import {
-  CONNECTION_STATUS_DB_ORDER,
-  CONNECTION_TYPE_DB_ORDER,
   DOCUMENT_STATUS_DB_ORDER,
   INGEST_JOB_STATUS_DB_ORDER,
   NAMESPACE_STATUS_DB_ORDER,
@@ -57,10 +60,6 @@ import {
 import { createId } from "./id";
 
 // ---------- JSON column types (Prisma's `PrismaJson.*` before L4-10) -------
-export type ConnectionConfig = {
-  authType: "OAUTH2";
-  credentials: { accessToken: string; refreshToken: string | null };
-};
 export type NamespaceFileStoreConfig = {
   provider: "S3";
   bucket: string;
@@ -79,14 +78,6 @@ export type DocumentConfig = IngestJobConfig;
 export type { DocumentProperties, IngestJobConfig, IngestJobPayload };
 
 // ---------- enums ----------------------------------------------------------
-export const connectionTypeEnum = pgEnum(
-  "ConnectionType",
-  CONNECTION_TYPE_DB_ORDER,
-);
-export const connectionStatusEnum = pgEnum(
-  "ConnectionStatus",
-  CONNECTION_STATUS_DB_ORDER,
-);
 export const documentStatusEnum = pgEnum(
   "DocumentStatus",
   DOCUMENT_STATUS_DB_ORDER,
@@ -115,7 +106,7 @@ const updatedAt = () =>
   ts()
     .notNull()
     .$onUpdate(() => new Date());
-// Prisma @default(cuid()): client-side, no DB default
+// Prisma @default(cuid()): client-side, no DB default; cuid2 since L4-11
 const cuidId = () =>
   text()
     .primaryKey()
@@ -311,6 +302,8 @@ export const invitation = pgTable(
   (t) => [
     index("invitation_organizationId_idx").on(t.organizationId),
     index("invitation_email_idx").on(t.email),
+    // FK index (L4-11)
+    index("invitation_inviterId_idx").on(t.inviterId),
     foreignKey({
       ...fk("invitation_organizationId_fkey"),
       columns: [t.organizationId],
@@ -342,6 +335,8 @@ export const organizationApiKey = pgTable(
   },
   (t) => [
     uniqueIndex("OrganizationApiKey_key_key").on(t.key),
+    // FK index (L4-11)
+    index("OrganizationApiKey_organizationId_idx").on(t.organizationId),
     foreignKey({
       ...fk("OrganizationApiKey_organizationId_fkey"),
       columns: [t.organizationId],
@@ -369,7 +364,6 @@ export const namespace = pgTable(
       .default(sql`0.0`)
       .notNull(),
     totalPlaygroundUsage: integer().default(0).notNull(),
-    keywordEnabled: boolean().default(false).notNull(), // unused ("TODO: remove")
     status: namespaceStatusEnum().default("ACTIVE").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -451,32 +445,6 @@ export const domain = pgTable(
       ...fk("Domain_hostingId_fkey"),
       columns: [t.hostingId],
       foreignColumns: [hosting.id],
-    })
-      .onUpdate("cascade")
-      .onDelete("cascade"),
-  ],
-);
-
-// DEAD: no call sites anywhere (candidate for removal after the port)
-export const connection = pgTable(
-  "connection",
-  {
-    id: cuidId(),
-    name: text().notNull(),
-    type: connectionTypeEnum().notNull(),
-    status: connectionStatusEnum().default("PENDING").notNull(),
-    statusDetails: text(),
-    clientRedirectUrl: text(),
-    config: jsonb().$type<ConnectionConfig>(),
-    namespaceId: text().notNull(),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [
-    foreignKey({
-      ...fk("connection_namespaceId_fkey"),
-      columns: [t.namespaceId],
-      foreignColumns: [namespace.id],
     })
       .onUpdate("cascade")
       .onDelete("cascade"),
@@ -690,7 +658,6 @@ export type OrganizationApiKey = typeof organizationApiKey.$inferSelect;
 export type Namespace = typeof namespace.$inferSelect;
 export type Hosting = typeof hosting.$inferSelect;
 export type Domain = typeof domain.$inferSelect;
-export type Connection = typeof connection.$inferSelect;
 export type IngestJob = typeof ingestJob.$inferSelect;
 export type Document = typeof document.$inferSelect;
 export type Webhook = typeof webhook.$inferSelect;
