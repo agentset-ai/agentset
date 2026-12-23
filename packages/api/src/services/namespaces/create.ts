@@ -1,8 +1,17 @@
+import { eq } from "drizzle-orm";
+
 import type {
   CreateVectorStoreConfig,
   EmbeddingConfig,
 } from "@agentset/validation";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import {
+  firstOrThrow,
+  increment,
+  namespace as namespaceTable,
+  organization as organizationTable,
+  updateOrThrow,
+} from "@agentset/db/drizzle";
 import { isEuRegion } from "@agentset/utils";
 import {
   BYO_VECTOR_STORE_REQUIRED_MESSAGE,
@@ -59,18 +68,30 @@ export const createNamespace = async ({
     : dashboard
       ? { embeddingConfig, vectorStoreConfig }
       : {};
-  const data = { name, slug, organizationId, ...configs };
+  const values = { name, slug, organizationId, ...configs };
 
   try {
-    if (!dashboard) return await db.namespace.create({ data });
-    const [namespace] = await db.$transaction([
-      db.namespace.create({ data }),
-      db.organization.update({
-        where: { id: organizationId },
-        data: { totalNamespaces: { increment: 1 } },
-      }),
-    ]);
-    return namespace;
+    if (!dashboard) {
+      return firstOrThrow(
+        (await drizzleDb.insert(namespaceTable).values(values).returning())[0],
+      );
+    }
+    return await drizzleDb.transaction(async (tx) => {
+      const namespace = firstOrThrow(
+        (await tx.insert(namespaceTable).values(values).returning())[0],
+      );
+      await updateOrThrow(
+        tx
+          .update(organizationTable)
+          .set({
+            totalNamespaces: increment(organizationTable.totalNamespaces),
+          })
+          .where(eq(organizationTable.id, organizationId))
+          .returning({ id: organizationTable.id }),
+        "Organization not found",
+      );
+      return namespace;
+    });
   } catch (error) {
     if (isUniqueViolation(error)) {
       throw new AgentsetApiError({

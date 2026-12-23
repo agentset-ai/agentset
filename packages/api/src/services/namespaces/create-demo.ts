@@ -1,4 +1,14 @@
-import { db } from "@agentset/db/client";
+import { eq } from "drizzle-orm";
+
+import { drizzleDb } from "@agentset/db/client";
+import {
+  firstOrThrow,
+  increment,
+  namespace as namespaceTable,
+  organization as organizationTable,
+  updateOrThrow,
+  whereOf,
+} from "@agentset/db/drizzle";
 import { getDemoTemplate } from "@agentset/demo";
 import { triggerSeedDemoNamespace } from "@agentset/jobs";
 import { REGION_FEATURES } from "@agentset/utils";
@@ -9,9 +19,9 @@ import { AgentsetApiError } from "../../errors";
 const freeSlug = async (organizationId: string, base: string) => {
   let slug = base;
   for (let suffix = 2; ; suffix += 1) {
-    const existing = await db.namespace.findUnique({
-      where: { organizationId_slug: { organizationId, slug } },
-      select: { id: true },
+    const existing = await drizzleDb.query.namespace.findFirst({
+      where: whereOf({ organizationId, slug }),
+      columns: { id: true },
     });
     if (!existing) return slug;
     slug = `${base}-${suffix}`;
@@ -48,25 +58,35 @@ export const createDemoNamespace = async ({
   }
 
   const slug = await freeSlug(organizationId, template.id);
-  const [namespace] = await db.$transaction([
-    db.namespace.create({
-      data: {
-        name: template.name,
-        slug,
-        demoId: template.id,
-        organizationId,
-        embeddingConfig: {
-          provider: "MANAGED_OPENAI",
-          model: "text-embedding-3-large",
-        },
-        vectorStoreConfig: { provider: "MANAGED_TURBOPUFFER" },
-      },
-    }),
-    db.organization.update({
-      where: { id: organizationId },
-      data: { totalNamespaces: { increment: 1 } },
-    }),
-  ]);
+  const namespace = await drizzleDb.transaction(async (tx) => {
+    const created = firstOrThrow(
+      (
+        await tx
+          .insert(namespaceTable)
+          .values({
+            name: template.name,
+            slug,
+            demoId: template.id,
+            organizationId,
+            embeddingConfig: {
+              provider: "MANAGED_OPENAI",
+              model: "text-embedding-3-large",
+            },
+            vectorStoreConfig: { provider: "MANAGED_TURBOPUFFER" },
+          })
+          .returning()
+      )[0],
+    );
+    await updateOrThrow(
+      tx
+        .update(organizationTable)
+        .set({ totalNamespaces: increment(organizationTable.totalNamespaces) })
+        .where(eq(organizationTable.id, organizationId))
+        .returning({ id: organizationTable.id }),
+      "Organization not found",
+    );
+    return created;
+  });
 
   await triggerSeedDemoNamespace(
     { namespaceId: namespace.id, organizationId, templateId: template.id },

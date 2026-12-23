@@ -2,11 +2,11 @@ import type { Webhook } from "@agentset/db/types";
 import type { WebhookTrigger } from "@agentset/webhooks";
 import { prefixId } from "@agentset/utils";
 
-// `triggers: unknown`: Prisma rows type the JSON column as JsonValue
+/** A webhook as the services read it (the list leaves out the secret). */
 type WebhookRow = Pick<
   Webhook,
-  "id" | "name" | "url" | "secret" | "disabledAt"
-> & { triggers: unknown; namespaces: { namespaceId: string }[] };
+  "id" | "name" | "url" | "triggers" | "disabledAt"
+> & { namespaces: { namespaceId: string }[] };
 
 /**
  * A webhook as the dashboard lists it: its namespace filter as prefixed
@@ -32,7 +32,9 @@ export const toDashboardWebhook = ({
 });
 
 /** The same with its signing secret, for admins (RT-S3). */
-export const toAdminWebhook = (webhook: WebhookRow) => ({
+export const toAdminWebhook = (
+  webhook: WebhookRow & Pick<Webhook, "secret">,
+) => ({
   ...toDashboardWebhook(webhook),
   secret: webhook.secret,
 });

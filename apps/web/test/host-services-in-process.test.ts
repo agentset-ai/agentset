@@ -77,12 +77,14 @@ const load = (region: Region, env: Record<string, unknown>, email: string) => {
           : where.slug === hosting.slug,
       )?.[1] ?? null,
     );
+  // the hosting, member and default organization lookups (Drizzle)
   vi.doMock("@agentset/db/client", () => ({
-    db: {
-      hosting: { findFirst: findHosting },
-      user: { findUnique: () => Promise.resolve(user) },
-      member: { findFirst: () => Promise.resolve(null) },
-      organization: { findFirst: () => Promise.resolve({ slug: "acme" }) },
+    drizzleDb: {
+      query: {
+        hosting: { findFirst: findHosting },
+        member: { findFirst: () => Promise.resolve(undefined) },
+        organization: { findFirst: () => Promise.resolve({ slug: "acme" }) },
+      },
     },
   }));
 

@@ -1,4 +1,11 @@
-import { db } from "@agentset/db/client";
+import { eq } from "drizzle-orm";
+
+import { drizzleDb } from "@agentset/db/client";
+import {
+  organizationApiKey as organizationApiKeyTable,
+  updateOrThrow,
+  whereOf,
+} from "@agentset/db/drizzle";
 
 import { expireApiKeys } from "../../api-key";
 import { AgentsetApiError } from "../../errors";
@@ -15,9 +22,9 @@ export const deleteApiKey = async ({
   id: string;
   organizationId: string;
 }) => {
-  const apiKey = await db.organizationApiKey.findFirst({
-    where: { id, organizationId },
-    select: { id: true, key: true },
+  const apiKey = await drizzleDb.query.organizationApiKey.findFirst({
+    where: whereOf({ id, organizationId }),
+    columns: { id: true, key: true },
   });
   if (!apiKey) {
     throw new AgentsetApiError({
@@ -33,5 +40,11 @@ export const deleteApiKey = async ({
     });
   }
 
-  await db.organizationApiKey.delete({ where: { id: apiKey.id } });
+  await updateOrThrow(
+    drizzleDb
+      .delete(organizationApiKeyTable)
+      .where(eq(organizationApiKeyTable.id, apiKey.id))
+      .returning({ id: organizationApiKeyTable.id }),
+    "API key not found",
+  );
 };

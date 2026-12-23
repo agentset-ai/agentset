@@ -1,6 +1,6 @@
 import type { Hosting } from "@agentset/db/types";
 import { AgentsetApiError } from "@agentset/api/errors";
-import { db } from "@agentset/db/client";
+import { isNamespaceMember } from "@agentset/api/services/hosting/member";
 
 import type { Session } from "../auth-types";
 import type { SessionAccess } from "../session-host";
@@ -47,21 +47,15 @@ export const hostingAuth = async (
   if (allowedEmails.includes(email)) return true;
   if (allowedEmailDomains.includes(emailDomain)) return true;
 
-  // check if they're members
-  const member = await db.member.findFirst({
-    where: {
+  // members of the organization can always access its hostings
+  if (
+    await isNamespaceMember({
       userId: session.user.id,
-      organization: {
-        namespaces: {
-          some: {
-            id: hosting.namespace.id,
-          },
-        },
-      },
-    },
-  });
-
-  if (member) return true;
+      namespaceId: hosting.namespace.id,
+    })
+  ) {
+    return true;
+  }
 
   throw new AgentsetApiError({
     code: "unauthorized",

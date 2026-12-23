@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { importForRegion } from "@agentset/test-utils/region";
 
 const mocks = vi.hoisted(() => ({
-  createNamespace:
-    vi.fn<(args: { data: Record<string, unknown> }) => Promise<unknown>>(),
+  // the values of `drizzleDb.insert(namespace).values(...)`
+  insertNamespace: vi.fn<(values: Record<string, unknown>) => void>(),
   getNamespaceVectorStore: vi.fn(),
   getNamespaceEmbeddingModel: vi.fn(),
 }));
@@ -12,7 +12,16 @@ const mocks = vi.hoisted(() => ({
 const load = (region: "us" | "eu") =>
   importForRegion(region, async () => {
     vi.doMock("@agentset/db/client", () => ({
-      db: { namespace: { create: mocks.createNamespace } },
+      drizzleDb: {
+        insert: () => ({
+          values: (values: Record<string, unknown>) => {
+            mocks.insertNamespace(values);
+            return {
+              returning: () => Promise.resolve([{ id: "ns_1", ...values }]),
+            };
+          },
+        }),
+      },
     }));
     vi.doMock("@agentset/engine", () => ({
       getNamespaceVectorStore: mocks.getNamespaceVectorStore,
@@ -59,10 +68,7 @@ const AZURE_EMBEDDING_MESSAGE =
   "Customer Azure OpenAI embeddings aren't available in this region yet. Use the managed embedding model (MANAGED_OPENAI).";
 
 beforeEach(() => {
-  mocks.createNamespace.mockReset();
-  mocks.createNamespace.mockImplementation(({ data }) =>
-    Promise.resolve({ id: "ns_1", ...data }),
-  );
+  mocks.insertNamespace.mockReset();
   mocks.getNamespaceVectorStore.mockReset();
   mocks.getNamespaceEmbeddingModel.mockReset();
 });
@@ -188,10 +194,12 @@ describe("createNamespace", () => {
       vectorStoreConfig: { provider: "MANAGED_TURBOPUFFER" },
     });
 
-    expect(mocks.createNamespace).toHaveBeenCalledWith({
-      data: { name: "Docs", slug: "docs", organizationId: "org_1" },
+    expect(mocks.insertNamespace).toHaveBeenCalledWith({
+      name: "Docs",
+      slug: "docs",
+      organizationId: "org_1",
     });
-    expect(Object.keys(mocks.createNamespace.mock.calls[0]![0].data)).toEqual([
+    expect(Object.keys(mocks.insertNamespace.mock.calls[0]![0])).toEqual([
       "name",
       "slug",
       "organizationId",
@@ -209,14 +217,12 @@ describe("createNamespace", () => {
       vectorStoreConfig: TURBOPUFFER_EU,
     });
 
-    expect(mocks.createNamespace).toHaveBeenCalledWith({
-      data: {
-        name: "Docs",
-        slug: "docs",
-        organizationId: "org_1",
-        embeddingConfig: MANAGED_EMBEDDING,
-        vectorStoreConfig: TURBOPUFFER_EU,
-      },
+    expect(mocks.insertNamespace).toHaveBeenCalledWith({
+      name: "Docs",
+      slug: "docs",
+      organizationId: "org_1",
+      embeddingConfig: MANAGED_EMBEDDING,
+      vectorStoreConfig: TURBOPUFFER_EU,
     });
   });
 
@@ -242,7 +248,7 @@ describe("createNamespace", () => {
 
       await expect(result).rejects.toBeInstanceOf(errors.AgentsetApiError);
       await expect(result).rejects.toMatchObject({ code: "bad_request" });
-      expect(mocks.createNamespace).not.toHaveBeenCalled();
+      expect(mocks.insertNamespace).not.toHaveBeenCalled();
     },
   );
 });

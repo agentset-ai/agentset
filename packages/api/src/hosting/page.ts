@@ -1,5 +1,6 @@
 import type { Hosting } from "@agentset/db/types";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 
 import type { HostingLookup } from "./resolve";
 import { checkHostingAccess } from "./access";
@@ -7,9 +8,6 @@ import { normalizeHost } from "./normalize-host";
 
 /** A hosting by custom domain or slug. */
 export type HostingPageLookup = HostingLookup;
-
-const where = ({ mode, value }: HostingPageLookup) =>
-  mode === "domain" ? { domain: { slug: value } } : { slug: value };
 
 export type HostingPage = Hosting & {
   namespace: { organization: { name: string } };
@@ -28,12 +26,20 @@ export const findHostingPage = async (
     lookup.mode === "domain" ? normalizeHost(lookup.value) : lookup.value;
   if (!value) return null;
 
-  return await db.hosting.findFirst({
-    where: where({ mode: lookup.mode, value }),
-    include: {
-      namespace: { select: { organization: { select: { name: true } } } },
+  const hosting = await drizzleDb.query.hosting.findFirst({
+    where: whereOf(
+      lookup.mode === "domain" ? { domain: { slug: value } } : { slug: value },
+    ),
+    with: {
+      // no namespace column (its configs hold provider keys): the
+      // organization name only
+      namespace: {
+        columns: {},
+        with: { organization: { columns: { name: true } } },
+      },
     },
   });
+  return hosting ?? null;
 };
 
 /**

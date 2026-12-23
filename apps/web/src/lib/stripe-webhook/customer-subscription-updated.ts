@@ -1,5 +1,5 @@
 import type { Stripe } from "@agentset/stripe";
-import { db } from "@agentset/db/client";
+import { findCustomerOrganization } from "@agentset/api/services/billing/stripe-events";
 
 import { sendCancellationFeedback, updateOrganizationPlan } from "./utils";
 
@@ -11,29 +11,10 @@ export async function customerSubscriptionUpdated(event: Stripe.Event) {
       ? subscriptionUpdated.customer
       : subscriptionUpdated.customer.id;
 
-  const organization = await db.organization.findUnique({
-    where: {
-      stripeId,
-    },
-    select: {
-      id: true,
-      plan: true,
-      paymentFailedAt: true,
-      members: {
-        select: {
-          user: {
-            select: {
-              email: true,
-              name: true,
-            },
-          },
-        },
-        where: {
-          OR: [{ role: "owner" }, { role: "admin" }],
-        },
-      },
-    },
-  });
+  const organization = await findCustomerOrganization(
+    stripeId,
+    "owners-and-admins",
+  );
 
   if (!organization) {
     console.log(

@@ -3,7 +3,6 @@ import { agenticSearchPipeline } from "@/lib/agentic-search";
 import { agenticTools } from "@/lib/agentic-search/tools";
 import { hostingAuth } from "@/lib/api/hosting-auth";
 import { parseRequestBody } from "@/lib/api/utils";
-import { waitUntil } from "@vercel/functions";
 import { convertToModelMessages, pruneMessages } from "ai";
 
 import { AgentsetApiError } from "@agentset/api/errors";
@@ -11,7 +10,8 @@ import {
   checkHostingSearchQuota,
   limitHostingVisitor,
 } from "@agentset/api/hosting/limits";
-import { db } from "@agentset/db/client";
+import { findHostingForVisitor } from "@agentset/api/hosting/visitor";
+import { incrementSearchUsage } from "@agentset/api/usage";
 import {
   getNamespaceEmbeddingModel,
   getNamespaceLanguageModel,
@@ -21,59 +21,6 @@ import {
 import type { RouteAuth } from "./types";
 import { withPublicApiHandler } from "./handlers";
 import { hostingChatSchema } from "./hosting-chat-schema";
-
-const incrementUsage = (namespaceId: string, queries: number) => {
-  waitUntil(
-    (async () => {
-      // track usage
-      await db.namespace.update({
-        where: {
-          id: namespaceId,
-        },
-        data: {
-          organization: {
-            update: {
-              searchUsage: { increment: queries },
-            },
-          },
-        },
-      });
-    })(),
-  );
-};
-
-const getHosting = async (namespaceId: string) => {
-  return db.hosting.findFirst({
-    where: {
-      namespaceId,
-    },
-    select: {
-      id: true,
-      systemPrompt: true,
-      rerankConfig: true,
-      llmConfig: true,
-      topK: true,
-      protected: true,
-      allowedEmails: true,
-      allowedEmailDomains: true,
-      domain: { select: { slug: true } },
-      namespace: {
-        select: {
-          id: true,
-          vectorStoreConfig: true,
-          embeddingConfig: true,
-          organization: {
-            select: {
-              plan: true,
-              searchUsage: true,
-              searchLimit: true,
-            },
-          },
-        },
-      },
-    },
-  });
-};
 
 /**
  * POST /api/hosting-chat?namespaceId=…: a hosting's chat on any host,
@@ -122,7 +69,7 @@ export const createHostingChatRoute = ({
       });
     }
 
-    const hosting = await getHosting(namespaceId);
+    const hosting = await findHostingForVisitor(namespaceId);
     if (!hosting) {
       throw new AgentsetApiError({
         code: "not_found",
@@ -164,7 +111,7 @@ export const createHostingChatRoute = ({
       },
       abortSignal: req.signal,
       afterRun: (totalQueries) => {
-        incrementUsage(hosting.namespace.id, Math.max(totalQueries, 1));
+        incrementSearchUsage(hosting.namespace.id, Math.max(totalQueries, 1));
       },
     });
   });

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { memoryAdapter } from "better-auth/adapters/memory";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -15,26 +16,6 @@ const EU_HOSTNAMES = {
   NEXT_PUBLIC_APP_HOSTNAME: "eu.agentset.ai",
   NEXT_PUBLIC_API_HOSTNAME: "api.eu.agentset.ai",
 };
-
-// every model method resolves to an empty result
-const fakeDb = () =>
-  new Proxy(
-    {},
-    {
-      get: () => ({
-        create: ({ data }: { data: object }) =>
-          Promise.resolve({ id: "row_1", ...data }),
-        findFirst: () => Promise.resolve(null),
-        findUnique: () => Promise.resolve(null),
-        findMany: () => Promise.resolve([]),
-        update: ({ data }: { data: object }) =>
-          Promise.resolve({ id: "row_1", ...data }),
-        delete: () => Promise.resolve({}),
-        deleteMany: () => Promise.resolve({ count: 0 }),
-        count: () => Promise.resolve(0),
-      }),
-    },
-  );
 
 const loadAuth = async (region: Region, env: Record<string, unknown> = {}) => {
   vi.resetModules();
@@ -53,7 +34,31 @@ const loadAuth = async (region: Region, env: Record<string, unknown> = {}) => {
       ...env,
     },
   }));
-  vi.doMock("@agentset/db/client", () => ({ db: fakeDb() }));
+  // better-auth's rows live in memory; the app's own queries find nothing
+  vi.doMock("@better-auth/drizzle-adapter/relations-v2", () => ({
+    drizzleAdapter: () =>
+      memoryAdapter(
+        Object.fromEntries(
+          [
+            "user",
+            "session",
+            "account",
+            "verification",
+            "organization",
+            "member",
+            "invitation",
+          ].map((model) => [model, []]),
+        ),
+      ),
+  }));
+  vi.doMock("@agentset/db/client", () => ({
+    drizzleDb: {
+      query: new Proxy(
+        {},
+        { get: () => ({ findFirst: () => Promise.resolve(undefined) }) },
+      ),
+    },
+  }));
   vi.doMock("@agentset/api/services/api-key/create", () => ({
     createApiKey: vi.fn(),
   }));
@@ -127,6 +132,7 @@ afterEach(() => {
   for (const path of [
     "@/env.client",
     "@/env.server",
+    "@better-auth/drizzle-adapter/relations-v2",
     "@agentset/db/client",
     "@agentset/api/services/api-key/create",
     "@agentset/emails",

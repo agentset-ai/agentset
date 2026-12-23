@@ -1,8 +1,10 @@
 import type { z } from "zod/v4";
+import { EmptyFilter } from "drizzle-orm";
 
 import type { getIngestionJobsSchema } from "@agentset/api-contract/schemas/ingest-job";
 import type { IngestJob } from "@agentset/db/types";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { opt, whereOf } from "@agentset/db/drizzle";
 
 import { getPaginationArgs } from "../pagination";
 
@@ -19,20 +21,25 @@ export const listIngestJobs = ({
   tenantId: string | undefined;
   query: z.infer<typeof getIngestionJobsSchema>;
 }): Promise<IngestJob[]> => {
-  const { where, ...paginationArgs } = getPaginationArgs(
+  const pagination = getPaginationArgs(
     query,
     { orderBy: query.orderBy, order: query.order },
     "job_",
   );
 
-  return db.ingestJob.findMany({
-    where: {
-      namespaceId,
-      ...(tenantId !== undefined && { tenantId }),
-      ...(query.statuses &&
-        query.statuses.length > 0 && { status: { in: query.statuses } }),
-      ...where,
-    },
-    ...paginationArgs,
+  return drizzleDb.query.ingestJob.findMany({
+    where: whereOf({
+      // AND keeps the cursor's OR apart from the filters
+      AND: [
+        {
+          namespaceId,
+          tenantId: opt(tenantId),
+          status: query.statuses?.length ? { in: query.statuses } : EmptyFilter,
+        },
+        pagination.where,
+      ],
+    }),
+    orderBy: pagination.orderBy,
+    limit: pagination.limit,
   });
 };

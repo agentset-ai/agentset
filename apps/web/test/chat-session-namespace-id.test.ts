@@ -12,14 +12,14 @@ const getAppSession = () =>
 
 const load = async () => {
   vi.resetModules();
-  const findUnique = vi.fn(() =>
+  const findFirst = vi.fn(() =>
     Promise.resolve({ id: "abc", organizationId: "org1" }),
   );
   vi.doMock("@agentset/db/client", () => ({
-    db: { namespace: { findUnique } },
+    drizzleDb: { query: { namespace: { findFirst } } },
   }));
   const { authenticateRequestSession } = await import("@/lib/api/session");
-  return { authenticateRequestSession, findUnique };
+  return { authenticateRequestSession, findFirst };
 };
 
 afterEach(() => {
@@ -30,7 +30,7 @@ describe("authenticateRequestSession", () => {
   it.each(["ns_abc", "abc"])(
     "looks up namespace %s by its raw id",
     async (id) => {
-      const { authenticateRequestSession, findUnique } = await load();
+      const { authenticateRequestSession, findFirst } = await load();
 
       await authenticateRequestSession(
         new Request(`https://app.test/api/chat?namespaceId=${id}`),
@@ -38,10 +38,10 @@ describe("authenticateRequestSession", () => {
         getAppSession,
       );
 
-      expect(findUnique).toHaveBeenCalledExactlyOnceWith({
+      expect(findFirst).toHaveBeenCalledExactlyOnceWith({
         where: {
           id: "abc",
-          organization: { members: { some: { userId: "user1" } } },
+          organization: { members: { userId: "user1" } },
         },
       });
     },

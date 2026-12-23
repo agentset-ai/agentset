@@ -14,17 +14,27 @@ const loadCreateIngestJob = async (region: "us" | "eu" | undefined) => {
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_REGION", region);
 
   const job = { id: "job_1", namespaceId: "ns_1" };
+  // Drizzle's builders: every chain ends in `.returning()` with these rows
+  const builder = (rows: unknown[]) => {
+    const chain = {
+      set: () => chain,
+      values: () => chain,
+      where: () => chain,
+      returning: () => Promise.resolve(rows),
+    };
+    return chain;
+  };
+  const tx = {
+    update: vi.fn(() => builder([{ id: "ns_1", organizationId: "org_1" }])),
+    insert: vi.fn(() => builder([job])),
+  };
   const db = {
-    $transaction: vi.fn(() => Promise.resolve([job, { id: "ns_1" }])),
-    ingestJob: {
-      create: vi.fn(() => job),
-      update: vi.fn(() => Promise.resolve({ id: job.id })),
-    },
-    namespace: { update: vi.fn(() => ({ id: "ns_1" })) },
+    transaction: vi.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
+    update: vi.fn(() => builder([{ id: job.id }])),
   };
   const triggerIngestionJob = vi.fn(() => Promise.resolve({ id: "run_1" }));
 
-  vi.doMock("@agentset/db/client", () => ({ db }));
+  vi.doMock("@agentset/db/client", () => ({ drizzleDb: db }));
   vi.doMock("@agentset/jobs", () => ({ triggerIngestionJob }));
   vi.doMock("@agentset/storage", () => ({
     checkFileExists: vi.fn(() => Promise.resolve(true)),
@@ -81,7 +91,7 @@ describe("createIngestJob on eu", () => {
       code: "bad_request",
       message: "YouTube ingestion is not available in this region.",
     });
-    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(db.transaction).not.toHaveBeenCalled();
     expect(triggerIngestionJob).not.toHaveBeenCalled();
   });
 
@@ -94,7 +104,7 @@ describe("createIngestJob on eu", () => {
 
     await createIngestJob({ ...baseArgs, data: makeData(payload) });
 
-    expect(db.$transaction).toHaveBeenCalledOnce();
+    expect(db.transaction).toHaveBeenCalledOnce();
     expect(triggerIngestionJob).toHaveBeenCalledOnce();
   });
 });
@@ -109,7 +119,7 @@ describe("createIngestJob on us", () => {
 
     await createIngestJob({ ...baseArgs, data: makeData(payload) });
 
-    expect(db.$transaction).toHaveBeenCalledOnce();
+    expect(db.transaction).toHaveBeenCalledOnce();
     expect(triggerIngestionJob).toHaveBeenCalledOnce();
   });
 });

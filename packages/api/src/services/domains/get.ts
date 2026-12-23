@@ -1,4 +1,5 @@
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 
 /** The namespace's hosting with its custom domain; null when hosting is off. */
 export const getHostingWithDomain = async ({
@@ -6,15 +7,15 @@ export const getHostingWithDomain = async ({
 }: {
   namespaceId: string;
 }) =>
-  await db.hosting.findUnique({
-    where: { namespaceId },
-    select: {
-      id: true,
+  (await drizzleDb.query.hosting.findFirst({
+    where: whereOf({ namespaceId }),
+    columns: { id: true },
+    with: {
       domain: {
-        select: { id: true, slug: true, verified: true, lastChecked: true },
+        columns: { id: true, slug: true, verified: true, lastChecked: true },
       },
     },
-  });
+  })) ?? null;
 
 /** I22: the custom domain of the namespace's hosting, or null. */
 export const getNamespaceDomain = async ({

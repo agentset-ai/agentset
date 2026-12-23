@@ -66,15 +66,14 @@ export interface ApiApp {
  */
 export const loadApiApp = async (region: Region): Promise<ApiApp> => {
   installFakes();
-  const { handleRest, db } = await importForRegion(
+  const { handleRest } = await importForRegion(
     region,
     async () => {
-      const [{ createRestHandler }, { router }, { db }] = await Promise.all([
+      const [{ createRestHandler }, { router }] = await Promise.all([
         import("../../src/orpc/handlers/rest"),
         import("../../src/router/index"),
-        import("@agentset/db/client"),
       ]);
-      return { handleRest: createRestHandler(router), db };
+      return { handleRest: createRestHandler(router) };
     },
     { env: "harness" },
   );
@@ -88,7 +87,6 @@ export const loadApiApp = async (region: Region): Promise<ApiApp> => {
     },
     dispose: async () => {
       await vercelFunctionsFake.drain();
-      await db.$disconnect();
       vi.unstubAllEnvs();
     },
   };

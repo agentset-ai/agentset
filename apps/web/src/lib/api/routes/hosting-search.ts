@@ -8,8 +8,8 @@ import {
   checkHostingSearchQuota,
   limitHostingVisitor,
 } from "@agentset/api/hosting/limits";
+import { findHostingForVisitor } from "@agentset/api/hosting/visitor";
 import { incrementSearchUsage } from "@agentset/api/usage";
-import { db } from "@agentset/db/client";
 import {
   getNamespaceEmbeddingModel,
   getNamespaceLanguageModel,
@@ -40,36 +40,7 @@ export const createHostingSearchRoute = ({
       });
     }
 
-    const hosting = await db.hosting.findFirst({
-      where: {
-        namespaceId,
-      },
-      select: {
-        id: true,
-        protected: true,
-        allowedEmails: true,
-        allowedEmailDomains: true,
-        domain: { select: { slug: true } },
-        searchEnabled: true,
-        rerankConfig: true,
-        llmConfig: true,
-        topK: true,
-        namespace: {
-          select: {
-            id: true,
-            vectorStoreConfig: true,
-            embeddingConfig: true,
-            organization: {
-              select: {
-                plan: true,
-                searchUsage: true,
-                searchLimit: true,
-              },
-            },
-          },
-        },
-      },
-    });
+    const hosting = await findHostingForVisitor(namespaceId);
 
     if (!hosting) {
       throw new AgentsetApiError({

@@ -1,10 +1,11 @@
 import type { MemberRole } from "@agentset/api-contract";
 import type { Namespace } from "@agentset/db/types";
-import { db } from "@agentset/db/client";
+import { drizzleDb } from "@agentset/db/client";
+import { whereOf } from "@agentset/db/drizzle";
 import { NamespaceStatus } from "@agentset/db/enums";
 
 /** The organization fields both principals carry (the API key info's). */
-const organizationSelect = {
+const organizationColumns = {
   id: true,
   name: true,
   plan: true,
@@ -30,9 +31,10 @@ export const getMembership = async ({
   organizationId: string;
   userId: string;
 }) => {
-  const member = await db.member.findUnique({
-    where: { organizationId_userId: { organizationId, userId } },
-    select: { role: true, organization: { select: organizationSelect } },
+  const member = await drizzleDb.query.member.findFirst({
+    where: whereOf({ organizationId, userId }),
+    columns: { role: true },
+    with: { organization: { columns: organizationColumns } },
   });
   return member
     ? { organization: member.organization, role: toMemberRole(member.role) }
@@ -50,9 +52,10 @@ export const getMembershipBySlug = async ({
   slug: string;
   userId: string;
 }) => {
-  const member = await db.member.findFirst({
-    where: { userId, organization: { slug } },
-    select: { role: true, organization: { select: organizationSelect } },
+  const member = await drizzleDb.query.member.findFirst({
+    where: whereOf({ userId, organization: { slug } }),
+    columns: { role: true },
+    with: { organization: { columns: organizationColumns } },
   });
   return member
     ? { organization: member.organization, role: toMemberRole(member.role) }
@@ -70,17 +73,17 @@ export const getNamespaceForMember = async ({
   namespaceId: string;
   userId: string;
 }) => {
-  const found = await db.namespace.findFirst({
-    where: {
+  const found = await drizzleDb.query.namespace.findFirst({
+    where: whereOf({
       id: namespaceId,
       status: NamespaceStatus.ACTIVE,
-      organization: { members: { some: { userId } } },
-    },
-    include: {
+      organization: { members: { userId } },
+    }),
+    with: {
       organization: {
-        select: {
-          ...organizationSelect,
-          members: { where: { userId }, select: { role: true } },
+        columns: organizationColumns,
+        with: {
+          members: { where: whereOf({ userId }), columns: { role: true } },
         },
       },
     },

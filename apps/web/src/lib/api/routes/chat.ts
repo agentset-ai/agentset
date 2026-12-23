@@ -2,11 +2,10 @@ import type { SearchToolConfig } from "@/lib/agentic-search/tools";
 import { agenticSearchPipeline } from "@/lib/agentic-search";
 import { agenticTools } from "@/lib/agentic-search/tools";
 import { parseRequestBody } from "@/lib/api/utils";
-import { waitUntil } from "@vercel/functions";
 import { convertToModelMessages, pruneMessages } from "ai";
 
 import { AgentsetApiError } from "@agentset/api/errors";
-import { db } from "@agentset/db/client";
+import { incrementPlaygroundUsage } from "@agentset/api/usage";
 import { NamespaceStatus } from "@agentset/db/enums";
 import {
   getNamespaceEmbeddingModel,
@@ -17,27 +16,6 @@ import {
 import type { RouteAuth } from "./types";
 import { chatSchema } from "./chat-schema";
 import { withAuthApiHandler } from "./handlers";
-
-const incrementUsage = (namespaceId: string, queries: number) => {
-  waitUntil(
-    (async () => {
-      // track usage
-      await db.namespace.update({
-        where: {
-          id: namespaceId,
-        },
-        data: {
-          totalPlaygroundUsage: { increment: 1 },
-          organization: {
-            update: {
-              searchUsage: { increment: queries },
-            },
-          },
-        },
-      });
-    })(),
-  );
-};
 
 /**
  * POST /api/chat?namespaceId=…: the playground's agentic chat (session,
@@ -118,7 +96,7 @@ export const createChatRoute = ({
         },
         abortSignal: req.signal,
         afterRun: (totalQueries) => {
-          incrementUsage(namespace.id, Math.max(totalQueries, 1));
+          incrementPlaygroundUsage(namespace.id, Math.max(totalQueries, 1));
         },
       });
     },
