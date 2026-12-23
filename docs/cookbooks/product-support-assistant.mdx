@@ -619,7 +619,7 @@ async function answerProductQuestion(
   // Provide the context to the LLM to generate a response
   const { text } = await generateText({
     model: openai("gpt-5.1"),
-    system: SYSTEM_PROMPT + `\n\nContext: \n${context}`,
+    instructions: SYSTEM_PROMPT + `\n\nContext: \n${context}`,
     prompt: question,
   });
 
