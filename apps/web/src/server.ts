@@ -5,6 +5,7 @@
  * regions, docs/ops/drizzle.md). A page load without `text/html` in its
  * Accept gets the page, as Next did (withHtmlAccept).
  */
+import { logAiSdkWarnings } from "@/lib/ai-sdk-warnings";
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 
 import { checkRuntimeTimezone } from "@agentset/db/timezone";
@@ -18,9 +19,9 @@ export default createServerEntry({
     if (!started) {
       started = true;
       checkRuntimeTimezone("web");
-      // the AI SDK logs provider warnings to stderr, e.g. temperature
-      // dropped for reasoning models on every step of every chat
-      globalThis.AI_SDK_LOG_WARNINGS = false;
+      // the AI SDK's warnings, without the dropped temperature of reasoning
+      // models on every step of every chat
+      globalThis.AI_SDK_LOG_WARNINGS = logAiSdkWarnings;
     }
     return handler.fetch(withHtmlAccept(request), opts);
   },

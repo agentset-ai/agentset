@@ -14,6 +14,7 @@ import { resolveSystemPrompt } from "@agentset/api/agentic-search/prompts";
 import { logRequestError } from "@agentset/api/log";
 
 import type { AgenticToolContext } from "./tools";
+import { aiSdk5Chunks } from "./ai-sdk-5-chunks";
 import { agenticTools } from "./tools";
 
 // stop after 20 steps
@@ -113,5 +114,9 @@ export const agenticSearchPipeline = ({
     },
   });
 
-  return createUIMessageStreamResponse({ stream, headers });
+  return createUIMessageStreamResponse({
+    // the chunks AI SDK 5 clients parse too (see aiSdk5Chunks)
+    stream: stream.pipeThrough(aiSdk5Chunks()),
+    headers,
+  });
 };
