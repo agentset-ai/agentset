@@ -86,7 +86,6 @@ export const organizationSlugError = (slug: string) => {
 export const organizationSlugSchema = (currentSlug?: string) =>
   z
     .string()
-    .min(1)
     .refine(
       (slug) => slug === currentSlug || !isReservedOrganizationSlug(slug),
       { message: RESERVED_ORGANIZATION_SLUG_ERROR.message, abort: true },

@@ -84,6 +84,20 @@ describe("organizationSlugSchema", () => {
     },
   );
 
+  it("names a malformed reserved slug reserved, like the server", () => {
+    for (const slug of ["Login", "_serverFn"]) {
+      expect(issues(slug), slug).toEqual([
+        "This slug is reserved. Choose another one.",
+      ]);
+    }
+  });
+
+  it("refuses an empty slug with the format message", () => {
+    expect(issues("")).toEqual([
+      "This slug is not valid. Use lowercase letters, numbers and single hyphens.",
+    ]);
+  });
+
   it("lets an organization keep the reserved slug it has", () => {
     expect(issues("assets", "assets")).toEqual([]);
     expect(issues("login", "assets")).toEqual([
@@ -107,6 +121,7 @@ describe("organizationSlugSchema", () => {
     expect((await schema.safeParseAsync("assets")).success).toBe(false);
     expect(checked).toBe(false);
     expect((await schema.safeParseAsync("Acme")).success).toBe(false);
+    expect((await schema.safeParseAsync("")).success).toBe(false);
     expect(checked).toBe(false);
     expect((await schema.safeParseAsync("acme")).success).toBe(true);
     expect(checked).toBe(true);
