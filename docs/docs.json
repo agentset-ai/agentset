@@ -216,5 +216,39 @@
       "github": "https://github.com/agentset-ai",
       "discord": "https://discord.gg/AqMkKAYZCu"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/open-source/self-hosting",
+      "destination": "/open-source/prerequisites"
+    },
+    {
+      "source": "/get-started/mcp-server",
+      "destination": "/production/mcp-server"
+    },
+    {
+      "source": "/api-reference/search",
+      "destination": "/api-reference/endpoint/search"
+    },
+    {
+      "source": "/api-reference/endpoint/search/search",
+      "destination": "/api-reference/endpoint/search"
+    },
+    {
+      "source": "/sdks/overview",
+      "destination": "/get-started/sdks"
+    },
+    {
+      "source": "/sdks/python",
+      "destination": "/get-started/sdks"
+    },
+    {
+      "source": "/sdks/typescript",
+      "destination": "/get-started/sdks"
+    },
+    {
+      "source": "/features/agentic-rag",
+      "destination": "/search-and-retrieval/agentic-search"
+    }
+  ]
 }
