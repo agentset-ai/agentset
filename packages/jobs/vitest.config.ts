@@ -8,6 +8,9 @@ const unit = {
     environment: "node",
     include: ["test/**/*.test.ts"],
     exclude: ["test/integration/**", "**/node_modules/**"],
+    // each test re-imports @agentset/jobs after vi.resetModules(); a cold
+    // import on a busy CI runner can pass the 5 s default
+    testTimeout: 30_000,
   },
 } satisfies TestProjectInlineConfiguration;
 
