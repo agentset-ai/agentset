@@ -18,7 +18,22 @@
     "enabled": true,
     "schedule": ["before 6am on the first day of the month"]
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The Bun that Vercel installs and builds apps/web with (scripts/ci/bun-version.ts keeps it equal to packageManager)",
+      "managerFilePatterns": ["/^apps/web/vercel\\.json$/"],
+      "matchStrings": ["bunx bun@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "bun",
+      "datasourceTemplate": "npm"
+    }
+  ],
   "packageRules": [
+    {
+      "description": "Bun moves everywhere in one PR: packageManager (CI) and apps/web/vercel.json (Vercel)",
+      "matchDepNames": ["bun"],
+      "groupName": "bun"
+    },
     {
       "description": "Majors wait for approval on the dependency dashboard",
       "matchUpdateTypes": ["major"],

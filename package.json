@@ -7,7 +7,8 @@
   },
   "scripts": {
     "build": "turbo run build",
-    "ci:static": "bun run fmt:check && bun run routes:check && bun run lockfile:floors && bun run lint && bun run lint:ws && bun run lint:ast && bun run typecheck",
+    "bun-version:check": "bun scripts/ci/bun-version.ts",
+    "ci:static": "bun run fmt:check && bun run routes:check && bun run lockfile:floors && bun run bun-version:check && bun run lint && bun run lint:ws && bun run lint:ast && bun run typecheck",
     "clean": "git clean -xdf node_modules",
     "clean:workspaces": "turbo run clean",
     "db:baseline": "turbo -F @agentset/db db:baseline",
