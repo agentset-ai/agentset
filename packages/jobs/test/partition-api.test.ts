@@ -174,6 +174,39 @@ describe("startPartitionCall", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it("names the network error's code, not its host", async () => {
+    const cause = Object.assign(
+      new Error("connect ECONNREFUSED 10.0.0.1:443 partition.example.com"),
+      { code: "ECONNREFUSED" },
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new TypeError("fetch failed", { cause })),
+    );
+
+    await expect(failure()).resolves.toMatchObject({
+      status: undefined,
+      message: "Partition API /ingest failed: network error (ECONNREFUSED)",
+    });
+  });
+
+  it("fails a response whose body can't be read", async () => {
+    const response = new Response(null, { status: 200 });
+    const cause = Object.assign(new Error("other side closed"), {
+      code: "UND_ERR_SOCKET",
+    });
+    vi.spyOn(response, "text").mockRejectedValue(
+      new TypeError("terminated", { cause }),
+    );
+    stubFetch(response);
+
+    await expect(failure()).resolves.toMatchObject({
+      status: 200,
+      message:
+        "Partition API /ingest returned HTTP 200: body not read (UND_ERR_SOCKET)",
+    });
+  });
+
   // the API may have started the call before the gateway gave up
   it.each([429, 502, 503, 504])(
     "does not repeat a call that failed with %i",

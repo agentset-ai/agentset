@@ -57,6 +57,20 @@ const getErrorReason = (body: unknown) => {
     : reason;
 };
 
+// the error's code (ECONNREFUSED, UND_ERR_SOCKET, ...) says why without
+// naming the host, unlike its message and cause
+const withErrorCode = (reason: string, error: unknown) => {
+  let current = error;
+  for (let depth = 0; depth < 3 && current instanceof Error; depth++) {
+    const { code } = current as { code?: unknown };
+    if (typeof code === "string" && /^[A-Z][A-Z0-9_]*$/.test(code)) {
+      return `${reason} (${code})`;
+    }
+    current = current.cause;
+  }
+  return reason;
+};
+
 /**
  * Starts a partition API call, which completes the wait token in `body` when
  * it's done. Returns the call's id.
@@ -69,7 +83,6 @@ export const startPartitionCall = async (
   path: PartitionApiPath,
   body: string,
 ) => {
-  // the fetch error's cause can name the host
   const response = await fetch(`${env.PARTITION_API_URL}${path}`, {
     method: "POST",
     headers: {
@@ -77,10 +90,17 @@ export const startPartitionCall = async (
       "Content-Type": "application/json",
     },
     body,
-  }).catch(() => {
-    throw new PartitionApiError(path, "network error");
+  }).catch((error: unknown) => {
+    throw new PartitionApiError(path, withErrorCode("network error", error));
   });
-  const parsed = parseBody(await response.text());
+  const text = await response.text().catch((error: unknown) => {
+    throw new PartitionApiError(
+      path,
+      withErrorCode("body not read", error),
+      response.status,
+    );
+  });
+  const parsed = parseBody(text);
 
   if (response.status !== 200) {
     throw new PartitionApiError(
