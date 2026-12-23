@@ -43,11 +43,16 @@ const load = async () => {
     member: [],
     invitation: [],
   };
-  vi.doMock("better-auth/adapters/prisma", () => ({
-    prismaAdapter: () => memoryAdapter(store),
+  vi.doMock("@better-auth/drizzle-adapter/relations-v2", () => ({
+    drizzleAdapter: () => memoryAdapter(store),
   }));
   vi.doMock("@agentset/db/client", () => ({
-    db: new Proxy({}, { get: () => ({ findFirst: () => null }) }),
+    drizzleDb: {
+      query: new Proxy(
+        {},
+        { get: () => ({ findFirst: () => Promise.resolve(undefined) }) },
+      ),
+    },
   }));
   vi.doMock("@agentset/api/services/api-key/create", () => ({
     createApiKey: vi.fn(),
@@ -100,7 +105,7 @@ afterEach(() => {
   for (const path of [
     "@/env.client",
     "@/env.server",
-    "better-auth/adapters/prisma",
+    "@better-auth/drizzle-adapter/relations-v2",
     "@agentset/db/client",
     "@agentset/api/services/api-key/create",
     "@agentset/emails",

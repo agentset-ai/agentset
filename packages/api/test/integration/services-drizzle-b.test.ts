@@ -63,10 +63,9 @@ const load = () =>
         import("../../src/services/webhooks/validate"),
         import("../../src/usage"),
       ]);
-      const [errors, drizzle, client] = await Promise.all([
+      const [errors, drizzle] = await Promise.all([
         import("../../src/errors"),
         import("@agentset/db/drizzle"),
-        import("@agentset/db/client"),
       ]);
       return {
         ...(Object.assign({}, ...modules) as UnionToIntersection<
@@ -74,7 +73,6 @@ const load = () =>
         >),
         errors,
         NotFoundError: drizzle.NotFoundError,
-        prisma: client.db,
       };
     },
     { env: "harness" },
@@ -256,7 +254,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await vercelFunctionsFake.drain();
-  await svc.prisma.$disconnect();
 });
 
 beforeEach(async () => {

@@ -7,10 +7,10 @@ L4-05/L4-06: every Trigger.dev task, Drizzle only; L4-07: the namespace,
 ingest job, document and search usage services in `packages/api`; L4-08:
 the rest of `packages/api` (hosting, domains, API keys, organizations,
 billing, webhooks, hosted search usage, the hosting lookups) and the web
-helpers `lib/api/session.ts` and `lib/api/hosting-auth.ts`). Still on the
-Prisma client, on the same pool (below), until L4-09: auth, health, the
-Stripe webhook handlers and the raw chat / hosted chat / hosted search
-routes; `prisma/schema` mirrors the Drizzle schema until L4-10.
+helpers `lib/api/session.ts` and `lib/api/hosting-auth.ts`; L4-09: auth
+(better-auth's Drizzle adapter), health, the Stripe webhook handlers and
+the raw chat / hosted chat / hosted search routes). Since L4-09 no web
+code runs Prisma; `prisma/schema` mirrors the Drizzle schema until L4-10.
 
 ## What's in packages/db
 
@@ -22,7 +22,7 @@ routes; `prisma/schema` mirrors the Drizzle schema until L4-10.
 | `src/types/index.ts`                  | `@agentset/db/types`: row types (`$inferSelect`) and JSON column types, type-only                                         |
 | `src/drizzle/client.ts`               | `@agentset/db/drizzle`: `createDb(pool)`, schema, helpers (`opt`, `whereOf`, `increment`, `updateOrThrow`, error helpers) |
 | `src/drizzle/trigger.ts`              | `@agentset/db/drizzle-trigger`: `createTriggerDb(getPool)`, a stable proxy over the run's current pool                    |
-| `src/client.ts`                       | `@agentset/db/client` (web): the process's pg.Pool `pool`, Prisma `db` and Drizzle `drizzleDb` on it                      |
+| `src/client.ts`                       | `@agentset/db/client` (web): the process's pg.Pool `pool` and Drizzle `drizzleDb` on it                                   |
 | `src/trigger.ts`                      | `@agentset/db/trigger` (jobs): `createTriggerRunDb()`, Drizzle on one pool per run                                        |
 | `src/timezone.ts`                     | `@agentset/db/timezone`: the GR11 runtime time zone check                                                                 |
 | `drizzle/<ts>_baseline/`              | baseline migration = the 46 Prisma migrations; recorded in production by `baseline.ts`, never run there                   |
@@ -42,21 +42,28 @@ with `scripts/migrate.ts local`.
 
 ## Clients (one pool per process or run)
 
-Web: both ORMs share one pg.Pool until Prisma goes (L4-10), so a port adds
-no connections. Jobs: Drizzle only (L4-06).
+Web and jobs: Drizzle only (jobs since L4-06, web since L4-09).
 
 - **web**: `@agentset/db/client` builds the pool once per process
-  (`attachDatabasePool` for Vercel Fluid) and exports `pool`, `db` (Prisma
-  through `@prisma/adapter-pg`) and `drizzleDb` (Drizzle). A ported call
-  switches `db.<model>.<op>` to `drizzleDb`; L4-10 renames `drizzleDb` to
-  `db`. The adapter treats anything that is not a `pg.Pool` instance as a
-  config and builds a pool of its own: `test/integration/web-client.test.ts`
-  checks that Prisma's queries open connections on `pool`.
+  (`attachDatabasePool` for Vercel Fluid) and exports `pool` and
+  `drizzleDb` (Drizzle on it); L4-10 renames `drizzleDb` to `db`.
+  `test/integration/web-client.test.ts` checks the one pool and that the
+  module exports nothing else.
+- **better-auth** (`apps/web/src/lib/auth.ts`): `drizzleAdapter` from
+  `@better-auth/drizzle-adapter/relations-v2` (pinned to better-auth's
+  version) on `drizzleDb`, with the auth tables passed by model name. No
+  `usePlural` / `camelCase` (model and field names are the schema keys),
+  `advanced.database.joins` off (related rows load in separate queries, as
+  with Prisma), no `transaction` (Prisma's adapter ran none either).
+  Plugin fields (`session.host`, admin, organization, `user.referrerDomain`)
+  are schema columns; the adapter rejects a field the table lacks.
+  `apps/web/test/integration/auth.test.ts` runs the host-bound session
+  flows, sign-in methods, organization hooks and admin plugin on Postgres.
 - **API errors** (`packages/api/src/errors.ts`, `toApiError`): a
   `NotFoundError` (R8, a row gone between the read and the write) answers
   404 `not_found` with the generic "The requested resource was not found."
-  (its own message is internal); Prisma's P2025 keeps its mapping for the
-  raw routes still on Prisma (L4-09) until L4-10. A unique violation is matched on SQLSTATE 23505
+  (its own message is internal); the P2025 mapping went with Prisma
+  (L4-09). A unique violation is matched on SQLSTATE 23505
   (`isUniqueViolation`, any constraint, as P2002 was) where the services
   answered 409.
 - **Prisma parity in web ports**: Prisma's update with nothing to set
@@ -106,8 +113,9 @@ Since L4-03 only packages/db imports Prisma (`@prisma/*`; eslint
 `@typescript-eslint/no-restricted-imports`, `dbImports` in
 `tooling/eslint/base.js`): enums come from `@agentset/db/enums`, model and
 JSON column types from `@agentset/db/types` (Drizzle-inferred), the zod enum
-schemas from `@agentset/db/schemas`. The root `@agentset/db` keeps the Prisma
-client types (`Prisma`, `PrismaClient`) for queries until their port.
+schemas from `@agentset/db/schemas`. The root `@agentset/db` (the Prisma
+client and its types) has no importer outside packages/db since L4-09 and
+goes in L4-10.
 
 Where Drizzle rows type differently from Prisma's:
 
@@ -213,8 +221,8 @@ otherwise. It compares offsets (January, July, now), never `process.env.TZ`
 - web: `apps/web/src/server.ts`, on the first request;
 - jobs: `tasks.middleware("db")`, after the region guards.
 
-Log-only for now. It throws once prod logs show `utc=true` in both
-regions: jobs when that is confirmed (L4-06 kept it log-only), web in L4-09.
+Log-only for now, web and jobs alike (L4-06 and L4-09 kept it so). Each
+throws once prod logs show `utc=true` for that entry in both regions.
 
 ## Connection budget
 
@@ -223,13 +231,13 @@ connections and opens them on demand. Upper bound per region:
 
 | Process                       | Pools                                                                     | Max connections            |
 | ----------------------------- | ------------------------------------------------------------------------- | -------------------------- |
-| web (per Vercel instance)     | one, `src/client.ts`, `DATABASE_URL`, Prisma + Drizzle                    | 10 × instances             |
+| web (per Vercel instance)     | one, `src/client.ts`, `DATABASE_URL`, Drizzle                             | 10 × instances             |
 | Trigger.dev (per running run) | one, `src/trigger.ts`, Drizzle, ended on waits and at run end             | 10 × concurrent runs       |
 | `deploy.yml` migrate          | one client per job, session pooler (`DATABASE_URL_RO`, then `DIRECT_URL`) | 1                          |
 | local / CI                    | harness: one pool per Vitest worker; `db:check`: one                      | not production connections |
 
 Drizzle adds no row: `createDb(pool)` and `createTriggerDb(getPool)` wrap
-the process's or run's pool (on web, Prisma uses it too). A second
+the process's or run's pool. A second
 `new Pool()` for Drizzle in the same process or run doubles that process's
 share. Raise or lower `max` only together with the pooler's client limit
 for the region's compute size.

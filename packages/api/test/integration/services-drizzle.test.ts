@@ -49,7 +49,6 @@ const load = () =>
         errors,
         uniqueViolation,
         drizzle,
-        client,
       ] = await Promise.all([
         import("../../src/services/pagination"),
         import("../../src/services/documents/list"),
@@ -71,7 +70,6 @@ const load = () =>
         import("../../src/errors"),
         import("../../src/services/unique-violation"),
         import("@agentset/db/drizzle"),
-        import("@agentset/db/client"),
       ]);
       return {
         ...pagination,
@@ -94,7 +92,6 @@ const load = () =>
         errors,
         isUniqueViolation: uniqueViolation.isUniqueViolation,
         NotFoundError: drizzle.NotFoundError,
-        prisma: client.db,
       };
     },
     { env: "harness" },
@@ -228,7 +225,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await vercelFunctionsFake.drain();
-  await svc.prisma.$disconnect();
 });
 
 beforeEach(async () => {
