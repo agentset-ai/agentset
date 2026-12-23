@@ -109,9 +109,10 @@ instead of the 401.
 ## Web build
 
 Each Vercel project builds `apps/web` with the TanStack Start preset, Node 24
-and Build Command `NITRO_PRESET=vercel bun run build:start` (no `db:generate`,
-which left with Prisma; `build:start` is an alias of `bun run build` kept until
-both projects run `bun run build`): `vite build` with the Nitro `vercel` preset,
+and the Build Command of `apps/web/vercel.json`,
+`NITRO_PRESET=vercel bun run build:start` (it overrides the projects' Build
+Command setting; `build:start` is an alias of `bun run build`): `vite build`
+with the Nitro `vercel` preset,
 one function, `nodejs24.x`, `maxDuration` 300, regions from `FUNCTION_REGIONS`
 (default `iad1` US / `fra1` EU, `apps/web/start-build.ts`). To check a build
 output (`vercel pull`, then `NITRO_PRESET=vercel bun run build` in
@@ -199,7 +200,7 @@ target) until US was stable; L3-11 then deleted it from main.
 | Setting (Settings → Build and Deployment) | Start                                     | Rollback (Next)                                                           |
 | ----------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------- |
 | Framework Preset                          | TanStack Start (`tanstack-start`)         | Next.js (`nextjs`)                                                        |
-| Build Command (override on)               | `NITRO_PRESET=vercel bun run build:start` | `cd ../.. && bun run db:generate && bun run build --filter=@agentset/web` |
+| Build Command (override on)               | `cd ../.. && bun run db:generate && cd apps/web && NITRO_PRESET=vercel bun run build:start` | `cd ../.. && bun run db:generate && bun run build --filter=@agentset/web` |
 | Install Command                           | unchanged                                 | unchanged                                                                 |
 | Output Directory                          | override off                              | override off                                                              |
 | Node.js Version                           | 24.x                                      | 22.x                                                                      |
@@ -207,13 +208,12 @@ target) until US was stable; L3-11 then deleted it from main.
 The Rollback column records the Next settings; main has no Next source since
 L3-11, so they no longer build main.
 
-Window B set the Start Build Command to
-`cd ../.. && bun run db:generate && cd apps/web && NITRO_PRESET=vercel bun run build:start`.
-L4-10 (Prisma removal) deleted `db:generate`, so that command fails with
-`Script not found "db:generate"`. Both projects drop the
-`cd ../.. && bun run db:generate && cd apps/web && ` prefix (the table's Start
-value) before L4-10 reaches main; earlier is safe, as `packages/db`'s
-postinstall generated the Prisma client until L4-10.
+L4-10 (Prisma removal) deleted `db:generate`, so the Start Build Command
+fails with `Script not found "db:generate"` from L4-10 on. L4-10 added
+`apps/web/vercel.json`, whose `buildCommand`
+(`NITRO_PRESET=vercel bun run build:start`) overrides the setting on every
+commit that has the file; builds of older commits keep using the setting. Drop
+the setting's `db:generate` prefix once no pre-L4-10 build is needed.
 
 Staged switch, per project:
 
