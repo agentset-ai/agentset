@@ -76,17 +76,22 @@ export const restHandlerOptions = (): OpenAPIHandlerOptions<BaseContext> => ({
   customErrorResponseBodyEncoder: legacyErrorBody,
 });
 
-/** PostHog `api_request` for API-key calls that succeeded, as legacy sends it. */
+/**
+ * PostHog `api_request` for API-key calls that succeeded, as legacy sends it:
+ * `pathname` is the `/api/v1/*` path on both mounts, as Next logged it (its
+ * proxy rewrote API host URLs).
+ */
 const trackApiRequest = (
   request: Request,
   response: Response,
+  pathname: string,
   { organization, routeName, namespaceId, tenantId }: RequestLog,
 ) => {
   if (!organization || !routeName || response.status >= 400) return;
   identifyOrganization(organization);
   logServerEvent(
     "api_request",
-    { request, routeName, response, organization },
+    { request, pathname, routeName, response, organization },
     namespaceId ? { namespaceId, tenantId } : { tenantId },
   );
   void flushServerEvents();
@@ -130,7 +135,12 @@ export const createRestHandler = (
       context,
     });
     if (matched) {
-      trackApiRequest(tracked, response, context.requestLog);
+      trackApiRequest(
+        tracked,
+        response,
+        prefix ? pathname : `/api${pathname}`,
+        context.requestLog,
+      );
       return response;
     }
 

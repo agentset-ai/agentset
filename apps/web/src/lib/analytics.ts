@@ -10,8 +10,8 @@ type LogEventOptions = {
 let posthogPromise: Promise<PostHog> | undefined;
 
 // posthog-js is only loaded in regions with product analytics. All callers
-// share one promise, so calls run in order (init first, from the client
-// the client entry, src/client.tsx).
+// share one promise, so calls run in order (init first, from the client entry,
+// src/client.tsx).
 export const loadPosthog = () => {
   if (!REGION_FEATURES.productAnalytics) return;
 
@@ -39,6 +39,11 @@ export const initPosthog = () => {
       defaults: "2025-05-24",
       api_host: "/_proxy/posthog/ingest",
       ui_host: "https://us.posthog.com",
+      // lazy scripts (surveys, recorder) go in <head>, not before the first
+      // <body> script: React hydrates the whole document, adopts a script
+      // injected there as its own, and when PostHog removes one that failed
+      // to load, the next navigation throws on insertBefore
+      external_scripts_inject_target: "head",
     });
   });
 };

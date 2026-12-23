@@ -40,6 +40,36 @@ const loadStartConfig = (env: Env) => {
   };
 };
 
+/**
+ * The Nitro options `vite build` resolves (preset defaults included), from
+ * the config's `nitro` plugin, in a fresh process with only `env`.
+ */
+const resolveNitroOptions = (env: Env) => {
+  const result = spawnSync(
+    "bun",
+    [
+      "--no-env-file",
+      "-e",
+      `const { resolveConfig } = await import("vite");
+       const config = await resolveConfig({ configFile: "./vite.config.ts" }, "build", "production");
+       const { options } = config.plugins.find((p) => p.name === "nitro").api.nitro;
+       console.log("nitro options " + JSON.stringify({ preset: options.preset, vercel: options.vercel }));`,
+    ],
+    { cwd: webRoot, env: isolatedEnv(env), encoding: "utf8", timeout: 90_000 },
+  );
+  const options = /nitro options (.*)/.exec(result.stdout)?.[1];
+  return {
+    ...result,
+    output: `${result.stdout}${result.stderr}`,
+    options: options
+      ? (JSON.parse(options) as {
+          preset: string;
+          vercel: { skewProtection?: boolean; functions?: object };
+        })
+      : undefined,
+  };
+};
+
 describe("Start build config", () => {
   it.each(["us", "eu"] as const)(
     "loads a valid %s config and inlines the public env",
@@ -109,6 +139,27 @@ describe("Start build config", () => {
 
     expect(result.status).not.toBe(0);
     expect(result.output).toContain("FUNCTION_REGIONS: the EU build runs only");
+  }, 90_000);
+
+  // the __vdpl cookie would pin a browser's API calls to one deployment for
+  // the skew window, past an Instant Rollback to Next
+  it("keeps Nitro's skew protection off where the project enables it", () => {
+    const result = resolveNitroOptions({
+      ...regionTestEnv("eu"),
+      ...VERCEL_BUILD,
+      NITRO_PRESET: "vercel",
+      VERCEL_SKEW_PROTECTION_ENABLED: "1",
+      VERCEL_DEPLOYMENT_ID: "dpl_test",
+    });
+
+    expect(result.options, result.output).toBeDefined();
+    expect(result.options?.preset).toBe("vercel");
+    expect(result.options?.vercel.skewProtection).toBe(false);
+    expect(result.options?.vercel.functions).toEqual({
+      runtime: "nodejs24.x",
+      regions: ["fra1"],
+      maxDuration: 300,
+    });
   }, 90_000);
 
   it("skips validation with SKIP_ENV_VALIDATION=1", () => {
