@@ -21,28 +21,15 @@ Once you've set up all of the above services, you can now deploy your app to Ver
   <Step title="Create a new Vercel project">
     In your [Vercel account](https://vercel.com/), create a new project. Then, select your GitHub repository and click **Import**.
 
-    Make sure that your **Framework Preset** is set to **Next.js** and the **Root Directory** is set to `apps/web`.
+    Make sure that your **Framework Preset** is set to **TanStack Start** and the **Root Directory** is set to `apps/web`. Set the **Node.js Version** to **24.x**.
 
-    <Frame>
-    ![Vercel Framework Preset and Root Directory](/images/self-hosting/vercel-framework-preset.png)
-    </Frame>
+    You don't need to override the Install or Build Commands. The `apps/web/vercel.json` file in the repository sets both.
 
     In the **Environment Variables** section, add all of the environment variables from your `.env` file by copying all of them and pasting it into the first input field. A few notes:
 
     - Replace the `BETTER_AUTH_URL` environment variable with the app domain that you will be using (e.g. `https://app.acme.com`).
 
     Click on **Deploy** to deploy your project.
-
-    <Tip>
-      If you get a `No Output Directory called "public" was found after the build
-      completed` error, make sure that your [Vercel deployment
-      settings](https://vercel.com/docs/deployments/configure-a-build) to make sure that they match the following:
-
-    <Frame>
-    ![Vercel Deploy settings](/images/self-hosting/vercel-deploy-settings.png)
-    </Frame>
-
-    </Tip>
 
     </Step>
 
