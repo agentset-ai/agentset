@@ -208,6 +208,19 @@ export const vectorNamespace = (namespaceId = NS, tenantId?: string) =>
 export const chunksKey = (namespaceId: string, documentId: string) =>
   `namespaces/${namespaceId}/documents/${documentId}/chunks.json`;
 
+/** The failure message EU stores for errors without a fixed job message. */
+export const EU_FAILED_MESSAGE =
+  "Processing failed. Please try again, or contact support if it keeps happening.";
+
+/**
+ * The document error when the partition API answers /ingest with `status`
+ * (`partition.status`).
+ */
+export const refusedPartitionError = (region: "us" | "eu", status: number) =>
+  region === "eu"
+    ? EU_FAILED_MESSAGE
+    : `Partition API /ingest returned HTTP ${status}: no error message`;
+
 /** Redis key of a partition batch; the API returns it as `batch_template`. */
 export const batchTemplate = (documentId: string) =>
   `partition:${documentId}:[BATCH_INDEX]`;

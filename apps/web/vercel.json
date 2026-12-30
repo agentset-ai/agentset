@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "NITRO_PRESET=vercel bun run build:start"
+  "installCommand": "cd ../.. && bunx bun@1.5.0 install --frozen-lockfile",
+  "buildCommand": "NITRO_PRESET=vercel bunx bun@1.5.0 run build:start"
 }

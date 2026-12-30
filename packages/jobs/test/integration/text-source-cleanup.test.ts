@@ -47,7 +47,7 @@ const failures: [string, () => unknown, unknown][] = [
     () => {
       partition.status = 503;
     },
-    "Partition Error",
+    "Task failed (status=503, documentId=doc1)",
   ],
   [
     "the request body is too large",

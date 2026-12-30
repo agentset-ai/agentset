@@ -4,7 +4,6 @@ import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, emailOTP, magicLink, organization } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
-import { nanoid } from "nanoid";
 
 import { createApiKey } from "@agentset/api/services/api-key/create";
 import { getNewestOrganizationId } from "@agentset/api/services/organizations/newest";
@@ -17,14 +16,14 @@ import {
   sendEmail,
   WelcomeEmail,
 } from "@agentset/emails";
-import { logError, toSlug } from "@agentset/utils";
+import { logError } from "@agentset/utils";
 
 import { env } from "../env.server";
 import { getSocialProviders, getTrustedProviders } from "./auth-providers";
 import { APP_DOMAIN, HOSTING_PREFIX } from "./constants";
 import {
-  isReservedOrganizationSlug,
-  RESERVED_ORGANIZATION_SLUG_ERROR,
+  defaultOrganizationSlug,
+  organizationSlugError,
 } from "./organization-slug";
 import { canUseSession, isAppHost, normalizeHost } from "./session-host";
 import { sessionHost } from "./session-host-plugin";
@@ -65,17 +64,29 @@ const afterResponse = (task: () => Promise<void>) => {
 };
 
 /**
- * The slug an organization create, slug check or update asks for (the
- * organization plugin's routes, also called through `auth.api`).
+ * Refuses a slug no organization may take (lib/organization-slug.ts).
+ * `organizationId`: the organization renamed, which keeps the slug it has,
+ * even one from before these rules. No slug: an update that leaves it.
  */
-const requestedOrganizationSlug = (path: string | undefined, body: unknown) => {
-  const fields =
-    path === "/organization/update"
-      ? (body as { data?: { slug?: unknown } } | undefined)?.data
-      : path === "/organization/create" || path === "/organization/check-slug"
-        ? (body as { slug?: unknown } | undefined)
-        : undefined;
-  return typeof fields?.slug === "string" ? fields.slug : undefined;
+const checkOrganizationSlug = async (
+  slug: string | undefined,
+  organizationId?: string,
+) => {
+  if (slug === undefined) return;
+  const error = organizationSlugError(slug);
+  if (!error) return;
+  if (organizationId) {
+    // the hooks get no ctx argument; any instance's adapter reaches the
+    // same database
+    const { adapter } = await auth.$context;
+    const current = await adapter.findOne<{ slug: string }>({
+      model: "organization",
+      where: [{ field: "id", value: organizationId }],
+      select: ["slug"],
+    });
+    if (current?.slug === slug) return;
+  }
+  throw APIError.from("BAD_REQUEST", error);
 };
 
 export const getAuthBaseUrl = (host: string) => {
@@ -129,19 +140,11 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
           });
         }
 
-        // reserved organization slugs (lib/organization-slug.ts): never
-        // created or renamed to; an organization that has one keeps it
-        // (on another, the update's own check answers "taken")
-        const slug = requestedOrganizationSlug(ctx.path, ctx.body);
-        if (slug === undefined || !isReservedOrganizationSlug(slug)) return;
-        if (ctx.path === "/organization/update") {
-          const holder = await ctx.context.adapter.findOne({
-            model: "organization",
-            where: [{ field: "slug", value: slug }],
-          });
-          if (holder) return;
+        // a slug create would refuse is not available either
+        if (ctx.path === "/organization/check-slug") {
+          const slug = (ctx.body as { slug?: unknown } | undefined)?.slug;
+          if (typeof slug === "string") await checkOrganizationSlug(slug);
         }
-        throw APIError.from("BAD_REQUEST", RESERVED_ORGANIZATION_SLUG_ERROR);
       }),
     },
     plugins: [
@@ -151,7 +154,18 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
       organization({
         // organizations are deleted through the app (organizations.delete)
         disableOrganizationDeletion: true,
+        // the before hooks run after the plugin's own checks (session,
+        // membership, slug taken)
         organizationHooks: {
+          async beforeCreateOrganization({ organization }) {
+            await checkOrganizationSlug(organization.slug);
+          },
+          async beforeUpdateOrganization({ organization, member }) {
+            await checkOrganizationSlug(
+              organization.slug,
+              member.organizationId,
+            );
+          },
           async afterCreateOrganization(data) {
             // create default api key
             await createApiKey({
@@ -259,7 +273,7 @@ export const makeAuth = (params?: { baseUrl: string; isHosting: boolean }) => {
               body: {
                 userId: user.id,
                 name: `${user.name ? `${user.name}'s` : "First"} Organization`,
-                slug: toSlug(user.name || "org", nanoid(9)),
+                slug: defaultOrganizationSlug(user.name),
               },
             });
           },

@@ -37,8 +37,14 @@ test("a new user creates their first organization @org", async ({
 
   await page.goto("/");
   await expect(page).toHaveURL("/create-organization");
-  await page.getByLabel("Name", { exact: true }).fill(`Flow Org ${id}`);
-  await expect(page.getByLabel("Slug")).toHaveValue(`flow-org-${id}`);
+  // the form is server-rendered: typing before hydration never reaches
+  // React, so the slug stays empty
+  await expect(async () => {
+    await page.getByLabel("Name", { exact: true }).fill(`Flow Org ${id}`);
+    await expect(page.getByLabel("Slug")).toHaveValue(`flow-org-${id}`, {
+      timeout: 1_000,
+    });
+  }).toPass();
   await page.getByRole("button", { name: "Create" }).click();
 
   await expect(page).toHaveURL(`/flow-org-${id}`);

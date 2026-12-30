@@ -32,6 +32,7 @@ import {
   organizationCounters,
   OTHER_NS,
   partitionResult,
+  refusedPartitionError,
   seedWorld,
   statusOf,
   UNTOUCHED,
@@ -199,9 +200,10 @@ for (const region of ["us", "eu"] as const) {
         error: "Failed to process documents",
         failedAt: true,
       });
+      const error = refusedPartitionError(region, 500);
       expect(await documentStates()).toMatchObject([
-        { id: "a", status: "FAILED", error: "Partition Error" },
-        { id: "b", status: "FAILED", error: "Partition Error" },
+        { id: "a", status: "FAILED", error },
+        { id: "b", status: "FAILED", error },
         { id: "c", status: "COMPLETED" },
         { id: "d", status: "COMPLETED" },
       ]);

@@ -28,7 +28,6 @@ import {
   getPartitionDocumentBody,
   serializePartitionBody,
 } from "@agentset/engine";
-import { env } from "@agentset/engine/env";
 import { getChunksJsonFromS3 } from "@agentset/storage";
 import { meterIngestedPages } from "@agentset/stripe";
 import { isFreePlan } from "@agentset/stripe/plans";
@@ -40,6 +39,7 @@ import {
   sanitizeHookErrors,
   sanitizeRunErrors,
 } from "../errors";
+import { startPartitionCall } from "../partition-api";
 import { rateLimit } from "../rate-limit";
 import { redis } from "../redis";
 import {
@@ -371,19 +371,10 @@ export const processDocument = schemaTask({
         });
 
         // Partition the document
-        const response = await fetch(`${env.PARTITION_API_URL}/ingest`, {
-          method: "POST",
-          headers: {
-            "api-key": env.PARTITION_API_KEY,
-            "Content-Type": "application/json",
-          },
-          body: serializePartitionBody(partitionBody),
-        });
-
-        const initialBody = (await response.json()) as { call_id: string };
-        if (response.status !== 200 || !initialBody.call_id) {
-          throw new Error("Partition Error");
-        }
+        await startPartitionCall(
+          "/ingest",
+          serializePartitionBody(partitionBody),
+        );
 
         // This must be called inside a task run function
         result = await wait

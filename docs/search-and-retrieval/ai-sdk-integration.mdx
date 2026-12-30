@@ -94,7 +94,7 @@ Before getting started, make sure you have:
       const { messages: uiMessages } = await req.json();
 
       const validated = await validateUIMessages({ messages: uiMessages });
-      const modelMessages = convertToModelMessages(validated);
+      const modelMessages = await convertToModelMessages(validated);
 
       const stream = AgenticEngine(
         ns,
@@ -149,7 +149,7 @@ Before getting started, make sure you have:
           },
         }),
 
-        experimental_throttle: 100,
+        throttle: 100,
         onError: () => {
           console.error('An error occurred, please try again!');
         },
