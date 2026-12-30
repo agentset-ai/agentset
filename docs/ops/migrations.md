@@ -303,7 +303,7 @@ and revert the PR.
 
 ## FK indexes (L4-11, once per region)
 
-`<ts>_fk_indexes` adds the indexes the `invitation.inviterId` and
+`20261220200854_fk_indexes` adds the indexes the `invitation.inviterId` and
 `OrganizationApiKey.organizationId` foreign keys never had, as
 `CREATE INDEX IF NOT EXISTS`. Create them by hand first, US then EU, before
 the PR merges (step 6 of [Writing a migration](#writing-a-migration)), and
@@ -329,7 +329,7 @@ records the migration without building anything.
 
 ## Drop step 2 (L4-12)
 
-`<ts>_drop_connection_keyword` drops the dead `connection` table, its enums
+`20261220203403_drop_connection_keyword` drops the dead `connection` table, its enums
 `ConnectionStatus` and `ConnectionType`, and `namespace."keywordEnabled"`.
 Step 1 (`20261220201226_drop_connection_keyword_step1`, L4-11) took them out
 of `schema.ts`. Web deployments and Trigger.dev versions built before step 1
