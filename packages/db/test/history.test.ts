@@ -325,6 +325,34 @@ ALTER TABLE x DROP COLUMN IF EXISTS y;`,
     },
   );
 
+  it("drop step 2 (L4-12) waits 7 days after drop step 1 (L4-11)", () => {
+    const local = readLocal();
+    const step1 = "20261220201226_drop_connection_keyword_step1";
+    const step2 = "20261220203403_drop_connection_keyword";
+    const before = local.filter(({ name }) => name < step1);
+    const appliedOn = (at: Date) =>
+      planMigrations(
+        local,
+        recorded(
+          [
+            ...before.map(({ name }) => ({ name })),
+            { name: step1, appliedAt: at },
+          ],
+          false,
+          local,
+        ),
+        "eu",
+        NOW,
+      );
+    expect(appliedOn(daysAgo(6)).problems).toEqual([
+      expect.stringContaining(`${step2} waits until ${step1}`),
+    ]);
+    expect(appliedOn(daysAgo(7))).toEqual({
+      pending: local.filter(({ name }) => name > step1).map(({ name }) => name),
+      problems: [],
+    });
+  });
+
   it("checks pending migrations only", () => {
     expect(
       plan(
